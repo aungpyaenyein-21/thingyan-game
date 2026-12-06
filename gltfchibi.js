@@ -15,7 +15,49 @@ export async function loadModel(path) {
   } catch (e) { console.warn('T19: glb hero not used (' + (e?.message || e) + '); procedural hero'); return null; }
 }
 const flag = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glb') : null;
-export const HERO_GLB = flag ? await loadModel(flag) : null;
+
+const nm = b => b.name.replace(/^mixamorig:?/, ''); // GLTFLoader strips the colon
+// T19b: a .glb the player picked on their own device (licensed models never ship with the site). The bytes live in IndexedDB (thingyan/models/hero);
+// localStorage['thingyan.heroGlb'] is the marker. No marker -> IndexedDB is never opened. Every storage call is guarded (private mode, iOS, quota).
+export const LOCAL_KEY = 'thingyan.heroGlb', LOCAL_MAX = 20 * 1024 * 1024;
+const markerOn = () => { try { return localStorage.getItem(LOCAL_KEY) === '1'; } catch { return false; } };
+const idbOpen = v => new Promise((res, rej) => {
+  const r = v ? indexedDB.open('thingyan', v) : indexedDB.open('thingyan');
+  r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('models')) r.result.createObjectStore('models'); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error || new Error('indexedDB'));
+});
+const idb = async () => { const db = await idbOpen(); if (db.objectStoreNames.contains('models')) return db; const v = db.version + 1; db.close(); return idbOpen(v); }; /* a db made without the store -> upgrade */
+const idbDo = async (mode, fn) => {
+  const db = await idb();
+  try { return await new Promise((res, rej) => { const t = db.transaction('models', mode), q = fn(t.objectStore('models')); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error || new Error('indexedDB')); }); } finally { db.close(); }
+};
+export async function parseGlb(buf) {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  return await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
+}
+// size, parses, a SkinnedMesh and a Hips bone -> the glTF; else throws
+export async function validateGlb(buf) {
+  if (!buf || !buf.byteLength || buf.byteLength > LOCAL_MAX) throw new Error('size');
+  const g = await parseGlb(buf); let skinned = false, hips = false;
+  g.scene.traverse(o => { if (o.isSkinnedMesh) skinned = true; if (o.isBone && nm(o) === 'Hips') hips = true; });
+  if (!skinned || !hips) throw new Error('no skinned mesh / mixamorigHips');
+  return g;
+}
+export async function saveLocalModel(buf) { await idbDo('readwrite', st => st.put(buf, 'hero')); localStorage.setItem(LOCAL_KEY, '1'); }
+export async function clearLocalModel() {
+  try { localStorage.removeItem(LOCAL_KEY); } catch {}
+  if (typeof indexedDB !== 'undefined') try { await idbDo('readwrite', st => st.delete('hero')); } catch (e) { console.warn('T19b: ' + (e?.message || e)); }
+}
+async function loadLocal() {
+  try {
+    const buf = await idbDo('readonly', st => st.get('hero'));
+    if (!buf) throw new Error('no stored model');
+    return await validateGlb(buf);
+  } catch (e) { console.warn('T19b: stored model not used (' + (e?.message || e) + '); procedural hero'); try { localStorage.removeItem(LOCAL_KEY); } catch {} return null; }
+}
+export const LOCAL_ACTIVE = !flag && markerOn();
+export const HERO_GLB = flag ? await loadModel(flag) : LOCAL_ACTIVE ? await loadLocal() : null;
+export const LOCAL_ON = LOCAL_ACTIVE && !!HERO_GLB;
 
 const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3();
 const UPV = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), FWD = new THREE.Vector3(0, 0, 1);
@@ -31,7 +73,6 @@ const SPEC = [
     [S + 'Arm', 'arm' + i, [S + 'Arm', S + 'ForeArm'], DOWN], [S + 'ForeArm', 'fore' + i, [S + 'ForeArm', S + 'Hand'], DOWN], [S + 'Hand', 'hand' + i, [S + 'ForeArm', S + 'Hand'], DOWN],
     [S + 'UpLeg', 'leg' + i, [S + 'UpLeg', S + 'Leg'], DOWN], [S + 'Leg', 'shin' + i, [S + 'Leg', S + 'Foot'], DOWN], [S + 'Foot', 'foot' + i, [S + 'Foot', S + 'ToeBase'], FWD],
     [S + 'ToeBase']])];
-const nm = b => b.name.replace(/^mixamorig:?/, ''); // GLTFLoader strips the colon
 
 export function attachModel(ch, model, o = {}) {
   const src = model.scene || model, root = ch.root, body = ch.body, k = ch.scale;

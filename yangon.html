@@ -105,6 +105,7 @@
   :is(#dlg,#menu,#mini,#end):not([hidden])~:is(#upd,#opts>#inst){display:none}
   #opt{display:none} #opts{display:contents}
   #redo,#scn{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));min-width:84px;min-height:32px;padding:5px 10px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:12px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap}
+  #mdl,#mdr{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));min-height:40px;padding:5px 12px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:12px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap} #mdr{right:calc(190px + env(safe-area-inset-right,0px))} #mdr[hidden]{display:none}
   #redo,#scn{bottom:calc(156px + env(safe-area-inset-bottom,0px))} #redo{right:calc(122px + env(safe-area-inset-right,0px))} /* desktop: one row between the sound/credit row and the turn buttons */
   #gfx{position:fixed;z-index:3;right:calc(164px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));padding:5px 9px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:11px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap}
   @media (pointer:coarse){#gfx{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
@@ -140,6 +141,7 @@
     #opts{display:none}
     body.opts #opts{display:flex;flex-direction:column;gap:8px;position:fixed;z-index:6;right:max(10px,env(safe-area-inset-right,0px));top:calc(60px + env(safe-area-inset-top,0px));width:190px;padding:10px;border-radius:14px;background:var(--paper);box-shadow:0 3px 0 rgba(90,53,80,.18)}
     body.opts #opts>button{position:static;width:100%;max-width:none;min-width:0;padding:9px 12px;font-size:14px;text-align:left;border-radius:10px}
+    body.opts #opts>:is(#mdl,#mdr){min-height:40px;white-space:normal} body.opts #opts>#mdr[hidden]{display:none}
     #splash{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:86px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:12px;line-height:1.25}
     #splash b,#jump b,#tool i{display:block;font-weight:normal;font-style:normal;font-size:28px;line-height:1.1}
     #jump{right:calc(116px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:60px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.2}
@@ -212,6 +214,9 @@
 <div id="opts">
 <button id="redo" type="button">🔄 အစက ပြန်စ</button>
 <button id="scn" type="button">🎬 အခန်း ရွေး</button>
+<button id="mdl" type="button">🧍 မော်ဒယ်ဖိုင် ဖွင့်</button>
+<button id="mdr" type="button" hidden>↩ မူလရုပ်</button>
+<input id="mdf" type="file" accept=".glb,model/gltf-binary" hidden>
 <button id="snd" type="button" aria-label="အသံ ဖွင့် / ပိတ်"></button>
 <button id="cred" type="button" aria-label="အသံ credit">credit</button>
 <button id="gfx" type="button" aria-label="ရုပ်ထွက် ပြောင်း"></button>
@@ -221,7 +226,7 @@
   <p>ဖုန်းကို စောင်းပြီး ကစားရင် ပိုကြည့်ကောင်းတယ်</p><button id="rotx" type="button">ရပြီ</button></div></div>
 <button id="upd" type="button" hidden>✨ ဗားရှင်းအသစ် ရပြီ · ပြန်ဖွင့်မယ်</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./yangon/boot.js?v=40"></script>
+<script type="module" src="./yangon/boot.js?v=41"></script>
 <script type="module" src="./pwa.js?v=3"></script>
 </body>
 </html>

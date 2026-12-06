@@ -4,21 +4,22 @@
 // Mum's range, goal line, cards), story.js holds the lines, mandat.js the mandat, carry.js the bowl and what you hold.
 // The v4 "nine favours + Mandalay bus + Phoe Tha" flow is gone (git history / docs/archive); the shops, the tea shop's
 // people and the street life stay — on day 1 they're out of Mum's range.
-import { createWorld, PAL, SKINS } from '../world.js?v=22';
-import { CAT_COATS } from '../critters.js?v=12';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=27';
+import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=2'; // T19b
+import { createWorld, PAL, SKINS } from '../world.js?v=23';
+import { CAT_COATS } from '../critters.js?v=13';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=28';
 import { createHud, play } from './hud.js?v=7';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=11';
-import { buildRooms } from './rooms.js?v=16';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=12';
+import { buildRooms } from './rooms.js?v=17';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=25';
+import { startLife } from './life.js?v=26';
 import { bulbs } from './bulbs.js?v=1';
 import { createSound } from '../sound.js?v=3';
-import { makeCast, earBlush } from '../cast.js?v=19';
+import { makeCast, earBlush } from '../cast.js?v=20';
 import { createCarry, ITEMS } from '../carry.js?v=1';
 import { makeBike, seatOn } from '../bike.js?v=1';
-import { load as loadSave, save as store, fresh } from './save.js?v=14';
-import { createDay, debugStart, PHASE_OF, STEPS, STEP_LABELS } from './day.js?v=9';
+import { load as loadSave, save as store, fresh } from './save.js?v=15';
+import { createDay, debugStart, PHASE_OF, STEPS, STEP_LABELS } from './day.js?v=10';
 import { createStory, GOALS, NIGHT } from './story.js?v=5';
 import { createMandat } from './mandat.js?v=1';
 import { createDirector } from './talk.js?v=2';
@@ -761,6 +762,19 @@ $('scn').addEventListener('click', e => {
   }));
   $('pick').hidden = false;
 });
+/* T19b: play with a .glb from this device; it never leaves it */
+$('mdr').hidden = !LOCAL_ON;
+$('mdl').addEventListener('click', e => { e.stopPropagation(); $('mdf').value = ''; $('mdf').click(); });
+$('mdf').addEventListener('click', e => e.stopPropagation());
+$('mdf').addEventListener('change', async () => {
+  const f = $('mdf').files?.[0]; if (!f) return;
+  try {
+    if (f.size > 20 * 1024 * 1024) throw new Error('size');
+    const buf = await f.arrayBuffer(); await validateGlb(buf); await saveLocalModel(buf);
+  } catch (e) { console.info('T19b: file refused (' + (e?.message || e) + ')'); hud.toast('ဒီဖိုင် မသုံးနိုင်ဘူး'); return; }
+  location.reload();
+});
+$('mdr').addEventListener('click', async e => { e.stopPropagation(); await clearLocalModel(); location.reload(); });
 $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden = true; });
 
 // ---------- go ----------
