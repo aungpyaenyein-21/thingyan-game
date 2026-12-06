@@ -11,8 +11,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID } from './chibi.js?v=38';
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=13';
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID } from './chibi.js?v=39';
+import { setFaceRenderer } from './gltfchibi.js?v=3'; // T20: the glb hero's face bake draws into a render target with this renderer
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=14';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK } from './camera.js?v=5';
 import { createSky, createSurround } from './sky.js?v=4';
@@ -59,7 +60,7 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
   renderer.setPixelRatio(PR);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = ORBIT ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // orbit: plain PCF (cheaper; the soft kernel smeared at a low sun anyway)
   let shadowTick = 0; if (PHONE) renderer.shadowMap.autoUpdate = false;
-  document.body.appendChild(renderer.domElement);
+  document.body.appendChild(renderer.domElement); setFaceRenderer(renderer);
   const scene = new THREE.Scene();
   const cam = ORBIT ? new THREE.PerspectiveCamera(40, 1, .1, 260) : new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   // orbit: docs/CAMERA.md — base 11 (a phone held upright 12), the player's zoom offset remembered, never inside a wall
