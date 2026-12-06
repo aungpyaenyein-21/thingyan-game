@@ -11,9 +11,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID } from './chibi.js?v=40';
-import { setFaceRenderer } from './gltfchibi.js?v=4'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=15';
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID } from './chibi.js?v=41';
+import { setFaceRenderer } from './gltfchibi.js?v=5'; // T20: the glb hero's face bake draws into a render target with this renderer
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=16';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK } from './camera.js?v=5';
 import { createSky, createSurround } from './sky.js?v=4';

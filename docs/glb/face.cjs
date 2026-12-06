@@ -135,7 +135,7 @@ const save = (name, dataUrl) => fs.writeFileSync(path.join(OUT, name), Buffer.fr
         await L.apply(nm); const d0 = st.draws; L.hook.setThanaka(true); const on = L.flat(1024); L.hook.setThanaka(false); const off = L.flat(1024); L.hook.setThanaka(true);
         let n = 0, sum = 0, outside = 0, nx0 = 1e9, nx1 = -1e9, ny0 = 1e9, ny1 = -1e9;
         for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) { const i = (y * 1024 + x) * 4, d = (Math.abs(on.data[i] - off.data[i]) + Math.abs(on.data[i + 1] - off.data[i + 1]) + Math.abs(on.data[i + 2] - off.data[i + 2])) / 3;
-          if (d > 10) { n++; sum += d; const a = (x - 512) / PPU, b = L.PLANE.ccy - (y - 512) / PPU; if (!(Math.abs(a) > .05 && b < .79 && b > .6)) outside++; } }
+          if (d > 10) { n++; sum += d; const a = (x - 512) / PPU, b = L.PLANE.ccy - (y - 512) / PPU; if (!(Math.abs(a) > .04 && b < .79 && b > .6)) outside++; } }
         out.faces.push({ nm, leafPx: n, meanDiff: n ? sum / n : 0, outsideCheeks: outside, redraws: st.draws - d0 });
         g.drawImage(cv(on), col * S, 0, S, S); g.drawImage(cv(off), (col + 1) * S, 0, S, S); col += 2;
       }

@@ -4,7 +4,7 @@
 // relative to each bone's rest pose (docs/plans/T19.md has the maths). Nothing here runs unless opts.model is given.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { attachFace, setFaceRenderer } from './gltfface.js?v=2'; // T20: the expression sheet inside a packed glb (tools/pack-face.cjs)
+import { attachFace, setFaceRenderer } from './gltfface.js?v=3'; // T20: the expression sheet inside a packed glb (tools/pack-face.cjs)
 export { setFaceRenderer }; // world.js / the labs hand over their renderer once (the face bake draws into a render target)
 
 // ?glb=<path>: a same-origin path under art/ (resolved from the site root), loaded once. Any failure -> null -> the procedural hero.

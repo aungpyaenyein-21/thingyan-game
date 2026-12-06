@@ -9,12 +9,12 @@
 // window.lab: apply(name | parts) · flat(…) -> the 1024² unlit front render as ImageData (the same framing as the landmark render) · lit(cam, size) -> a canvas · rt() -> the face render target as a canvas
 //             stats() · step(n, dt) · cells (landmark JSON) · FACE · anim / ch
 import * as THREE from 'three';
-import { Z as ZONES } from '../../gltfface.js?v=2';
+import { Z as ZONES } from '../../gltfface.js?v=3';
 import { detectCell, cellRect } from '../../tools/face-landmarks.js';
 const qs = new URLSearchParams(location.search), g = (k, d) => qs.get(k) ?? d;
-const { makeChibi, ChibiAnimator, FACE, setFaces } = await import('../../chibi.js?v=40');
-const { CAST } = await import('../../cast.js?v=22');
-const { loadModel, HERO_GLB, setFaceRenderer } = await import('../../gltfchibi.js?v=4');
+const { makeChibi, ChibiAnimator, FACE, setFaces } = await import('../../chibi.js?v=41');
+const { CAST } = await import('../../cast.js?v=23');
+const { loadModel, HERO_GLB, setFaceRenderer } = await import('../../gltfchibi.js?v=5');
 const model = qs.has('glb') ? HERO_GLB : await loadModel('art/private/hero-face.glb');
 const SW = +g('w', 640), SH = +g('h', 640);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(SW, SH); document.body.appendChild(renderer.domElement);

@@ -71,7 +71,7 @@ vec3 tx(vec2 uv) { return texture2D(uSheet, clamp(uv, vec2(.003), vec2(.997))).r
 vec4 sh(mat3 inv, vec2 pl, vec4 b0, vec4 b1) { vec2 uv = (inv * vec3(pl, 1.)).xy / uSz, px = uv * uSz; vec3 c = tx(uv); float k = max(lk(c), hk(c)), bx = max(inb(px, b0), inb(px, b1));
   for (int i = 0; i < 4; i++) { float t = float(i) * 1.5708; vec2 o = vec2(cos(t), sin(t)) / uSz; k = max(k, max(max(lk(tx(uv + o * 2.5)), hk(tx(uv + o * 3.5))), bx * lr(tx(uv + o * 3.)))); }
   return vec4(c, max(k, bx * lr(c))); }
-float fk(vec3 c, vec2 uv, vec3 sk, float lb) { vec3 bl = srgb(texture2D(uSheet, clamp(uv, vec2(.003), vec2(.997)), 4.).rgb); float lb2 = lb * (1. - smoothstep(.04, .10, length(bl - sk))); /* a big dark / light blob (iris, eye white) is not skin: the blur only helps where it still is */ return smoothstep(.12, .22, length(srgb(c) - mix(sk, bl, lb2))); } /* lb: how much of the local skin is the blurred sheet (smooth shading around the eyes is not a feature); the mouth uses the cell's median skin (its features are big) */ /* 1 where the sheet pixel is not the cell's skin: a feature (ink, white, lip, drop) */
+float fk(vec3 c, vec2 uv, vec3 sk, float lb) { vec3 bl = srgb(texture2D(uSheet, clamp(uv, vec2(.003), vec2(.997)), 4.).rgb); float lb2 = lb * (1. - smoothstep(.15, .30, length(bl - sk))); /* a big dark / light blob (iris, eye white) is not skin: the blur only helps where it still is */ return smoothstep(.12, .22, length(srgb(c) - mix(sk, bl, lb2))); } /* lb: how much of the local skin is the blurred sheet (smooth shading around the eyes is not a feature); the mouth uses the cell's median skin (its features are big) */ /* 1 where the sheet pixel is not the cell's skin: a feature (ink, white, lip, drop) */
 float box(vec2 p, vec2 c, vec2 h, float f) { vec2 d = abs(p - c) - h; float o = length(max(d, 0.)) + min(max(d.x, d.y), 0.); return 1. - smoothstep(-f * .45, f * .55, o); }
 float ell(vec2 p, vec2 c, vec2 r, float f) { float d = length((p - c) / r); return 1. - smoothstep(1. - f, 1., d); }
 void main() {
@@ -92,7 +92,7 @@ void main() {
     vec3 s = srgb(base);
     float skin = smoothstep(.06, .14, s.r - s.g) * smoothstep(.3, .45, (s.r + s.g + s.b) / 3.);
     float m = smoothstep(uEar.x, uEar.y, abs(vPlane.x)) * box(vPlane, vec2(1., (uEar.z + uEar.w) * .5), vec2(10., (uEar.w - uEar.z) * .5), .012) * skin * uEarOn;
-    col = base * uEarTint * m; a = m;
+    col = base * uEarTint * m; a = m; if (m < .002) discard; /* nothing to tint: leave the texel (a neighbouring face triangle's) alone */
   }
   gl_FragColor = vec4(col, a);
 }`;
@@ -103,8 +103,11 @@ float inb(vec2 p, vec4 b) { vec2 d = max(vec2(b.x - p.x, b.y - p.y), vec2(p.x - 
 vec3 srgb(vec3 c) { return pow(max(c, vec3(0.)), vec3(1. / 2.2)); }
 float lk(vec3 c) { vec3 s = srgb(c); return smoothstep(.60, .68, s.g) * smoothstep(.76, .82, s.r) * smoothstep(.17, .23, s.r - s.b) * (1. - smoothstep(.55, .62, s.b)); }
 void main() {
-  if (vKind > .5) { gl_FragColor = vec4(0.); return; }
-  vec2 uv = clamp((uInv * vec3(vPlane, 1.)).xy / uSz, vec2(.003), vec2(.997)); vec3 c = texture2D(uSheet, uv).rgb; float k = lk(c) * max(inb(uv * uSz, uLb[0]), inb(uv * uSz, uLb[1])); /* only inside the leaves' own boxes: the key also finds eyelid rims and teeth */
+  if (vKind > .5) discard; /* an ear triangle must not overwrite the cheek texels it may share or touch in UV space */
+  vec2 pl = vec2(abs(vPlane.x), vPlane.y); /* BOTH cheeks are the sheet's clean RIGHT leaf (mirrored about the face's centre line): the sheet's left leaf is drawn half in shade and keys badly */
+  vec2 uv = clamp((uInv * vec3(pl, 1.)).xy / uSz, vec2(.003), vec2(.997)); vec3 c = texture2D(uSheet, uv).rgb;
+  float k = lk(c) * inb(uv * uSz, uLb[1]); /* only inside the leaf's own box: the key also finds eyelid rims and teeth */
+  if (k < .004) discard; /* the RT is cleared once: a triangle with no leaf under it must not wipe a leaf written by its neighbour */
   gl_FragColor = vec4(c * uGain * k, k);
 }`;
 

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { cellRect, detectCell, fitSimilarity, fit1D, silhouette, axisAff, simAff, mulAff, applyAff, invAff, px as pxAt, isSkin, isLeaf, ANCHORS, CELLS } from './face-landmarks.js';
-import { Z } from '../gltfface.js?v=2';
+import { Z } from '../gltfface.js?v=3';
 const qs = new URLSearchParams(location.search), MANUAL = {}; /* { 9: { leafL: { x, y } } } sheet-absolute px; empty unless a cell cannot be detected */
 const GLB = qs.get('glb') || '../art/private/maungmaung-blank-rig.glb', IMG = qs.get('img') || '../art/private/maungmaung-expressions.jpg';
 const sheetImg = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet')); i.src = IMG; });
@@ -71,6 +71,8 @@ for (const c of cells) {
   else { c.TA = axisAff({ s: 1, t: c1.rect.x - c.rect.x }, { s: 1, t: c1.rect.y - c.rect.y }); c.how = 'cell1-shift'; warn.push(`cell ${c.n}: only ${px1.length} anchors; shifted cell 1's transform`); }
   c.T = mulAff(TB, c.TA); c.pairs = px1.length;
 }
+/* the box of ALL leaf-coloured pixels in a cheek window (the biggest blob alone is only the leaf's pale middle: its box clipped the outer half of the left leaf), + 9 px */
+const leafBoxOf = (c, f) => { const R = c.rect, x0 = R.x + Math.round(f[0] * R.w), x1 = R.x + Math.round(f[2] * R.w), y0 = R.y + Math.round(f[1] * R.h), y1 = R.y + Math.round(f[3] * R.h); let a = 1e9, b = 1e9, cc = -1, d = -1; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const q = pxAt(sheet.data, sheet.width, x, y); if (isLeaf(...q)) { a = Math.min(a, x); b = Math.min(b, y); cc = Math.max(cc, x); d = Math.max(d, y); } } return cc < 0 ? null : [a - 9, b - 9, cc + 9, d + 9]; };
 const toPx = p => [(p[0] * PPU) + S / 2, S / 2 - (p[1] - CCY) * PPU]; /* plane -> render px */
 const skinR = dr.skin, rgbAt = (img, W, p) => { const x = Math.round(p[0]), y = Math.round(p[1]); return x < 0 || y < 0 || x >= W || y >= img.height ? null : pxAt(img.data, W, x, y); };
 const med = a => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
@@ -89,7 +91,7 @@ for (const c of cells) {
   const skin = c.d.skin, gAll = skin && skinR ? skinR.map((v, i) => +(v / skin[i]).toFixed(4)) : [1, 1, 1], gu = zoneGain(cellM, 'up'), gm = zoneGain(cellM, 'mo');
   if (!skin) warn.push(`cell ${c.n}: no skin sample; gain 1`); if (!gu) warn.push(`cell ${c.n}: no upper-ring skin; cell gain`); if (!gm) warn.push(`cell ${c.n}: no mouth-ring skin; cell gain`);
   out.cells.push({ n: c.n, rect: c.rect, how: c.how, src: c.src, M: [...a, ...b].map(v => +v.toPrecision(7)), errPx: err, rmsPx: k ? +Math.sqrt(sum / k).toFixed(2) : null,
-    leafBox: [c.d.leafL?.bbox || null, c.d.leafR?.bbox || null], skin, gain: gAll, gainUp: gu ? gu.g : gAll, gainMo: gm ? gm.g : gAll, ringN: [gu?.n ?? 0, gm?.n ?? 0], ear: [c.d.earColL, c.d.earColR].filter(Boolean), eyes, scaleX: +Math.hypot(T[0][0], T[1][0]).toFixed(4), scaleY: +Math.hypot(T[0][1], T[1][1]).toFixed(4),
+    leafBox: [leafBoxOf(c, [.16, .67, .5, .92]), leafBoxOf(c, [.52, .67, .9, .92])], skin, gain: gAll, gainUp: gu ? gu.g : gAll, gainMo: gm ? gm.g : gAll, ringN: [gu?.n ?? 0, gm?.n ?? 0], ear: [c.d.earColL, c.d.earColR].filter(Boolean), eyes, scaleX: +Math.hypot(T[0][0], T[1][0]).toFixed(4), scaleY: +Math.hypot(T[0][1], T[1][1]).toFixed(4),
     anchors: Object.fromEntries(Object.entries(c.pts).map(([k, v]) => [k, v.map(x => +x.toFixed(1))])) });
 }
 // stage B residuals (cell 1, px of the 1024 render) and where cell 1's face lands in head-plane units (T20 numbers for the old glb: eyes y .746 z +-.0685, mouth y .668, nose tip y .693)
