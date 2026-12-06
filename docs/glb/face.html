@@ -59,6 +59,41 @@ async function timeDraws(n = 20) { /* GPU-synchronised: a 1-pixel read-back of t
   r.sort((a, b) => a - b); return { n, medianMs: r[n >> 1], maxMs: r[n - 1] };
 }
 window.lab = { THREE, renderer, ch, anim, hook, FACE, apply, flat, lit, rt, stats, step, timeDraws, ready, detectCell, cellRect, litScene, flatScene, PLANE, ZONES, packed: !!hook };
+// ---- T20b ----
+function geom(cam = 'front', S = 480, kind = 'normal') { /* the head with NO texture and no face: normals (colour) or a grey Lambert under a grazing light; the face bake changes the texture only, so this is the model's pure geometry */
+  const mesh = ch.glbMesh, old = mesh.material, sc = new THREE.Scene(); sc.background = new THREE.Color('#e8e8e8');
+  mesh.material = kind === 'normal' ? new THREE.MeshNormalMaterial() : new THREE.MeshLambertMaterial({ color: '#c8c8c8' });
+  if (kind !== 'normal') { sc.add(new THREE.AmbientLight('#fff', .5)); const d = new THREE.DirectionalLight('#fff', 2.6); d.position.set(3, 2.4, 2.2); sc.add(d); const e = new THREE.DirectionalLight('#fff', 1.2); e.position.set(2, -1.6, -2.4); sc.add(e); }
+  const par = ch.root.parent; sc.add(ch.root); const head = ch.head.getWorldPosition(new THREE.Vector3()), az = { front: 0, q: .62, side: 1.45 }[cam] ?? 0, d = 1.25;
+  const c = new THREE.PerspectiveCamera(17, 1, .1, 50); c.position.set(head.x + Math.sin(az) * d, head.y - .03, head.z + Math.cos(az) * d); c.lookAt(head.x, head.y - .03, head.z);
+  const rs = renderer.getSize(new THREE.Vector2()); renderer.setSize(S, S, false); renderer.render(sc, c);
+  const o = document.createElement('canvas'); o.width = o.height = S; o.getContext('2d').drawImage(renderer.domElement, 0, 0); renderer.setSize(rs.x, rs.y, false);
+  mesh.material = old; par.add(ch.root); return o;
+}
+function geomStats() { /* the relief of the bind-pose head surface in the head plane (a = -z, b = y): a quadratic surface x = f(a, b) fitted on the face rect WITHOUT the nose, then the RMS residual (mm) inside the eye+brow zone, the mouth zone, the nose, and a control cheek patch */
+  const m = srcMesh, geo = m.geometry, pos = geo.attributes.position, uvA = geo.attributes.uv, im = m.material.map.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); const TD = cx.getImageData(0, 0, im.width, im.height).data, sj = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, v = new THREE.Vector3(), P = [];
+  model.scene.updateMatrixWorld(true); m.skeleton.update(); const head = new Set(m.skeleton.bones.map((b, i) => /Head$/.test(b.name) ? i : -1).filter(i => i >= 0));
+  for (let i = 0; i < pos.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); let w = 0; for (let k = 0; k < 4; k++) if (head.has(sj.getComponent(i, k))) w += sw.getComponent(i, k); const ti = (Math.min(im.height - 1, Math.floor(uvA.getY(i) * im.height)) * im.width + Math.min(im.width - 1, Math.floor(uvA.getX(i) * im.width))) * 4, lu = (TD[ti] + TD[ti + 1] + TD[ti + 2]) / 3; /* skin only: a vertex whose base texel is the dark hair is the fringe, not the face */
+    if (w > .5 && v.x > .03 && lu > 100) { const n = new THREE.Vector3().fromBufferAttribute(geo.attributes.normal, i).transformDirection(m.matrixWorld); P.push([-v.z, v.y, v.x, -n.z, n.y, n.x]); } }
+  const N = hook?.state?.uni?.uNose?.value, nose = N ? [N.x, N.y, N.z, N.w] : [0, .707, .032, .03], inNose = p => ((p[0] - nose[0]) / nose[2]) ** 2 + ((p[1] - nose[1]) / nose[3]) ** 2 < 1.7;
+  const F = P.filter(p => Math.abs(p[0]) < .115 && p[1] > .62 && p[1] < .83 && !inNose(p)), basis = p => [1, p[0], p[1], p[0] * p[0], p[0] * p[1], p[1] * p[1]];
+  const A = Array.from({ length: 6 }, () => new Array(6).fill(0)), B = new Array(6).fill(0); for (const p of F) { const q = basis(p); for (let i = 0; i < 6; i++) { B[i] += q[i] * p[2]; for (let j = 0; j < 6; j++) A[i][j] += q[i] * q[j]; } }
+  for (let i = 0; i < 6; i++) { let mx = i; for (let r = i + 1; r < 6; r++) if (Math.abs(A[r][i]) > Math.abs(A[mx][i])) mx = r; [A[i], A[mx]] = [A[mx], A[i]]; [B[i], B[mx]] = [B[mx], B[i]]; for (let r = i + 1; r < 6; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < 6; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; } }
+  const co = new Array(6).fill(0); for (let i = 5; i >= 0; i--) { let t = B[i]; for (let j = i + 1; j < 6; j++) t -= A[i][j] * co[j]; co[i] = t / A[i][i]; }
+  const res = p => (p[2] - basis(p).reduce((s, v2, i) => s + v2 * co[i], 0)) * 1000, rms = a => a.length ? Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length) : null, Zs = ZONES;
+  const inUp = p => Math.abs(p[0] - Zs.up.c[0]) < Zs.up.h[0] && Math.abs(p[1] - Zs.up.c[1]) < Zs.up.h[1] && !inNose(p), inMo = p => ((p[0] - Zs.mo.c[0]) / Zs.mo.r[0]) ** 2 + ((p[1] - Zs.mo.c[1]) / Zs.mo.r[1]) ** 2 < 1 && !inNose(p);
+  const nd = p => { const dxa = co[1] + 2 * co[3] * p[0] + co[4] * p[1], dxb = co[2] + co[4] * p[0] + 2 * co[5] * p[1], L = Math.hypot(1, dxa, dxb), fn = [1 / L, -dxa / L, -dxb / L], dot = Math.min(1, Math.max(-1, fn[0] * p[5] + fn[1] * p[3] + fn[2] * p[4])); return Math.acos(dot) * 180 / Math.PI; }; /* degrees between the vertex normal and the smooth fit's */
+  const ctl = p => Math.abs(Math.abs(p[0]) - .08) < .02 && p[1] > .66 && p[1] < .72; /* cheek, between the eye and the mouth zones */
+  return { verts: P.length, fitted: F.length, rmsAll: rms(F.map(res)), up: { n: P.filter(inUp).length, rms: rms(P.filter(inUp).map(res)) }, mouth: { n: P.filter(inMo).length, rms: rms(P.filter(inMo).map(res)) }, control: { n: P.filter(ctl).length, rms: rms(P.filter(ctl).map(res)) }, nose: { n: P.filter(p => inNose(p) && ((p[0] - nose[0]) / nose[2]) ** 2 + ((p[1] - nose[1]) / nose[3]) ** 2 < 1).length, rms: rms(P.filter(p => ((p[0] - nose[0]) / nose[2]) ** 2 + ((p[1] - nose[1]) / nose[3]) ** 2 < 1).map(res)) }, normalDevDeg: { up: rms(P.filter(inUp).map(nd)), mouth: rms(P.filter(inMo).map(nd)), control: rms(P.filter(ctl).map(nd)), nose: rms(P.filter(p => ((p[0] - nose[0]) / nose[2]) ** 2 + ((p[1] - nose[1]) / nose[3]) ** 2 < 1).map(nd)) }, unitsMm: 'residual of x (model units * 1000)' };
+}
+function nudge(r = {}) { /* the manual feature placement: LM.ref = { upDy, moDy } (head-plane units, + = up). Prints the JSON numbers to paste into face-landmarks.json */
+  const u = hook?.state?.uni; if (!u) return null; if (r.upDy != null) u.uDy.value.x = r.upDy; if (r.moDy != null) u.uDy.value.y = r.moDy; hook.state.last = ''; const o = { upDy: +u.uDy.value.x.toFixed(4), moDy: +u.uDy.value.y.toFixed(4) }; const el = document.getElementById('refjson'); if (el) el.textContent = JSON.stringify({ ref: o }); return o;
+}
+if (qs.has('ui')) { /* a tiny panel: two sliders and the numbers */
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;top:8px;background:#fffd;padding:8px;font:12px monospace;border-radius:6px'; d.innerHTML = 'upper dy <input id="ru" type="range" min="-.03" max=".03" step=".001" value="0"> mouth dy <input id="rm" type="range" min="-.03" max=".03" step=".001" value="0"> <label><input id="rt" type="checkbox" checked> thanaka</label><br><span id="refjson"></span>'; document.body.appendChild(d);
+  const f = async () => { nudge({ upDy: +ru.value, moDy: +rm.value }); await apply(g('face', 'ok')); renderer.render(litScene, new THREE.PerspectiveCamera()); }; ru.oninput = rm.oninput = f; rt.onchange = () => hook?.setThanaka(rt.checked);
+}
+Object.assign(window.lab, { geom, geomStats, nudge });
 await ready(); if (hook && g('face')) await apply(g('face'));
 renderer.render(litScene, new THREE.PerspectiveCamera()); window.ready = true;
 </script></body></html>

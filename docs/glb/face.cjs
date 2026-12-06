@@ -18,14 +18,15 @@ const save = (name, dataUrl) => fs.writeFileSync(path.join(OUT, name), Buffer.fr
     p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !NOISE.test(m.text())) p.logs.push(m.type() + ': ' + m.text()); }); p.on('pageerror', e => p.logs.push('pageerror: ' + e.message));
     await p.goto(`${BASE}/${page}?q=low&${q}`); await p.waitForFunction(() => window.ready, null, { timeout: 180000 }); return p;
   };
-  const p = await open('glb=' + PACKED);
+  const SKIN = process.env.SKIN ? '&skin=' + process.env.SKIN : '';
+  const p = await open('glb=' + PACKED + SKIN);
   ok(await p.evaluate(() => window.lab.packed), 'the packed glb carries the face (lab hook present)');
   // the sheet + landmarks, in the page
   const LM = await p.evaluate(async () => { const r = await fetch('/art/private/face-landmarks.json'); return r.ok ? r.json() : null; });
   ok(!!LM && LM.cells.length === 12, 'landmark JSON: 12 cells', LM ? 'warnings ' + JSON.stringify(LM.warnings) : '');
   if (want('side')) {
     const SIDE = async ({ FACES, LM, SHEET }) => {
-      const L = window.lab, PPU = 1024 / (2 * L.PLANE.half), toPlane = (x, y) => [(x - 512) / PPU, L.PLANE.ccy - (y - 512) / PPU];
+      const L = window.lab, RAWD = (() => { if (!L.hook) return null; const u = L.hook.state.uni; L.hook.setThanaka(false); u.uOnU.value = 0; u.uOnM.value = 0; L.hook.state.last = ''; return L.apply('ok').then(() => { const r = L.flat(1024); u.uOnU.value = 1; u.uOnM.value = 1; L.hook.state.last = ''; L.hook.setThanaka(true); return r; }); })(), RAW0 = await RAWD, PPU = 1024 / (2 * L.PLANE.half), toPlane = (x, y) => [(x - 512) / PPU, L.PLANE.ccy - (y - 512) / PPU];
       const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = SHEET; });
       const sc = document.createElement('canvas'); sc.width = img.width; sc.height = img.height; const sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(img, 0, 0); const sheet = sg.getImageData(0, 0, sc.width, sc.height);
       const out = { cells: [] }, big = document.createElement('canvas'); big.width = 8 * 300; big.height = 3 * 300; const bg = big.getContext('2d'); bg.fillStyle = '#fff'; bg.fillRect(0, 0, big.width, big.height);
@@ -40,7 +41,7 @@ const save = (name, dataUrl) => fs.writeFileSync(path.join(OUT, name), Buffer.fr
         const acc = { all: [], up: [], mo: [] };
         for (const [[a, b], [na, nb], tag] of pts) {
           const px = (aa, bb) => [aa * PPU + 512, 512 - (bb - L.PLANE.ccy) * PPU], i1 = px(a - na * e, b - nb * e), o1 = px(a + na * e, b + nb * e), A = patch(d.data, 1024, ...i1), B = patch(d.data, 1024, ...o1);
-          if (!A || !B) continue; const ya = (A[0] + A[1] + A[2]) / 3, yb = (B[0] + B[1] + B[2]) / 3; if (ya < 110 || yb < 110 || ya > 235 || yb > 235) continue; /* skin on both sides: not ink, not white */
+          if (!A || !B) continue; if (RAW0) { const ra = patch(RAW0.data, 1024, ...i1), rb = patch(RAW0.data, 1024, ...o1), df = (x, y) => (Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2])) / 3; if (df(A, ra) > 45 || df(B, rb) > 45) continue; } /* a pasted FEATURE (brow tip, lid) crossing the edge is not a skin seam */ const ya = (A[0] + A[1] + A[2]) / 3, yb = (B[0] + B[1] + B[2]) / 3; if (ya < 110 || yb < 110 || ya > 235 || yb > 235) continue; /* skin on both sides: not ink, not white */
           const s = (Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) + Math.abs(A[2] - B[2])) / 3; acc.all.push(s); acc[tag === 'mo' ? 'mo' : 'up'].push(s);
         }
         const m = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; return { all: m(acc.all), up: m(acc.up), mo: m(acc.mo), n: acc.all.length };
@@ -48,18 +49,18 @@ const save = (name, dataUrl) => fs.writeFileSync(path.join(OUT, name), Buffer.fr
       /* baked features vs the sheet's (ink / non-skin masks through the cell's map): ghost = a feature in the render the sheet does not have, miss = the reverse; centroid offset in px of the 1024 render */
       const feat = (d, S, n, d1, W, M, kind, skinRef) => { /* d1: the flat render; sheet: sheet ImageData; M: sheet px -> plane */
         const det = M[0] * M[4] - M[1] * M[3], inv = (a, b) => { const x = a - M[2], y = b - M[5]; return [(M[4] * x - M[1] * y) / det, (-M[3] * x + M[0] * y) / det]; };
-        const box = kind === 'up' ? { a0: -.1, a1: .1, b0: .70, b1: .803 } : { a0: -.045, a1: .045, b0: .612, b1: .688 }, isF = (c, ref) => kind === 'up' ? (c[0] + c[1] + c[2]) / 3 < 85 : Math.hypot(c[0] - ref[0], c[1] - ref[1], c[2] - ref[2]) > 60;
+        const box = kind === 'up' ? { a0: -.1, a1: .1, b0: .70, b1: .803 } : { a0: -.05, a1: .05, b0: .62, b1: .672 }, isF = (c, ref) => kind === 'up' ? (c[0] + c[1] + c[2]) / 3 < 85 : Math.hypot(c[0] - ref[0], c[1] - ref[1], c[2] - ref[2]) > 60;
         let g = 0, m = 0, both = 0, cr = [0, 0, 0], cs = [0, 0, 0];
         for (let b = box.b1; b > box.b0; b -= .0012) for (let a = box.a0; a < box.a1; a += .0012) {
-          const rp = [a * PPU + 512, 512 - (b - L.PLANE.ccy) * PPU], sp = inv(a, b), ri = lum(d1.data, 1024, rp[0], rp[1]), si = lum(sheet.data, sheet.width, sp[0], sp[1]); if (!ri || !si) continue;
+          const rp = [a * PPU + 512, 512 - (b - L.PLANE.ccy) * PPU], sp = inv(a, b), ri = lum(d1.data, 1024, rp[0], rp[1]), si = lum(sheet.data, sheet.width, sp[0], sp[1]); if (!ri || !si) continue; if (RAW0) { const h = lum(RAW0.data, 1024, rp[0], rp[1]); if (h && (h[0] + h[1] + h[2]) / 3 < 90) continue; } /* the model's own fringe is in front: sheet hair there is not a feature of the face */
           const fr = isF(ri, LM.render.skin), fs = isF(si, LM.cells[n - 1].skin);
           if (fr) { cr[0] += a; cr[1] += b; cr[2]++; } if (fs) { cs[0] += a; cs[1] += b; cs[2]++; } if (fr && fs) both++; else if (fr) g++; else if (fs) m++;
         }
         const tot = cs[2] || 1; return cs[2] < 300 ? { ghostPct: null, missPct: null, offPx: null, sheetPx: cs[2] } : { ghostPct: 100 * g / tot, missPct: 100 * m / tot, offPx: cr[2] && cs[2] ? Math.hypot(cr[0] / cr[2] - cs[0] / cs[2], cr[1] / cr[2] - cs[1] / cs[2]) * PPU : null, sheetPx: cs[2] };
       };
       for (let n = 1; n <= FACES.length; n++) {
-        const [nm, parts] = FACES[n - 1]; const cells = await L.apply(parts), d = L.flat(1024);
-        fc.getContext('2d').putImageData(d, 0, 0); const col = (n - 1) % 4, row = ((n - 1) / 4) | 0;
+        const [nm, parts] = FACES[n - 1]; const cells = await L.apply(parts); L.hook?.setThanaka(true); const dOn = L.flat(1024); L.hook?.setThanaka(false); const d = L.flat(1024); L.hook?.setThanaka(true); /* the numbers are measured WITHOUT the thanaka layer (the leaves are not the face's seam); the picture has it */
+        fc.getContext('2d').putImageData(dOn, 0, 0); const col = (n - 1) % 4, row = ((n - 1) / 4) | 0;
         const r = LM.cells[n - 1].rect; bg.drawImage(img, r.x, r.y, r.w, r.h, col * 600, row * 300, 300, 300); bg.drawImage(fc, 0, 0, 1024, 1024, col * 600 + 300, row * 300, 300, 300);
         const M = LM.cells[n - 1].M, up = feat(d, 1024, n, d, sheet, M, 'up'), mo = feat(d, 1024, n, d, sheet, M, 'mo');
         out.cells.push({ n, name: nm, cells, up, mo, seam: seam(d), rmsPx: LM.cells[n - 1].rmsPx });
