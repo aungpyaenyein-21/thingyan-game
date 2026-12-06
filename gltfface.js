@@ -191,7 +191,7 @@ export function attachFace(ch, model, mat, o = {}) {
   }).catch(e => { console.warn('T20: face sheet not used (' + (e?.message || e) + '); baked face'); st.failed = true; });
   const draw = (r, key) => {
     const t0 = performance.now(), prevRT = r.getRenderTarget(), ac = r.autoClear, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
-    r.setRenderTarget(rt); if (!st.cleared) { r.setClearColor(0, 0); r.autoClear = true; r.clear(); st.cleared = true; r.setClearColor(cc, ca); }
+    r.setRenderTarget(rt); r.setClearColor(0, 0); r.autoClear = true; r.clear(); st.cleared = true; r.setClearColor(cc, ca); /* cleared on EVERY redraw: an ear (or any) triangle with nothing to paint discards, so the previous face's red ears / features must not survive */
     r.autoClear = false; r.render(st.scene, st.cam); r.setRenderTarget(prevRT); r.autoClear = ac;
     st.draws++; st.lastMs = performance.now() - t0; st.last = key;
   };

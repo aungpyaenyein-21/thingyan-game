@@ -127,6 +127,19 @@ const save = (name, dataUrl) => fs.writeFileSync(path.join(OUT, name), Buffer.fr
     const same = await p.evaluate(async FACES => { const L = window.lab, px = () => { const c = L.geom('front', 300, 'grey').getContext('2d').getImageData(0, 0, 300, 300).data; let h = 0; for (let i = 0; i < c.length; i += 7) h = (h * 31 + c[i]) | 0; return h; }; await L.apply('ok'); const a = px(); await L.apply('shock'); const b = px(); await L.apply('cry'); return [a, b, px()]; }, FACES);
     ok(same[0] === same[1] && same[1] === same[2], 'the geometry render does not change with the face (the bake is texture only)', JSON.stringify(same));
   }
+  if (want('ears')) { /* red ears only while the face has redEar (cell 5); every other face = the blank base's skin */
+    const E = await p.evaluate(async FACES => {
+      const L = window.lab, PPU = 1024 / (2 * L.PLANE.half), px = d => { /* mean ear colour at the ear tips (plane a = +-.16, b .70) */ const o = []; for (const a of [-.16, .16]) { const x = Math.round(a * PPU + 512), y = Math.round(512 - (.70 - L.PLANE.ccy) * PPU); let s = [0, 0, 0], n = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const i = ((y + dy) * 1024 + x + dx) * 4; s[0] += d.data[i]; s[1] += d.data[i + 1]; s[2] += d.data[i + 2]; n++; } o.push(s.map(v => v / n)); } return [0, 1, 2].map(k => (o[0][k] + o[1][k]) / 2); };
+      const raw = px(await L.rawFlat(1024)), r = { raw, faces: [] }; await L.apply(FACES[0][1]); const fresh1 = px(L.flat(1024)); r.fresh1 = fresh1;
+      for (let k = 0; k < FACES.length; k++) { await L.apply(FACES[k][1]); r.faces.push(px(L.flat(1024))); }
+      await L.apply(FACES[4][1]); r.red = px(L.flat(1024)); await L.apply(FACES[0][1]); r.after = px(L.flat(1024)); return r;
+    }, FACES);
+    const dd = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    console.log('EARS raw', JSON.stringify(E.raw.map(v => +v.toFixed(1))), '| cell 5', JSON.stringify(E.red.map(v => +v.toFixed(1))), '| per face max dRGB vs base:', JSON.stringify(E.faces.map(f => +dd(f, E.raw).toFixed(1))), '| cell 5 -> cell 1 vs fresh cell 1:', dd(E.after, E.fresh1).toFixed(2));
+    ok(dd(E.red, E.raw) > 15, 'redEar (cell 5) tints the ears', dd(E.red, E.raw).toFixed(1));
+    ok(dd(E.after, E.fresh1) < 3, 'ears after cell 5 -> cell 1 equal a fresh cell 1 (dRGB < 3)', dd(E.after, E.fresh1).toFixed(2));
+    ok(E.faces.every((f, i) => i === 4 || dd(f, E.raw) < 3), 'ears = the base skin for every non-redEar face', JSON.stringify(E.faces.map(f => +dd(f, E.raw).toFixed(1))));
+  }
   if (want('thanaka')) { /* thanaka on / off, a toggle is a uniform flip (no redraw), the leaves only on the cheeks; the nose is never painted */
     const T = await p.evaluate(async FACES => {
       const L = window.lab, PPU = 1024 / (2 * L.PLANE.half), st = L.hook.state, out = { faces: [], png: null }, S = 512, c = document.createElement('canvas'); c.width = S * 6; c.height = S; const g = c.getContext('2d'), cv = d => { const o = document.createElement('canvas'); o.width = o.height = 1024; o.getContext('2d').putImageData(d, 0, 0); return o; };
