@@ -6,7 +6,7 @@
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
 import { PAL } from '../world.js?v=24';
-import { ROAD } from './set.js?v=28';
+import { ROAD, glbTrishaw } from './set.js?v=29';
 
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const { THREE, scene, bean, mesh, box, cyl, textTex, bubbleTex, rnd, pick } = W;
@@ -269,7 +269,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     const g = trike.g, o = { parent: g }, tm = '#2f6f8f'; bikeFrame(o, tm);
     const w = mesh(new THREE.TorusGeometry(.24, .025, 6, 14), '#2b2730', -.1, .24, .78, o); w.userData.wheel = true;
     box(.95, .06, .1, tm, -.05, .5, .4, o); box(.75, .08, .55, tm, -.1, .42, .78, o); box(.08, .38, .55, tm, -.1, .5, .78, o); box(.66, .06, .48, '#c8553d', -.1, .5, .78, o);
-    trike.wheels = wheelsOf(g); trike.roll = s => { for (const m of trike.wheels) m.rotation.z -= s / .27; };
+    trike.wheels = wheelsOf(g); const glbW = glbTrishaw(g); trike.roll = s => { for (const m of glbW.length ? glbW : trike.wheels) m.rotation.z -= s / .27; };
     trike.rider = npc({ age: 'adult', topStyle: 'tank', shirt: '#fff6ea', bottom: 'longyi', hat: 'bucket' }); rideOn(g, trike.rider); people.push(trike.rider);
     g.position.set(-2.2, .03, 1.0); g.rotation.y = -Math.PI / 2; // waits on the verge by the side lane (clear of the old car)
   }
@@ -283,7 +283,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       const fetch = !fare.g.visible && (morning() || rnd() < .4);
       if (fetch) { // she walks out of the flats, climbs into the sidecar
         fare.g.position.set(BOUNDS.x0 - .6, 0, 6.05); show(fare, true); await walk(fare, [[-3.1, 6.05], [-3.05, 5.9], [-3.05, 2.8], [-2.95, 1.7]]); // in from the street, up the side lane
-        trike.g.add(fare.g); fare.g.position.set(-.15, .5 - .24, .78); fare.g.rotation.y = Math.PI; fare.anim.setLoop('sit'); fare.anim.play('sitdown');
+        trike.g.add(fare.g); fare.g.position.set(.12, .5 - .24, .78); fare.g.rotation.y = Math.PI / 2; /* faces forward, back to the backrest, feet to the footboard */ fare.anim.setLoop('sit'); fare.anim.play('sitdown');
       }
       await drive(trike, TRIKE_OUT);
       if (fetch) { // off at the market lane; she goes shopping and walks home
@@ -303,9 +303,9 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const [T1, T2] = L.STAND_TRIKES, at = (t, lx, lz) => [t.x + lx * Math.cos(t.ry) + lz * Math.sin(t.ry), t.z - lx * Math.sin(t.ry) + lz * Math.cos(t.ry)];
   const standers = [npc(RIDER()), npc(RIDER()), npc(RIDER())];
   { // one on his saddle, one lounging back in his sidecar, one on the bench
-    const [a, b, c] = standers, [ax, az] = at(T1, -.17, 0), [bx, bz] = at(T2, -.15, .78);
+    const [a, b, c] = standers, [ax, az] = at(T1, -.17, 0), [bx, bz] = at(T2, .12, .78);
     a.g.position.set(ax, T1.y + .76 - (a.ch.hipH + .02) * a.g.scale.x, az); a.g.rotation.y = T1.ry + Math.PI / 2; a.anim.setLoop('coast');
-    b.g.position.set(bx, T2.y + .26, bz); b.g.rotation.y = T2.ry + Math.PI; b.anim.setLoop('sit');
+    b.g.position.set(bx, T2.y + .26, bz); b.g.rotation.y = T2.ry + Math.PI / 2; b.anim.setLoop('sit');
     c.g.position.set(L.STAND.x - .4, .3, L.STAND.z + .45); c.g.rotation.y = Math.atan2((ax + bx) / 2 - c.g.position.x, (az + bz) / 2 - c.g.position.z); c.anim.setLoop('sit');
   }
   knot(standers, true, TALK); people.push(...standers);

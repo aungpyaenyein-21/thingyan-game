@@ -476,6 +476,7 @@ export function buildSet(W) {
     for (const [wx, wz, r] of [[-.5, 0, .32], [.45, 0, .32], [-.05, .75, .26]]) mesh(new THREE.TorusGeometry(r, .03, 6, 16), '#2b2730', wx, r, wz, o);
     box(.9, .06, .1, tm, 0, .62, 0, o); box(.7, .08, .5, tm, -.05, .45, .72, o); box(.62, .32, .08, tm, -.05, .52, .95, o); box(.5, .06, .36, '#c8553d', -.05, .55, .72, o);
     solid(x + Math.sin(ry) * .35, z + Math.cos(ry) * .35, 1.2, 1.2); // the bike and its sidecar
+    glbTrishaw(g);
   }
   trishaw(-7.6, 13.8, -.4); trishaw(-5.6, 13.9, .3); trishaw(.6, 13.8, -.2);
   mesh(new THREE.PlaneGeometry(3.2, .55), W.furniture(new THREE.MeshLambertMaterial({ map: textTex('ရပ်ကွက် ဈေး ↓', '#c8553d', '#ffe7a3', 512, 90, 56), side: THREE.DoubleSide })), 11.45, 2.7, 16.9, { cast: false }).rotation.y = Math.PI / 2;
@@ -718,4 +719,19 @@ export function buildSet(W) {
     solid(X, Z - .2, 2.7, .5);
   }
   return L;
+}
+
+// the detailed trishaw (art/trishaw.glb, source art/src/props.blend): faces +x, sidecar on +z, nodes wheel_* spin.
+// glbTrishaw(g) hides g's code-built meshes once it loads (the code-built one stays if it's missing) and returns the wheels.
+let trishawP = null;
+export function glbTrishaw(g) {
+  const old = g.children.filter(o => o.isMesh), wheels = [];
+  trishawP ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('../art/trishaw.glb', import.meta.url).href))
+    .then(gl => gl.scene, e => { console.warn('trishaw.glb not loaded; code-built trishaw', e?.message || e); return null; });
+  trishawP.then(src => {
+    if (!src) return;
+    const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; if (o.name.startsWith('wheel_')) wheels.push(o); });
+    for (const o of old) o.visible = false; g.add(m);
+  });
+  return wheels;
 }
