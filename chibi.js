@@ -2,6 +2,7 @@
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { attachModel } from './gltfchibi.js?v=1'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
 const UP = .2, LO = .19, ANKLE = .075;         // thigh, shin, ankle→sole (longer legs than v1)
@@ -477,8 +478,10 @@ export function makeChibi(opts = {}) {
 
   skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), new Set(), wetMats); // the torso's outline stays its own child: the hem moves (T18)
 
-  return { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
+  const ch = { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
     wet: 0, wetShown: false, wetMats, hairVol: vol, drips, bubble: null };
+  if (o.model) attachModel(ch, o.model, o); // T19
+  return ch;
 }
 
 // ---------- one draw instead of ~60: every plain-coloured part becomes a vertex of one skinned mesh per material kind ----------
@@ -632,8 +635,8 @@ const mix = (a, b, w) => { const o = { ...a }; for (const k of KEYS) o[k] = a[k]
 // shoulder→hand line at the target, then a twist about that line so the elbow points down and a little out (the pole).
 // d = the hand target in the shoulder's parent (spine) space, relative to the shoulder; side = +1 left arm (+x), −1 right.
 const _ik = { h: new THREE.Vector3(), d: new THREE.Vector3(), el: new THREE.Vector3(), pole: new THREE.Vector3(), q: new THREE.Quaternion(), tw: new THREE.Quaternion() };
-export function solveArm(d, side = 1, q = new THREE.Quaternion()) {
-  const a = ARM_UP, b = ARM_LO, len = d.length(), L = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 1e-3, len));
+export function solveArm(d, side = 1, q = new THREE.Quaternion(), a = ARM_UP, b = ARM_LO) { // a, b: arm lengths (T19: the glb's own)
+  const len = d.length(), L = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 1e-3, len));
   const e = -(Math.PI - Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - L * L) / (2 * a * b)))));
   const dn = _ik.d.copy(d).normalize(); if (len < 1e-6) dn.set(0, -1, 0);
   q.setFromUnitVectors(_ik.h.set(0, -a - b * Math.cos(e), -b * Math.sin(e)).normalize(), dn);
@@ -865,7 +868,7 @@ export class ChibiAnimator {
       const r = this.reach[k]; if (!r || !(r.w > 0)) return;
       const a = c.arms[i], d = r.target.isObject3D ? r.target.getWorldPosition(_a) : _a.copy(r.target);
       c.spine.worldToLocal(d).sub(a.sh.position);
-      const s = solveArm(d, i ? -1 : 1, _ikq), w = Math.min(1, r.w);
+      const s = solveArm(d, i ? -1 : 1, _ikq, c.armUp, c.armLo), w = Math.min(1, r.w);
       a.sh.quaternion.slerp(s.q, w); a.elbow.rotation.x += (s.e - a.elbow.rotation.x) * w; // next frame's _apply sets the shoulder back from the pose
     });
   }
@@ -985,7 +988,7 @@ export class ChibiAnimator {
     if (this.reach.L?.w > 0 || this.reach.R?.w > 0) this._reachIK(); // after the pose (one-shots included), so a reach wins over the animation by its weight
     // face (T6.5: four parts, see _faceNow)
     const fp = this._faceNow(p, dt), key = fp.eyes + '|' + fp.brows + '|' + fp.mouth + '|' + (fp.extra || '');
-    if (key !== c.faceKey) { c.faceKey = key; c.face.material.map = c.face.material.emissiveMap = faceTex(c.opts, fp); }
+    if (key !== c.faceKey && !c.noFace) { c.faceKey = key; c.face.material.map = c.face.material.emissiveMap = faceTex(c.opts, fp); }
     // the bucket hangs from the left hand; while throwing it moves out in front between both hands (never through the body), then tips
     const B = c.bucket; B.visible = c.tool === 'bucket' || throwing;
     if (B.visible || c.hang) {
@@ -1081,6 +1084,7 @@ export class ChibiAnimator {
       const t = this.emT += dt, s = .55 * Math.min(1, t / .12) * clamp01((this.emDur - t) / .2) * (1 + .15 * Math.max(0, 1 - t / .25));
       c.bubble.scale.set(s, s, 1); c.bubble.position.y = 1.82 + Math.sin(t * 5) * .025; if (t > this.emDur) c.bubble.visible = false;
     }
+    if (c.post) c.post(p, dt); // T19: the glb retarget (after everything above has written the proxy)
   }
 }
 

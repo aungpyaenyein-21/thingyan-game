@@ -1,11 +1,12 @@
 // yangon/wardrobe.js — the barber (ဆံပင်ညှပ်ဆိုင်) and the clothes shop (အထည်ဆိုင်), opened inside their shops (rooms.js).
 // Every option is shown as a picture of you wearing it; picking one restyles you at once (live preview), saved with the story.
-import { makeChibi, HAIRS, HAIRS_DYED, TOPS } from '../chibi.js?v=36';
+import { makeChibi, HAIRS, HAIRS_DYED, TOPS } from '../chibi.js?v=37';
+import { HERO_GLB } from '../gltfchibi.js?v=1'; // T19
 
 export const LOOK0 = { hair: 'short', hairColor: HAIRS[0], topStyle: 'tee', top: '#ffc83d', bottom: 'longyi', bottomColor: ['#3f7a5a', '#72b08b'], hat: 'goggles' };
 // what never changes about the hero; S.look (hair, clothes, hat) goes on top
 const BODY = { skin: '#efc29c', age: 'adult', prop: 'gun', accent: '#e0574f', shoes: 'sneaker', shoeColor: '#c8553d', garland: false, thanaka: 'round', print: 'သင်္ကြန်', eyes: 'round', brows: 'arc', lips: 'smile', marks: 'none', head: 'wide', flower: false, build: 'broad' };
-export const makePlayer = (W, S, x, z, ry = 0) => W.bean({ ...BODY, ...S.look, tools: ['bucket', 'gun'], tool: S.tool ?? 'bucket', x, z, ry }); // carries both; R swaps
+export const makePlayer = (W, S, x, z, ry = 0) => W.bean({ ...BODY, ...S.look, tools: ['bucket', 'gun'], tool: S.tool ?? 'bucket', x, z, ry, ...(HERO_GLB ? { model: HERO_GLB } : null) }); // carries both; R swaps
 // rebuild the hero in place after a look change
 export function redress(W, S) { const old = W.player, p = makePlayer(W, S, old.g.position.x, old.g.position.z, old.g.rotation.y); W.removeChar(old); W.setPlayer(p); W.snapCam(); p.anim.play('wave'); } // snapCam: keep the room's camera, no jerk
 
