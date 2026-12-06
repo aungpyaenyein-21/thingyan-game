@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>glb lab</title>
+<style>html,body{margin:0;height:100%;background:#e8d6c0}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// T19 bench: today's hero (left) and the glb hero (right), same camera, same animator calls.
+// ?glb=art/private/hero-rig.glb (default; absent file -> procedural only + one warning) · ?m=<motion> · ?cam=front|side|q|close · ?t=<frames> · ?dt=.05 · ?live=1 (rAF loop)
+// window.lab: motion(name) · step(n, dt) · measure() · perf(n, kind, frames)
+import * as THREE from 'three';
+const qs = new URLSearchParams(location.search), g = (k, d) => qs.get(k) ?? d;
+const { makeChibi, ChibiAnimator, setFaces } = await import('../../chibi.js?v=37');
+const { CAST } = await import('../../cast.js?v=19');
+const { loadModel, HERO_GLB } = await import('../../gltfchibi.js?v=1');
+const model = qs.has('glb') ? HERO_GLB : await loadModel('art/private/hero-rig.glb'); /* ?glb= is loaded (once) by gltfchibi.js itself */
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#e8d6c0');
+scene.add(new THREE.HemisphereLight('#ffe2c4', '#9a7fb8', 1.8)); const sun = new THREE.DirectionalLight('#ffd6a0', 2.2); sun.position.set(-3, 5, 4); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshLambertMaterial({ color: '#d9b894' })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, .1, 100);
+const CAMS = { front: [0, .9, 4.6], side: [4.6, .9, 0], q: [2.4, 1.2, 3.8], close: [.9, .9, 2.0] }, cp = CAMS[g('cam', 'front')]; cam.position.set(...cp); cam.lookAt(0, g('cam') === 'close' ? .78 : .5, 0);
+const opts = { ...CAST[0].opts, tools: ['bucket'], tool: 'bucket' };
+const mk = (x, z, withModel, o = opts) => { const ch = makeChibi(withModel ? { ...o, model, keepLegK: g('legk') === 'proxy', spineFrac: g('sf') ? g('sf').split(',').map(Number) : undefined } : o), anim = new ChibiAnimator(ch, () => {}); ch.root.position.set(x, 0, z); scene.add(ch.root); return { ch, anim }; };
+const heroes = [mk(-.7, 0, false)]; if (model) heroes.push(mk(.7, 0, true));
+const target = new THREE.Vector3();
+function motion(name) {
+  for (const { ch, anim } of heroes) {
+    anim.setLoop('idle'); anim.one = null; anim.chat = null; anim.talking = false; anim.reach = { L: null, R: null };
+    ch.root.position.y = 0;
+    if (['walk', 'run', 'jog', 'sit', 'idle'].includes(name)) anim.setLoop(name);
+    else if (name === 'chat') { anim.chat = 'speak'; anim.talking = true; }
+    else if (name === 'reach') { target.set(ch.root.position.x + .35, 1.0, .5); anim.reach.R = { target: target.clone(), w: 1 }; target.x = ch.root.position.x - .35; target.y = .75; target.z = .4; anim.reach.L = { target: target.clone(), w: 1 }; }
+    else anim.play(name);
+  }
+}
+const P0 = new THREE.Vector3(), P1 = new THREE.Vector3();
+function step(n, dt = .05, render = true) { for (let i = 0; i < n; i++) for (const h of heroes) h.anim.update(dt); if (render) renderer.render(scene, cam); }
+// world positions of the joints, relative to each hero's root, proxy vs glb bone
+function measure() {
+  const out = [];
+  for (const { ch } of heroes) {
+    ch.root.updateMatrixWorld(true);
+    const P = o => ch.root.worldToLocal(o.getWorldPosition(new THREE.Vector3())).toArray();
+    const r = { glb: !!ch.glb, sole: ch.glb ? ch.soleY : .075, proxy: { hand: [0, 1].map(i => P(ch.arms[i].hand)), elbow: [0, 1].map(i => P(ch.arms[i].elbow)), knee: [0, 1].map(i => P(ch.legs[i].knee)), foot: [0, 1].map(i => P(ch.legs[i].foot)), head: P(ch.head) } };
+    if (ch.glb) { const b = ch.glbBones, S = ['Left', 'Right']; r.bone = { hand: S.map(s => P(b[s + 'Hand'] || b['mixamorig' + s + 'Hand'])), elbow: S.map(s => P(b[s + 'ForeArm'])), knee: S.map(s => P(b[s + 'Leg'])), foot: S.map(s => P(b[s + 'Foot'])), toe: S.map(s => P(b[s + 'ToeBase'])) }; }
+    out.push(r);
+  }
+  return out;
+}
+async function perf(n, kind, frames = 40, dt = .05) {
+  for (const h of heroes) scene.remove(h.ch.root); const pool = [];
+  const cols = Math.ceil(Math.sqrt(n * 1.6)), rows = Math.ceil(n / cols);
+  for (let i = 0; i < n; i++) { const h = mk(((i % cols) - cols / 2) * .9, -Math.floor(i / cols) * .9, kind === 'glb' && !!model); h.anim.setLoop('walk'); h.ch.root.traverse(m => { if (m.isMesh) m.castShadow = false; }); pool.push(h); }
+  cam.position.set(0, 6, 9); cam.lookAt(0, 0, -rows * .4);
+  for (let i = 0; i < 5; i++) { for (const h of pool) h.anim.update(dt); renderer.render(scene, cam); } // warm up (shaders, textures)
+  let tu = 0, tf = 0;
+  for (let i = 0; i < frames; i++) { const a = performance.now(); for (const h of pool) h.anim.update(dt); const b = performance.now(); renderer.render(scene, cam); const c = performance.now(); tu += b - a; tf += c - a; }
+  const info = renderer.info.render, res = { kind, n, updateMs: tu / frames, frameMs: tf / frames, calls: info.calls, tris: info.triangles };
+  for (const h of pool) scene.remove(h.ch.root); return res;
+}
+window.lab = { THREE, scene, cam, renderer, heroes, motion, step, measure, perf, model: !!model };
+if (g('m')) motion(g('m'));
+if (g('gaze')) for (const h of heroes) h.anim.gaze = +g('gaze');
+step(+g('t', 0), +g('dt', .05)); renderer.render(scene, cam); window.ready = true;
+if (g('live')) { let last = performance.now(); renderer.setAnimationLoop(() => { const n = performance.now(); step(1, Math.min(.05, (n - last) / 1e3)); last = n; }); }
+</script></body></html>

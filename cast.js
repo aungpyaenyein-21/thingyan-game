@@ -1,7 +1,8 @@
 // cast.js — the named characters of the story (CHARACTERS.md), built on chibi.js: fixed looks, their props, and the
 // animation tics that belong to each of them. makeCast(id) → { ch, anim, acts } where acts = this character's own buttons.
 import * as THREE from 'three';
-import { makeChibi, ChibiAnimator, LOOPS, ONESHOT, SKINS, HAIRS, HAIR_GREY, IRIS, registerTic, setFaces } from './chibi.js?v=36';
+import { makeChibi, ChibiAnimator, LOOPS, ONESHOT, SKINS, HAIRS, HAIR_GREY, IRIS, registerTic, setFaces } from './chibi.js?v=37';
+import { HERO_GLB } from './gltfchibi.js?v=1'; // T19: ?glb= re-skins the hero (null otherwise)
 
 const BLUE = '#2f8fd6', RED = '#e0574f', YELLOW = '#ffc83d';
 const mat = {}; const M = c => mat[c] ??= new THREE.MeshLambertMaterial({ color: c });
@@ -95,7 +96,8 @@ function wall(ch) { // a corner of brick wall, in front and to her right, that s
   for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) mesh(new THREE.BoxGeometry(.17, .09, .012), '#b5765a', w, -.2 + c * .2 + (r % 2) * .1, .12 + r * .21, .053);
   ch.wall = w; return w;
 }
-export function earBlush(ch) { // red ears over the real ones (exported: the ward puts them on {နာမည်} too — 1-8): they sit on the skull pivot, which carries the head shape's squash
+export function earBlush(ch) { if (ch.glb) return () => {}; // T19: the glb's face is baked
+   // red ears over the real ones (exported: the ward puts them on {နာမည်} too — 1-8): they sit on the skull pivot, which carries the head shape's squash
   const sk = ch.head.children.find(o => !o.isMesh) ?? ch.head;
   const ms = [-1, 1].map(s => mesh(new THREE.SphereGeometry(.056, 10, 8), '#ff3a3a', sk, s * R * .99, -.02, 0)); for (const m of ms) { m.scale.set(.6, 1.1, .9); m.visible = false; } return v => ms.forEach(m => m.visible = v); }
 
@@ -238,7 +240,7 @@ const DAY1 = {
 };
 export function makeCast(id, emit, { kit } = {}) {
   const def = CAST.find(c => c.id === id), k = kit === 'day1' ? DAY1[id] : null;
-  const ch = makeChibi(k?.opts ? { ...def.opts, ...k.opts } : def.opts); (k?.build ?? def.build)(ch); ch.gogglesUp = true; ch.faceId = def.id; // faceId: the per-character overrides in chibi.js FACE_OV
+  const ch = makeChibi({ ...(k?.opts ? { ...def.opts, ...k.opts } : def.opts), ...(id === 'hero' && HERO_GLB ? { model: HERO_GLB } : null) }); (k?.build ?? def.build)(ch); ch.gogglesUp = true; ch.faceId = def.id; // faceId: the per-character overrides in chibi.js FACE_OV
   const anim = new ChibiAnimator(ch, emit);
   const act = (k) => { // what this character's own buttons do
     if (k.startsWith('loop:')) {

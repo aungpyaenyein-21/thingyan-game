@@ -1,0 +1,121 @@
+// gltfchibi.js (T19) — draw a character from a rigged .glb while ChibiAnimator still does all the moving.
+// makeChibi() builds its usual invisible pivot hierarchy (the proxy rig). attachModel() re-lays the proxy to the glb's joint positions and
+// segment lengths, hides the proxy meshes, and installs ch.post(): every frame the proxy joints' rotations are copied onto the glTF bones
+// relative to each bone's rest pose (docs/plans/T19.md has the maths). Nothing here runs unless opts.model is given.
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+// ?glb=<path>: a same-origin path under art/ (resolved from the site root), loaded once. Any failure -> null -> the procedural hero.
+export const GLB_PATH = /^art\/(?!.*\.\.)[\w/.-]+\.glb$/;
+export async function loadModel(path) {
+  try {
+    if (!GLB_PATH.test(path)) throw new Error('only art/…/*.glb paths are accepted');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    return await new GLTFLoader().loadAsync(new URL(path, import.meta.url).href);
+  } catch (e) { console.warn('T19: glb hero not used (' + (e?.message || e) + '); procedural hero'); return null; }
+}
+const flag = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glb') : null;
+export const HERO_GLB = flag ? await loadModel(flag) : null;
+
+const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3();
+const UPV = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), FWD = new THREE.Vector3(0, 0, 1);
+const _qa = Q(), _qb = Q(), _qI = new THREE.Quaternion(0, 0, 0, 1), _v = V();
+
+// the bones, parent first: [name, chain key (the per-frame quaternion that drives it; none = rest), [segment from, to] for the A-pose correction, the proxy's rest direction]
+const SPEC = [
+  ['Root'], ['Hips', 'hips', ['Hips', 'Spine'], UPV],
+  ['Spine', 'sp0', ['Spine', 'Spine1'], UPV], ['Spine1', 'sp1', ['Spine1', 'Spine2'], UPV], ['Spine2', 'sp2', ['Spine2', 'Neck'], UPV],
+  ['Neck', 'neck', ['Neck', 'Head'], UPV], ['Head', 'head', ['Neck', 'Head'], UPV],
+  ...['Left', 'Right'].flatMap((S, i) => [
+    [S + 'Shoulder'],
+    [S + 'Arm', 'arm' + i, [S + 'Arm', S + 'ForeArm'], DOWN], [S + 'ForeArm', 'fore' + i, [S + 'ForeArm', S + 'Hand'], DOWN], [S + 'Hand', 'hand' + i, [S + 'ForeArm', S + 'Hand'], DOWN],
+    [S + 'UpLeg', 'leg' + i, [S + 'UpLeg', S + 'Leg'], DOWN], [S + 'Leg', 'shin' + i, [S + 'Leg', S + 'Foot'], DOWN], [S + 'Foot', 'foot' + i, [S + 'Foot', S + 'ToeBase'], FWD],
+    [S + 'ToeBase']])];
+const nm = b => b.name.replace(/^mixamorig:?/, ''); // GLTFLoader strips the colon
+
+export function attachModel(ch, model, o = {}) {
+  const src = model.scene || model, root = ch.root, body = ch.body, k = ch.scale;
+  root.updateMatrixWorld(true);
+  // 1. the proxy's own height (its visible meshes, not the tools), in body units
+  const keep = new Set([ch.gun, ch.cane].filter(Boolean)), bb = new THREE.Box3(), mb = new THREE.Box3();
+  const inKeep = m => { for (let q = m; q && q !== body; q = q.parent) if (keep.has(q)) return true; return false; };
+  body.traverse(m => { if (m.isMesh && !inKeep(m) && m.geometry) { mb.setFromObject(m); bb.union(mb); } });
+  const H = bb.max.y / k;
+  // 2. hide the proxy's meshes (the pivots stay: the animator and the sockets use them)
+  body.traverse(m => { if (m.isMesh && !inKeep(m)) m.visible = false; });
+  // 3. the glb: its own skeleton per character, a Lambert material per character (wet tint), facing +x -> +z
+  const scene = cloneSkinned(src); let mesh = null;
+  scene.traverse(m => { if (m.isSkinnedMesh) mesh = m; });
+  const top = new THREE.Box3().setFromObject(scene).max.y, s = (o.glbScale ?? 1) * H / top;
+  const old = mesh.material, mat = new THREE.MeshLambertMaterial({ map: old.map, side: old.side, color: 0xffffff });
+  mesh.material = mat; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false;
+  const fix = new THREE.Group(); fix.rotation.y = -Math.PI / 2; fix.scale.setScalar(s); fix.add(scene); body.add(fix);
+  ch.glb = true; ch.glbBones = null; ch.noFace = true; ch.torso = ch.skirtMesh = ch.tail = null; ch.hairVol = [];
+  ch.wetMats = [{ color: mat.color, specular: new THREE.Color(), userData: { base: mat.color.clone() } }]; // the wet loop darkens this
+  // 4. rest capture, in root space (= body units: the root has no rotation yet and body is the identity)
+  root.updateMatrixWorld(true);
+  const bones = {}; scene.traverse(b => { if (b.isBone) bones[nm(b)] = b; });
+  for (const [n] of SPEC) if (!bones[n]) throw new Error('T19: missing bone ' + n);
+  { const h = root.worldToLocal(bones.Hips.getWorldPosition(V())); fix.position.set(-h.x, 0, -h.z); root.updateMatrixWorld(true); } // centre the glb's hips on the proxy's axis
+  const P = {}, R = {}, rootQ = root.getWorldQuaternion(Q()).invert();
+  for (const n in bones) { P[n] = root.worldToLocal(bones[n].getWorldPosition(V())); R[n] = rootQ.clone().multiply(bones[n].getWorldQuaternion(_qa)); }
+  ch.glbBones = bones; ch.soleY = (P.LeftFoot.y + P.RightFoot.y) / 2; // (ankle height above the sole, body units)
+  const len = (a, b) => P[a].distanceTo(P[b]);
+  // seated (thigh level, shin upright, body dropped p.y * legK): where the sole ends up for the proxy kid, so the glb's longer leg can be raised to the same floor
+  const seatSole = (hipY, up, lo, ankle, legK) => hipY - .2 * legK - up * Math.cos(1.45) - lo - ankle;
+  const sole0 = seatSole(ch.hips.position.y, -ch.legs[0].knee.position.y, -ch.legs[0].foot.position.y, .075, ch.legK);
+  // 5. proxy pivots at the glb's joints and lengths
+  const skull = P.Head.y + (H - P.Head.y) / 2; // the skull centre: talk shots / head.getWorldPosition frame the face
+  ch.hips.position.set(0, P.Hips.y, 0);
+  ch.spine.position.set(0, P.Spine.y - P.Hips.y, 0);
+  ch.neck.position.set(0, P.Neck.y - P.Spine.y, 0);
+  ch.head.position.set(0, skull - P.Neck.y, 0);
+  ch.armUp = (len('LeftArm', 'LeftForeArm') + len('RightArm', 'RightForeArm')) / 2; ch.armLo = (len('LeftForeArm', 'LeftHand') + len('RightForeArm', 'RightHand')) / 2;
+  ['Left', 'Right'].forEach((S, i) => {
+    const a = ch.arms[i], l = ch.legs[i];
+    a.sh.position.copy(P[S + 'Arm']).sub(P.Spine); a.sh.position.z = 0; a.elbow.position.set(0, -ch.armUp, 0); a.hand.position.set(0, -ch.armLo, 0);
+    l.hip.position.copy(P[S + 'UpLeg']).sub(P.Hips); l.hip.position.z = 0; l.knee.position.set(0, -len(S + 'UpLeg', S + 'Leg'), 0); l.foot.position.set(0, -len(S + 'Leg', S + 'Foot'), 0);
+  });
+  const tk = (P.Neck.y - P.Hips.y) / .36; // torso size vs the chibi's (.36 hips to neck): re-seat the carry points
+  ch.sockets.chest.position.multiplyScalar(tk); ch.sockets.back.position.multiplyScalar(tk);
+  ch.sockets.head.position.y = H - skull + .06;
+  // the animator's ground speed, hop and sit drop scale with legK (a kid is .8): the glb's legs are longer, so its legK follows them and the stance foot stays planted (o.keepLegK keeps the proxy's)
+  if (!o.keepLegK) ch.legK = (P.Hips.y - (P.LeftFoot.y + P.RightFoot.y) / 2) / .39;
+  const raise = sole0 - seatSole(P.Hips.y, len('LeftUpLeg', 'LeftLeg'), len('LeftLeg', 'LeftFoot'), (P.LeftFoot.y + P.RightFoot.y) / 2, ch.legK);
+  // 6. K = C * R per driven bone: the glb's rest orientation straightened to the proxy's rest pose (the A-pose correction is C)
+  const ent = SPEC.map(([n, key, seg, want]) => {
+    const e = { n, bone: bones[n], key, par: -1, K: Q(), rest: bones[n].quaternion.clone(), W: Q() };
+    if (key) { _v.copy(P[seg[1]]).sub(P[seg[0]]).normalize(); _qa.setFromUnitVectors(_v, want); e.K.multiplyQuaternions(_qa, R[n]); }
+    return e;
+  });
+  const idx = {}; ent.forEach((e, i) => { idx[e.n] = i; const p = e.bone.parent; e.par = p && p.isBone ? (idx[nm(p)] ?? -1) : -1; });
+  ent[0].W.copy(R.Root); // Root never moves
+  // 7. the per-frame hook, run at the end of ChibiAnimator._apply
+  const c = { hips: Q(), Sq: Q(), sp0: Q(), sp1: Q(), sp2: Q(), neck: Q(), head: Q() };
+  const D = {}; ['arm', 'fore', 'hand', 'leg', 'shin', 'foot'].forEach(n => D[n] = [Q(), Q()]);
+  const SF = o.spineFrac ?? [1, 1], seatK = q => { const t = Math.min(1, Math.max(0, (q - .55) / .55)); return t * t * (3 - 2 * t); };
+  const frac = (q, w) => _qb.copy(_qI).slerp(q, w);
+  ch.post = () => {
+    if (!body.visible) return; // culled by world.js: the pose is not needed
+    body.position.y += raise * seatK(Math.min(-ch.legs[0].hip.rotation.x, -ch.legs[1].hip.rotation.x)); // seated: the glb's feet on the same floor as the proxy kid's
+    const { hips, spine, neck, head } = ch, Hq = c.hips.copy(hips.quaternion), Sq = c.Sq.multiplyQuaternions(Hq, spine.quaternion);
+    c.sp0.multiplyQuaternions(Hq, frac(spine.quaternion, SF[0]));
+    c.sp1.multiplyQuaternions(Hq, frac(spine.quaternion, SF[1]));
+    c.sp2.copy(Sq);
+    c.neck.multiplyQuaternions(Sq, neck.quaternion).multiply(frac(head.quaternion, .35));
+    c.head.multiplyQuaternions(Sq, neck.quaternion).multiply(head.quaternion);
+    for (let i = 0; i < 2; i++) {
+      const a = ch.arms[i], l = ch.legs[i];
+      D.arm[i].multiplyQuaternions(Sq, a.sh.quaternion); D.fore[i].multiplyQuaternions(D.arm[i], a.elbow.quaternion); D.hand[i].multiplyQuaternions(D.fore[i], a.hand.quaternion);
+      D.leg[i].multiplyQuaternions(Hq, l.hip.quaternion); D.shin[i].multiplyQuaternions(D.leg[i], l.knee.quaternion); D.foot[i].multiplyQuaternions(D.shin[i], l.foot.quaternion);
+    }
+    for (let i = 1; i < ent.length; i++) {
+      const e = ent[i], pw = ent[e.par].W, key = e.key;
+      if (!key) { e.bone.quaternion.copy(e.rest); e.W.multiplyQuaternions(pw, e.rest); continue; }
+      const chain = c[key] ?? D[key.slice(0, -1)][+key.slice(-1)];
+      e.W.multiplyQuaternions(chain, e.K); e.bone.quaternion.copy(pw).invert().multiply(e.W);
+    }
+  };
+  ch.post();
+  return ch;
+}
