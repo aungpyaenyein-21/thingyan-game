@@ -2,7 +2,7 @@
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attachModel } from './gltfchibi.js?v=3'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
+import { attachModel } from './gltfchibi.js?v=4'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
 const UP = .2, LO = .19, ANKLE = .075;         // thigh, shin, ankle→sole (longer legs than v1)
@@ -1071,6 +1071,7 @@ export class ChibiAnimator {
     }
     // wet: darker, glossy clothes + hair, flatter spikes/bangs, drips falling off; all back to dry as wet → 0
     if (c.wet > 0 || c.wetShown) {
+      if (c.wet > .45 && c.thanakaOn) c.setThanaka(false); /* T20b: a real soaking washes the thanaka off; it stays off until the next day (setThanaka(true)) */
       const w = c.wet = Math.max(0, c.wet - dt / 10);
       for (const m of c.wetMats) { m.color.copy(m.userData.base).multiplyScalar(1 - .32 * w); m.specular.setScalar((m.userData.spec || 0) + .35 * w); }
       for (const m of c.hairVol) m.scale.y = m.userData.sy * (1 - (m.userData.flat ?? .3) * w);

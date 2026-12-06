@@ -2,8 +2,8 @@
 // Needs the packed glb art/private/hero-face.glb (node tools/face-landmarks.cjs; node tools/pack-face.cjs ...). Everything that shows the model or the sheet goes to $FACE_OUT
 // (the scratchpad), never into the repo. ONLY=side,q,gif,time,sceneb,flow to run a part.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
-const BASE = process.env.BASE || 'http://localhost:8813', OUT = process.env.FACE_OUT || '/tmp/claude-0/s/221839234407/scratchpad/t20', ROOT = path.join(__dirname, '../..');
-const PACKED = 'art/private/hero-face.glb', RAW = 'art/private/hero-rig.glb', SHEET = '/art/private/maungmaung-expressions.jpg';
+const BASE = process.env.BASE || 'http://localhost:8813', OUT = process.env.FACE_OUT || '/private/tmp/claude-502/s/503950232088/scratchpad/t20b', ROOT = path.join(__dirname, '../..');
+const PACKED = 'art/private/hero-face.glb', RAW = 'art/private/maungmaung-blank-rig.glb', SHEET = '/art/private/maungmaung-expressions.jpg';
 const ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
 fs.mkdirSync(OUT, { recursive: true });
 let fail = 0; const ok = (c, m, extra = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m + (extra ? '  ' + extra : '')); if (!c) fail++; };

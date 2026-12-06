@@ -2,7 +2,7 @@
 // five o'clock at the mandat → night at home with one question. This file owns the parts every day shares: the phase
 // (and its light), the range Mum allows today, the goal line on the HUD, the 「ရက် N」 title and the end-of-day card, and
 // the ?day=&step= debug start. What happens in each scene is story.js (lines) and main.js (play).
-import { MM, BOUNDS, LANES } from './set.js?v=28';
+import { MM, BOUNDS, LANES } from './set.js?v=29';
 
 // W.setTime: 0 the morning/afternoon light · .6 the golden five o'clock · 1.7 night
 export const PHASES = { morning: 0, day: 0, five: .6, night: 1.7 };
@@ -56,6 +56,7 @@ export function createDay(W, hud, S, { out = () => {} } = {}) {
   // ---------- title card 「ရက် N」 and the end-of-day card ----------
   function title(n = S.day, ms = 2600) {
     const t = $('title'), [a, b] = TITLE[n] ?? [`ရက် ${MM(n)}`, ''];
+    W.player?.ch?.setThanaka?.(true); /* T20b: a new day, Mum has put the thanaka back on (the glb hero's layer; a no-op for the procedural kid) */
     t.innerHTML = ''; t.append(a); const s = document.createElement('small'); s.textContent = b; t.append(s);
     t.classList.remove('gone'); return new Promise(r => setTimeout(() => { t.classList.add('gone'); r(); }, ms));
   }
