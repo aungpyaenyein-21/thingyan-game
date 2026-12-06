@@ -283,7 +283,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       const fetch = !fare.g.visible && (morning() || rnd() < .4);
       if (fetch) { // she walks out of the flats, climbs into the sidecar
         fare.g.position.set(BOUNDS.x0 - .6, 0, 6.05); show(fare, true); await walk(fare, [[-3.1, 6.05], [-3.05, 5.9], [-3.05, 2.8], [-2.95, 1.7]]); // in from the street, up the side lane
-        trike.g.add(fare.g); fare.g.position.set(.12, .5 - .24, .5); fare.g.rotation.y = Math.PI / 2; /* faces forward, back to the backrest, feet to the footboard */ fare.anim.setLoop('sit'); fare.anim.play('sitdown');
+        trike.g.add(fare.g); fare.g.position.set(-.08, .58 - .24, .5); fare.g.rotation.y = Math.PI / 2; /* faces forward, back to the backrest, feet to the footboard */ fare.anim.setLoop('sit'); fare.anim.play('sitdown');
       }
       await drive(trike, TRIKE_OUT);
       if (fetch) { // off at the market lane; she goes shopping and walks home
@@ -303,9 +303,9 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const [T1, T2] = L.STAND_TRIKES, at = (t, lx, lz) => [t.x + lx * Math.cos(t.ry) + lz * Math.sin(t.ry), t.z - lx * Math.sin(t.ry) + lz * Math.cos(t.ry)];
   const standers = [npc(RIDER()), npc(RIDER()), npc(RIDER())];
   { // one on his saddle, one lounging back in his sidecar, one on the bench
-    const [a, b, c] = standers, [ax, az] = at(T1, -.17, 0), [bx, bz] = at(T2, .12, .5);
+    const [a, b, c] = standers, [ax, az] = at(T1, -.17, 0), [bx, bz] = at(T2, -.08, .5);
     a.g.position.set(ax, T1.y + .76 - (a.ch.hipH + .02) * a.g.scale.x, az); a.g.rotation.y = T1.ry + Math.PI / 2; a.anim.setLoop('coast');
-    b.g.position.set(bx, T2.y + .26, bz); b.g.rotation.y = T2.ry + Math.PI / 2; b.anim.setLoop('sit');
+    b.g.position.set(bx, T2.y + .34, bz); b.g.rotation.y = T2.ry + Math.PI / 2; b.anim.setLoop('sit');
     c.g.position.set(L.STAND.x - .4, .3, L.STAND.z + .45); c.g.rotation.y = Math.atan2((ax + bx) / 2 - c.g.position.x, (az + bz) / 2 - c.g.position.z); c.anim.setLoop('sit');
   }
   knot(standers, true, TALK); people.push(...standers);
