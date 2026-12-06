@@ -16,6 +16,7 @@
 | T4 | [ကောက်-သယ်-ချ system](#t4-ကောက်-သယ်-ချ-system) (လက်/ရင်ဘတ်/ခေါင်းပေါ်/စက်ဘီးနောက်၊ ရေခဲ timer၊ ပက်ခံရရင် ကျ) · arm IK | ✅ 2026-10-31 (PR #29) | အခြား model |
 | T5 | [ရက် ၁ + ရက်စဉ် system](#t5-ရက်-၁--ရက်စဉ်-system) — `day.js` / `mandat.js` / `story.js`၊ ၁-၁ → ၁-၈ အစအဆုံး ကစားလို့ရ၊ M1–M3 ရေပါ၊ ၁-၇ ဖလား ပစ်လွတ် | ✅ 2026-11-02 (PR #32 · plan [plans/T5.md](plans/T5.md) · 2 reviews) — day 1 as SCENARIO v6; the story beats get reworked in T5b | အခြား model · branch `claude/day1` |
 | T5b | [Day 1 rework](#t5b-day-1-rework-issue-40) — issue #40 · SCENARIO v6.1 §3. **T5b-1 now**: Prologue + Scene A + Scene B (lines 1–31, the creator's script so far) + day-1 kit, then a 「ဆက်ရန်」 stop · **T5b-2 later**: 1-3 … 1-9 once the creator hands in the rest of the day-1 script | ✅ T5b-1 2026-11-15 (PR #45 · plan + 2 code reviews · merged) · ⏳ T5b-2 waits for the creator's script | design Opus · build Sonnet · branch `claude/day1b` |
+| T19b | [Load a model file from your device](#t19b-load-a-model-file-from-your-device-creator-2026-12-06) — ⚙ 「🧍 မော်ဒယ်ဖိုင် ဖွင့်」 picks a .glb on the phone/PC, keeps it in IndexedDB, the hero uses it after a reload; 「↩ မူလရုပ်」 clears it. The creator can play with the glb hero without the file ever being on the site | ✅ 2026-12-06 (PR · checks ALL PASS · merged) | design Opus · build Sonnet · branch `claude/glb-local` |
 | T19 | [glTF hero spike](#t19-gltf-hero-spike-creator-2026-12-06) — the hero drawn from a rigged .glb (Tripo, Mixamo bone names) and driven by the existing `ChibiAnimator`, behind `?glb=`; motion only (baked face for now); side-by-side lab + in-game Scene B + 40-character perf | ✅ 2026-12-06 spike (PR · plan + review · merged) — pose error ≤ 0.6 cm, 40 glb 3.5 ms vs 40 procedural 4.5 ms; skinning kinks in kadaw/pick/sitdown/arm-up; hero 29% faster with the glb's longer legs (`legK`) — decide in the next step | design Opus · build Sonnet · branch `claude/glb` |
 | T18 | [Longyi when seated + tucked shirt](#t18-longyi-when-seated--tucked-shirt-creator-2026-11-15) — a seated longyi / ပုဆိုး / ထဘီ drapes over the lap and down the shins (no knees through it); men's longyi has the shirt tucked in (the longyi's waist + knot over the shirt); no bottom ever pokes through a top in any pose | ✅ 2026-11-15 (PR · plan + 1 code review · merged) — htamein tucks with short tops, long blouses outside (creator to confirm) | design Opus · build Sonnet · branch `claude/cloth` |
 | T16 | [Mood + addressee + tap to advance](#t16-mood--addressee--tap-to-advance-issue-50) — issue #50: the sad face stays (Phoe Kyaw arrives `ok`, turns sad at line 24, all back to `ok` at 25), a speaker faces who they talk to (`to` on all 31 lines), listeners watch the speaker, lines wait for 「▸ ဆက်」 / E, talk director skips blocked shots, smaller ots foreground | ✅ 2026-11-15 (PR · plan + 1 code review · merged) | design Opus · build Sonnet · branch `claude/mood` |
@@ -588,6 +589,20 @@ Spec: [#40](https://github.com/aungpyaenyein-21/thingyan-game/issues/40) + its t
 Day 2+ (T6 — the pump stall, Bwa Bwa's 2-1 look) · `world.js` `camera.js` `chibi.js` `war.js` · the talk director itself (T10) · commit unless asked
 
 ---
+
+## T19b Load a model file from your device (creator, 2026-12-06)
+> 「(က)でお願い」 — the creator wants to play the game with the glb hero himself. The Tripo file is licensed and must not be on the public site, so he keeps it on his own device.
+
+**Build**
+1. `#opts` (⚙ menu) gets **「🧍 မော်ဒယ်ဖိုင် ဖွင့်」** → a hidden `<input type="file" accept=".glb,model/gltf-binary">`. On pick: size ≤ 20 MB, parse it with `GLTFLoader.parse` and require a `SkinnedMesh` and a `mixamorigHips` bone (else a short Burmese toast 「ဒီဖိုင် မသုံးနိုင်ဘူး」 and nothing saved). If it passes, save the ArrayBuffer to IndexedDB (`thingyan` db, store `models`, key `hero`), set `localStorage['thingyan.heroGlb']='1'`, and reload (keep the current URL).
+2. Boot (`gltfchibi.js`): `?glb=` still wins. Otherwise, if the localStorage marker is set, read the IndexedDB buffer and `GLTFLoader.parse` it into `HERO_GLB`. Any failure (no IDB, private mode, corrupt) → console warning, clear the marker, procedural hero. No marker → no IDB access at all (no cost for everyone else).
+3. While a local model is active the ⚙ menu also shows **「↩ မူလရုပ်」** → delete the IDB entry, clear the marker, reload.
+4. Works in the installed PWA on Android and iPhone Safari (file picker from Files/Downloads), portrait and landscape, buttons ≥ 40 px.
+5. Nothing is uploaded anywhere; the file stays on the device.
+
+**Files** — `gltfchibi.js`, `yangon.html` (two buttons + the input), `yangon/main.js` (handlers), `sw.js` + the `?v=` chain. Not: `chibi.js` logic, `story.js`, `talk.js`. Never commit `art/private`.
+
+**✅ Done means** — `docs/glb/local.cjs`: set the file through the input (Playwright `setInputFiles` with `art/private/hero-rig.glb`), page reloads, `HERO_GLB` non-null and the hero is the glb (`ch.glb`), 「↩ မူလရုပ်」 appears; reload again → still the glb; press 「↩ မူလရုပ်」 → procedural hero, marker + IDB entry gone; a bad file (a PNG renamed .glb) → toast, nothing saved; no marker → no IDB open (spy); console 0; `docs/day1b/check.cjs` ALL PASS. Phone portrait + landscape screenshots of the ⚙ menu with the new buttons (procedural hero is fine for those).
 
 ## T19 glTF hero spike (creator, 2026-12-06)
 > 「オリジナルでちゃんとしたキャラクターを作りたい… 見た目（モデル）は Blender などで作り、Three.js は表示と動きの制御」 · 「動きを見てみたい… A で試したやつをそのまま B の方でも使えるなら」

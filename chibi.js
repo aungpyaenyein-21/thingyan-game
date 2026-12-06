@@ -2,7 +2,7 @@
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attachModel } from './gltfchibi.js?v=1'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
+import { attachModel } from './gltfchibi.js?v=2'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
 const UP = .2, LO = .19, ANKLE = .075;         // thigh, shin, ankle→sole (longer legs than v1)
