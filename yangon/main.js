@@ -5,12 +5,12 @@
 // The v4 "nine favours + Mandalay bus + Phoe Tha" flow is gone (git history / docs/archive); the shops, the tea shop's
 // people and the street life stay — on day 1 they're out of Mum's range.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=3'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=24';
-import { CAT_COATS } from '../critters.js?v=14';
+import { createWorld, PAL, SKINS } from '../world.js?v=25';
+import { CAT_COATS } from '../critters.js?v=15';
 import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=30';
 import { createHud, play } from './hud.js?v=7';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=13';
-import { buildRooms } from './rooms.js?v=17';
+import { buildRooms } from './rooms.js?v=18';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
 import { startLife } from './life.js?v=29';
 import { bulbs } from './bulbs.js?v=1';

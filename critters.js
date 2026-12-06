@@ -14,6 +14,7 @@ export const CAT_COATS = [
   { main: '#9aa0a8', belly: '#eceae6', pattern: 'tabby' },                    // grey tabby
   { main: '#2e2a2e', belly: '#f3ead8', pattern: 'plain' },                    // tuxedo
   { main: '#f3ead8', belly: '#fff8ee', mark: '#e8954a', mark2: '#3a302c', pattern: 'calico' },
+  { main: '#7a5a40', belly: '#8f6c4e', pattern: 'plain' },                    // Burmese: one warm sable brown, gold eyes
 ];
 
 function tabbyTex(a, b) { // rings round the body / head
@@ -37,7 +38,7 @@ export function makeCritter(opts = {}) {
   };
   const pivot = (parent, x, y, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
 
-  const S = dog ? { r: .1, len: .16, leg: .17, head: .1 } : { r: .072, len: .17, leg: .12, head: .088 };
+  const S = dog ? { r: .085, len: .2, leg: .21, head: .095 } : { r: .064, len: .19, leg: .13, head: .086 }; // lean pariah dog: long legs, deep chest; slim cat
   const root = new THREE.Group(); root.scale.setScalar(o.size);
   const bodyY = S.leg + S.r * .7;
   const torso = pivot(root, 0, bodyY);
@@ -45,6 +46,10 @@ export function makeCritter(opts = {}) {
   part(new THREE.SphereGeometry(S.r * .9, 14, 10), under, torso, 0, -S.r * .34, 0, false).scale.set(.95, .6, (S.len / 2 + S.r) / S.r * .82); // pale belly
   const patches = coat.pattern === 'patch' ? [[coat.mark, .05, .06, -.04], [coat.mark, -.06, .03, .07]]
     : coat.pattern === 'calico' ? [[coat.mark, .04, .05, -.05], [coat.mark2, -.05, .04, .05], [coat.mark, -.03, .06, -.09]] : [];
+  if (dog) { // deep chest in front, the waist tucked up behind it
+    part(new THREE.SphereGeometry(S.r * 1.12, 14, 10), fur, torso, 0, -S.r * .12, S.len * .32, false).scale.set(.95, 1.05, 1.05);
+    part(new THREE.SphereGeometry(S.r * .9, 12, 8), fur, torso, 0, -S.r * .05, -S.len * .4, false).scale.set(1, .95, 1.1); // haunches
+  }
   for (const [c, x, y, z] of patches) part(new THREE.SphereGeometry(S.r * .62, 12, 8), M(c), torso, x, y, z, false).scale.set(1, .55, 1.3);
 
   // head + face (simple beads; the face is small at gameplay zoom)
@@ -53,13 +58,16 @@ export function makeCritter(opts = {}) {
   part(new THREE.SphereGeometry(S.head, 18, 14), coat.pattern === 'calico' ? M(coat.main) : plain, head).scale.set(1.08, .95, 1);
   if (coat.pattern === 'calico') part(new THREE.SphereGeometry(S.head * .7, 12, 8), M(coat.mark2), head, -.04, .045, -.01, false).scale.set(.9, .6, .9);
   const eyes = [-1, 1].map(s => {
-    const e = part(new THREE.SphereGeometry(dog ? .019 : .021, 10, 8), '#1e1418', head, s * S.head * .44, .02, S.head * .86, false);
-    part(new THREE.SphereGeometry(.006, 6, 4), '#ffffff', e, -.006, .008, .015, false);
+    const e = part(new THREE.SphereGeometry(dog ? .017 : .021, 10, 8), dog ? '#2a1a12' : '#d9a520', head, s * S.head * .42, .02, S.head * .86, false); // cats: gold eyes
+    if (!dog) part(new THREE.SphereGeometry(.011, 8, 6), '#1e1418', e, 0, 0, .014, false).scale.set(.55, 1, .6); // slit pupil
+    part(new THREE.SphereGeometry(.006, 6, 4), '#ffffff', e, -.006, .008, .017, false);
     return e;
   });
   if (dog) {
-    part(new THREE.SphereGeometry(.058, 14, 10), under, head, 0, -.03, S.head * .78).scale.set(.95, .72, 1.05); // snout
-    part(new THREE.SphereGeometry(.02, 8, 6), '#2a1e1c', head, 0, -.008, S.head * .78 + .058, false).scale.set(1.3, .9, 1); // nose
+    const sn = part(new THREE.CylinderGeometry(.028, .05, .13, 12), plain, head, 0, -.03, S.head + .03); sn.rotation.x = Math.PI / 2; sn.scale.set(1, 1, .78); // a long wedge muzzle, the coat's colour
+    part(new THREE.SphereGeometry(.03, 10, 8), under, head, 0, -.05, S.head + .03, false).scale.set(1, .6, 2); // pale jaw under it
+    part(new THREE.SphereGeometry(.02, 8, 6), '#2a1e1c', head, 0, -.018, S.head + .1, false).scale.set(1.3, .9, 1); // nose
+    part(new THREE.BoxGeometry(.03, .006, .04), '#e07a86', head, 0, -.068, S.head + .07, false).rotation.x = -.6; // tongue out (panting)
   } else {
     for (const s of [-1, 1]) part(new THREE.SphereGeometry(.027, 10, 8), under, head, s * .019, -.032, S.head * .82, false);
     part(new THREE.SphereGeometry(.012, 8, 6), '#e8848a', head, 0, -.014, S.head * .97, false);
@@ -68,14 +76,14 @@ export function makeCritter(opts = {}) {
     const e = pivot(head, s * S.head * .6, S.head * .7, -.005);
     if (!dog || o.ears === 'point') {
       e.rotation.z = -s * (dog ? .32 : .22);
-      part(new THREE.ConeGeometry(dog ? .036 : .04, dog ? .075 : .08, dog ? 8 : 3), plain, e, 0, .03, 0).rotation.y = dog ? 0 : Math.PI / 6;
+      part(new THREE.ConeGeometry(dog ? .042 : .044, dog ? .1 : .085, dog ? 4 : 3), plain, e, 0, dog ? .042 : .032, 0).rotation.y = dog ? Math.PI / 4 : Math.PI / 6; // big upright ears
       if (!dog) part(new THREE.ConeGeometry(.022, .05, 3), '#f2a6a6', e, 0, .024, .012, false).rotation.y = Math.PI / 6;
     } else { e.position.y = S.head * .45; e.position.x = s * S.head * .88; e.rotation.z = s * .35; part(new THREE.SphereGeometry(.045, 10, 8), plain, e, 0, -.035, 0).scale.set(.35, 1, .8); } // floppy
     return e;
   });
 
   // legs: [front-left, front-right, back-left, back-right]; +x is the critter's left (it faces +z)
-  const legLen = S.leg + S.r * .3 - .03, legR = dog ? .03 : .022;
+  const legLen = S.leg + S.r * .3 - .03, legR = dog ? .022 : .019;
   const legs = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => {
     const hip = pivot(torso, sx * S.r * .55, -S.r * .4, sz * S.len * .42);
     part(new THREE.CapsuleGeometry(legR, legLen - legR * 2, 4, 10), plain, hip, 0, -legLen / 2);
@@ -86,7 +94,7 @@ export function makeCritter(opts = {}) {
   // tail: a chain of segments; dogs curl theirs over the back, cats hold a tall J
   const tail = [];
   let tp = pivot(torso, 0, S.r * .35, -S.len / 2 - S.r * .7);
-  const n = dog ? 3 : 5, seg = dog ? .055 : .062;
+  const n = dog ? 4 : 6, seg = dog ? .05 : .058;
   for (let i = 0; i < n; i++) {
     const r = (dog ? .028 : .02) * (1 - i / (n * 1.6));
     part(new THREE.CapsuleGeometry(r, seg, 4, 8), i === n - 1 && dog ? under : fur, tp, 0, seg / 2);
