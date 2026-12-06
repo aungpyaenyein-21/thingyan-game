@@ -165,6 +165,7 @@ export function buildSet(W) {
       const ux = -Wd / 2 + UW * (u + .5);
       for (const tx of [-.6, .5]) if (rnd() < .8) cyl(.32, .32, .62, pick(['#2b2730', '#2b2730', '#3f6fa8']), ux + tx, H + .14, -.3 + rnd() * .6, 10, o); // black water tanks
       if (rnd() < .5) { cyl(.015, .015, 1.1, '#8f8794', ux + .9, H + .14, .9, 4, o); box(.6, .03, .03, '#8f8794', ux + .9, H + 1.1, .9, o); } // TV aerial
+      if ((u * 7 + no) % 5 < 3) part(W, 'flat-dish', g, ux + ((u + no) % 3 - 1) * .5, H + .32, D / 2 - .4, { ry: ((u + no) % 4 - 1.5) * .4 }); // satellite dish on the roof (no rnd(): the town's dice stay as they were)
       if (u === stair) { // open stairwell: dark slot, the landings showing
         box(1.2, H - .2, .06, '#4a3f52', ux, .14, D / 2, o);
         for (let f = 0; f < 4; f++) box(1.2, .1, .34, PAL.frame, ux, .14 + f * FH + .6, D / 2 + .1, o);
@@ -177,9 +178,11 @@ export function buildSet(W) {
         const y = .14 + f * FH;
         box(.62, .95, .06, '#6b5a7a', ux - .5, y + .05, D / 2, o);
         box(.5, .55, .06, PAL.frame, ux + .55, y + .38, D / 2, o); box(.4, .45, .08, PAL.window, ux + .55, y + .43, D / 2, o);
-        box(UW - .3, .08, .55, PAL.frame, ux, y, D / 2 + .27, o);
-        box(UW - .3, .36, .06, wall, ux, y + .08, D / 2 + .52, o);
-        box(UW - .26, .05, .1, PAL.frame, ux, y + .44, D / 2 + .52, o);
+        const awning = ['#3f7fc0', '#3f8a6a', '#9a3a3a'][(u + f * 2 + no) % 3]; // the iron-cage balcony and its awning (blue, green or red), else the plain one
+        if (!part(W, 'flat-balcony', g, ux, y + .04, D / 2, { recolour: (c, n) => n === 'flat_awning' ? awning : n === 'flat_concrete' ? wall : c })) {
+          box(UW - .3, .08, .55, PAL.frame, ux, y, D / 2 + .27, o); box(UW - .3, .36, .06, wall, ux, y + .08, D / 2 + .52, o); box(UW - .26, .05, .1, PAL.frame, ux, y + .44, D / 2 + .52, o);
+        }
+        if (u > 0) part(W, 'flat-lattice', g, ux - UW / 2, y, D / 2, { sx: .6 }); // breeze-block strip between the units
         mesh(new THREE.PlaneGeometry(.5, .9), stain, ux + (rnd() - .5) * 1.4, y - .45, D / 2 + .005, { ...o, cast: false });
         const r = rnd();
         if (r < .45) { // laundry line: longyi, a shirt, a towel
@@ -734,4 +737,22 @@ export function glbTrishaw(g) {
     for (const o of old) o.visible = false; g.add(m);
   });
   return wheels;
+}
+
+
+// Yangon flat parts made in Blender (art/flat-*.glb, source art/src/props.blend). Loaded before the set is built, so the
+// pieces go in as ordinary town meshes (W.mesh, the town's flat colours): they bake, and fade with a see-through block.
+// A missing file: null, and the code-built piece stays.
+const PARTS = Object.fromEntries(await Promise.all(['flat-balcony', 'flat-lattice', 'flat-dish'].map(n =>
+  import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(`../art/${n}.glb`, import.meta.url).href))
+    .then(gl => [n, gl.scene], e => { console.warn(`${n}.glb not loaded`, e?.message || e); return [n, null]; }))));
+// part(W, name, parent, x, y, z, { sx, ry, recolour }) → true if placed
+function part(W, name, parent, x, y, z, { sx = 1, ry = 0, recolour = c => c } = {}) {
+  const src = PARTS[name]; if (!src) return false;
+  const T = W.THREE, at = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), ry), new T.Vector3(sx, 1, 1));
+  src.updateMatrixWorld(true);
+  src.traverse(o => { if (!o.isMesh) return;
+    const m = W.mesh(o.geometry, recolour('#' + o.material.color.getHexString(), o.material.name), 0, 0, 0, { parent });
+    at.clone().multiply(o.matrixWorld).decompose(m.position, m.quaternion, m.scale); });
+  return true;
 }
