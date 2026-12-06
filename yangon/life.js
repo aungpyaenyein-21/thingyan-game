@@ -150,6 +150,11 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     puffM.opacity = .4; if ((cook.stirT = (cook.stirT ?? 3) - dt) < 0) { cook.stirT = 3 + rnd() * 4; if (cook.g.visible && !cook.anim.one) cook.anim.play(pick(['call', 'wave'])); }
   });
 
+  // art/<name>.glb (sources in art/src/props.blend), cloned per use; null if it's missing (the code-built one stays)
+  const glbs = {};
+  const loadGlb = name => (glbs[name] ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(`../art/${name}.glb`, import.meta.url).href))
+    .then(gl => gl.scene, e => { console.warn(`${name}.glb not loaded; code-built`, e?.message || e); return null; }))
+    .then(src => { if (!src) return null; const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); return m; });
   // ---------- the YBS bus (yellow, 2017–) westbound in the kerb lane: stops, the conductor calls, people get on and off ----------
   const BUS = { len: 4.6, lane: ROAD.west[0], speed: 2.4, wait: 0, stopped: false, away: 2, boarding: 0, alight: false };
   const bus = group(), STOPX = L.STOP.x - 1.6; // bus x when its front door is at the shelter
@@ -162,6 +167,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     for (const z of [-.77, .77]) { const t = mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshLambertMaterial({ map: textTex('YBS', Y, '#2b2730', 256, 96, 70) }), -1.2, .58, z, { ...o, cast: false }); if (z < 0) t.rotation.y = Math.PI; }
     mesh(new THREE.PlaneGeometry(1.1, .26), new THREE.MeshLambertMaterial({ map: textTex('၃၆ ဆူးလေ', '#2b2730', '#ffb347', 256, 64, 40) }), BUS.len / 2 + .03, 1.62, 0, { ...o, cast: false }).rotation.y = Math.PI / 2;
     for (const wx of [-1.5, 1.4]) for (const wz of [-.72, .72]) { const w = mesh(new THREE.CylinderGeometry(.3, .3, .2, 12), '#2b2730', wx, .3, wz, o); w.rotation.x = Math.PI / 2; }
+    loadGlb('bus').then(m => { if (!m) return; for (const c of bus.children) if (c.isMesh && !(c.geometry instanceof THREE.PlaneGeometry)) c.visible = false; bus.add(m); }); // art/bus.glb; the signs stay
     bus.rotation.y = Math.PI; bus.position.set(BOUNDS.x1 + 6, .045, BUS.lane); // front (+x) faces west
   }
   const conductor = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('ဆူးလေ~ ဆူးလေ~'), depthWrite: false }))); conductor.scale.set(2.8, .88, 1); conductor.position.set(1.7, 2.7, .9); conductor.visible = false; bus.add(conductor);

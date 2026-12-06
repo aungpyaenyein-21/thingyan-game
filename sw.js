@@ -9,7 +9,7 @@ const CORE = [
   'world.js', 'chibi.js', 'gltfchibi.js', 'gltfface.js', 'critters.js', 'sound.js', 'palette.js', 'camera.js', 'sky.js', // T2: the orbit camera, the sky, the palette
   'faces.json', 'tics/index.json', 'tics/bow.json', 'tics/note.json', 'tics/lob.json', // T6.5: the face table + the JSON tics cast.js loads at start
   'cast.js', 'carry.js', 'bike.js', 'rules.js', // T5: the named cast, carrying (the bowl), Phoe Kyaw's bike, the water-fight rules
-  'art/home.glb', 'art/teashop.glb', 'art/stalls.glb', 'art/bike.glb', 'art/bowl.glb', 'art/gun.glb', 'art/tap.glb', 'art/trishaw.glb', // T2 hero buildings (the town shows code-built stand-ins until these load)
+  'art/home.glb', 'art/teashop.glb', 'art/stalls.glb', 'art/bike.glb', 'art/bowl.glb', 'art/gun.glb', 'art/tap.glb', 'art/trishaw.glb', 'art/bus.glb', // T2 hero buildings (the town shows code-built stand-ins until these load)
   'fonts/fonts.css', 'fonts/NotoSansMyanmar-myanmar.woff2', 'fonts/NotoSansMyanmar-latin.woff2', 'fonts/NotoSansMyanmar-latin-ext.woff2',
   ...['boot', 'main', 'downtown', 'hud', 'icons', 'life', 'rooms', 'save', 'set', 'wardrobe', 'brew', 'pulley', 'bulbs', 'day', 'story', 'mandat', 'talk'].map(f => `yangon/${f}.js`),
   'audio/credits.json',
