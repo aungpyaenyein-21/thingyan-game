@@ -93,7 +93,11 @@ if (qs.has('ui')) { /* a tiny panel: two sliders and the numbers */
   const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;top:8px;background:#fffd;padding:8px;font:12px monospace;border-radius:6px'; d.innerHTML = 'upper dy <input id="ru" type="range" min="-.03" max=".03" step=".001" value="0"> mouth dy <input id="rm" type="range" min="-.03" max=".03" step=".001" value="0"> <label><input id="rt" type="checkbox" checked> thanaka</label><br><span id="refjson"></span>'; document.body.appendChild(d);
   const f = async () => { nudge({ upDy: +ru.value, moDy: +rm.value }); await apply(g('face', 'ok')); renderer.render(litScene, new THREE.PerspectiveCamera()); }; ru.oninput = rm.oninput = f; rt.onchange = () => hook?.setThanaka(rt.checked);
 }
-Object.assign(window.lab, { geom, geomStats, nudge });
+async function rawFlat(S = 1024) { /* the unlit front render with the face OFF (no features, no thanaka): the blank base alone */
+  const u = hook.state.uni, was = [u.uOnU.value, u.uOnM.value, hook.thanakaOn()]; u.uOnU.value = 0; u.uOnM.value = 0; hook.setThanaka(false); hook.state.last = ''; await apply('ok'); const r = flat(S);
+  u.uOnU.value = was[0]; u.uOnM.value = was[1]; hook.setThanaka(was[2]); hook.state.last = ''; return r;
+}
+Object.assign(window.lab, { geom, geomStats, nudge, rawFlat });
 await ready(); if (hook && g('face')) await apply(g('face'));
 renderer.render(litScene, new THREE.PerspectiveCamera()); window.ready = true;
 </script></body></html>
