@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>glb face lab</title>
+<style>html,body{margin:0;height:100%;background:#e8d6c0}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// T20 face lab: the glb hero (a packed glb: ?glb=art/private/hero-face.glb) with the creator's sheet face. All output stays in the page / the scratchpad.
+// window.lab: apply(name | parts) · flat(…) -> the 1024² unlit front render as ImageData (the same framing as the landmark render) · lit(cam, size) -> a canvas · rt() -> the face render target as a canvas
+//             stats() · step(n, dt) · cells (landmark JSON) · FACE · anim / ch
+import * as THREE from 'three';
+import { Z as ZONES } from '../../gltfface.js?v=1';
+import { detectCell, cellRect } from '../../tools/face-landmarks.js';
+const qs = new URLSearchParams(location.search), g = (k, d) => qs.get(k) ?? d;
+const { makeChibi, ChibiAnimator, FACE, setFaces } = await import('../../chibi.js?v=39');
+const { CAST } = await import('../../cast.js?v=21');
+const { loadModel, HERO_GLB, setFaceRenderer } = await import('../../gltfchibi.js?v=3');
+const model = qs.has('glb') ? HERO_GLB : await loadModel('art/private/hero-face.glb');
+const SW = +g('w', 640), SH = +g('h', 640);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(SW, SH); document.body.appendChild(renderer.domElement);
+setFaceRenderer(renderer);
+const litScene = new THREE.Scene(); litScene.background = new THREE.Color('#e8d6c0');
+litScene.add(new THREE.HemisphereLight('#ffe2c4', '#9a7fb8', 1.8)); const sun = new THREE.DirectionalLight('#ffd6a0', 2.2); sun.position.set(-3, 5, 4); litScene.add(sun);
+const flatScene = new THREE.Scene(); flatScene.background = new THREE.Color('#ffffff'); flatScene.add(new THREE.AmbientLight('#ffffff', Math.PI)); /* Lambert diffuse * 1 = the base colour as it is */
+const ch = makeChibi({ ...CAST[0].opts, tools: ['bucket'], tool: 'bucket', model }), anim = new ChibiAnimator(ch, () => {});
+litScene.add(ch.root); ch.root.updateMatrixWorld(true);
+const hook = ch.glbFace; const PLANE = { ccy: .8018, half: .2379 }; /* the landmark render's framing in the glb's own frame */
+const until = async (f, ms = 60000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) throw new Error('timeout'); await new Promise(r => setTimeout(r, 30)); } };
+async function ready() { if (hook) await until(() => hook.state.ready || hook.state.failed); }
+async function apply(a, flap = false) {
+  await ready(); const p = typeof a === 'string' ? { ...FACE[a] } : { ...a }; if (flap) p.flap = true;
+  if (!hook) return null; const ok = hook(p, FACE); return ok ? ch.faceCells : null;
+}
+let srcMesh = null; model?.scene.traverse(o => { if (o.isSkinnedMesh) srcMesh = o; });
+const OFF = document.createElement('canvas');
+function flat(S = 1024) { /* unlit front render of the glb's own SOURCE scene (bind pose, like the landmark render) with the hero's patched material -> ImageData */
+  const old = srcMesh.material; srcMesh.material = ch.glbMesh.material; flatScene.add(model.scene); model.scene.updateMatrixWorld(true);
+  const H = PLANE.half, cam = new THREE.OrthographicCamera(-H, H, H, -H, .01, 10); cam.position.set(2, PLANE.ccy, 0); cam.up.set(0, 1, 0); cam.lookAt(0, PLANE.ccy, 0);
+  const rs = renderer.getSize(new THREE.Vector2()); renderer.setSize(S, S, false); renderer.render(flatScene, cam); OFF.width = OFF.height = S; const x = OFF.getContext('2d', { willReadFrequently: true }); x.drawImage(renderer.domElement, 0, 0, S, S);
+  const d = x.getImageData(0, 0, S, S); renderer.setSize(rs.x, rs.y, false); flatScene.remove(model.scene); srcMesh.material = old; return d;
+}
+function lit(cam = 'front', S = 480) { /* a lit close-up of the face: front | q (about 35 deg) | side */
+  const head = ch.head.getWorldPosition(new THREE.Vector3()), az = { front: 0, q: .62, side: 1.45, qm: -.62 }[cam] ?? 0, d = 1.25;
+  const c = new THREE.PerspectiveCamera(17, 1, .1, 50); c.position.set(head.x + Math.sin(az) * d, head.y - .03, head.z + Math.cos(az) * d); c.lookAt(head.x, head.y - .03, head.z);
+  const rs = renderer.getSize(new THREE.Vector2()); renderer.setSize(S, S, false); renderer.render(litScene, c);
+  const o = document.createElement('canvas'); o.width = o.height = S; o.getContext('2d').drawImage(renderer.domElement, 0, 0); renderer.setSize(rs.x, rs.y, false); return o;
+}
+function rt() { /* the face render target as a canvas (premultiplied colour over white) */
+  const st = hook.state, T = st.rt.width, buf = new Uint8Array(T * T * 4); renderer.readRenderTargetPixels(st.rt, 0, 0, T, T, buf);
+  const o = document.createElement('canvas'); o.width = o.height = T; const x = o.getContext('2d'), im = x.createImageData(T, T);
+  for (let y = 0; y < T; y++) for (let i = 0; i < T; i++) { const a = (T - 1 - y) * T * 4 + i * 4, b = y * T * 4 + i * 4, al = buf[a + 3] / 255; for (let k = 0; k < 3; k++) im.data[b + k] = buf[a + k] + 255 * (1 - al) * .0 + (al ? 0 : 40); im.data[b + 3] = 255; }
+  x.putImageData(im, 0, 0); return o;
+}
+function stats() { const st = hook.state, T = st.rt.width; return { draws: st.draws, lastMs: st.lastMs, rtBytes: T * T * 4, rtBytesMips: Math.round(T * T * 4 * 4 / 3), tris: st.shared?.tris, faceTris: st.shared?.faceTris, earTris: st.shared?.earTris, bakeVerts: st.shared?.geo.attributes.position.count }; }
+function step(n = 1, dt = .05) { for (let i = 0; i < n; i++) anim.update(dt); renderer.render(litScene, new THREE.PerspectiveCamera()); }
+async function timeDraws(n = 20) { /* GPU-synchronised: a 1-pixel read-back of the render target after each redraw */
+  await apply('ok'); const gl = renderer.getContext(), names = ['ok', 'joy', 'sad', 'mad'], r = []; await apply('joy');
+  for (let i = 0; i < n; i++) { const t = performance.now(); await apply(names[i % 4]); hook.state.shared && renderer.readRenderTargetPixels(hook.state.rt, 0, 0, 1, 1, new Uint8Array(4)); gl.finish(); r.push(performance.now() - t); }
+  r.sort((a, b) => a - b); return { n, medianMs: r[n >> 1], maxMs: r[n - 1] };
+}
+window.lab = { THREE, renderer, ch, anim, hook, FACE, apply, flat, lit, rt, stats, step, timeDraws, ready, detectCell, cellRect, litScene, flatScene, PLANE, ZONES, packed: !!hook };
+await ready(); if (hook && g('face')) await apply(g('face'));
+renderer.render(litScene, new THREE.PerspectiveCamera()); window.ready = true;
+</script></body></html>

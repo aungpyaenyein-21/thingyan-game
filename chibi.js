@@ -2,7 +2,7 @@
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attachModel } from './gltfchibi.js?v=2'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
+import { attachModel } from './gltfchibi.js?v=3'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
 const UP = .2, LO = .19, ANKLE = .075;         // thigh, shin, ankle→sole (longer legs than v1)
@@ -691,7 +691,7 @@ export class ChibiAnimator {
     else r = { ...r };
     const sig = r.eyes + r.brows + r.mouth + r.extra;
     if (r.eyes === 'normal') r.eyes = (o.smileEyes ?? o.age === 'elder') ? 'happy' : (this.T % 3.7) < .12 ? 'blink' : 'normal'; // elders smile with their eyes (smileEyes: false for a stern one)
-    if (this.talking && name !== 'wet' && p.mouth !== 'smile') r.mouth = p.mouth; /* the talker's flap (T10) replaces the mouth part only: open / o; its `smile` beat keeps the face's own mouth (T16: a sad mouth stays flat) */
+    if (this.talking && name !== 'wet' && p.mouth !== 'smile') { r.mouth = p.mouth; r.flap = true; } /* T20: r.flap tells the glb face the mouth is the talk flap's, not the face's own */ /* the talker's flap (T10) replaces the mouth part only: open / o; its `smile` beat keeps the face's own mouth (T16: a sad mouth stays flat) */
     if (!hit) { // blink-cut: between two different faces the eyes shut for a moment
       if (this.fn === undefined) this.fn = name; else if (name !== this.fn) { if (sig !== this.fs) this.cutT = .06; this.fn = name; }
       this.fs = sig; if (this.cutT > 0) { this.cutT -= dt; if (r.eyes !== 'none') r.eyes = 'blink'; }
@@ -988,7 +988,7 @@ export class ChibiAnimator {
     if (this.reach.L?.w > 0 || this.reach.R?.w > 0) this._reachIK(); // after the pose (one-shots included), so a reach wins over the animation by its weight
     // face (T6.5: four parts, see _faceNow)
     const fp = this._faceNow(p, dt), key = fp.eyes + '|' + fp.brows + '|' + fp.mouth + '|' + (fp.extra || '');
-    if (key !== c.faceKey && !c.noFace) { c.faceKey = key; c.face.material.map = c.face.material.emissiveMap = faceTex(c.opts, fp); }
+    if (key !== c.faceKey) { if (c.glbFace) { if (c.glbFace(fp, FACE)) c.faceKey = key; } /* T20: the glb's sheet face (true once drawn; retried until the sheet + renderer are ready) */ else if (!c.noFace) { c.faceKey = key; c.face.material.map = c.face.material.emissiveMap = faceTex(c.opts, fp); } }
     // the bucket hangs from the left hand; while throwing it moves out in front between both hands (never through the body), then tips
     const B = c.bucket; B.visible = c.tool === 'bucket' || throwing;
     if (B.visible || c.hang) {

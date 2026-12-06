@@ -11,8 +11,8 @@
 // run: (repo root) python3 -m http.server 8804 &  node docs/mood/check.cjs   (ONLY=flow,ots,restore,wait; PORT=)
 const { chromium } = require('playwright');
 const path = require('path');
-const OUT = __dirname, URL = `http://localhost:${process.env.PORT || 8804}/yangon.html`;
-const DT = process.env.DT || '0.2', Q = '&debug&q=low&dt=' + DT;
+const OUT = process.env.MOOD_OUT || __dirname, URL = `http://localhost:${process.env.PORT || 8804}/yangon.html`;
+const DT = process.env.DT || '0.2', Q = '&debug&q=low&dt=' + DT + (process.env.XQ || ''); /* XQ: extra query, e.g. &glb=art/private/hero-face.glb (T20); MOOD_OUT keeps such screenshots out of the repo */
 const errs = [], ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
 const log = (...a) => console.log(...a);
 const fails = [], ok = (c, m) => { log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };
