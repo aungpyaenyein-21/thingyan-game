@@ -32,7 +32,8 @@ Claude Desktop app ရှိရင် Code tab ကနေ `~/thingyan-game` folde
 |---|---|
 | `hero-rig.glb` | Claude ပို့ပေးခဲ့တဲ့ `maungmaung-hero.glb` ကို နာမည်ပြောင်းပြီး ထည့် |
 | `maungmaung-expressions.jpg` | ကိုယ်တိုင် ထုတ်ခဲ့တဲ့ မျက်နှာ ၁၂ မျိုး ပုံ |
-| `hero-face.glb` | T20 ပြီးရင် Claude ပို့ပေးမယ် |
+| `maungmaung-blank-rig.glb` | ဗလာမျက်နှာ မောင်မောင် (T20b) — Claude ပို့ပေးတဲ့ဖိုင် |
+| `hero-face.glb` | မျက်နှာပါတဲ့ glb (T20 ဗားရှင်းဟောင်း — T20b ပြီးရင် Mac မှာ အသစ် ပြန်ထုတ်မယ်) |
 
 ## ၃။ ဂိမ်းကို Mac မှာ ဖွင့်နည်း
 ```bash
