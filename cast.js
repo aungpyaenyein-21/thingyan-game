@@ -62,6 +62,22 @@ function balloonBag(ch) { // ပူဖောင်းအိတ် on the hip
   const b = mesh(new THREE.SphereGeometry(.095, 12, 10), '#4fb3d9', ch.arms[1].hand, 0, -.11, .03); b.scale.set(1, 1.15, 1); b.visible = false; ch.balloon = b; // one in the throwing hand while winding up
 }
 function snack(ch) { mesh(new THREE.BoxGeometry(.07, .09, .03), '#f2c14e', ch.arms[0].hand, 0, -.06, .05); } // a packet of something, always
+// Cho Cho's toy water gun (art/gun.glb, source art/src/props.blend): modelled muzzle +x, top +y, grip at the origin;
+// turned onto the rig's gun pivot (barrel -y, top +z). The code-built gun stays until it loads, or if it's missing.
+let gunP = null;
+const GUN_AXES = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0));
+function toyGun(ch) {
+  if (!ch.gun) return;
+  gunP ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('art/gun.glb', import.meta.url).href))
+    .then(gl => gl.scene, e => { console.warn('gun.glb not loaded; code-built gun', e?.message || e); return null; });
+  gunP.then(src => {
+    if (!src) return;
+    const g = src.clone(true); g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    g.quaternion.setFromRotationMatrix(GUN_AXES);
+    for (const o of ch.gun.children) o.visible = false;
+    ch.gun.add(g);
+  });
+}
 function scar(ch) { const m = mesh(new THREE.BoxGeometry(.018, .11, .012), '#e89a9a', ch.arms[0].sh, .02, -.09, .05); m.rotation.z = .25; } // last year's break: a pale line on the left upper arm, no bandage
 function whistle(ch) { // ဝီစီ on a cord round the neck
   mesh(new THREE.TorusGeometry(.17, .005, 4, 24, Math.PI), '#4a3428', ch.spine, 0, .26, .0).rotation.set(Math.PI / 2 + .3, 0, 0);
@@ -119,7 +135,7 @@ export const CAST = [
     build: ch => { pumpOnBack(ch); snack(ch); bikeBell(ch); }, acts: [['loop:munch', 'မုန့်စား'], ['shrug', 'ရတယ် ရတယ်'], ['ring', 'ဘဲလ် ကလင်']] },
   { id: 'chocho', name: 'ချိုချို', side: 1, note: '၇ နှစ် · လိမ္မော် · လက်မောင်း အမာရွတ် · ရေသေနတ်',
     opts: { ...kid, size: .6, build: 'round', hair: 'pigtails', top: '#f08a3c', topStyle: 'tee', bottom: 'shorts', bottomColor: ['#7a5a3a', '#f6ead2'], hat: 'none', accent: '#e0574f', thanaka: 'dots', eyes: 'round', brows: 'arc', lips: 'grin', marks: 'blush', head: 'round', shoes: 'slipper', shoeColor: '#7a4a2e', prop: 'gun' },
-    build: ch => { scar(ch); wall(ch); }, acts: [['loop:peek', 'ချောင်းကြည့်'], ['loop:listen', 'နားစွင့်'], ['squirt', 'ရေသေနတ် ပစ်']] },
+    build: ch => { scar(ch); wall(ch); toyGun(ch); }, acts: [['loop:peek', 'ချောင်းကြည့်'], ['loop:listen', 'နားစွင့်'], ['squirt', 'ရေသေနတ် ပစ်']] },
   { id: 'sayagyi', name: 'ဆရာကြီး', side: 0, note: 'ကျောမတ် · အဖြူ+အညို · မျက်မှန် · ဝီစီ',
     opts: { age: 'elder', hunch: .15, build: 'slim', hair: 'buzz', hairColor: HAIR_GREY, top: '#f4f1e8', topStyle: 'shirt', print: '', bottom: 'longyi', bottomColor: ['#5a3a2a', '#5a3a2a'], thanaka: false, eyes: 'bead', brows: 'bold', lips: 'small', marks: 'none', head: 'tall', shoes: 'slipper', shoeColor: '#3a2a1a', cane: false, skin: SKINS[1], smileEyes: false },
     build: ch => whistle(ch), acts: [['loop:handsback', 'လက် နောက်ပစ်'], ['whistle', 'ဝီစီ']] },
