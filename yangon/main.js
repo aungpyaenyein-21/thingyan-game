@@ -4,22 +4,22 @@
 // Mum's range, goal line, cards), story.js holds the lines, mandat.js the mandat, carry.js the bowl and what you hold.
 // The v4 "nine favours + Mandalay bus + Phoe Tha" flow is gone (git history / docs/archive); the shops, the tea shop's
 // people and the street life stay — on day 1 they're out of Mum's range.
-import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=3'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=24';
-import { CAT_COATS } from '../critters.js?v=14';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=28';
+import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=5'; // T19b
+import { createWorld, PAL, SKINS } from '../world.js?v=26';
+import { CAT_COATS } from '../critters.js?v=16';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=30';
 import { createHud, play } from './hud.js?v=7';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=13';
-import { buildRooms } from './rooms.js?v=17';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=15';
+import { buildRooms } from './rooms.js?v=19';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=26';
+import { startLife } from './life.js?v=28';
 import { bulbs } from './bulbs.js?v=1';
 import { createSound } from '../sound.js?v=3';
-import { makeCast, earBlush } from '../cast.js?v=21';
+import { makeCast, earBlush } from '../cast.js?v=23';
 import { createCarry, ITEMS } from '../carry.js?v=1';
 import { makeBike, seatOn } from '../bike.js?v=1';
-import { load as loadSave, save as store, fresh } from './save.js?v=15';
-import { createDay, debugStart, PHASE_OF, STEPS, STEP_LABELS } from './day.js?v=10';
+import { load as loadSave, save as store, fresh } from './save.js?v=17';
+import { createDay, debugStart, PHASE_OF, STEPS, STEP_LABELS } from './day.js?v=12';
 import { createStory, GOALS, NIGHT } from './story.js?v=5';
 import { createMandat } from './mandat.js?v=1';
 import { createDirector } from './talk.js?v=2';

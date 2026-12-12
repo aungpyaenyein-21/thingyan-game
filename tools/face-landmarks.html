@@ -5,13 +5,15 @@
 </head><body><pre id="o">running…</pre>
 <script type="module">
 // T20: runs tools/face-landmarks.js on the creator's sheet (12 cells) and on a front render of the glb, then fits each cell onto the render.
+// T20b: the model is the BLANK-face base (no leaves, no eyes), so stage B anchors on ears + the hair tuft + the chin and the nose is measured from the mesh.
 // ?glb=art/private/hero-rig.glb ?img=art/private/maungmaung-expressions.jpg. Result: window.LM (the JSON tools/pack-face.cjs embeds) + window.LMDONE.
 // A cell with a missing anchor falls back to MANUAL[n][anchor] (hand-set, marked src:'manual' in the JSON) and, failing that, to cell 1's transform (src:'cell1').
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { cellRect, detectCell, fitSimilarity, apply, ANCHORS, CELLS } from './face-landmarks.js';
+import { cellRect, detectCell, fitSimilarity, fit1D, silhouette, axisAff, simAff, mulAff, applyAff, invAff, px as pxAt, isSkin, isLeaf, ANCHORS, CELLS } from './face-landmarks.js';
+import { Z } from '../gltfface.js?v=3';
 const qs = new URLSearchParams(location.search), MANUAL = {}; /* { 9: { leafL: { x, y } } } sheet-absolute px; empty unless a cell cannot be detected */
-const GLB = qs.get('glb') || '../art/private/hero-rig.glb', IMG = qs.get('img') || '../art/private/maungmaung-expressions.jpg';
+const GLB = qs.get('glb') || '../art/private/maungmaung-blank-rig.glb', IMG = qs.get('img') || '../art/private/maungmaung-expressions.jpg';
 const sheetImg = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('sheet')); i.src = IMG; });
 const sc = document.createElement('canvas'); sc.width = sheetImg.width; sc.height = sheetImg.height; const sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(sheetImg, 0, 0);
 const sheet = sg.getImageData(0, 0, sc.width, sc.height); document.body.append(sc);
@@ -27,7 +29,8 @@ const rimg = rg.getImageData(0, 0, S, S), RR = { x: 0, y: 0, w: S, h: S };
 const dr = detectCell(rimg, RR); const warn = [];
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const pt = o => o && [o.x, o.y];
-const rAnch = {}; for (const [n] of ANCHORS) rAnch[n] = pt(dr[n]); if (!ANCHORS.every(([n]) => rAnch[n])) warn.push('render anchors missing: ' + ANCHORS.filter(([n]) => !rAnch[n]).map(a => a[0]));
+const rAnch = {}; for (const n of ['earL', 'earR']) rAnch[n] = pt(dr[n]); if (!rAnch.earL || !rAnch.earR) warn.push('render ear tips missing');
+const rSil = silhouette(rimg, RR); if (!rSil.top) warn.push('render hair tuft missing');
 const toPlane = p => [(p[0] - S / 2) / PPU, CCY - (p[1] - S / 2) / PPU]; /* render px -> head plane (a = -z, b = y) */
 const cells = [];
 for (let n = 0; n < CELLS; n++) {
@@ -40,36 +43,64 @@ for (let n = 0; n < CELLS; n++) {
   }
   cells.push({ n: n + 1, rect: Rc, d, pts, src });
 }
-const c1 = cells[0];
-// stage B: cell 1 -> render. The glb's own face IS cell 1, so this fit may use the eyes (weighted up: they are what we paint); stage A: cell k -> cell 1 on the anchors that are the same drawing in every cell
-const pairsB = []; for (const [name, w] of [['leafL', 1], ['leafR', 1], ['earL', .3], ['earR', .3]]) if (c1.pts[name] && rAnch[name]) pairsB.push({ p: c1.pts[name], q: rAnch[name], w });
-for (const e of ['eyeL', 'eyeR']) if (c1.d[e] && dr[e]) pairsB.push({ p: pt(c1.d[e]), q: pt(dr[e]), w: 2 });
-const TB = fitSimilarity(pairsB);
-const compose = (TA, TB) => { const [x, y] = apply(TB, [TA.tx, TA.ty]); /* B(A(p)) */ const A = TB.A * TA.A - TB.B * TA.B, B = TB.B * TA.A + TB.A * TA.B; return { A, B, tx: x, ty: y }; };
+const c1 = cells[0], s1 = silhouette(sheet, c1.rect), EARS = [['earL', 1], ['earR', 1]]; /* the leaves are NOT the same drawing in every cell (their spacing is 125 px in cells 1-2 and 114 px after, ears stay 250): only the ear tips + the hair tuft align the cells */
+// head geometry measured from the mesh (bind pose): the chin (lowest head vertex near the centre line) and the nose bump over the face plane
+mesh.skeleton.update(); const gp = mesh.geometry.attributes.position, sj = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, headIdx = new Set(mesh.skeleton.bones.map((b, i) => /Head$/.test(b.name) ? i : -1).filter(i => i >= 0)), vv = new THREE.Vector3(), HV = [];
+for (let i = 0; i < gp.count; i++) { mesh.getVertexPosition(i, vv); vv.applyMatrix4(mesh.matrixWorld); let w = 0; for (let k = 0; k < 4; k++) if (headIdx.has(sj.getComponent(i, k))) w += sw.getComponent(i, k); if (w > .5) HV.push([-vv.z, vv.y, vv.x]); }
+const chinB = Math.min(...HV.filter(v => Math.abs(v[0]) < .05).map(v => v[1])), chinPx = [S / 2, S / 2 - (chinB - CCY) * PPU];
+/* the face is a smooth dome, so the nose is the excess over a per-column baseline: x at b .66 and b .75 (below and above the nose) joined by a line */
+const colX = (a, b) => { const q = HV.filter(v => Math.abs(v[0] - a) < .016 && Math.abs(v[1] - b) < .008); return q.length ? Math.max(...q.map(v => v[2])) : null; };
+const excess = v => { const lo = colX(v[0], .66), hi = colX(v[0], .75); return lo == null || hi == null ? 0 : v[2] - (lo + (hi - lo) * (v[1] - .66) / .09); };
+const bump = HV.filter(v => Math.abs(v[0]) < .08 && v[1] > .665 && v[1] < .745 && excess(v) > .006);
+let nose = null;
+if (bump.length > 8) { const a = bump.map(v => v[0]), b = bump.map(v => v[1]), mm = v => (Math.min(...v) + Math.max(...v)) / 2, hh = v => (Math.max(...v) - Math.min(...v)) / 2, top = bump.reduce((m, v) => excess(v) > m[2] ? [v[0], v[1], excess(v)] : m, [0, 0, 0]);
+  nose = { c: [+mm(a).toFixed(4), +mm(b).toFixed(4)], r: [+(hh(a) * 1.35 + .012).toFixed(4), +(hh(b) * 1.35 + .012).toFixed(4)], tip: top.slice(0, 2).map(v => +v.toFixed(4)), height: +top[2].toFixed(4), n: bump.length }; }
+if (!nose) warn.push('nose bump not found on the mesh');
+// stage B: cell 1 -> the blank render: ears fix x, ears + hair tuft + chin fix y (axis-aligned scale + shift; the sheet head is drawn a little wider/narrower than the model's)
+const sCh = s1.bot ? s1.bot.y : null;
+const fxB = fit1D([{ p: c1.pts.earL[0], q: rAnch.earL[0], w: 1 }, { p: c1.pts.earR[0], q: rAnch.earR[0], w: 1 }]);
+const pyB = [{ p: c1.pts.earL[1], q: rAnch.earL[1], w: 1 }, { p: c1.pts.earR[1], q: rAnch.earR[1], w: 1 }, { p: s1.top.y, q: rSil.top.y, w: 1 }]; if (sCh != null) pyB.push({ p: sCh, q: chinPx[1], w: 1 });
+const fyB = fit1D(pyB), TB = axisAff(fxB, fyB), sc1 = (fxB.s + fyB.s) / 2;
+// stage A: cell k -> cell 1, an axis-aligned fit on the anchors that are the same drawing in every cell (leaves, ear tips, the hair tuft top): the heads are drawn with slightly different widths
 for (const c of cells) {
-  const pairs = []; for (const [name, w] of ANCHORS) if (c.pts[name] && c1.pts[name]) pairs.push({ p: c.pts[name], q: c1.pts[name], w });
-  if (c.n === 1) { c.TA = { A: 1, B: 0, tx: 0, ty: 0 }; c.how = 'identity'; }
-  else if (pairs.length >= 3) { c.TA = fitSimilarity(pairs); c.how = 'fit'; }
-  else { c.TA = { A: 1, B: 0, tx: c1.rect.x - c.rect.x, ty: c1.rect.y - c.rect.y }; c.how = 'cell1-shift'; warn.push(`cell ${c.n}: only ${pairs.length} anchors; shifted cell 1's transform`); }
-  c.T = compose(c.TA, TB); c.pairs = pairs;
+  const sk = silhouette(sheet, c.rect), px1 = [], py1 = [];
+  for (const [name, w] of EARS) if (c.pts[name] && c1.pts[name]) { px1.push({ p: c.pts[name][0], q: c1.pts[name][0], w }); py1.push({ p: c.pts[name][1], q: c1.pts[name][1], w }); }
+  if (sk.top && s1.top) py1.push({ p: sk.top.y, q: s1.top.y, w: .5 });
+  if (c.n === 1) { c.TA = axisAff({ s: 1, t: 0 }, { s: 1, t: 0 }); c.how = 'identity'; }
+  else if (px1.length >= 2) { c.TA = axisAff(fit1D(px1), fit1D(py1)); c.how = 'fit-axis'; }
+  else { c.TA = axisAff({ s: 1, t: c1.rect.x - c.rect.x }, { s: 1, t: c1.rect.y - c.rect.y }); c.how = 'cell1-shift'; warn.push(`cell ${c.n}: only ${px1.length} anchors; shifted cell 1's transform`); }
+  c.T = mulAff(TB, c.TA); c.pairs = px1.length;
 }
-const skinR = dr.skin, earR1 = dr.earColL;
-const out = { v: 1, size: [sheet.width, sheet.height], plane: { ppu: PPU, ccy: CCY, ccz: CCZ, axes: 'a=-z, b=y', renderPx: S }, cells: [], render: { anchors: rAnch, skin: skinR, eyeL: pt(dr.eyeL), eyeR: pt(dr.eyeR) }, warnings: warn };
+/* the box of ALL leaf-coloured pixels in a cheek window (the biggest blob alone is only the leaf's pale middle: its box clipped the outer half of the left leaf), + 9 px */
+const leafBoxOf = (c, f) => { const R = c.rect, x0 = R.x + Math.round(f[0] * R.w), x1 = R.x + Math.round(f[2] * R.w), y0 = R.y + Math.round(f[1] * R.h), y1 = R.y + Math.round(f[3] * R.h); let a = 1e9, b = 1e9, cc = -1, d = -1; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const q = pxAt(sheet.data, sheet.width, x, y); if (isLeaf(...q)) { a = Math.min(a, x); b = Math.min(b, y); cc = Math.max(cc, x); d = Math.max(d, y); } } return cc < 0 ? null : [a - 9, b - 9, cc + 9, d + 9]; };
+const toPx = p => [(p[0] * PPU) + S / 2, S / 2 - (p[1] - CCY) * PPU]; /* plane -> render px */
+const skinR = dr.skin, rgbAt = (img, W, p) => { const x = Math.round(p[0]), y = Math.round(p[1]); return x < 0 || y < 0 || x >= W || y >= img.height ? null : pxAt(img.data, W, x, y); };
+const med = a => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
+// skin gain per zone: the colour just outside the zone on the render over the same plane positions of the cell (skin pixels only)
+function ringPts(zone) { const pts = [], out = zone === 'up' ? { c: Z.up.c, h: Z.up.h.map(v => v + .016) } : { c: Z.mo.c, h: Z.mo.r.map(v => v + .016) };
+  for (let k = 0; k < 96; k++) { const th = k / 96 * 6.2832, ca = Math.cos(th), sa = Math.sin(th); pts.push(zone === 'up' ? [out.c[0] + Math.sign(ca) * Math.min(1, Math.abs(ca) * 1.6) * out.h[0], out.c[1] + Math.sign(sa) * Math.min(1, Math.abs(sa) * 1.6) * out.h[1]] : [out.c[0] + ca * out.h[0], out.c[1] + sa * out.h[1]]); } return pts; }
+function zoneGain(cellM, zone) { const inv = invAff(cellM), R = [[], [], []], Sh = [[], [], []]; let n = 0;
+  for (const pl of ringPts(zone)) { const rp = toPx(pl), sp = applyAff(inv, pl), a = rgbAt(rimg, S, rp), b = rgbAt(sheet, sheet.width, sp); if (!a || !b || !isSkin(...a) || !isSkin(...b) || isLeaf(...b)) continue; n++; for (let k = 0; k < 3; k++) { R[k].push(a[k]); Sh[k].push(b[k]); } }
+  return n >= 10 ? { g: [0, 1, 2].map(k => +(med(R[k]) / med(Sh[k])).toFixed(4)), n } : null; }
+const out = { v: 2, size: [sheet.width, sheet.height], plane: { ppu: PPU, ccy: CCY, ccz: CCZ, axes: 'a=-z, b=y', renderPx: S }, cells: [], render: { anchors: rAnch, skin: skinR, tuft: [rSil.top.x, rSil.top.y], chin: chinPx.map(v => +v.toFixed(1)), chinB: +chinB.toFixed(4) }, nose, ref: { upDy: 0, moDy: 0 }, warnings: warn };
 for (const c of cells) {
-  const T = c.T, err = {}; let sum = 0, k = 0; const sc1 = Math.hypot(TB.A, TB.B);
-  for (const [name] of ANCHORS) if (c.pts[name] && c1.pts[name]) { err[name] = +(dist(apply(c.TA, c.pts[name]), c1.pts[name]) * sc1).toFixed(2); sum += err[name] ** 2; k++; } /* residual vs cell 1's anchor, in px of the 1024 render */
-  const P = [[T.A, -T.B, T.tx], [T.B, T.A, T.ty]]; /* sheet px -> render px; then to the plane */
-  const a = P[0].map(v => v / PPU), b = P[1].map(v => -v / PPU); a[2] = (P[0][2] - S / 2) / PPU; b[2] = CCY - (P[1][2] - S / 2) / PPU;
-  const eyes = ['eyeL', 'eyeR'].map(e => c.d[e] ? toPlane(apply(T, [c.d[e].x, c.d[e].y])) : null);
-  const skin = c.d.skin, gain = skin && skinR ? skinR.map((v, i) => +(v / skin[i]).toFixed(4)) : [1, 1, 1];
-  if (!skin) warn.push(`cell ${c.n}: no skin sample; gain 1`);
+  const T = c.T, err = {}; let sum = 0, k = 0;
+  for (const [name] of EARS) if (c.pts[name] && c1.pts[name]) { err[name] = +(Math.hypot(...applyAff(c.TA, c.pts[name]).map((v, i) => v - c1.pts[name][i])) * sc1).toFixed(2); sum += err[name] ** 2; k++; } /* residual vs cell 1's anchor, in px of the 1024 render */
+  const a = [T[0][0] / PPU, T[0][1] / PPU, (T[0][2] - S / 2) / PPU], b = [-T[1][0] / PPU, -T[1][1] / PPU, CCY - (T[1][2] - S / 2) / PPU]; /* sheet px -> plane (a, b) */
+  const cellM = [[a[0], a[1], a[2]], [b[0], b[1], b[2]]], eyes = ['eyeL', 'eyeR'].map(e => c.d[e] ? applyAff(cellM, [c.d[e].x, c.d[e].y]) : null);
+  const skin = c.d.skin, gAll = skin && skinR ? skinR.map((v, i) => +(v / skin[i]).toFixed(4)) : [1, 1, 1], gu = zoneGain(cellM, 'up'), gm = zoneGain(cellM, 'mo');
+  if (!skin) warn.push(`cell ${c.n}: no skin sample; gain 1`); if (!gu) warn.push(`cell ${c.n}: no upper-ring skin; cell gain`); if (!gm) warn.push(`cell ${c.n}: no mouth-ring skin; cell gain`);
   out.cells.push({ n: c.n, rect: c.rect, how: c.how, src: c.src, M: [...a, ...b].map(v => +v.toPrecision(7)), errPx: err, rmsPx: k ? +Math.sqrt(sum / k).toFixed(2) : null,
-    skin, gain, ear: [c.d.earColL, c.d.earColR].filter(Boolean).map(v => v), eyes, scale: +Math.hypot(T.A, T.B).toFixed(4), rollDeg: +(Math.atan2(T.B, T.A) * 180 / Math.PI).toFixed(2),
+    leafBox: [leafBoxOf(c, [.16, .67, .5, .92]), leafBoxOf(c, [.52, .67, .9, .92])], skin, gain: gAll, gainUp: gu ? gu.g : gAll, gainMo: gm ? gm.g : gAll, ringN: [gu?.n ?? 0, gm?.n ?? 0], ear: [c.d.earColL, c.d.earColR].filter(Boolean), eyes, scaleX: +Math.hypot(T[0][0], T[1][0]).toFixed(4), scaleY: +Math.hypot(T[0][1], T[1][1]).toFixed(4),
     anchors: Object.fromEntries(Object.entries(c.pts).map(([k, v]) => [k, v.map(x => +x.toFixed(1))])) });
 }
-// the glb is the sheet's cell 1: where does cell 1's eye pair land vs the glb's own baked eyes (render px)?
-const eyeErr = ['eyeL', 'eyeR'].map(e => c1.d[e] && dr[e] ? +dist(apply(c1.T, [c1.d[e].x, c1.d[e].y]), [dr[e].x, dr[e].y]).toFixed(2) : null); out.eyeErrCell1Px = eyeErr;
-out.anchorErrCell1Px = pairsB.map(p => +dist(apply(TB, p.p), p.q).toFixed(2));
+// stage B residuals (cell 1, px of the 1024 render) and where cell 1's face lands in head-plane units (T20 numbers for the old glb: eyes y .746 z +-.0685, mouth y .668, nose tip y .693)
+const cm1 = [[out.cells[0].M[0], out.cells[0].M[1], out.cells[0].M[2]], [out.cells[0].M[3], out.cells[0].M[4], out.cells[0].M[5]]];
+out.stageB = { ears: [rAnch.earL, rAnch.earR].map((q, i) => +Math.hypot(...applyAff(TB, c1.pts[i ? 'earR' : 'earL']).map((v, j) => v - q[j])).toFixed(2)), top: +(applyAff(TB, [s1.top.x, s1.top.y])[1] - rSil.top.y).toFixed(2), chin: sCh != null ? +(applyAff(TB, [s1.bot.x, sCh])[1] - chinPx[1]).toFixed(2) : null, sx: +fxB.s.toFixed(4), sy: +fyB.s.toFixed(4) };
+out.cell1Plane = { eyeL: out.cells[0].eyes[0], eyeR: out.cells[0].eyes[1], chinSheet: sCh != null ? applyAff(cm1, [s1.bot.x, sCh]) : null };
+// thanaka: the cell with both leaves detected and the most leaf pixels (ties -> cell 1); the keyed leaf is cut in the shader (gltfface.js)
+const areas = cells.map(c => c.d.leafL && c.d.leafR ? (c.d.leafL.n + c.d.leafR.n) : 0), amax = Math.max(...areas); let best = areas[0] >= .85 * amax ? { cell: 1, area: areas[0] } : { cell: areas.indexOf(amax) + 1, area: amax };
+out.thanaka = { ...best, areas, leafSpacingPx: cells.map(c => c.pts.leafL && c.pts.leafR ? +(c.pts.rightLeafX ?? c.pts.leafR[0] - c.pts.leafL[0]).toFixed(1) : null) }; if (!amax) warn.push('thanaka: no cell with both leaves');
 // ear tint: cell 5's ear colour over cell 1's (the glb's ear texels are multiplied by this)
 const ear = i => { const e = out.cells[i].ear; return e.length ? [0, 1, 2].map(k => e.reduce((s, v) => s + v[k], 0) / e.length) : null; };
 const e5 = ear(4), e1c = ear(0); out.earTint = e5 && e1c ? e5.map((v, i) => +(v / e1c[i]).toFixed(4)) : [1.1, .7, .8];
