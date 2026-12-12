@@ -5,12 +5,12 @@
 // Three rounds of three minutes: a gang that's all OUT at once has lost the round; at the bell, fewer OUTs takes it.
 // Most rounds wins the match. Home side has four taps and holds its ground; the
 // away side comes with an extra kid, one slow drum, and has to push in (and may use the home side's taps). One kid per tap.
-import { createWorld } from '../world.js?v=24';
+import { createWorld } from '../world.js?v=25';
 import { createSound } from '../sound.js?v=3';
 import { createFx } from '../fx.js?v=2';
 import { createRules, RULE_TEXT } from '../rules.js?v=1';
 import { createAI } from './ai.js?v=3';
-import { goggles as strapGoggles } from '../cast.js?v=21'; // T8: the swim goggles (and, by importing cast.js, its `goggles` one-shot on every kid's ChibiAnimator)
+import { goggles as strapGoggles } from '../cast.js?v=22'; // T8: the swim goggles (and, by importing cast.js, its `goggles` one-shot on every kid's ChibiAnimator)
 
 const P = new URLSearchParams(location.search);
 const MODE = P.get('mode'), AUTO = P.has('auto'), ALLEY = P.get('map') === 'alley'; // the open lot by default; the alleys if asked
@@ -83,13 +83,18 @@ const REFILL = [];
   const taps = ALLEY ? [[8.6, -4.6], [15.6, 4.4], [8.6, 4.6], [2.4, -5]] : [[12, -5], [12, 5], [8, 0], [5, -7.6]];
   for (const [x, z] of taps) REFILL.push({ x: s * x, z, rate: 1.7, kind: 'tap' }); // the home side's taps, by the houses
   REFILL.push(ALLEY ? { x: SIDE[a] * 3.2, z: -3.2, rate: .55, kind: 'drum' } : { x: SIDE[a] * 5, z: 1, rate: .55, kind: 'drum' }); } // one slow drum for the visitors
+// the standpipe tap (art/tap.glb, source art/src/props.blend): spout faces +z, its mouth at (0, .74, .18); the code-built one stays if it's missing
+let tapP = null;
+function loadTap() { return tapP ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('../art/tap.glb', import.meta.url).href))
+  .then(gl => gl.scene, e => { console.warn('tap.glb not loaded; code-built tap', e?.message || e); return null; }); }
 const streamMat = new THREE.MeshBasicMaterial({ color: '#8fd3ff', transparent: true, opacity: .8 });
 for (const r of REFILL) {
-  if (r.kind === 'tap') { box(.18, .9, .18, '#7a7f88', r.x, 0, r.z); box(.36, .08, .12, '#9aa2ac', r.x, .82, r.z + .08); }
+  if (r.kind === 'tap') { const old = [box(.18, .9, .18, '#7a7f88', r.x, 0, r.z), box(.36, .08, .12, '#9aa2ac', r.x, .82, r.z + .08)];
+    loadTap().then(src => { if (!src) return; const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); m.position.set(r.x, 0, r.z); scene.add(m); for (const o of old) o.visible = false; }); }
   else { mesh(new THREE.CylinderGeometry(.42, .38, .9, 12), '#3f6fa8', r.x, .45, r.z); }
   W.solid(r.x, r.z, .4, .4); r.user = null; // one kid at a time
-  r.stream = new THREE.Mesh(new THREE.CylinderGeometry(.035, .05, r.kind === 'tap' ? .78 : .5, 6), streamMat); // water running while someone fills
-  r.stream.position.set(r.x + (r.kind === 'tap' ? 0 : .3), r.kind === 'tap' ? .41 : .7, r.z + (r.kind === 'tap' ? .14 : 0)); r.stream.visible = false; scene.add(W.keep(r.stream));
+  r.stream = new THREE.Mesh(new THREE.CylinderGeometry(.035, .05, r.kind === 'tap' ? .72 : .5, 6), streamMat); // water running while someone fills
+  r.stream.position.set(r.x + (r.kind === 'tap' ? 0 : .3), r.kind === 'tap' ? .38 : .7, r.z + (r.kind === 'tap' ? .18 : 0)); r.stream.visible = false; scene.add(W.keep(r.stream));
 }
 // the water-pot stands (ရေအိုးစင်), one at the back of each side: a drink and a sit in the shade — grit comes back, slowly
 const REST = {}, REST_R = 1.6, REST_RATE = .07;

@@ -5,8 +5,8 @@
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL } from '../world.js?v=24';
-import { ROAD } from './set.js?v=28';
+import { PAL } from '../world.js?v=25';
+import { ROAD, glbTrishaw } from './set.js?v=30';
 
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const { THREE, scene, bean, mesh, box, cyl, textTex, bubbleTex, rnd, pick } = W;
@@ -67,7 +67,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     for (const c of W.chars) if (c.g.visible && c.g.parent === scene && c !== W.player && hit(c.g.position.x, c.g.position.z, .3)) return c;
     for (const o of CARS) if (o.on && o !== self) for (const k of [-.9, 0, .9]) if (hit(o.g.position.x + k, o.g.position.z, .5)) return 'car';
     if (self !== BUS && BUS.away <= 0) for (const k of [-2.1, -1, 0, 1, 2.1]) if (hit(bus.position.x + k, bus.position.z, .75)) return 'car';
-    for (const o of [trike, ...bikes]) if (o !== self && o.g.visible) for (const k of o === trike ? [0, .78] : [0]) if (hit(o.g.position.x + Math.sin(o.g.rotation.y) * k, o.g.position.z + Math.cos(o.g.rotation.y) * k, .35)) return 'bike'; // the trishaw's sidecar too
+    for (const o of [trike, ...bikes]) if (o !== self && o.g.visible) for (const k of o === trike ? [0, .5] : [0]) if (hit(o.g.position.x + Math.sin(o.g.rotation.y) * k, o.g.position.z + Math.cos(o.g.rotation.y) * k, .35)) return 'bike'; // the trishaw's sidecar too
     return null;
   }
 
@@ -150,6 +150,11 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     puffM.opacity = .4; if ((cook.stirT = (cook.stirT ?? 3) - dt) < 0) { cook.stirT = 3 + rnd() * 4; if (cook.g.visible && !cook.anim.one) cook.anim.play(pick(['call', 'wave'])); }
   });
 
+  // art/<name>.glb (sources in art/src/props.blend), cloned per use; null if it's missing (the code-built one stays)
+  const glbs = {};
+  const loadGlb = name => (glbs[name] ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(`../art/${name}.glb`, import.meta.url).href))
+    .then(gl => gl.scene, e => { console.warn(`${name}.glb not loaded; code-built`, e?.message || e); return null; }))
+    .then(src => { if (!src) return null; const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); return m; });
   // ---------- the YBS bus (yellow, 2017–) westbound in the kerb lane: stops, the conductor calls, people get on and off ----------
   const BUS = { len: 4.6, lane: ROAD.west[0], speed: 2.4, wait: 0, stopped: false, away: 2, boarding: 0, alight: false };
   const bus = group(), STOPX = L.STOP.x - 1.6; // bus x when its front door is at the shelter
@@ -162,6 +167,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     for (const z of [-.77, .77]) { const t = mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshLambertMaterial({ map: textTex('YBS', Y, '#2b2730', 256, 96, 70) }), -1.2, .58, z, { ...o, cast: false }); if (z < 0) t.rotation.y = Math.PI; }
     mesh(new THREE.PlaneGeometry(1.1, .26), new THREE.MeshLambertMaterial({ map: textTex('၃၆ ဆူးလေ', '#2b2730', '#ffb347', 256, 64, 40) }), BUS.len / 2 + .03, 1.62, 0, { ...o, cast: false }).rotation.y = Math.PI / 2;
     for (const wx of [-1.5, 1.4]) for (const wz of [-.72, .72]) { const w = mesh(new THREE.CylinderGeometry(.3, .3, .2, 12), '#2b2730', wx, .3, wz, o); w.rotation.x = Math.PI / 2; }
+    loadGlb('bus').then(m => { if (!m) return; for (const c of bus.children) if (c.isMesh && !(c.geometry instanceof THREE.PlaneGeometry)) c.visible = false; bus.add(m); }); // art/bus.glb; the signs stay
     bus.rotation.y = Math.PI; bus.position.set(BOUNDS.x1 + 6, .045, BUS.lane); // front (+x) faces west
   }
   const conductor = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('ဆူးလေ~ ဆူးလေ~'), depthWrite: false }))); conductor.scale.set(2.8, .88, 1); conductor.position.set(1.7, 2.7, .9); conductor.visible = false; bus.add(conductor);
@@ -264,12 +270,12 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const bikes = [bike('#3f6fa8', { age: 'adult', topStyle: 'shirt', bottom: 'longyi', hat: 'none' }), bike('#4f8f5a', { age: 'adult', hair: 'long', bottom: 'htamein', hat: 'none' })];
   bikes.forEach((v, i) => { v.giveUp = 12; cyclist(v, i * 2); });
   // the trishaw (ဆိုက်ကား): sidecar on the right, back-to-back seats; takes an auntie with a basket to market and comes back empty
-  const trike = { g: group(), speed: 1.7, bell: 'ဆိုက်ကား~ ဆိုက်ကား~', side: .78, giveUp: 14 };
+  const trike = { g: group(), speed: 1.7, bell: 'ဆိုက်ကား~ ဆိုက်ကား~', side: .5, giveUp: 14 };
   {
     const g = trike.g, o = { parent: g }, tm = '#2f6f8f'; bikeFrame(o, tm);
     const w = mesh(new THREE.TorusGeometry(.24, .025, 6, 14), '#2b2730', -.1, .24, .78, o); w.userData.wheel = true;
     box(.95, .06, .1, tm, -.05, .5, .4, o); box(.75, .08, .55, tm, -.1, .42, .78, o); box(.08, .38, .55, tm, -.1, .5, .78, o); box(.66, .06, .48, '#c8553d', -.1, .5, .78, o);
-    trike.wheels = wheelsOf(g); trike.roll = s => { for (const m of trike.wheels) m.rotation.z -= s / .27; };
+    trike.wheels = wheelsOf(g); const glbW = glbTrishaw(g); trike.roll = s => { for (const m of glbW.length ? glbW : trike.wheels) m.rotation.z -= s / .27; };
     trike.rider = npc({ age: 'adult', topStyle: 'tank', shirt: '#fff6ea', bottom: 'longyi', hat: 'bucket' }); rideOn(g, trike.rider); people.push(trike.rider);
     g.position.set(-2.2, .03, 1.0); g.rotation.y = -Math.PI / 2; // waits on the verge by the side lane (clear of the old car)
   }
@@ -283,7 +289,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       const fetch = !fare.g.visible && (morning() || rnd() < .4);
       if (fetch) { // she walks out of the flats, climbs into the sidecar
         fare.g.position.set(BOUNDS.x0 - .6, 0, 6.05); show(fare, true); await walk(fare, [[-3.1, 6.05], [-3.05, 5.9], [-3.05, 2.8], [-2.95, 1.7]]); // in from the street, up the side lane
-        trike.g.add(fare.g); fare.g.position.set(-.15, .5 - .24, .78); fare.g.rotation.y = Math.PI; fare.anim.setLoop('sit'); fare.anim.play('sitdown');
+        trike.g.add(fare.g); fare.g.position.set(-.08, .58 - .24, .5); fare.g.rotation.y = Math.PI / 2; /* faces forward, back to the backrest, feet to the footboard */ fare.anim.setLoop('sit'); fare.anim.play('sitdown');
       }
       await drive(trike, TRIKE_OUT);
       if (fetch) { // off at the market lane; she goes shopping and walks home
@@ -303,9 +309,9 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const [T1, T2] = L.STAND_TRIKES, at = (t, lx, lz) => [t.x + lx * Math.cos(t.ry) + lz * Math.sin(t.ry), t.z - lx * Math.sin(t.ry) + lz * Math.cos(t.ry)];
   const standers = [npc(RIDER()), npc(RIDER()), npc(RIDER())];
   { // one on his saddle, one lounging back in his sidecar, one on the bench
-    const [a, b, c] = standers, [ax, az] = at(T1, -.17, 0), [bx, bz] = at(T2, -.15, .78);
+    const [a, b, c] = standers, [ax, az] = at(T1, -.17, 0), [bx, bz] = at(T2, -.08, .5);
     a.g.position.set(ax, T1.y + .76 - (a.ch.hipH + .02) * a.g.scale.x, az); a.g.rotation.y = T1.ry + Math.PI / 2; a.anim.setLoop('coast');
-    b.g.position.set(bx, T2.y + .26, bz); b.g.rotation.y = T2.ry + Math.PI; b.anim.setLoop('sit');
+    b.g.position.set(bx, T2.y + .34, bz); b.g.rotation.y = T2.ry + Math.PI / 2; b.anim.setLoop('sit');
     c.g.position.set(L.STAND.x - .4, .3, L.STAND.z + .45); c.g.rotation.y = Math.atan2((ax + bx) / 2 - c.g.position.x, (az + bz) / 2 - c.g.position.z); c.anim.setLoop('sit');
   }
   knot(standers, true, TALK); people.push(...standers);

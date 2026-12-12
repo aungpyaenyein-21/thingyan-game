@@ -24,6 +24,10 @@ const lam = (c, o = {}) => mats[c + JSON.stringify(o)] ??= new THREE.MeshLambert
 function part(geo, color, parent, x = 0, y = 0, z = 0, o) { const m = new THREE.Mesh(geo, o?.own ? new THREE.MeshLambertMaterial({ color, ...o.mat }) : lam(color, o?.mat)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
 // the silver bowl: camlab.js's lathe profile (rim up), scaled from metres
 const BOWL = [[0, -.045], [.1, -.045], [.135, -.02], [.15, .04], [.155, .045], [.14, .045], [.125, -.005], [0, -.02]];
+let bowlP = null;
+const loadBowlGlb = () => bowlP ??= import('three/addons/loaders/GLTFLoader.js')
+  .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('art/bowl.glb', import.meta.url).href))
+  .then(gl => gl.scene, e => { console.warn('bowl.glb not loaded; code-built bowl', e?.message || e); return null; });
 function build(kind, body) {
   let w = .2, h = .2; // grip half-width (x) and height, for the hands
   if (kind === 'purse') {
@@ -33,6 +37,8 @@ function build(kind, body) {
   } else if (kind === 'bowl') {
     const m = new THREE.Mesh(new THREE.LatheGeometry(BOWL.map(([x, y]) => new THREE.Vector2(x * 1.15, (y + .045) * 1.15)), 24), new THREE.MeshPhongMaterial({ color: '#dfe5ea', specular: '#ffffff', shininess: 110, side: THREE.DoubleSide }));
     m.castShadow = true; body.add(m); w = .18; h = .1;
+    /* the detailed Blender bowl (art/bowl.glb, source art/src/props.blend): round belly, short neck, embossed petals; same origin (bottom centre). Until it loads (or if missing) the lathe stays */
+    loadBowlGlb().then(src => { if (!src) return; const g = src.clone(true); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); m.visible = false; body.add(g); });
   } else if (kind === 'basket') { // a woven basket heaped with washing
     part(new THREE.CylinderGeometry(.22, .17, .2, 14, 1, true), '#c99a5b', body, 0, .1).material.side = THREE.DoubleSide;
     part(new THREE.CircleGeometry(.17, 14), '#a87a45', body, 0, .005).rotation.x = -Math.PI / 2;
