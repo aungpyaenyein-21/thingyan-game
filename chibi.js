@@ -634,8 +634,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -762,7 +762,7 @@ export class ChibiAnimator {
     if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = 'bowl';
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0;
     if (name === 'shake' && this.ch.glb) this.blendT = .17; /* T21: a flinch is sudden: only a short cross-fade into it */
-    if ((name === 'jump' || name === 'leap' || name === 'pick') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1; /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
+    if ((name === 'jump' || name === 'leap' || name === 'pick' || name === 'handup') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1; /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
   }
   setTool(t) { if (this.ch.tools.includes(t)) this.ch.tool = t; }
   skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one] * this._dur()) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
@@ -1074,6 +1074,17 @@ export class ChibiAnimator {
     Object.assign(p, { headRx: p.headRx - a, spineRx: p.spineRx - .13 * k, sy: (p.sy ?? 1) + .015 * k, expr: 'normal', mouth: k > .45 ? 'open' : 'smile' });
     return p;
   }
+  /* T21 handing something up to someone above (1-7: a coil of light cable to Ko Zaw on his ladder, three times, quick). Up on the toes, both hands pushed up and a
+     little forward — one hand if the other holds the bucket — eyes on the hands, a short hold at the top for the other to take it, and down. */
+  _handup(p, t) {
+    const c = this.ch, T = ONESHOT.handup, k = ease(clamp01(t / .32)) * (1 - ease(clamp01((t - (T - .5)) / .42))), R = (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03);
+    if (c.tool !== 'bowl') this._ikArc('R', -.06 * R, .8 * R, .56 * R, k); /* his arms do not reach past the top of his own head: up AND forward, shoulder-width apart, so the face stays clear */
+    if (c.tool !== 'bucket') this._ikArc('L', .06 * R, .8 * R, .56 * R, k);
+    Object.assign(p, { headRx: p.headRx - .42 * k, spineRx: p.spineRx - .09 * k, sy: (p.sy ?? 1) + .02 * k, mouth: 'smile' });
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .015, hip0 + .032 * k - .04 * k); /* up on the toes */
+      Object.assign(p, { y: .032 * k / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn + .55 * k, footR: th - kn + .55 * k }); }
+    return p;
+  }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
      here the head goes most of the way round and the shoulders follow, it holds a beat, and comes back. anim.glanceDir: 1 = over his left shoulder (default), -1 = right.
      Not a STILL one-shot: he can do it while walking. */
@@ -1281,7 +1292,7 @@ export class ChibiAnimator {
   _apply(p, dt) {
     const c = this.ch;
     c.groundK = (c.groundK || 0) + ((GROUND.includes(this.loop) && !this.one ? 1 : 0) - (c.groundK || 0)) * clamp01(dt * 8);
-    if ((this.one === 'jump' || this.one === 'leap' || this.one === 'pick') && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
+    if ((this.one === 'jump' || this.one === 'leap' || this.one === 'pick' || this.one === 'handup') && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
     c.body.position.set(p.x, p.y * c.legK, 0); c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
     c.hips.rotation.set(0, p.hipsRy, p.hipsRz); c.spine.rotation.set(p.spineRx + (c.hunch || 0), p.spineRy, p.spineRz);
     this.gazeV = (this.gazeV || 0) + ((this.gaze || 0) - (this.gazeV || 0)) * (1 - Math.exp(-dt * 10)); // T16
