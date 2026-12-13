@@ -700,6 +700,7 @@ export class ChibiAnimator {
     this.loop = 'idle'; this.one = null; this.oneT = 0; this.T = 0; this.phi = 0; this.freq = 0;
     this.from = base(); this.out = base(); this.blendT = 1;
     this.tailA = 0; this.tailV = 0; this.lastStance = 0; this.seed = Math.random() * 10; this.chat = null; this.talking = false; this.flapT = 0; this.flapI = 0;
+    this.ik = null; this._ikv = [new THREE.Vector3(), new THREE.Vector3()]; /* T21: a pose can ask for a hand place this frame: _ikHand (consumed in _apply) */
     this.droop = 0; this.away = 0; this.droopK = 0; this.awayK = 0; /* T21 held posture: anim.droop 0..1 = head down, shoulders round, arms limp (kept until set back to 0) · anim.away -1..1 = the face turned aside (not meeting someone's eyes) */
     this.load = null; this.reach = { L: null, R: null }; // T4 carry: load = 'hand' | 'front' | 'head' (upper-body layer) · reach.L/R = { target: Object3D | world Vector3, w: 0..1 } (arm IK)
     this.kid = ch.opts?.age === 'kid'; this.hopGap = [3, 5]; this.hopOK = true; this.hopT = null; this.hopK = -1; // T9 hop-skip (no Math.random here: cast.html's regression replays a seeded sequence)
@@ -1004,6 +1005,12 @@ export class ChibiAnimator {
     const s = solveArm(_a.set(v(1) * R, v(2) * R, v(3) * R), -1, _ikq, up, lo); aR.sh.quaternion.slerp(s.q, w); aR.elbow.rotation.x += (s.e - aR.elbow.rotation.x) * w;
     return _hv2.set(v(4), v(5), v(6)).normalize().lerp(_hv1.set(0, 1, 0), 1 - w).normalize();
   }
+  /* T21: a gesture asks for a hand to be somewhere this frame, in the chest's frame from that hand's own shoulder (x = his left, y up, z forward).
+     unit true = in arm lengths (fits any body), false = body units. w = how much the arm obeys (0..1). Applied after the pose in _apply, then forgotten. */
+  _ikHand(side, x, y, z, w, unit = true) {
+    const c = this.ch, i = side === 'L' ? 0 : 1, R = unit ? (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03) : 1;
+    (this.ik ||= {})[side] = { v: this._ikv[i].set(x * R, y * R, z * R), w };
+  }
   _reachIK() {
     const c = this.ch; c.spine.updateWorldMatrix(true, true);
     [['L', 0], ['R', 1]].forEach(([k, i]) => {
@@ -1239,6 +1246,9 @@ export class ChibiAnimator {
     aL.sh.rotation.set(p.armLx, 0, p.armLz); aR.sh.rotation.set(p.armRx, 0, p.armRz);
     aL.elbow.rotation.x = p.elbowL; aR.elbow.rotation.x = p.elbowR; aL.hand.rotation.z = p.handLz; aR.hand.rotation.z = p.handRz;
     if (this.one === 'bigthrow' && c.grip) this._pitch(this.oneT / this._dur()); /* T21 */
+    if (this.ik) { const up = c.armUp ?? ARM_UP, lo = (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03); /* T21: hands a gesture asked for (_ikHand) */
+      for (let i = 0; i < 2; i++) { const h = this.ik[i ? 'R' : 'L']; if (!h || !(h.w > 0)) continue; const a = c.arms[i], q = solveArm(_a.copy(h.v), i ? -1 : 1, _ikq, up, lo); a.sh.quaternion.slerp(q.q, Math.min(1, h.w)); a.elbow.rotation.x += (q.e - a.elbow.rotation.x) * Math.min(1, h.w); }
+      this.ik = null; }
     const giving = this.one === 'offer' || this.one === 'handover', gw = giving ? this._present(this.oneT / this._dur(), ONESHOT[this.one], this.one === 'offer' ? 1 : 0) : 0; /* T21 */
     if (c.bowl) { /* T21: the bowl on the right palm; upright unless the throw tips it */
       c.bowl.visible = c.tool === 'bowl';

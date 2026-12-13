@@ -71,6 +71,11 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    in `speed` (measured: 1.14 → .82 units/s, slip 0). For 1-10 (standing, then the walk home) and 1-11
    (sitting on the floor: `droop` for 「…」, `away` for 「ပျော်တယ်」). The old `bow` / `lift` one-shots (cast.js,
    used for day 4) are untouched and still look too deep on the glb. Scenes do not set droop / away yet.
+5i. Gestures on the glb — `chibi.js`: `_ikHand(side, x, y, z, w, unit)` lets a pose ask for a hand place for one
+   frame (stored in `anim.ik`, solved in `_apply`, then cleared). `cast.js`: `_shrug` and `_scratch` have a
+   `ch.glb` branch (shrug: hands out to the sides by IK, no forced face; scratch: the hand goes to the back
+   of the head). `nod` was looked at on the glb and left as it is. `cast.js` changed after the branch's
+   `?v=` bump: check its importers. The non-glb branches are untouched.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
