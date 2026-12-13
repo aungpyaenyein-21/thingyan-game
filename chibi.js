@@ -582,7 +582,7 @@ const clamp01 = t => Math.min(1, Math.max(0, t));
 // anim.chat = 'speak' | 'listen' | null: an upper-body layer over idle / sit / eat / vend for people talking in a group
 // anim.talking = true: the mouth flaps (open / o / smile, ~7 Hz with a little jitter) over whatever the pose says (T10 talk director)
 export const LOOPS = { idle: { f: 0, A: 0, speed: 0 }, walk: { f: 1.7, A: .45, speed: 0 }, jog: { f: 2.0, A: .63, speed: 0 }, run: { f: 2.35, A: .78, speed: 0 }, dance: { f: 0, A: 0, speed: 0 }, sit: { f: 0, A: 0, speed: 0 },
-  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, huddle: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, sleep: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
+  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, huddle: { f: 0, A: 0, speed: 0 }, climb: { f: 0, A: 0, speed: 0 }, onladder: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, sleep: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
   push: { f: 1.45, A: .36, speed: 0 }, carry: { f: 1.5, A: .38, speed: 0 }, cycle: { f: 1.1, A: 0, speed: 0 }, coast: { f: 0, A: 0, speed: 0 } };
 const LEG = UP + LO;
 for (const k of ['walk', 'jog', 'run', 'push', 'carry', 'sneak']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
@@ -611,6 +611,8 @@ const FLOOR_LEG = (() => { const Y = new THREE.Vector3(0, 1, 0), X = new THREE.V
   const f = (yaw, pitch, tw) => { e.setFromQuaternion(q().setFromAxisAngle(Y, yaw).multiply(q().setFromAxisAngle(X, pitch)).multiply(q().setFromAxisAngle(Y, tw)), 'XYZ'); return [e.x, e.y, e.z]; };
   return { L: f(.78, -1.42, 1.25), R: f(-.74, -1.34, -1.2) }; })();
 /* 2-bone leg: the ankle at (z forward, dy below the hip) -> [thigh pitch (+ = forward), knee bend] */
+/* T21 climbing a ladder: cycles per second · the hip's height over the foot just placed · how far the body rises over that foot before it leaves */
+const CLIMB = { hz: 1.1, top: .19, d: .2 };
 const legIK = (L1, L2, z, dy) => { const r = Math.min(.999 * (L1 + L2), Math.max(Math.abs(L1 - L2) + .01, Math.hypot(z, dy))), ac = x => Math.acos(Math.min(1, Math.max(-1, x))); return [Math.atan2(z, dy) + ac((L1 * L1 + r * r - L2 * L2) / (2 * L1 * r)), Math.PI - ac((L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2))]; };
 /* T21 the glb hero's bucket throw, in the chest's frame (x = his left, z = forward): [t, handle x, y (from the shoulders), z, bucket axis x, y, z (handle -> base),
    the right hand's place: along the axis (× bucket length), off the axis (× bucket radius), the right hand's weight]. gather -> wind up -> heave (tips past level) -> follow through -> back to the side */
@@ -635,8 +637,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3, fist: 2.4, whisper: 1.9, raise: 2.4 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist', 'whisper', 'raise']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3, fist: 2.4, whisper: 1.9, raise: 2.4, pluck: 1.8 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist', 'whisper', 'raise', 'pluck']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -929,6 +931,19 @@ export class ChibiAnimator {
       p.y = -.34; p.legLx = p.legRx = -1.25; p.kneeL = p.kneeR = 2.0; p.footL = p.footR = -.6; p.legLz = .2; p.legRz = -.2;
       p.spineRx = .22; p.armLx = p.armRx = -.75; p.armLz = .22; p.armRz = -.22; p.elbowL = p.elbowR = -.35; p.headRy = .45 * Math.sin(T * .35 + this.seed);
       if (fan) { p.armRx = -1.0; p.elbowR = -1.75; p.armRz = .1; p.handRz = .7 * Math.sin(T * 14); p.headRx = -.1; }
+    } else if (name === 'climb' || name === 'onladder') { /* T21: on the bamboo ladder (1-6: up to the padauk blossoms, and down). The ladder is in front of him, leaning away;
+         `climb` goes up hand over hand (anim.back: down), `onladder` stands still on it (the pluck one-shot plays over that). The feet and the hands are placed by IK
+         from the hips and the shoulders; the scene moves the root: the root is the height of the rung under his low foot, and anim.climbV is its speed (world
+         units a second, 0 when still) along the ladder */
+      const c = this.ch, go = name === 'climb', u0 = go ? T * CLIMB.hz * (this.back ? -1 : 1) : .05, fr = x => x - Math.floor(x), w = clamp01(this.blendT / .25);
+      const limb = u => { u = fr(u); return u < .6 ? u / .6 : 1 - ease((u - .6) / .4); }; /* 0 = just placed, high · 1 = low, about to leave for the next */
+      const fR = limb(u0), fL = limb(u0 + .5), hR = limb(u0 + .6), hL = limb(u0 + .1), sw = Math.sin(u0 * Math.PI * 2), b = Math.sin(T * 1.7);
+      this.climbV = go ? CLIMB.hz * CLIMB.d / .6 * c.scale * (this.back ? -1 : 1) : 0;
+      if (c.glb) { const l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, leg = f => legIK(L1, L2, .17, CLIMB.top + CLIMB.d * f), [tR, kR] = leg(fR), [tL, kL] = leg(fL);
+        p.legRx = -tR; p.kneeR = kR; p.footR = tR - kR; p.legLx = -tL; p.kneeL = kL; p.footL = tL - kL; p.legLz = .06; p.legRz = -.06; }
+      else { p.legRx = -1.2 + .9 * fR; p.kneeR = 1.6 - 1.2 * fR; p.footR = -.3; p.legLx = -1.2 + .9 * fL; p.kneeL = 1.6 - 1.2 * fL; p.footL = -.3; }
+      this._ikHand('R', -.02, .1 - .22 * hR, .3, w, false); this._ikHand('L', .02, .1 - .22 * hL, .3, w, false); /* on the rails, from each shoulder */
+      p.armLx = p.armRx = -1.2; p.elbowL = p.elbowR = -.8; p.spineRx = .1 + (go ? 0 : .01 * b); p.headRx = -.24; p.hipsRz = .05 * sw * (go ? 1 : 0); p.spineRz = -.03 * sw * (go ? 1 : 0); p.sy = 1 + (go ? 0 : .006 * b);
     } else if (name === 'huddle') { /* T21: heads together in a ring (1-2: the five plan the pandal, only a murmur is heard; the scene stands them in a circle facing in).
                                        Standing, bent well forward from the waist with the knees a little bent and the hands on the knees (see _apply), the head nodding
                                        along with the murmur. anim.away lifts the head out to answer someone (1-2 line 32); a one-shot (note, shake) plays over it */
@@ -1233,6 +1248,18 @@ export class ChibiAnimator {
       Object.assign(p, { y: -.05 * g / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
     else Object.assign(p, { y: -.03 * g, kneeL: .35 * g, kneeR: .35 * g, legLx: -.18 * g, legRx: -.18 * g, footL: -.17 * g, footR: -.17 * g });
     if (!this.thrown && t > 1.25) { this.thrown = true; this.emit('raise', c.arms[1].hand); }
+    return p;
+  }
+  /* T21 picking a blossom branch (1-6, on the ladder: the timing press). The right hand leaves the rail, reaches up and out to his right for the branch, takes it
+     (t = .6: 'pluck' is emitted with that hand) with a short tug, and brings it down in front of his chest where he looks at it; then the hand goes back. The
+     left hand stays on the rail. On the ground (not on the ladder) it works the same from his side. */
+  _pluck(p, t) {
+    const c = this.ch, T = ONESHOT.pluck, a = ease(clamp01(t / .45)), pull = ease(clamp01((t - .6) / .3)), out = 1 - ease(clamp01((t - (T - .4)) / .4)), tug = Math.exp(-Math.pow((t - .62) / .06, 2)), on = this.loop === 'onladder' || this.loop === 'climb';
+    const S = [-.02, -.11, .3], Rc = [-.14, .14, .3], C = [.06, -.1 - .02 * tug, .2], q = i => { const r = (S[i] + (Rc[i] - S[i]) * a); return S[i] + (r + (C[i] - r) * pull - S[i]) * out; };
+    this._ikHand('R', q(0), q(1) - .02 * tug, q(2), on ? 1 : a * out, false);
+    const rk = a * (1 - pull) * out, hk = pull * out;
+    Object.assign(p, { headRy: p.headRy - .35 * rk, headRx: p.headRx - .12 * rk + .3 * hk, spineRz: p.spineRz + .1 * rk, spineRy: p.spineRy - .1 * rk, expr: hk > .5 ? 'happy' : 'normal', mouth: hk > .4 ? 'open' : 'smile' });
+    if (!this.thrown && t > .6) { this.thrown = true; this.emit('pluck', c.arms[1].hand); }
     return p;
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;

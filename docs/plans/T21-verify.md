@@ -200,6 +200,15 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    units in front of him; both hands on the rails, gather, shove, `emit('raise', hand)` at t = 1.25 (the scene
    tips the ladder onto the trunk from there), arms up a beat, head back. Game side to do: the ladder object
    in the two hands during the carry, the cut from carry to upright, the tip onto the tree.
+5zh. Ladder climb and pluck (1-6) — new loops `climb` (hand over hand; `anim.back` = down) and `onladder`
+   (standing still on it), feet by leg IK from the hips and hands by `_ikHand` on the rails (`CLIMB` const:
+   1.1 cycles/s, body rises .2 over each foot). The root is the rung under the low foot: the scene moves it
+   along the ladder at `anim.climbV` (world units/s, 0 on `onladder`); the tuner does that itself (and
+   wraps). New one-shot `pluck` (1.8 s, STILL): right hand off the rail, up and out to his right, takes the
+   branch at t = .6 (`emit('pluck', hand)`), tug, down to the chest, back; left hand stays on the rail.
+   Known: the feet are not matched to real rungs (rung spacing vs these short legs); the reach is only about
+   head height (arms). Game side to do: `hud.timing` press → `pluck`, the miss (branch sways, petals), the
+   ladder object and the root motion.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
