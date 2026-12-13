@@ -254,6 +254,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     const pour = n => { for (const d of bucketPour(obj, n, f, rnd)) spawn(d.p, d.v, { own: root, s: d.s }); }; /* T21: a tipped bucket (the glb hero) pours from its mouth */
     if (type === 'pour') pour(obj.userData.pourN || 8);
     if (type === 'splash') { if (obj.userData.pour) pour(obj.userData.pour0 ?? 16); else splash(w.addScaledVector(f, .2 * k).setY(w.y + .1), f, 64, root); W.onFx?.('splash', w); } // a bucket: a lot of water, it doesn't go far
+    if (type === 'flick') splash(w, f, 6, root); /* T21: a handful flicked from a bare hand (Nga Zwe, 1-9) */
     if (type === 'squirtStart') W.onFx?.('squirt', w);
     if (type === 'squirt') { // a water gun: a thin, fast stream that carries
       w.addScaledVector(f, .22 * k); const v = f.clone().multiplyScalar(8 + rnd() * .9); v.x += (rnd() - .5) * .25; v.z += (rnd() - .5) * .25; v.y = .9 + rnd() * .35;

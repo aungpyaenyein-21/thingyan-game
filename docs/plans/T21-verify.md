@@ -159,6 +159,11 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    While `ch.bowlAt` is set the bowl stays there (short fall to the ground), the carry layer and the bowl throw
    are off; set it back to null to put the bowl in his hand again. For 1-9. Game side still to do: who picks
    it up (Thura), hiding it, the 2 s camera hold; `ch.tool` stays 'bowl' while it lies there.
+5z. Nga Zwe's bare-hand splash — new one-shot `handsplash` (1 s, STILL): both hands dip together at hip height
+   in front (IK), then flick up and forward; at t > .41 `emit('flick', hand)` once per hand. `world.js emitFx`
+   handles `'flick'` as `splash(w, f, 6, root)` (a handful). `play('splash')` with tool 'bowl' goes to
+   `handsplash` while `ch.bowlAt` is set. The scene must stand him by a water source (a friend's bucket);
+   check `splash()` with n = 6 looks and wets right in the game (only seen in the tuner's stand-in).
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

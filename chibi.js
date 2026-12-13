@@ -635,8 +635,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -760,7 +760,7 @@ export class ChibiAnimator {
   setLoop(name) { if (name === this.loop && !this.one) return; this.loop = name; this.one = null; this._xfade(); }
   play(name) {
     if (name === 'splash' && this.ch.tool === 'gun' && this.ch.gun) name = 'squirt'; // whatever's in your hands
-    if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl && !this.ch.bowlAt) name = 'bowl';
+    if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = this.ch.bowlAt ? 'handsplash' : 'bowl'; /* the bowl is on the ground: he splashes with his hands */
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0; this.pourObj = null;
     if (name === 'shake' && this.ch.glb) this.blendT = .17; /* T21: a flinch is sudden: only a short cross-fade into it */
     if ((name === 'jump' || name === 'leap' || name === 'pick' || name === 'handup' || name === 'cheer') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1;
@@ -1152,6 +1152,18 @@ export class ChibiAnimator {
       Object.assign(p, { y: -.32 * k / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn, legLz: .06 * k, legRz: -.1 * k }); }
     else Object.assign(p, { y: -.1 * k, kneeL: .8 * k, kneeR: .8 * k, legLx: -.45 * k, legRx: -.45 * k, footL: -.35 * k, footR: -.35 * k });
     if (!this.thrown && t > .56 && c.bowl && c.tool === 'bowl') { this.thrown = true; c.bowl.updateWorldMatrix(true, false); c.bowlAt = c.bowl.getWorldPosition(new THREE.Vector3()); c.bowlT = 0; this.emit('setdown', c.bowl); }
+    return p;
+  }
+  /* T21 Nga Zwe splashing bare-handed (1-9: his bowl is on the ground by the road, everyone else has a bucket). Both hands cupped dip into the water in front of
+     him (a friend's bucket or a basin: the scene stands him by one), then flick it up and forward with the fingers open. A handful, not a bucketful: 'flick' from each hand. */
+  _handsplash(p, t) {
+    const c = this.ch, T = ONESHOT.handsplash, d = ease(clamp01(t / .26)), f = ease(clamp01((t - .34) / .12)), out = 1 - ease(clamp01((t - (T - .32)) / .32)), dip = d * (1 - f), fl = f * out, m = (a, b) => a + (b - a) * f;
+    for (const [sd, sg] of [['R', 1], ['L', -1]]) this._ikHand(sd, sg * m(.09, .0), m(-.27, -.03), m(.29, .39), d * out, false); /* from each shoulder: together at hip height, then up and out in front of the chest */
+    Object.assign(p, { spineRx: p.spineRx + .32 * dip - .1 * fl, headRx: p.headRx + .12 * dip - .12 * fl, handLz: .5 * fl, handRz: -.5 * fl, expr: f > .4 && out > .3 ? 'happy' : 'normal', mouth: f > .3 && out > .3 ? 'open' : 'smile' });
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .02, hip0 - .06 * dip);
+      Object.assign(p, { y: -.06 * dip / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
+    else Object.assign(p, { y: -.04 * dip, kneeL: .4 * dip, kneeR: .4 * dip, legLx: -.2 * dip, legRx: -.2 * dip, footL: -.2 * dip, footR: -.2 * dip });
+    if (!this.thrown && t > .41) { this.thrown = true; this.emit('flick', c.arms[1].hand); this.emit('flick', c.arms[0].hand); }
     return p;
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
