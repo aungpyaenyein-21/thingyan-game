@@ -26,15 +26,15 @@ function setCam(n) { camName = n; cam.position.set(...CAMS[n]); cam.lookAt(0, .5
 const tuning = { version: 1, loops: {}, oneshots: {} };
 const LOOPS = ['idle', 'walk', 'jog', 'run', 'sit', 'floor', 'squat', 'carry', 'eat', 'vend', 'push'];
 const LOOP_MY = { idle: 'ရပ်နေ', walk: 'လမ်းလျှောက်', jog: 'အပေါ့ပြေး', run: 'ပြေး', sit: 'ခုံပေါ်ထိုင်', floor: 'မြေပေါ်ထိုင် (တင်ပျဉ်ခွေ)', squat: 'ဆုပ်ထိုင်', carry: 'သယ်', eat: 'စား', vend: 'ဈေးရောင်း', push: 'တွန်း' };
-const SHOTS = ['jump', 'splash', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'pick', 'bigthrow', 'laugh', 'call'];
-const SHOT_MY = { jump: 'ခုန်', splash: 'ရေပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
+const SHOTS = ['jump', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'pick', 'bigthrow', 'laugh', 'call'];
+const SHOT_MY = { jump: 'ခုန်', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
 const SL = [['gait', 'သဘာဝ လမ်းလျှောက် (ခြေမချော်)', 'natural gait: walk, jog, run', 0, 1], ['width', 'ခြေနှစ်ဖက် အကွာ ကျဉ်း', 'narrow track (needs natural gait)', 0, 1], ['roll', 'ခြေချင်းဝတ် လှိမ့်မှု', 'ankle roll (needs natural gait)', 0],
   ['cycle', 'လှုပ်ရှားမှု အမြန်နှုန်း', 'cycle speed', .25], ['speed', 'မြေပေါ် သွားနှုန်း', 'ground speed', 0], ['leg', 'ခြေထောက် လှမ်းအကွာ', 'leg swing', 0], ['knee', 'ဒူး ကွေးမှု', 'knee bend', 0],
   ['arm', 'လက် လွှဲမှု', 'arm swing', 0], ['elbow', 'တံတောင် ကွေးမှု', 'elbow bend', 0], ['bounce', 'ခုန်ပေါက်မှု', 'bounce', 0], ['lean', 'ကိုယ် ရှေ့ကိုင်း', 'body lean', 0],
   ['sway', 'ခါး ယိမ်းမှု', 'hip sway', 0], ['head', 'ခေါင်း ညိတ်မှု', 'head bob', 0]];
 
 // ---- the characters: the procedural kid (reference) and the glb hero ----
-const opts = { ...CAST[0].opts, tools: ['bucket'], tool: 'bucket' };
+const opts = { ...CAST[0].opts, tools: ['bucket', 'bowl'], tool: 'bucket' };
 /* the water of a bucket throw, so the throw can be judged with its water. A small copy of world.js: the same drop, gravity (-11) and old burst recipe; the glb hero's pour is the game's own bucketPour */
 const NW = 400, water = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.07, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color('#3fd3e0').multiplyScalar(1.2) }), NW); water.frustumCulled = false; water.count = 0; scene.add(water);
 const drops = [], _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
@@ -43,7 +43,7 @@ function fx(type, B, root) {
   if ((type !== 'splash' && type !== 'pour' && type !== 'throw') || !root.visible) return; /* a hidden character (compare switch) makes no water */
   const f = new THREE.Vector3(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y));
   if (type === 'throw') { const v = f.clone().multiplyScalar(3.6); v.y = 4.2; spawn(B.getWorldPosition(new THREE.Vector3()), v, 1.2); return; } /* the balloon leaves the hand (the game's arc: yangon/main.js) */
-  if (B.userData.pour) { for (const d of bucketPour(B, type === 'pour' ? B.userData.pourN || 8 : 16, f)) spawn(d.p, d.v, d.s); return; }
+  if (B.userData.pour) { for (const d of bucketPour(B, type === 'pour' ? B.userData.pourN || 8 : B.userData.pour0 ?? 16, f)) spawn(d.p, d.v, d.s); return; }
   if (type === 'pour') return;
   const w = B.getWorldPosition(new THREE.Vector3()).addScaledVector(f, .2 * root.scale.x); w.y += .1;
   for (let i = 0; i < 64; i++) { const v = f.clone().multiplyScalar(2.2 + Math.random() * 1.6); v.x += (Math.random() - .5) * 1.8; v.z += (Math.random() - .5) * 1.8; v.y = 1.4 + Math.random() * 1.6; spawn(w.clone().add(new THREE.Vector3((Math.random() - .5) * .2, Math.random() * .1, (Math.random() - .5) * .2)), v, .8 + Math.random() * .5); }
@@ -130,7 +130,7 @@ h3('ကစား (playback)');
 const pp = el('button', { textContent: 'ရပ် / ဆက် (pause / play)', onclick: () => { playing = !playing; pp.classList.toggle('on', !playing); } });
 panel.append(el('div', { className: 'grp' }, pp), btnGroup([[.25, '0.25×'], [.5, '0.5×'], [1, '1×']], () => rate, v => { rate = v; }));
 panel.append(el('h3', { textContent: 'ကင်မရာ (camera)' }), btnGroup([['front', 'ရှေ့ (front)'], ['side', 'ဘေး (side)'], ['q', '¾']], () => camName, setCam));
-panel.append(el('h3', { textContent: 'လက်ထဲမှာ (in hand)' }), btnGroup([['bucket', 'ရေပုံး ပါ (bucket)'], ['none', 'လက်ဗလာ (empty)']], () => hands, setHands));
+panel.append(el('h3', { textContent: 'လက်ထဲမှာ (in hand)' }), btnGroup([['bucket', 'ရေပုံး (bucket)'], ['bowl', 'ဖလား (bowl · ငဇွဲ)'], ['none', 'လက်ဗလာ (empty)']], () => hands, setHands));
 if (glb) panel.append(el('h3', { textContent: 'နှိုင်းယှဉ် (compare)' }), btnGroup([['glb', 'glb'], ['proc', 'procedural'], ['both', 'နှစ်ခုလုံး (both)']], () => compare, setCompare));
 else panel.append(el('div', { id: 'noglb', className: 'row', textContent: 'glb မတွေ့ပါ — procedural ကိုသာ ပြထားသည် (no glb found)' }));
 

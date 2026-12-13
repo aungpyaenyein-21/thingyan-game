@@ -457,6 +457,15 @@ export function makeChibi(opts = {}) {
     part(new THREE.CylinderGeometry(.015, .015, .5, 8), '#7a4a2e', cane, 0, -.25, 0); part(new THREE.SphereGeometry(.03, 8, 6), '#7a4a2e', cane);
   }
 
+  // T21 the silver bowl (ဖလား, carry.js's profile at hand size): origin under its base, so it sits on the right palm; o.tools has 'bowl' (Nga Zwe borrows it on day 1)
+  let bowlG = null;
+  if (tools.includes('bowl')) {
+    bowlG = new THREE.Group(); bowlG.visible = false; root.add(bowlG);
+    const prof = [[0, 0], [.1, 0], [.135, .025], [.15, .085], [.155, .09], [.14, .09], [.125, .04], [0, .025]].map(([x, y]) => new THREE.Vector2(x * .92, y * .92));
+    const bm = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), new THREE.MeshPhongMaterial({ color: '#dfe5ea', specular: '#ffffff', shininess: 110, side: THREE.DoubleSide })); bm.castShadow = true; bowlG.add(bm);
+    const wm = new THREE.Mesh(new THREE.CircleGeometry(.125, 16), new THREE.MeshBasicMaterial({ color: '#8fd3f0' })); wm.rotation.x = -Math.PI / 2; wm.position.y = .068; bowlG.add(wm);
+    bowlG.userData = { pour: true, pour0: 8, mouthY: .083, mouthR: .12, water: wm }; /* its water leaves over the rim (bucketPour) */
+  }
   // the water bucket: origin at the top of its handle, so it hangs from the left hand; both hands swing it to throw
   const bucketG = new THREE.Group(); bucketG.visible = false; root.add(bucketG);
   part(new THREE.CylinderGeometry(.15, .11, .22, 16), o.accent, bucketG, 0, -.25);
@@ -478,7 +487,7 @@ export function makeChibi(opts = {}) {
 
   skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), new Set(), wetMats); // the torso's outline stays its own child: the hem moves (T18)
 
-  const ch = { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
+  const ch = { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, bowl: bowlG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
     wet: 0, wetShown: false, wetMats, hairVol: vol, drips, bubble: null };
   if (o.model) attachModel(ch, o.model, o); // T19
   return ch;
@@ -605,6 +614,7 @@ const legIK = (L1, L2, z, dy) => { const r = Math.min(.999 * (L1 + L2), Math.max
 const HEAVE = [[0, .14, -.3, .04, 0, -1, 0, .8, .55, 0], [.18, .07, -.15, .2, -.45, -.88, .12, .8, .55, 1], [.4, .12, -.18, .14, -.35, -.9, -.25, .8, .55, 1],
   [.5, .03, -.15, .36, -.05, .05, -1, .97, .25, 1], [.58, .03, -.11, .37, 0, .42, -.91, 1, .2, 1], [.74, .08, -.2, .24, -.1, -.95, .1, .8, .55, 0], [.95, .14, -.3, .04, 0, -1, 0, .8, .55, 0]];
 const _hv1 = new THREE.Vector3(), _hv2 = new THREE.Vector3();
+const SLING = [[0, -.05, -.45, .5, 0, 1, 0], [.24, -.36, -.52, -.28, 0, .95, -.3], [.36, -.1, .02, .92, 0, .42, .9], [.48, .15, .3, .8, 0, -.15, .99], [.85, -.05, -.45, .5, 0, 1, 0]]; /* [t, hand x, y, z, opening x, y, z] */
 const PITCH = [[0, -.05, -.3, .02], [.12, -.1, -.08, .06], [.3, -.13, .12, -.11], [.4, -.1, .2, .05], [.46, -.03, .22, .27], [.58, .14, -.14, .22], [.75, .1, -.28, .08]]; /* [t, x, y, z] */
 /* T21: the water of a tipped bucket (the glb hero's throw): n drops leaving the bucket's mouth along its own axis, aimed mostly where the thrower faces (fwd, world, unit).
    The animator sends 'splash' once and then 'pour' for a few frames (bucket.userData.pourN drops each), so the water comes out as one tongue while the bucket swings through.
@@ -614,7 +624,7 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
   const k = B.getWorldScale(new THREE.Vector3()).x, ax = new THREE.Vector3(0, 1, 0).transformDirection(B.matrixWorld), out = [];
   const dir = new THREE.Vector3(ax.x, 0, ax.z).multiplyScalar(.35).addScaledVector(fwd, .65).setY(0).normalize(), side = new THREE.Vector3(dir.z, 0, -dir.x);
   for (let i = 0; i < n; i++) {
-    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * .12, p = B.localToWorld(new THREE.Vector3(Math.cos(a) * r, -.14, Math.sin(a) * r)).addScaledVector(ax, .03 * k);
+    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * (B.userData.mouthR ?? .12), p = B.localToWorld(new THREE.Vector3(Math.cos(a) * r, B.userData.mouthY ?? -.14, Math.sin(a) * r)).addScaledVector(ax, .03 * k);
     const v = dir.clone().multiplyScalar(2.3 + rnd() * 1.5).addScaledVector(side, (rnd() - .5) * 1.1); v.y = 1.1 + rnd() * 1.3 + ax.y * 1.2;
     out.push({ p, v, s: .8 + rnd() * .5 });
   }
@@ -622,8 +632,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -745,6 +755,7 @@ export class ChibiAnimator {
   setLoop(name) { if (name === this.loop && !this.one) return; this.loop = name; this.one = null; this._xfade(); }
   play(name) {
     if (name === 'splash' && this.ch.tool === 'gun' && this.ch.gun) name = 'squirt'; // whatever's in your hands
+    if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = 'bowl';
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0;
   }
   setTool(t) { if (this.ch.tools.includes(t)) this.ch.tool = t; }
@@ -809,6 +820,7 @@ export class ChibiAnimator {
     if (this.kid && MOVES.includes(this.loop)) this._nimble(pose, phi0, dt);
     const c = this.ch, sat = SEATED.includes(this.loop), walking = ['idle', 'walk', 'jog', 'run'].includes(this.loop);
     if (c.cane && walking) { pose.armRx = pose.armRx * .3 - .3; pose.armRz = -.1; pose.elbowR = -.5; } // cane hand held forward
+    if (c.tool === 'bowl' && c.bowl && !sat) { pose.armRx = -.3 + pose.armRx * .12; pose.armRz = -.06; pose.elbowR = -1.3; pose.handRz = 0; } /* T21: the bowl rides on the right palm, forearm level */
     if ((c.tool === 'bucket' || c.hang) && walking) { pose.armLx *= .3; pose.armLz = Math.max(pose.armLz, .3); pose.elbowL = -.06; } // a heavy bucket / basket: arm straight, out from the leg
     if (this.chat && !['walk', 'jog', 'run', 'push', 'carry', 'cycle'].includes(this.loop)) this._chat(pose, sat);
     if (this.load && walking) this._loadPose(pose);
@@ -978,6 +990,13 @@ export class ChibiAnimator {
     const a = K[i], b = K[i + 1], u = ease(clamp01((t - a[0]) / (b[0] - a[0]))), v = j => a[j] + (b[j] - a[j]) * u, w = ease(clamp01(t / .12)) * (1 - ease(clamp01((t - .62) / .13)));
     const s = solveArm(_a.set(v(1), v(2), v(3)), -1, _ikq, c.armUp, c.armLo + Math.abs(c.grip.y)); aR.sh.quaternion.slerp(s.q, w); aR.elbow.rotation.x += (s.e - aR.elbow.rotation.x) * w;
   }
+  /* T21: where the right hand takes the bowl in the bowl throw (the chest's frame, from the right shoulder, in arm lengths) and how the bowl tips (its opening's direction). */
+  _sling(t, B) {
+    const c = this.ch, aR = c.arms[1], K = SLING, up = c.armUp ?? ARM_UP, lo = (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03), R = up + lo; let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], u = ease(clamp01((t - a[0]) / (b[0] - a[0]))), v = j => a[j] + (b[j] - a[j]) * u, w = ease(clamp01(t / .1)) * (1 - ease(clamp01((t - .68) / .15)));
+    const s = solveArm(_a.set(v(1) * R, v(2) * R, v(3) * R), -1, _ikq, up, lo); aR.sh.quaternion.slerp(s.q, w); aR.elbow.rotation.x += (s.e - aR.elbow.rotation.x) * w;
+    return _hv2.set(v(4), v(5), v(6)).normalize().lerp(_hv1.set(0, 1, 0), 1 - w).normalize();
+  }
   _reachIK() {
     const c = this.ch; c.spine.updateWorldMatrix(true, true);
     [['L', 0], ['R', 1]].forEach(([k, i]) => {
@@ -1037,6 +1056,20 @@ export class ChibiAnimator {
     if (this.ch.grip) { const r = 1 - ease(clamp01((t - .6) / .3)); p.armLx *= r; p.armRx *= r; p.elbowL = p.elbowL * r - .15 * (1 - r); p.elbowR = p.elbowR * r - .15 * (1 - r); p.armLz = p.armLz * r + .14 * (1 - r); p.armRz = p.armRz * r - .14 * (1 - r); } /* T21: the glb hero's arms come back to his sides after the throw (the hands themselves follow the bucket: _heave) */
     if (!this.thrown && t > .46) { this.thrown = true; this.pourT = t; this.emit('splash', this.ch.bucket); }
     else if (this.thrown && this.ch.bucket.userData.pour && t < .6) { const n = Math.floor((t - this.pourT) * 400); if (n > 0) { this.pourT += n / 400; this.ch.bucket.userData.pourN = n; this.emit('pour', this.ch.bucket); } } /* T21: the rest of the bucketful, as it tips */
+    return p;
+  }
+  /* T21 the bowl throw (Nga Zwe, day 1). Like the bucket, the bowl always has water in it (the creator: no scooping): swing it back past the right hip,
+     then sling it forward underarm with one hand so the water leaves over the rim. The hand's path and the bowl's tilt: _sling. */
+  _bowl(p, t) {
+    const w = ease(clamp01(t / .2)) * (1 - ease(clamp01((t - .26) / .1))), f = ease(clamp01((t - .26) / .13)) * (1 - ease(clamp01((t - .48) / .3)));
+    p = { ...p, hold: 0 };
+    Object.assign(p, { spineRx: -.06 * w + .28 * f, spineRy: -.5 * w + .55 * f, hipsRy: -.2 * w + .3 * f, headRx: -.1 * f, headRy: .3 * w - .3 * f,
+      kneeL: .25 * w + .2 * f, kneeR: .3 * w, legLx: -.1 * w - .32 * f, legRx: -.12 * w + .12 * f, y: -.02 * w - .02 * f,
+      armLx: .25 * w - .35 * f, armLz: .2 + .35 * (w + f), elbowL: -.35, expr: f > .4 ? 'happy' : 'normal', mouth: f > .3 ? 'open' : 'smile' });
+    p.footL = -(p.legLx + p.kneeL); p.footR = -(p.legRx + p.kneeR) + .3 * f;
+    const B = this.ch.bowl;
+    if (!this.thrown && t > .34) { this.thrown = true; this.pourT = t; this.emit('splash', B); }
+    else if (this.thrown && t < .46) { const n = Math.floor((t - this.pourT) * 200); if (n > 0) { this.pourT += n / 200; B.userData.pourN = n; this.emit('pour', B); } }
     return p;
   }
   _squirt(p, t) { // water gun: up to the shoulder, the other hand under it, a thin stream for half a second
@@ -1114,6 +1147,15 @@ export class ChibiAnimator {
     aL.sh.rotation.set(p.armLx, 0, p.armLz); aR.sh.rotation.set(p.armRx, 0, p.armRz);
     aL.elbow.rotation.x = p.elbowL; aR.elbow.rotation.x = p.elbowR; aL.hand.rotation.z = p.handLz; aR.hand.rotation.z = p.handRz;
     if (this.one === 'bigthrow' && c.grip) this._pitch(this.oneT / this._dur()); /* T21 */
+    if (c.bowl) { /* T21: the bowl on the right palm; upright unless the throw tips it */
+      c.bowl.visible = c.tool === 'bowl';
+      if (c.bowl.visible) {
+        const tb = this.one === 'bowl' ? this.oneT / this._dur() : -1, ax = tb >= 0 ? this._sling(tb, c.bowl) : null; c.bowl.userData.water.visible = !(tb > .36 && tb < .7); /* always full, but for a moment after the throw */
+        aR.hand.updateWorldMatrix(true, false);
+        c.bowl.position.copy(c.root.worldToLocal(aR.hand.localToWorld(c.grip ? _a.set(-c.grip.x, c.grip.y * .5, c.grip.z) : _a.set(0, -.03, 0)))).y += .015;
+        if (ax) { ax.transformDirection(c.spine.matrixWorld).applyQuaternion(c.root.getWorldQuaternion(_ikq).invert()); c.bowl.quaternion.setFromUnitVectors(_c.set(0, 1, 0), ax); } else c.bowl.quaternion.identity();
+      }
+    }
     if (this.reach.L?.w > 0 || this.reach.R?.w > 0) this._reachIK(); // after the pose (one-shots included), so a reach wins over the animation by its weight
     // face (T6.5: four parts, see _faceNow)
     const fp = this._faceNow(p, dt), key = fp.eyes + '|' + fp.brows + '|' + fp.mouth + '|' + (fp.extra || '');

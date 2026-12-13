@@ -33,6 +33,14 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
 5b. Balloon throw for the glb hero — `chibi.js` `_bigthrow` (new body pose when `ch.grip` is set: right
    shoulder back, step, hips then chest come round) + `_pitch()` / `PITCH` (right hand path by IK, called
    from `_apply`). Release still at t > .44 (`emit('throw', right hand)`), duration still .75.
+5c. (after 84dfadf, uncommitted) The silver bowl for Nga Zwe — `chibi.js`: tool `'bowl'` (`ch.bowl`, built when
+   `o.tools` has it; always shown full; rides on the right palm, forearm level: a carry layer in `update`),
+   one-shot `bowl` (.85 s; `play('splash')` becomes `bowl` when `ch.tool === 'bowl'`): `_bowl` (body) +
+   `_sling` / `SLING` (right hand by IK in arm lengths, so it works on the procedural kid too; the bowl's
+   tilt). No scooping: the creator wants the bowl always full, like the bucket. Water: 8 drops with
+   `'splash'` at t > .34, then `'pour'` at 200/s until t = .46 (about 30 drops); `bucketPour` now reads
+   `userData.mouthY` / `mouthR`; `world.js` uses `userData.pour0`. No game character has `tools: ['bowl']`
+   yet (cast.js `ngazwe` still has empty hands): tuner only.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
@@ -74,6 +82,14 @@ I. `origin/main` has moved since the branch was cut (#66 story v7, #67 T22 remov
    bits, #68 `docs/MOTIONS.md`): the branch needs a merge / rebase, then the `?v=` numbers and `sw.js` VERSION
    above both sides (CLAUDE.md), and the checks again after that.
 J. `docs/plans/T21.md` has no Results for any of this yet; `docs/TASKS.md` is design-owned (do not edit).
+
+## Decisions from the creator (2026-12-13)
+- 1-7: no bucket-shield motion. The hero only splashes the kids first; if he misses, they get in and splash.
+- 1-11 (talking with grandma at night): the hero sits on the floor (`floor` loop).
+- Nga Zwe splashes differently from the hero because he holds the borrowed bowl (5c). His bare-hand splash
+  at 1-9 is still to do.
+- Build the hero's, May Thu's and Nga Zwe's motions on the hero's model now (same body size); Cho Cho later
+  (smaller), Phoe Kyaw after his model exists.
 
 ## Not done / known limits
 - Walk with the creator's numbers slips ~10 % (cycle .6 with speed .55); cycle .65 removes it.
