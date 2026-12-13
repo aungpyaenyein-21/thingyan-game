@@ -22,6 +22,10 @@
       "speed": 0.45,
       "arm": 0.65,
       "lean": 0.7
+    },
+    "sneak": {
+      "gait": 1,
+      "width": 0.3
     }
   },
   "oneshots": {}

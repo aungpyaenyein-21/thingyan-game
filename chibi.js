@@ -582,10 +582,10 @@ const clamp01 = t => Math.min(1, Math.max(0, t));
 // anim.chat = 'speak' | 'listen' | null: an upper-body layer over idle / sit / eat / vend for people talking in a group
 // anim.talking = true: the mouth flaps (open / o / smile, ~7 Hz with a little jitter) over whatever the pose says (T10 talk director)
 export const LOOPS = { idle: { f: 0, A: 0, speed: 0 }, walk: { f: 1.7, A: .45, speed: 0 }, jog: { f: 2.0, A: .63, speed: 0 }, run: { f: 2.35, A: .78, speed: 0 }, dance: { f: 0, A: 0, speed: 0 }, sit: { f: 0, A: 0, speed: 0 },
-  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
+  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
   push: { f: 1.45, A: .36, speed: 0 }, carry: { f: 1.5, A: .38, speed: 0 }, cycle: { f: 1.1, A: 0, speed: 0 }, coast: { f: 0, A: 0, speed: 0 } };
 const LEG = UP + LO;
-for (const k of ['walk', 'jog', 'run', 'push', 'carry']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
+for (const k of ['walk', 'jog', 'run', 'push', 'carry', 'sneak']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
 // T9 (docs/plans/T9.md) kids move quick and nimble. On walk / jog / run a kid's cadence and ground speed are × KID.gait (both, so the
 // stance foot stays planted) and the leg swing × KID.stride (pose and speed together); every other loop keeps the old kid gait 1.15.
 // At size .72 (legK .8): walk 1.59 · jog 2.62 · run 3.81 m/s. lean: forward, × ground speed / 3.8. hop: the hop-skip on the run,
@@ -601,6 +601,8 @@ const GAITS = { walk: { D: .56, zF: .5, Smax: 1.2, pOff: .62, pHs: .3, lift: .17
   jog: { D: .44, zF: .4, Smax: 1.1, pOff: .8, pHs: .2, lift: .28, off: .5, hs: .2, pk: .8, m0: .7, sw: [.25, .7], dip: .04, tw: [.11, .22], x: .012 },
   run: { D: .36, zF: .32, Smax: 1, pOff: .95, pHs: .12, lift: .4, off: .45, hs: .2, pk: .72, m0: .6, sw: [.3, .65], dip: .05, tw: [.13, .26], x: .008 } };
 GAITS.push = GAITS.carry = GAITS.walk;
+/* sneak: on tiptoe the whole way (toe = the ankle's pitch while the foot is down), landing toes first (pHs < 0), each foot lifted high and put down with care, hips kept low (crouch) */
+GAITS.sneak = { D: .62, zF: .5, Smax: 1, pOff: .8, pHs: -.4, toe: .38, crouch: .09, lift: .3, off: .35, hs: .28, pk: .85, m0: .5, sw: [.15, .7], tw: [.05, .1], x: .03 };
 const GAIT = Object.keys(GAITS);
 /* crossed legs: each thigh points forward and out (yaw), lies almost flat (pitch) and turns about its own length (twist) so the shin folds in across the front.
    The hip channels are Euler XYZ (legLx, legLy, legLz), so the three turns are composed here once and read back as that Euler */
@@ -794,14 +796,14 @@ export class ChibiAnimator {
     if (G.dip) { /* run / jog: the body dips over the stance leg and rises through the flight */
       const hS = Math.min(.95 * LL, Math.sqrt(Math.max(.01, (.995 * LL) ** 2 - zF * zF))), dip = G.dip * LL * bob, u = frac(2 * qL), t = (u - 2 * D) / (1 - 2 * D);
       h = u < 2 * D ? hS - dip * Math.sin(Math.PI * u / (2 * D)) : hS + dip * Math.PI * (1 - 2 * D) / (8 * D) * 4 * t * (1 - t);
-    } else { const hDS = Math.sqrt(Math.max(.01, (.998 * LL) ** 2 - zF * zF)), hMid = Math.min(.996 * LL, hDS + (.996 * LL - hDS) * bob); h = hDS + (hMid - hDS) * cf * cf; } /* walk: lowest with both feet down, highest over the stance leg */
-    const pOff = G.pOff * roll, pHs = G.pHs * roll, z0 = zF - S + Lf * (1 - Math.cos(pOff)), y0 = Lf * Math.sin(pOff), m = -S / D * (1 - D); /* toe-off point; m = the stance foot's speed, so the swing lands at the ground's pace */
+    } else { const hDS = Math.sqrt(Math.max(.01, (.998 * LL) ** 2 - zF * zF)), hMid = Math.min(.996 * LL, hDS + (.996 * LL - hDS) * bob); h = (hDS + (hMid - hDS) * cf * cf) * (1 - (G.crouch || 0)); } /* walk: lowest with both feet down, highest over the stance leg */
+    const pOff = G.pOff * roll, pHs = G.pHs * roll, toe = G.toe || 0, land = Math.max(0, toe - pHs) /* the ankle's lift at the moment of landing (0 for a heel strike) */, z0 = zF - S + Lf * (1 - Math.cos(pOff)), y0 = Lf * Math.sin(pOff), m = -S / D * (1 - D); /* toe-off point; m = the stance foot's speed, so the swing lands at the ground's pace */
     const leg = q => { /* q 0..1 from this leg's landing -> [thigh, knee, foot] channels */
       let z, y, ps;
-      if (q < D) { const s = q / D, a = pOff * sm(clamp01((s - G.off) / (1 - G.off))); z = zF - S * s + Lf * (1 - Math.cos(a)); y = Lf * Math.sin(a); ps = s < G.hs ? -pHs * (1 - sm(s / G.hs)) : a; }
+      if (q < D) { const s = q / D, a = Math.max(toe, pOff * sm(clamp01((s - G.off) / (1 - G.off)))); ps = s < G.hs ? toe - pHs * (1 - sm(s / G.hs)) : a; const up = Math.max(0, ps); z = zF - S * s + Lf * (1 - Math.cos(up)); y = Lf * Math.sin(up); } /* on the ball of the foot whenever it is pitched toes-down */
       else { const w = (q - D) / (1 - D), w2 = w * w, w3 = w2 * w;
-        z = (2 * w3 - 3 * w2 + 1) * z0 + (w3 - 2 * w2 + w) * m * G.m0 + (-2 * w3 + 3 * w2) * zF + (w3 - w2) * m;
-        y = y0 * (1 - sm(clamp01(w / .7))) + G.lift * LL * lift * Math.sin(Math.PI * w ** G.pk) ** 1.15; ps = pOff + (-pHs - pOff) * sm(clamp01((w - G.sw[0]) / G.sw[1])); }
+        z = (2 * w3 - 3 * w2 + 1) * z0 + (w3 - 2 * w2 + w) * m * G.m0 + (-2 * w3 + 3 * w2) * (zF + Lf * (1 - Math.cos(land))) + (w3 - w2) * m;
+        y = y0 * (1 - sm(clamp01(w / .7))) + Lf * Math.sin(land) * sm(clamp01((w - .6) / .4)) + G.lift * LL * lift * Math.sin(Math.PI * w ** G.pk) ** 1.15; ps = pOff + (toe - pHs - pOff) * sm(clamp01((w - G.sw[0]) / G.sw[1])); }
       const dy = h - y, r = Math.min(.999 * LL, Math.max(Math.abs(L1 - L2) + .01, Math.hypot(z, dy)));
       const kn = Math.PI - Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2)))), th = Math.atan2(z, dy) + Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + r * r - L2 * L2) / (2 * L1 * r))));
       return [-th, kn, th - kn + ps]; /* foot: flat (cancels thigh + knee), plus the roll (+ = toes down) */
@@ -823,7 +825,7 @@ export class ChibiAnimator {
     this.slip = 0; /* T21: only a gait loop that cannot keep up sets it */
     let pose = this._loopPose(this.loop);
     if (this.kid && MOVES.includes(this.loop)) this._nimble(pose, phi0, dt);
-    const c = this.ch, sat = SEATED.includes(this.loop), walking = ['idle', 'walk', 'jog', 'run'].includes(this.loop);
+    const c = this.ch, sat = SEATED.includes(this.loop), walking = ['idle', 'walk', 'jog', 'run', 'sneak'].includes(this.loop);
     if (c.cane && walking) { pose.armRx = pose.armRx * .3 - .3; pose.armRz = -.1; pose.elbowR = -.5; } // cane hand held forward
     if (c.tool === 'bowl' && c.bowl && !sat) { pose.armRx = -.3 + pose.armRx * .12; pose.armRz = -.06; pose.elbowR = -1.3; pose.handRz = 0; } /* T21: the bowl rides on the right palm, forearm level */
     if ((c.tool === 'bucket' || c.hang) && walking) { pose.armLx *= .3; pose.armLz = Math.max(pose.armLz, .3); pose.elbowL = -.06; } // a heavy bucket / basket: arm straight, out from the leg
@@ -852,7 +854,7 @@ export class ChibiAnimator {
     if (name === 'idle') {
       const b = Math.sin(T * 2.2);
       p.sy = 1 + .012 * b; p.spineRx = .02 * b; p.armLz = .14 + .03 * b; p.armRz = -.14 - .03 * b; p.elbowL = p.elbowR = -.15; p.headRz = .05 * Math.sin(T * .9);
-    } else if (name === 'walk' || name === 'jog' || name === 'run' || name === 'push' || name === 'carry') {
+    } else if (name === 'walk' || name === 'jog' || name === 'run' || name === 'push' || name === 'carry' || name === 'sneak') {
       const run = name === 'run', A = LOOPS[name].A * this.strideOf(name), f = this.phi, s = Math.sin(f), c = Math.cos(f);
       const thL = A * s, thR = -thL;
       p.legLx = -thL; p.legRx = -thR;
@@ -894,6 +896,8 @@ export class ChibiAnimator {
         p.elbowL = -.25 - .2 * Math.max(0, -s); p.elbowR = -.25 - .2 * Math.max(0, s);
       }
       if (name === 'push') { p.armLx = p.armRx = -1.2; p.armLz = .14; p.armRz = -.14; p.elbowL = p.elbowR = -.4; p.spineRx = .28; p.headRx = -.12; } // both hands on the cart's handle
+      if (name === 'sneak') { /* T21 creeping up on the cat (1-5): bent low, the hands up in front of the chest, the head pushed forward, every step placed (the feet: GAITS.sneak) */
+        p.spineRx = .3 + .03 * Math.cos(2 * f); p.headRx = -.2; p.headRy = .1 * Math.sin(f * .5); p.armLx = -.6 + .1 * s; p.armRx = -.6 - .1 * s; p.armLz = -.04; p.armRz = .04; p.elbowL = p.elbowR = -1.55; p.handLz = .2; p.handRz = -.2; p.sy = .985; }
       if (name === 'carry') { p.armLx = p.armRx = -.85; p.armLz = -.1; p.armRz = .1; p.elbowL = p.elbowR = -1.15; p.spineRx = -.02; p.headRx = .05; } // a tray held out in front
       const tg = this.ch.tuning?.loops?.[name]; if (tg?.gait > 0 && GAIT.includes(name)) this._gait(p, name, tg, f); else this.slip = 0; /* T21: the natural gait (planted feet, ankle roll, narrow track), only where a tuning asks for it */
       p.mouth = run ? 'open' : 'smile';

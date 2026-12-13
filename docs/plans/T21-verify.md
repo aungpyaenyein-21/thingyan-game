@@ -100,6 +100,13 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    book hugged to the chest (moved onto the spine at k > .45, home near the end, like `_note`), hands on it by
    `_ikHand` on a glb. For 1-2 (the bucket on the huddle). The old `refuse` loop is untouched. A one-shot
    ends by itself: if the scene needs her to hold longer, it must replay or the length must be a parameter.
+5p. Tiptoe sneak — new loop `sneak` (`LOOPS.sneak`, f .87, speed from A .205; in the walk branch of
+   `_loopPose` for the upper body; `GAITS.sneak` for the feet: `toe` = on the ball of the foot through the
+   stance, `pHs` < 0 = toes land first, `crouch`). `_gait`'s `leg()` was generalised for this (`toe`, `land`):
+   re-check walk / jog / run are unchanged (they have no `toe`; expected identical). `walking` in `update`
+   now includes `sneak` (bucket arm rule, `_loadPose`). `motion/hero-glb.json` has `sneak: {gait 1, width .3}`.
+   Measured on the glb: 1.0 Hz, .35 units/s, slide .9 cm. Without the gait (no tuning / procedural kid) it is
+   the sine walk with the sneak upper body. Not wired to input or to 1-5 (the cat flees if the player runs).
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
