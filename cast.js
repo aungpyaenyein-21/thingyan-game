@@ -54,6 +54,9 @@ function notebook(ch) { // အကြွေးစာအုပ် in the left hand
   ch.bookHome = { parent: ch.arms[0].hand, pos: book.position.clone(), rot: book.rotation.clone() };
   const page = mesh(new THREE.BoxGeometry(.11, .15, .004), '#fff6ea', book, 0, 0, .015); // the open page, with lines of debts on it
   for (let i = 0; i < 5; i++) mesh(new THREE.BoxGeometry(.07 - (i % 2) * .02, .006, .002), '#5a3550', page, -.01, .05 - i * .025, .003);
+  /* T21: a cover on a hinge along her left edge, so the book can be seen to open and close. rotation.y 0 = shut over the page (how it is carried) · BOOK_OPEN = folded right back to her left */
+  const cover = new THREE.Group(); cover.position.set(.065, 0, .0145); book.add(cover); ch.bookCover = cover;
+  mesh(new THREE.BoxGeometry(.13, .17, .005), '#b98a3e', cover, -.065, 0, .0035); mesh(new THREE.BoxGeometry(.11, .15, .001), '#fff6ea', cover, -.065, 0, .0006);
   const pencil = mesh(new THREE.CylinderGeometry(.008, .008, .14, 6), '#ffd24d', ch.head, R * .95, .02, -.02); pencil.rotation.x = Math.PI / 2;
   ch.pencil = pencil; ch.pencilHome = { parent: ch.head, pos: pencil.position.clone(), rot: pencil.rotation.clone() };
 }
@@ -178,8 +181,9 @@ ChibiAnimator.prototype._loopPose = function (name) { if (!EXTRA_LOOPS[name]) re
 const bell = (t, a, b, r = .3) => ease(clamp01((t - a) / .3)) * (1 - ease(clamp01((t - b) / r))); // 0 → 1 after a, back to 0 after b
 const moveTo = (m, parent, x, y, z, rx = 0, ry = 0, rz = 0) => { parent.add(m); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); };
 const moveHome = (m, h) => { h.parent.add(m); m.position.copy(h.pos); m.rotation.copy(h.rot); };
+const BOOK_OPEN = Math.PI * .96, cover = (c, k) => { if (c.bookCover) c.bookCover.rotation.y = BOOK_OPEN * k; };
 Object.assign(ONESHOT, { shield: 1.8, bow: 2.4, lift: 2.6, note: 2.2, lob: 1.5, whistle: 1.6, towel: 2.0, goggles: .9, shrug: 1.6, scold: 1.6, ring: 1.4,
-  point: 1.3, hips: 1.4, scratch: 1.4, nod: 1.0, polish: 2.5 }); // T10 talk gestures (yangon/talk.js): pose only, no props, anyone can play them
+  point: 1.3, hips: 1.4, scratch: 1.4, nod: 1.0, polish: 2.5, showbook: 2.8, closebook: 1.6 }); // T10 talk gestures (yangon/talk.js): pose only, no props, anyone can play them
 export const GESTURES = ['point', 'hips', 'scratch', 'nod'];
 Object.assign(ChibiAnimator.prototype, {
   // scolded: head drops, shoulders slump, both hands clasped low in front, and it holds
@@ -202,8 +206,32 @@ Object.assign(ChibiAnimator.prototype, {
   _note(p, t) { const k = bell(t, 0, 1.8, .35), c = this.ch, scr = k > .9 ? Math.sin(t * 26) : 0; Object.assign(p, { armLx: -.7 * k, elbowL: -1.9 * k, armLz: .3 * k, handLz: -.6 * k, armRx: -.95 * k, elbowR: -1.95 * k + .06 * scr, armRz: -.55 * k, handRz: .9 * k + .3 * scr, headRx: .5 * k, headRy: .15 * k, spineRx: .1 * k, expr: 'normal', mouth: 'smile' });
     // while she writes, the open book sits in front of her chest tilted up to her eyes (on the spine, so it can't vanish inside an arm) and the pencil is in the right hand
     if (c.glb) { /* T21: on the glb the hands stopped at the shoulders and the book hung in the air. The left hand goes under the book's left edge and the right hand onto the page (IK), wherever the book sits on the chest */ const sL = c.arms[0].sh.position, sR = c.arms[1].sh.position; this._ikHand('L', .03 + .068 - sL.x, .16 - .04 - sL.y, .25 - .02 - sL.z, k, false); this._ikHand('R', .03 - .022 + .012 * scr - sR.x, .16 + .04 + .006 * scr - sR.y, .25 + .03 - .008 * scr - sR.z, k, false); /* the book is at (.03, .16, .25) on the chest: see moveTo below */ p.handLz = 0; p.handRz = .3 * k; p.headRx = .42 * k; p.headRy = .06 * k; }
-    if (k > .5 && !this.thrown) { this.thrown = true; if (c.book) c.glb ? moveTo(c.book, c.spine, .03, .16, .25, -1.2, 0, 0) : moveTo(c.book, c.spine, .02, .1, .24, -.95, 0, 0); /* T21 glb: chest height, tipped further back so the page faces his eyes */ if (c.pencil) moveTo(c.pencil, c.arms[1].hand, .02, -.06, .04, 1.5, 0, .3); }
-    if (t > 1.9 && this.thrown === true) { this.thrown = 'back'; if (c.book) moveHome(c.book, c.bookHome); if (c.pencil) moveHome(c.pencil, c.pencilHome); } return p; },
+    if (k > .5 && !this.thrown) { this.thrown = true; if (c.book) c.glb ? moveTo(c.book, c.spine, .03, .16, .25, -1.2, 0, 0) : moveTo(c.book, c.spine, .02, .1, .24, -.95, 0, 0); /* T21 glb: chest height, tipped further back so the page faces his eyes */ if (c.pencil) moveTo(c.pencil, c.arms[1].hand, .02, -.06, .04, 1.5, 0, .3); cover(c, 1); }
+    if (t > 1.9 && this.thrown === true) { this.thrown = 'back'; if (c.book) moveHome(c.book, c.bookHome); if (c.pencil) moveHome(c.pencil, c.pencilHome); cover(c, 0); } return p; },
+  /* T21 May Thu shows the list (1-2 line 33 「ကဲ ပြီးပြီ။ ဆယ့်တစ်ခု။ ဒီနေ့ ခြောက်ခု။」): the book comes up in both hands, the cover swings open, and she holds the page out to
+     the others, upright, with a small push forward on each number; then shuts it and it goes back to her side. */
+  _showbook(p, t) {
+    const c = this.ch, T = ONESHOT.showbook, k = ease(clamp01(t / .4)) * (1 - ease(clamp01((t - (T - .45)) / .45))), op = ease(clamp01((t - .4) / .3)) * (1 - ease(clamp01((t - (T - .75)) / .25)));
+    const push = .03 * (Math.exp(-Math.pow((t - 1.25) / .1, 2)) + Math.exp(-Math.pow((t - 1.8) / .1, 2))), bx = 0, by = .15, bz = .29 + push;
+    Object.assign(p, { armLx: -.7 * k, elbowL: -1.9 * k, armLz: .3 * k, armRx: -.7 * k, elbowR: -1.9 * k, armRz: -.3 * k, headRx: p.headRx + (.25 * (1 - op) - .05 * op) * k, spineRx: p.spineRx + .06 * k, expr: 'normal', mouth: 'smile' });
+    if (c.glb) { const sL = c.arms[0].sh.position, sR = c.arms[1].sh.position; this._ikHand('L', bx + .07 - sL.x, by - .06 - sL.y, bz - .03 - sL.z, k, false); this._ikHand('R', bx - .07 - sR.x, by - .06 - sR.y, bz - .03 - sR.z, k, false); p.handLz = 0; p.handRz = 0; }
+    if (this.thrown === true && c.book) { c.book.position.z = bz; cover(c, op); }
+    if (k > .5 && !this.thrown) { this.thrown = true; if (c.book) moveTo(c.book, c.spine, bx, by, bz, -.2, 0, 0); } /* upright, the page to the others, tipped a little up */
+    if (t > T - .42 && this.thrown === true) { this.thrown = 'back'; if (c.book) moveHome(c.book, c.bookHome); cover(c, 0); }
+    return p;
+  },
+  /* T21 May Thu shuts the book (1-9 line 1 「ခြောက်ခု — ပြည့်ပြီ။ ဆောက်ရမယ်။」, and the 「နာရီဝက် အကြာ」 card in 1-2): the open book in front of her, the right hand brings the
+     cover over and presses it shut with a small snap, the chin comes up; then the book goes back to her side. */
+  _closebook(p, t) {
+    const c = this.ch, T = ONESHOT.closebook, k = ease(clamp01(t / .3)) * (1 - ease(clamp01((t - (T - .45)) / .45))), sh = ease(clamp01((t - .55) / .22)), snap = Math.exp(-Math.pow((t - .8) / .07, 2));
+    Object.assign(p, { armLx: -.7 * k, elbowL: -1.9 * k, armLz: .3 * k, armRx: -.95 * k, elbowR: -1.95 * k, armRz: -.55 * k, headRx: p.headRx + (.42 * (1 - sh) - .06 * sh) * k, spineRx: p.spineRx + .08 * k * (1 - sh), sy: (p.sy ?? 1) - .012 * snap, expr: 'normal', mouth: 'smile' });
+    if (c.glb) { const sL = c.arms[0].sh.position, sR = c.arms[1].sh.position, a = Math.PI * (1 - sh); /* the right hand rides the cover's free edge over the top */
+      this._ikHand('L', .03 + .068 - sL.x, .12 - sL.y, .23 - sL.z, k, false); this._ikHand('R', .12 - .13 * sh - sR.x, .2 + .06 * Math.sin(a) - .012 * snap - sR.y, .28 + .02 * Math.sin(a) - sR.z, k, false); p.handLz = 0; p.handRz = .3 * k; }
+    if (this.thrown === true) cover(c, 1 - sh);
+    if (k > .5 && !this.thrown) { this.thrown = true; if (c.book) moveTo(c.book, c.spine, .03, .16, .25, -1.2, 0, 0); cover(c, 1); }
+    if (t > T - .42 && this.thrown === true) { this.thrown = 'back'; if (c.book) moveHome(c.book, c.bookHome); cover(c, 0); }
+    return p;
+  },
   // overhand throw: wind up with the balloon high behind, lean back; snap forward, step through, and let it fly (cast.html spawns it)
   _lob(p, t) { const w = ease(clamp01(t / .5)), f = ease(clamp01((t - .55) / .18)), c = this.ch; if (c.balloon) c.balloon.visible = t < .62;
     Object.assign(p, { armRx: -3.0 * w + 2.3 * f, armRz: -.25 * w + .1 * f, elbowR: -.9 * w + .5 * f, handRz: -.3 * w, armLx: -1.1 * w * (1 - f) - .4 * f, elbowL: -.8 * w, armLz: .3, spineRx: -.25 * w + .45 * f, spineRy: -.3 * w + .35 * f, headRx: -.15 * w + .15 * f, legLx: -.45 * f, kneeR: .35 * f, legRx: .25 * f, x: .05 * f, expr: f > .5 ? 'happy' : 'normal', mouth: w > .5 ? 'open' : 'smile' });

@@ -176,6 +176,12 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    knees through the same auto `anim.reach` as the squat, head nodding with a per-character phase, mouth
    flapping). For 1-2 (five kids in a ring; the scene places them facing in). Only seen alone in the tuner:
    check five in a ring do not cross heads, and that `anim.away` reads as "head out of the ring" (line 32).
+5zd. May Thu's book — `cast.js notebook()` now adds a hinged cover (`ch.bookCover`, rotation.y 0 = shut,
+   `BOOK_OPEN` = folded back to her left); `note` opens it while she writes and shuts it when the book goes
+   home. New one-shots `showbook` (2.8 s: book up in both hands, cover opens, page held out upright to the
+   others, two small pushes, shut, back) and `closebook` (1.6 s: open book in front, right hand brings the
+   cover over, snap, chin up, back). The procedural May Thu gets the cover too: check her book in the game
+   (cast.html, 1-2) still looks right carried, and that `shield` (book hugged, cover shut) is unchanged.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
