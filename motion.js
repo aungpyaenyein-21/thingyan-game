@@ -26,8 +26,8 @@ function setCam(n) { camName = n; cam.position.set(...CAMS[n]); cam.lookAt(0, .5
 const tuning = { version: 1, loops: {}, oneshots: {} };
 const LOOPS = ['idle', 'walk', 'jog', 'run', 'sit', 'floor', 'squat', 'carry', 'eat', 'vend', 'push'];
 const LOOP_MY = { idle: 'ရပ်နေ', walk: 'လမ်းလျှောက်', jog: 'အပေါ့ပြေး', run: 'ပြေး', sit: 'ခုံပေါ်ထိုင်', floor: 'မြေပေါ်ထိုင် (တင်ပျဉ်ခွေ)', squat: 'ဆုပ်ထိုင်', carry: 'သယ်', eat: 'စား', vend: 'ဈေးရောင်း', push: 'တွန်း' };
-const SHOTS = ['jump', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'pick', 'bigthrow', 'laugh', 'call'];
-const SHOT_MY = { jump: 'ခုန်', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
+const SHOTS = ['jump', 'shake', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'pick', 'bigthrow', 'laugh', 'call'];
+const SHOT_MY = { jump: 'ခုန်', shake: 'ရေထိ → ခါ', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
 const SL = [['gait', 'သဘာဝ လမ်းလျှောက် (ခြေမချော်)', 'natural gait: walk, jog, run', 0, 1], ['width', 'ခြေနှစ်ဖက် အကွာ ကျဉ်း', 'narrow track (needs natural gait)', 0, 1], ['roll', 'ခြေချင်းဝတ် လှိမ့်မှု', 'ankle roll (needs natural gait)', 0],
   ['cycle', 'လှုပ်ရှားမှု အမြန်နှုန်း', 'cycle speed', .25], ['speed', 'မြေပေါ် သွားနှုန်း', 'ground speed', 0], ['leg', 'ခြေထောက် လှမ်းအကွာ', 'leg swing', 0], ['knee', 'ဒူး ကွေးမှု', 'knee bend', 0],
   ['arm', 'လက် လွှဲမှု', 'arm swing', 0], ['elbow', 'တံတောင် ကွေးမှု', 'elbow bend', 0], ['bounce', 'ခုန်ပေါက်မှု', 'bounce', 0], ['lean', 'ကိုယ် ရှေ့ကိုင်း', 'body lean', 0],
@@ -61,7 +61,7 @@ const prim = glb || proc, all = glb ? [proc, glb] : [proc];
 // ---- state ----
 let loop = 'walk', playing = true, rate = 1, compare = glb ? 'both' : 'proc', scroll = 0;
 const setLoop = n => { loop = n; for (const h of all) h.anim.setLoop(n); syncLoop(); };
-const play = n => { for (const h of all) h.anim.play(n); };
+const play = n => { for (const h of all) { if (n === 'shake') h.anim.soak(.6); h.anim.play(n); } }; /* shake = the way the game plays a hit: soak, then shake it off */
 let hands = 'bucket'; const setHands = t => { hands = t; for (const h of all) h.ch.tool = t; }; /* with / without the bucket: the animator carries the bucket arm differently */
 function setCompare(c) {
   compare = c; proc.ch.root.visible = c !== 'glb' || !glb; if (glb) glb.ch.root.visible = c !== 'proc';

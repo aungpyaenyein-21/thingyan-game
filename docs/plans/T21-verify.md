@@ -46,6 +46,12 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    height), one knee tucked, arms up and out, toes-first landing. Same length (`ONESHOT.jump`). `play()` skips
    the cross-fade for a standing glb jump (`blendT = 1`), and `groundK` is forced to 1 during it. Known: a
    jump started while walking still dips the feet about 1.4 cm during the cross-fade.
+5e. Getting splashed, glb hero — `chibi.js`: `_flinch` (an upper-body layer in `update` while `hitT > 0` and
+   `ch.glb`: forearms up, face turned away and down, lean back; the bucket arm only twitches; `soak()` now
+   alternates `hitS`, the side he turns to) and `_shakeGlb` (called from `_shake` when `ch.glb`: flinch held
+   ~.25 s, then a smaller, slower shake with feet planted by `legIK`, ending in a grin; drips from t .28).
+   `play('shake')` on a glb starts with `blendT = .17`. In the game check: a hit while walking / running, a
+   hit during another one-shot (layer only, no shake), many hits in a row, NPC kids are unchanged.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

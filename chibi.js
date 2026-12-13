@@ -757,11 +757,12 @@ export class ChibiAnimator {
     if (name === 'splash' && this.ch.tool === 'gun' && this.ch.gun) name = 'squirt'; // whatever's in your hands
     if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = 'bowl';
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0;
+    if (name === 'shake' && this.ch.glb) this.blendT = .17; /* T21: a flinch is sudden: only a short cross-fade into it */
     if (name === 'jump' && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1; /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
   }
   setTool(t) { if (this.ch.tools.includes(t)) this.ch.tool = t; }
   skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one] * this._dur()) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
-  soak(k = 1) { this.ch.wet = Math.min(1, this.ch.wet + k); this.hitT = .7; } // hit by water: >_< for a moment, then dries over ~10 s
+  soak(k = 1) { this.ch.wet = Math.min(1, this.ch.wet + k); this.hitT = .7; this.hitS = this.hitS > 0 ? -1 : 1; } /* hitS: which way he turns his face away, alternating */ // hit by water: >_< for a moment, then dries over ~10 s
   emote(kind, dur = 1.6) {
     const c = this.ch;
     if (!c.bubble) { c.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoteTex(kind), depthWrite: false })); c.bubble.renderOrder = 10; c.root.add(c.bubble); }
@@ -817,6 +818,7 @@ export class ChibiAnimator {
     const L = LOOPS[this.loop];
     this.freq += ((L.f || 0) * this.gaitOf(this.loop) * this._tn('cycle') - this.freq) * clamp01(dt * 6);
     const phi0 = this.phi; this.phi += this.freq * Math.PI * 2 * dt;
+    this.slip = 0; /* T21: only a gait loop that cannot keep up sets it */
     let pose = this._loopPose(this.loop);
     if (this.kid && MOVES.includes(this.loop)) this._nimble(pose, phi0, dt);
     const c = this.ch, sat = SEATED.includes(this.loop), walking = ['idle', 'walk', 'jog', 'run'].includes(this.loop);
@@ -825,6 +827,7 @@ export class ChibiAnimator {
     if ((c.tool === 'bucket' || c.hang) && walking) { pose.armLx *= .3; pose.armLz = Math.max(pose.armLz, .3); pose.elbowL = -.06; } // a heavy bucket / basket: arm straight, out from the leg
     if (this.chat && !['walk', 'jog', 'run', 'push', 'carry', 'cycle'].includes(this.loop)) this._chat(pose, sat);
     if (this.load && walking) this._loadPose(pose);
+    if (this.hitT > 0 && c.glb) this._flinch(pose, clamp01((.7 - this.hitT) / .07) * ease(clamp01(this.hitT / .4))); /* T21: splashed */
     if (this.ch.tuning) this._tune(pose, this.loop);
     if (this.one) {
       this.oneT += dt; const dk = this._dur(), d = ONESHOT[this.one] * dk;
@@ -1130,7 +1133,26 @@ export class ChibiAnimator {
     const k = ease(clamp01(t / ONESHOT.standup)), o = mix(sitPose(base(), this.T), p, k), m = Math.sin(Math.PI * k);
     o.spineRx += .55 * m; o.armLx += -.5 * m; o.armRx += -.5 * m; o.elbowL -= .4 * m; o.elbowR -= .4 * m; return o;
   }
+  /* T21 splashed (the glb hero; 1-2, 1-3, 1-4, 1-9: sudden, he is not hurt): the shoulders jump, the forearms come up in front of the chest, the face turns away and down
+     with the eyes shut, the body leans back off the water. k 0..1. An upper-body layer over whatever he is doing; the bucket arm only twitches. */
+  _flinch(p, k) {
+    const s = this.hitS || 1, bk = this.ch.tool === 'bucket' ? .25 : 1, m = (a, b, w) => a + (b - a) * w;
+    p.armLx = m(p.armLx, -.75, k * bk); p.elbowL = m(p.elbowL, -1.9, k * bk); p.armLz = m(p.armLz, -.1, k * bk);
+    p.armRx = m(p.armRx, -.85, k); p.elbowR = m(p.elbowR, -1.95, k); p.armRz = m(p.armRz, .12, k);
+    p.spineRx += -.14 * k; p.spineRz += .07 * s * k; p.headRx += .3 * k; p.headRy += .42 * s * k; p.headRz += .1 * s * k; p.sy = (p.sy ?? 1) - .03 * k;
+  }
+  /* T21: after the flinch he shakes the water off — smaller and slower than the chibi's wet-dog shake, feet planted, and it ends in a grin (the story: he laughs it off) */
+  _shakeGlb(p, t) {
+    const c = this.ch, l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), on = ease(clamp01((t - .24) / .16)), d = on * (1 - ease(clamp01((t - .7) / .3))), w = Math.sin((t - .24) * 27) * d;
+    const [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .015, hip0 - .035 * d), a = (x, y) => x + (y - x) * on;
+    Object.assign(p, { hold: 0, y: -.035 * d / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn,
+      spineRy: .3 * w, headRy: a(p.headRy, -.42 * w), hipsRy: -.1 * w, armLx: a(p.armLx, -.25), armRx: a(p.armRx, -.25), armLz: a(p.armLz, .42 + .22 * Math.sin(t * 31) * d), armRz: a(p.armRz, -.42 - .22 * Math.sin(t * 31 + 1) * d),
+      elbowL: a(p.elbowL, -.75), elbowR: a(p.elbowR, -.75), handLz: .5 * w, handRz: -.5 * w, expr: t < .72 ? 'squint' : 'happy', mouth: t < .3 ? 'open' : 'smile' });
+    if (t > .28 && t < .7 && Math.floor(t * 40) !== Math.floor((t - 1 / 60) * 40)) this.emit('drip', c.head);
+    return p;
+  }
   _shake(p, t) { // wet-dog shake
+    if (this.ch.glb) return this._shakeGlb(p, t); /* T21 */
     const d = 1 - t / ONESHOT.shake, w = Math.sin(t * 34) * d;
     Object.assign(p, { hold: 0, spineRy: .45 * w, headRy: -.55 * w, hipsRy: -.15 * w, armLz: .7 + .35 * Math.sin(t * 40), armRz: -.7 - .35 * Math.sin(t * 40 + 1), elbowL: -.4, elbowR: -.4,
       kneeL: .25, kneeR: .25, y: -.03, expr: 'squint', mouth: 'open' });
