@@ -185,6 +185,14 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
 5ze. Whisper — new one-shot `whisper` (1.9 s, STILL): lean and head turn to the listener's side, the far hand by
    IK beside the mouth. `anim.whisperDir` 1 = listener on her left (default), -1 = right. For 1-5 (May Thu
    line 8; Cho Cho's two whispered lines can use it once her model exists). Pose only, the mouth is the talk's.
+5zf. Two-person carry — new held state `anim.share = 'L' | 'R' | null` (eased `shareK`, layer `_share`): the
+   hand on that side hangs to the handle by IK, the body bends to it while easing in (standing: knees by leg
+   IK), then leans away, free arm out; the same in reverse when it is set to null. Walk with
+   `setLoop('carry')`. For 1-5 (hero + Phoe Kyaw, U Ba Tin's speaker). Game side to do: the speaker object
+   between the two gripping hands, both kids walking in step side by side; Phoe Kyaw's side waits for his
+   model. Only one kid with a box stand-in was seen in the tuner.
+   `motion/hero-glb.json` now has a `carry` entry (the walk's numbers) so the carry loop uses the natural
+   gait: this also changes every other glb use of `setLoop('carry')` (carry.js loads) — check those.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

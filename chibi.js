@@ -842,6 +842,8 @@ export class ChibiAnimator {
     if (this.load && walking) this._loadPose(pose);
     this.droopK += (clamp01(this.droop || 0) - this.droopK) * clamp01(dt * 2.2); this.awayK += (Math.max(-1, Math.min(1, this.away || 0)) - this.awayK) * clamp01(dt * 3);
     if (this.droopK > .002 || Math.abs(this.awayK) > .002) this._droop(pose, this.droopK, this.awayK, sat);
+    this.shareK = (this.shareK || 0) + ((this.share ? 1 : 0) - (this.shareK || 0)) * clamp01(dt * 2.6); if (this.share) this.shareS = this.share === 'R' ? -1 : 1;
+    if (this.shareK > .004) this._share(pose, this.shareK, sat);
     if (this.hold) { const j = Math.exp(-this.holdT * 8); pose.sy = (pose.sy ?? 1) + .045 * j; pose.headRx -= .1 * j; pose.spineRx -= .05 * j; } /* the jolt of stopping dead */
     if (this.hitT > 0 && c.glb) this._flinch(pose, clamp01((.7 - this.hitT) / .07) * ease(clamp01(this.hitT / .4))); /* T21: splashed */
     if (this.ch.tuning) this._tune(pose, this.loop);
@@ -1201,6 +1203,21 @@ export class ChibiAnimator {
     this._ikHand(sd, -.03 * d - s.x, c.neck.position.y + c.head.position.y - .21 - s.y, .2 - s.z, k, false); /* beside the mouth (low on the big head), in front of the cheek */
     Object.assign(p, { spineRz: p.spineRz - .15 * d * k, spineRy: p.spineRy + .16 * d * k, headRy: p.headRy + .42 * d * k, headRz: p.headRz - .08 * d * k, headRx: p.headRx + .08 * k, spineRx: p.spineRx + .06 * k, [d > 0 ? 'handRz' : 'handLz']: -.4 * d * k });
     return p;
+  }
+  /* T21 carrying something heavy between two (1-5: the hero and Phoe Kyaw take U Ba Tin's speaker to the lot, one handle each). A held state, not a one-shot:
+     anim.share = 'L' | 'R' is the hand on the handle (the side the load and the partner are on), null lets go. As it eases in he bends to that side and takes the
+     handle, then straightens with it: the arm hangs straight down to the handle, the body leans away from the weight, the free arm is out for balance. Walk with
+     setLoop('carry'). Easing out is the same in reverse (he sets it down). The scene keeps the load between the two gripping hands. */
+  _share(p, k, sat) {
+    const c = this.ch, sg = this.shareS || 1, mv = LOOPS[this.loop].f > 0, dip = Math.sin(Math.PI * clamp01(k)), sd = sg > 0 ? 'L' : 'R';
+    this._ikHand(sd, sg * .05, -.37, .03, clamp01(k * 2.5), false); /* from that shoulder: almost straight down, a little out */
+    p.spineRz += (.11 * k - .3 * dip) * sg; p.headRz -= (.07 * k - .12 * dip) * sg; p.spineRx += .22 * dip; p.spineRy *= 1 - .6 * k; p.hipsRy *= 1 - .4 * k; p.sy = (p.sy ?? 1) - .015 * k;
+    if (sg > 0) { p.armRz -= .3 * k; p.armRx *= 1 - .6 * k; p.elbowR += (-.3 - p.elbowR) * k; } else { p.armLz += .3 * k; p.armLx *= 1 - .6 * k; p.elbowL += (-.3 - p.elbowL) * k; } /* the free arm: out to the side, whatever the loop does with it (the carry loop holds both hands up in front) */
+    if (!mv && !sat && dip > .01) { /* standing: the knees bend to reach the handle on the ground */
+      if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .03, hip0 - .12 * dip);
+        Object.assign(p, { y: -.12 * dip / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
+      else Object.assign(p, { y: -.08 * dip, kneeL: .7 * dip, kneeR: .7 * dip, legLx: -.4 * dip, legRx: -.4 * dip, footL: -.3 * dip, footR: -.3 * dip });
+    }
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
      here the head goes most of the way round and the shoulders follow, it holds a beat, and comes back. anim.glanceDir: 1 = over his left shoulder (default), -1 = right.

@@ -94,7 +94,7 @@ function setCompare(c) {
   proc.ch.root.position.x = c === 'both' && glb ? -.7 : 0; if (glb) glb.ch.root.position.x = c === 'both' ? .7 : 0; setPick(pickAt);
 }
 function step(n = 1, dt = .05) {
-  for (let i = 0; i < n; i++) { for (const h of all) { reachPick(h); h.anim.update(dt); } stepTowel(); stepWater(dt); scroll = (scroll - prim.anim.speed * dt * (prim.anim.back ? -1 : 1)) % 1; grid.position.z = scroll; for (const h of all) if (h.ch.bowlAt) h.ch.bowlAt.z -= prim.anim.speed * dt * (prim.anim.back ? -1 : 1); /* a bowl left on the ground rides the treadmill away with the ground */ }
+  for (let i = 0; i < n; i++) { for (const h of all) { reachPick(h); h.anim.update(dt); } stepTowel(); stepSpeaker(); stepWater(dt); scroll = (scroll - prim.anim.speed * dt * (prim.anim.back ? -1 : 1)) % 1; grid.position.z = scroll; for (const h of all) if (h.ch.bowlAt) h.ch.bowlAt.z -= prim.anim.speed * dt * (prim.anim.back ? -1 : 1); /* a bowl left on the ground rides the treadmill away with the ground */ }
   renderer.render(scene, cam);
 }
 
@@ -161,6 +161,12 @@ let droop = 0, away = 0; const setDroop = v => { droop = +v; for (const h of all
 panel.append(el('h3', { textContent: 'ကိုယ်ဟန် ထိန်းထား (held posture)' }), slider('ခေါင်းငုံ့ · စိတ်ဓာတ်ကျ', 'head down, limp (stand / floor sit / walk)', 0, 1, () => droop, setDroop), btnGroup([[-1, 'မျက်နှာလွှဲ ညာ'], [0, 'မလွှဲ'], [1, 'မျက်နှာလွှဲ ဘယ်']], () => away, v => setAway(v)));
 let back = 0; const setBack = v => { back = +v; for (const h of all) h.anim.back = !!back; };
 panel.append(el('h3', { textContent: 'ဦးတည်ရာ (direction of the loop)' }), btnGroup([[0, 'ရှေ့ကို'], [1, 'နောက်ပြန် (backwards)']], () => back, setBack));
+/* carrying a heavy thing between two (1-5): the hand on the handle. The box is a stand-in for the speaker; the partner is not shown */
+const speaker = new THREE.Mesh(new THREE.BoxGeometry(.24, .28, .2), new THREE.MeshLambertMaterial({ color: '#3a3f4a' })); speaker.visible = false; scene.add(speaker);
+let share = 0; const setShare = v => { share = v === 'L' || v === 'R' ? v : 0; for (const h of all) h.anim.share = share || null; };
+function stepSpeaker() { const a = prim.anim; speaker.visible = (a.shareK || 0) > .03 || !!a.share; if (!speaker.visible) return; const sg = a.shareS || (a.share === 'R' ? -1 : 1), hd = prim.ch.arms[sg > 0 ? 0 : 1].hand.getWorldPosition(_t0);
+  speaker.position.set(hd.x + sg * .135, Math.max(.14, hd.y - .09), hd.z); } /* its near side at the hand, the handle near the top; on the ground until the hand lifts it */
+panel.append(el('h3', { textContent: '၂ ယောက် မသယ် (carry between two: 1-5)' }), btnGroup([[0, 'မသယ်'], ['L', 'ဘယ်လက်'], ['R', 'ညာလက်']], () => share, setShare));
 let hold = 0; const setHold = v => { hold = +v; for (const h of all) h.anim.hold = !!hold; };
 panel.append(el('h3', { textContent: 'ရပ်တန့် (freeze: 1-9 ဝီစီသံ)' }), btnGroup([[0, 'လှုပ်'], [1, 'ရပ်တန့်!']], () => hold, setHold));
 const pickGrp = btnGroup([['none', 'မထား'], ['ground', 'မြေပေါ်'], ['bench', 'ခုံပေါ်'], ['chest', 'ရင်ဘတ်အမြင့်']], () => pickAt, setPick);
@@ -178,7 +184,7 @@ panel.append(el('div', { className: 'grp' }, el('button', { textContent: 'JSON �
 try { const r = await fetch('motion/hero-glb.json'); if (r.ok) load(await r.json()); } catch { /* no saved tuning yet */ }
 setCam('front'); setCompare(compare); setLoop(loop);
 
-window.motionLab = { ChibiAnimator, pause: v => { playing = !v; }, THREE, scene, cam, renderer, anim: prim.anim, ch: prim.ch, proc, glb, all, tuning, setLoop, setHands, setPick, setDroop, setAway, setBack, setHold, play, step, set, setDur, load, json, hasGlb: !!glb };
+window.motionLab = { ChibiAnimator, pause: v => { playing = !v; }, THREE, scene, cam, renderer, anim: prim.anim, ch: prim.ch, proc, glb, all, tuning, setLoop, setHands, setPick, setDroop, setAway, setBack, setHold, setShare, play, step, set, setDur, load, json, hasGlb: !!glb };
 window.ready = true;
 let last = performance.now();
 renderer.setAnimationLoop(() => {

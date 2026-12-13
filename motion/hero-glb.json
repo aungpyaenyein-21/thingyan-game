@@ -26,6 +26,13 @@
     "sneak": {
       "gait": 1,
       "width": 0.3
+    },
+    "carry": {
+      "gait": 0.8,
+      "width": 0.25,
+      "cycle": 0.6,
+      "speed": 0.55,
+      "bounce": 0.85
     }
   },
   "oneshots": {}
