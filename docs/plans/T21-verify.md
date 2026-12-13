@@ -153,6 +153,12 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    check nothing assumed it stays 0 (bucket / hang placement use world positions; the shadow blob stays put).
    The loop sets `p.face = SLEEP_FACE` (eyes 'blink' = closed); `anim.face()` and the wet face still win over
    it, `anim.mood()` does not. Hands are placed by `_ikHand` (under hand by the cheek, upper hand on the mat).
+5y. Nga Zwe sets the bowl down — new one-shot `setdown` (1.3 s, STILL): a dip and a lean to his right, the bowl
+   hand goes to the ground beside his right foot (an `auto` `anim.reach.R` world target set in `_apply`), the
+   head already turned away; at t > .56 `ch.bowlAt` = the bowl's world position and `emit('setdown', bowl)`.
+   While `ch.bowlAt` is set the bowl stays there (short fall to the ground), the carry layer and the bowl throw
+   are off; set it back to null to put the bowl in his hand again. For 1-9. Game side still to do: who picks
+   it up (Thura), hiding it, the 2 s camera hold; `ch.tool` stays 'bowl' while it lies there.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

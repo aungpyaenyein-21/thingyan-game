@@ -635,8 +635,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -760,7 +760,7 @@ export class ChibiAnimator {
   setLoop(name) { if (name === this.loop && !this.one) return; this.loop = name; this.one = null; this._xfade(); }
   play(name) {
     if (name === 'splash' && this.ch.tool === 'gun' && this.ch.gun) name = 'squirt'; // whatever's in your hands
-    if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = 'bowl';
+    if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl && !this.ch.bowlAt) name = 'bowl';
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0; this.pourObj = null;
     if (name === 'shake' && this.ch.glb) this.blendT = .17; /* T21: a flinch is sudden: only a short cross-fade into it */
     if ((name === 'jump' || name === 'leap' || name === 'pick' || name === 'handup' || name === 'cheer') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1;
@@ -836,7 +836,7 @@ export class ChibiAnimator {
     if (this.kid && MOVES.includes(this.loop)) this._nimble(pose, phi0, dt);
     const c = this.ch, sat = SEATED.includes(this.loop), walking = ['idle', 'walk', 'jog', 'run', 'sneak'].includes(this.loop);
     if (c.cane && walking) { pose.armRx = pose.armRx * .3 - .3; pose.armRz = -.1; pose.elbowR = -.5; } // cane hand held forward
-    if (c.tool === 'bowl' && c.bowl && !sat) { pose.armRx = -.3 + pose.armRx * .12; pose.armRz = -.06; pose.elbowR = -1.3; pose.handRz = 0; } /* T21: the bowl rides on the right palm, forearm level */
+    if (c.tool === 'bowl' && c.bowl && !sat && !c.bowlAt) { pose.armRx = -.3 + pose.armRx * .12; pose.armRz = -.06; pose.elbowR = -1.3; pose.handRz = 0; } /* T21: the bowl rides on the right palm, forearm level */
     if ((c.tool === 'bucket' || c.hang) && walking) { pose.armLx *= .3; pose.armLz = Math.max(pose.armLz, .3); pose.elbowL = -.06; } // a heavy bucket / basket: arm straight, out from the leg
     if (this.chat && !['walk', 'jog', 'run', 'push', 'carry', 'cycle'].includes(this.loop)) this._chat(pose, sat);
     if (this.load && walking) this._loadPose(pose);
@@ -1141,6 +1141,19 @@ export class ChibiAnimator {
     if (!this.thrown && t > .45) { this.thrown = true; this.emit('catch', c.arms[1].hand); }
     return p;
   }
+  /* T21 Nga Zwe puts the bowl down by the road (1-9: to help raise the bamboo poles — the moment the whole story turns on, and it has to look like nothing). He
+     does not stop to look at it: a short dip and a lean to his right, the bowl goes down beside his foot while his head is already turned to where he is going, the
+     hand lets go and he straightens. From the release the bowl stays where it was put (ch.bowlAt, a world position; set it back to null when someone picks it up). */
+  _setdown(p, t) {
+    const c = this.ch, k = ease(clamp01(t / .42)) * (1 - ease(clamp01((t - .62) / .5)));
+    this._sdK = c.bowlAt ? k * (1 - ease(clamp01((t - .58) / .16))) : k; /* how much the right hand is still going to the ground (see _apply) */
+    Object.assign(p, { spineRx: p.spineRx + .55 * k, spineRz: p.spineRz + .26 * k, headRy: p.headRy + .42 * k, headRx: p.headRx - .12 * k, armLz: p.armLz + .22 * k, armLx: -.2 * k });
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .03, hip0 - .32 * k);
+      Object.assign(p, { y: -.32 * k / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn, legLz: .06 * k, legRz: -.1 * k }); }
+    else Object.assign(p, { y: -.1 * k, kneeL: .8 * k, kneeR: .8 * k, legLx: -.45 * k, legRx: -.45 * k, footL: -.35 * k, footR: -.35 * k });
+    if (!this.thrown && t > .56 && c.bowl && c.tool === 'bowl') { this.thrown = true; c.bowl.updateWorldMatrix(true, false); c.bowlAt = c.bowl.getWorldPosition(new THREE.Vector3()); c.bowlT = 0; this.emit('setdown', c.bowl); }
+    return p;
+  }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
      here the head goes most of the way round and the shoulders follow, it holds a beat, and comes back. anim.glanceDir: 1 = over his left shoulder (default), -1 = right.
      Not a STILL one-shot: he can do it while walking. */
@@ -1369,7 +1382,9 @@ export class ChibiAnimator {
     const giving = this.one === 'offer' || this.one === 'handover', gw = giving ? this._present(this.oneT / this._dur(), ONESHOT[this.one], this.one === 'offer' ? 1 : 0) : 0; /* T21 */
     if (c.bowl) { /* T21: the bowl on the right palm; upright unless the throw tips it */
       c.bowl.visible = c.tool === 'bowl';
-      if (c.bowl.visible) {
+      if (c.bowl.visible && c.bowlAt) { /* left on the ground: it stays there whatever he does (a short fall from the hand's height at the moment he let go) */
+        c.bowlT = (c.bowlT || 0) + dt; c.bowl.position.copy(c.root.worldToLocal(_a.copy(c.bowlAt).setY(Math.max(.004, c.bowlAt.y - 5 * c.bowlT * c.bowlT)))); c.bowl.quaternion.copy(c.root.getWorldQuaternion(_ikq).invert()); c.bowl.userData.water.visible = true;
+      } else if (c.bowl.visible) {
         const tb = this.one === 'bowl' ? this.oneT / this._dur() : -1, ax = tb >= 0 ? this._sling(tb, c.bowl) : null; c.bowl.userData.water.visible = !(tb > .36 && tb < .7); /* always full, but for a moment after the throw */
         aR.hand.updateWorldMatrix(true, false);
         c.bowl.position.copy(c.root.worldToLocal(aR.hand.localToWorld(c.grip ? _a.set(-c.grip.x, c.grip.y * .5, c.grip.z) : _a.set(0, -.03, 0)))).y += .015;
@@ -1377,6 +1392,8 @@ export class ChibiAnimator {
         if (ax) { ax.transformDirection(c.spine.matrixWorld).applyQuaternion(c.root.getWorldQuaternion(_ikq).invert()); c.bowl.quaternion.setFromUnitVectors(_c.set(0, 1, 0), ax); } else c.bowl.quaternion.identity();
       }
     }
+    if (this.one === 'setdown') { const v = (this._sdv ||= new THREE.Vector3()).set(-.22, .03, .2); c.root.localToWorld(v); this.reach.R = { target: v, w: this._sdK || 0, auto: true }; } /* T21: the bowl hand goes to the ground beside his right foot */
+    else if (this.reach.R?.auto && !(c.glb && this.loop === 'squat' && !this.one)) this.reach.R = null;
     if (c.glb) { /* T21: squatting and waiting (1-5), the glb's hands rest on his knees. Only when nothing else is steering a hand (carry.js uses anim.reach too) */
       const sq = this.loop === 'squat' && !this.one;
       for (let i = 0; i < 2; i++) { const k = i ? 'R' : 'L', r = this.reach[k]; if (sq && (!r || r.auto)) { const v = (this._kn ||= [new THREE.Vector3(), new THREE.Vector3()])[i]; c.legs[i].knee.getWorldPosition(v); v.y += .05 * c.scale; this.reach[k] = { target: v, w: c.groundK || 0, auto: true }; } else if (r?.auto) this.reach[k] = null; }

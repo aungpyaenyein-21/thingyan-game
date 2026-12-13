@@ -26,8 +26,8 @@ function setCam(n) { camName = n; cam.position.set(...CAMS[n]); cam.lookAt(0, .5
 const tuning = { version: 1, loops: {}, oneshots: {} };
 const LOOPS = ['idle', 'walk', 'jog', 'run', 'sneak', 'sit', 'floor', 'sleep', 'squat', 'carry', 'eat', 'vend', 'push'];
 const LOOP_MY = { idle: 'ရပ်နေ', walk: 'လမ်းလျှောက်', jog: 'အပေါ့ပြေး', run: 'ပြေး', sneak: 'ခြေဖျားထောက် တိတ်တိတ်', sit: 'ခုံပေါ်ထိုင်', floor: 'မြေပေါ်ထိုင် (တင်ပျဉ်ခွေ)', sleep: 'ဖျာပေါ် အိပ်', squat: 'ဆုပ်ထိုင်', carry: 'သယ်', eat: 'စား', vend: 'ဈေးရောင်း', push: 'တွန်း' };
-const SHOTS = ['jump', 'leap', 'cheer', 'startle', 'catch', 'shake', 'pick', 'offer', 'handover', 'handup', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'bigthrow', 'laugh', 'call', 'nod', 'scratch', 'shrug', 'glance', 'hark', 'shout', 'point', 'note', 'shield'];
-const SHOT_MY = { jump: 'ခုန်', leap: 'ခုန်ပြီး လှမ်း (ငဇွဲ ၁-၆)', cheer: 'လက်သီးမြှောက် (၁-၉)', startle: 'လန့်ပြီး နောက်ဆုတ် (၁-၁၀)', catch: 'ပဝါဖမ်း (၁-၁၁)', shake: 'ရေထိ → ခါ', nod: 'ခေါင်းညိတ်', scratch: 'ခေါင်းကုတ်', shrug: 'ပခုံးတွန့် · လက်ဖြန့်', glance: 'လှည့်ကြည့် (ဘယ်/ညာ အလှည့်ကျ)', hark: 'နားကို လက်နဲ့ကာ (ငဇွဲ ၁-၄)', shout: 'အပေါ်ထပ်ကို မော့အော် (၁-၄)', point: 'လက်ညှိုးထိုး (ရှေ့/ဘယ်/ညာ အလှည့်ကျ)', note: 'စာအုပ်ထဲ ရေး (မေသူ)', shield: 'ကျောခိုင်းပြီး စာအုပ်ကာ (မေသူ ၁-၂)', offer: 'ကမ်း (ရိုသေ · ၁-၃)', handover: 'ကမ်း (ပျော် · ၁-၆)', handup: 'အပေါ်ကို လှမ်းပေး (၁-၇)', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
+const SHOTS = ['jump', 'leap', 'cheer', 'startle', 'catch', 'setdown', 'shake', 'pick', 'offer', 'handover', 'handup', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'bigthrow', 'laugh', 'call', 'nod', 'scratch', 'shrug', 'glance', 'hark', 'shout', 'point', 'note', 'shield'];
+const SHOT_MY = { jump: 'ခုန်', leap: 'ခုန်ပြီး လှမ်း (ငဇွဲ ၁-၆)', cheer: 'လက်သီးမြှောက် (၁-၉)', startle: 'လန့်ပြီး နောက်ဆုတ် (၁-၁၀)', catch: 'ပဝါဖမ်း (၁-၁၁)', setdown: 'ဖလားကို လမ်းဘေး ချထား (ငဇွဲ ၁-၉)', shake: 'ရေထိ → ခါ', nod: 'ခေါင်းညိတ်', scratch: 'ခေါင်းကုတ်', shrug: 'ပခုံးတွန့် · လက်ဖြန့်', glance: 'လှည့်ကြည့် (ဘယ်/ညာ အလှည့်ကျ)', hark: 'နားကို လက်နဲ့ကာ (ငဇွဲ ၁-၄)', shout: 'အပေါ်ထပ်ကို မော့အော် (၁-၄)', point: 'လက်ညှိုးထိုး (ရှေ့/ဘယ်/ညာ အလှည့်ကျ)', note: 'စာအုပ်ထဲ ရေး (မေသူ)', shield: 'ကျောခိုင်းပြီး စာအုပ်ကာ (မေသူ ၁-၂)', offer: 'ကမ်း (ရိုသေ · ၁-၃)', handover: 'ကမ်း (ပျော် · ၁-၆)', handup: 'အပေါ်ကို လှမ်းပေး (၁-၇)', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
 const SL = [['gait', 'သဘာဝ လမ်းလျှောက် (ခြေမချော်)', 'natural gait: walk, jog, run', 0, 1], ['width', 'ခြေနှစ်ဖက် အကွာ ကျဉ်း', 'narrow track (needs natural gait)', 0, 1], ['roll', 'ခြေချင်းဝတ် လှိမ့်မှု', 'ankle roll (needs natural gait)', 0],
   ['cycle', 'လှုပ်ရှားမှု အမြန်နှုန်း', 'cycle speed', .25], ['speed', 'မြေပေါ် သွားနှုန်း', 'ground speed', 0], ['leg', 'ခြေထောက် လှမ်းအကွာ', 'leg swing', 0], ['knee', 'ဒူး ကွေးမှု', 'knee bend', 0],
   ['arm', 'လက် လွှဲမှု', 'arm swing', 0], ['elbow', 'တံတောင် ကွေးမှု', 'elbow bend', 0], ['bounce', 'ခုန်ပေါက်မှု', 'bounce', 0], ['lean', 'ကိုယ် ရှေ့ကိုင်း', 'body lean', 0],
@@ -85,7 +85,7 @@ function reachPick(h) {
 let loop = 'walk', playing = true, rate = 1, compare = glb ? 'both' : 'proc', scroll = 0;
 const setLoop = n => { loop = n; for (const h of all) h.anim.setLoop(n); syncLoop(); };
 let glanceDir = -1, pointI = -1; const POINTS = [0, .85, -.85]; const play = n => { if (n === 'glance') glanceDir = -glanceDir; if (n === 'point') pointI = (pointI + 1) % 3; for (const h of all) h.anim.pointDir = POINTS[Math.max(0, pointI)]; for (const h of all) { if (n === 'shake') h.anim.soak(.6); h.anim.glanceDir = glanceDir; h.anim.play(n); } }; /* shake = the way the game plays a hit: soak, then shake it off */
-let hands = 'bucket'; const setHands = t => { hands = t; for (const h of all) { h.ch.tool = t === 'book' ? 'none' : t;
+let hands = 'bucket'; const setHands = t => { hands = t; for (const h of all) { h.ch.tool = t === 'book' ? 'none' : t; h.ch.bowlAt = null; /* picking a hand option puts the bowl back in his hand */
   if (t === 'book' && !h.ch.book) { notebook(h.ch); if (h.ch.glb && h.ch.pencil) { h.ch.pencil.position.x = .118; h.ch.pencilHome.pos.copy(h.ch.pencil.position); } } /* May Thu's notebook + pencil (cast.js), on this body; the pencil sits at the glb's ear */
   if (h.ch.book) h.ch.book.visible = t === 'book'; if (h.ch.pencil) h.ch.pencil.visible = t === 'book'; } }; /* with / without the bucket: the animator carries the bucket arm differently */
 function setCompare(c) {
@@ -93,7 +93,7 @@ function setCompare(c) {
   proc.ch.root.position.x = c === 'both' && glb ? -.7 : 0; if (glb) glb.ch.root.position.x = c === 'both' ? .7 : 0; setPick(pickAt);
 }
 function step(n = 1, dt = .05) {
-  for (let i = 0; i < n; i++) { for (const h of all) { reachPick(h); h.anim.update(dt); } stepTowel(); stepWater(dt); scroll = (scroll - prim.anim.speed * dt * (prim.anim.back ? -1 : 1)) % 1; grid.position.z = scroll; }
+  for (let i = 0; i < n; i++) { for (const h of all) { reachPick(h); h.anim.update(dt); } stepTowel(); stepWater(dt); scroll = (scroll - prim.anim.speed * dt * (prim.anim.back ? -1 : 1)) % 1; grid.position.z = scroll; for (const h of all) if (h.ch.bowlAt) h.ch.bowlAt.z -= prim.anim.speed * dt * (prim.anim.back ? -1 : 1); /* a bowl left on the ground rides the treadmill away with the ground */ }
   renderer.render(scene, cam);
 }
 
