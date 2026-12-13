@@ -604,6 +604,7 @@ GAITS.push = GAITS.carry = GAITS.walk;
 /* sneak: on tiptoe the whole way (toe = the ankle's pitch while the foot is down), landing toes first (pHs < 0), each foot lifted high and put down with care, hips kept low (crouch) */
 GAITS.sneak = { D: .62, zF: .5, Smax: 1, pOff: .8, pHs: -.4, toe: .38, crouch: .09, lift: .3, off: .35, hs: .28, pk: .85, m0: .5, sw: [.15, .7], tw: [.05, .1], x: .03 };
 const GAIT = Object.keys(GAITS);
+const SLEEP_FACE = { eyes: 'blink', brows: 0, mouth: 'smile', extra: null }; /* 'blink' is the closed eye */
 /* crossed legs: each thigh points forward and out (yaw), lies almost flat (pitch) and turns about its own length (twist) so the shin folds in across the front.
    The hip channels are Euler XYZ (legLx, legLy, legLz), so the three turns are composed here once and read back as that Euler */
 const FLOOR_LEG = (() => { const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), q = () => new THREE.Quaternion(), e = new THREE.Euler();
@@ -941,6 +942,7 @@ export class ChibiAnimator {
       p.lie = 1; p.x = .5 * (c.hips.position.y + .3); p.y = .18 / c.legK; p.sy = 1 + .018 * b; /* x: centred on where he stood · y: the under shoulder and hip on the ground */
       p.legLx = -.95; p.kneeL = 1.3; p.legRx = -.6; p.kneeR = .95; p.footL = p.footR = .35; p.legLz = -.12; p.legRz = -.05;
       p.spineRx = .2; p.spineRz = -.08; p.headRx = .12; p.headRz = -.34; /* the head is big: it tips up off the ground, as on a pillow */ p.armRx = -1.15; p.elbowR = -.9; p.armRz = .1; p.armLx = -.75; p.elbowL = -1.35; p.armLz = -.25; p.expr = 'normal'; p.mouth = 'smile';
+      p.face = SLEEP_FACE; /* eyes shut. A scene that wants him lying awake (1-11) overrides it with anim.face() / anim.mood() is below this, so use anim.face */
       { /* the hands, placed (plain arm angles left them both held up in the air in front of him): the under hand tucked by the cheek like a pillow, the upper arm
            draped over the chest with its hand resting on the mat in front of the belly. In the chest's frame the ground is on his right (-x), a little below that shoulder */
         const sL = c.arms[0].sh.position, sR = c.arms[1].sh.position, w = clamp01(this.blendT / .25), gx = sR.x - .045, hy = c.neck.position.y + c.head.position.y;
