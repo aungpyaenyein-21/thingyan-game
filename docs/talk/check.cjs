@@ -42,7 +42,7 @@ const results = {};
   if (want('scenes')) {
     log('1. scenes 1-1, 1-2');
     const p = await open('new'); await hook(p);
-    const per = { '1-1': 0, '1-2': 0 }, lines = [];
+    const per = { '1-1': 0, '1-2': 0, '1-3': 0 }, lines = [];
     const t0 = Date.now();
     for (;;) {
       const s = await p.evaluate(() => ({ step: zone.S().step, playing: zone.story.playing, busy: zone.hud.busy(), paused: zone.W.paused, q: window.__q.splice(0) }));
@@ -63,7 +63,7 @@ const results = {};
   // ---------- 2. walls: every day-1 talker where they talk, the listener at the 8 snapped azimuths, ots / two / wide ----------
   if (want('walls')) {
     log('2. walls');
-    const p = await open('new&day=1&step=1-3');
+    const p = await open('new&day=1&step=1-4');
     const r = await p.evaluate(async () => {
       const { OZ, OX } = await import('./yangon/set.js?v=25'), z = zone, W = z.W, V = (x, zz) => new W.THREE.Vector3(x, 0, zz), P = z.people;
       const lift = c => c.ch.head.getWorldPosition(new W.THREE.Vector3()).y - c.g.position.y; // head height over the feet
@@ -146,7 +146,7 @@ const results = {};
       return { ...r, after, later };
     };
     results.tap = {};
-    for (const [name, q, how] of [['director, a tap every frame (10/s game time)', 'new&day=1&step=1-3', 'tick'], ['director, 10 taps/s wall clock (~10 per frame)', 'new&day=1&step=1-3', 'wall'], ['?talk=0 (old talk context)', 'new&day=1&step=1-3&talk=0', 'tick']]) {
+    for (const [name, q, how] of [['director, a tap every frame (10/s game time)', 'new&day=1&step=1-4', 'tick'], ['director, 10 taps/s wall clock (~10 per frame)', 'new&day=1&step=1-4', 'wall'], ['?talk=0 (old talk context)', 'new&day=1&step=1-4&talk=0', 'tick']]) {
       const r = await run(q, how); results.tap[name] = r;
       const a = r.after, ok = !a.talking.length && !a.oneShots.length && !a.camScene && !a.locked && !a.talkCtx && !a.talkWith && !a.hudTalking && !a.director;
       log(`   ${name}: ${r.lines} lines, ${r.taps} taps, ${r.gameSecs} s game, ${r.shots} shots, gestures seen ${r.gestures.join(' ') || '-'} · talk context seen during: ${r.ctxSeen}`);
@@ -158,7 +158,7 @@ const results = {};
   // ---------- 4. phone 375×667: one screenshot per shot kind ----------
   if (want('phone')) {
     log('4. phone');
-    const p = await open('new&day=1&step=1-3', { width: 375, height: 667 }); await hook(p);
+    const p = await open('new&day=1&step=1-4', { width: 375, height: 667 }); await hook(p);
     await inject(p, 'phone', [['ngazwe', LONG, { shot: 'ots', to: 'maythu' }], ['maythu', LONG, { shot: 'two', to: 'ngazwe' }], ['chocho', LONG, { shot: 'close', to: 'maythu' }], ['phoekyaw', LONG, { shot: 'wide', to: 'maythu' }]]);
     await p.evaluate(() => { window.__done = false; zone.story.play('phone').then(() => { window.__done = true; }); });
     const kinds = ['ots', 'two', 'close', 'wide'], got = []; let i = 0;

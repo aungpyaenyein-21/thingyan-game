@@ -1,28 +1,28 @@
-// yangon/main.js — the ward, and day 1 of the story (SCENARIO v6 §3, TASKS T5): wake at home, gather the gang, three
-// missions for the kids' mandat on the lot (M1 the cloth, M2 the speaker, M3 the lights — water in every one), five o'clock
-// at the mandat, the silver bowl that slips over ④'s fence, and the night question. day.js runs the daily rhythm (phase,
-// Mum's range, goal line, cards), story.js holds the lines, mandat.js the mandat, carry.js the bowl and what you hold.
-// The v4 "nine favours + Mandalay bus + Phoe Tha" flow is gone (git history); the shops, the tea shop's
-// people and the street life stay — on day 1 they're out of Mum's range.
+// yangon/main.js — the ward and day 1 of the story (SCENARIO v7 §3 · docs/script/DAY1.md · T23a): wake at home, the gang's huddle and
+// May Thu's list, the bowl lent to Nga Zwe, five activities in a fixed order (stubs until T23b / T23c) with the whole ① quarter to roam
+// in between, the mandat at five o'clock, the bowl that is gone, the night at home. day.js runs the clock, the sky and the goal line;
+// story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
+// what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=6'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=28';
-import { CAT_COATS } from '../critters.js?v=17';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=32';
-import { createHud, play } from './hud.js?v=7';
+import { createWorld, PAL, SKINS } from '../world.js?v=30';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=34';
+import { createHud, play } from './hud.js?v=9';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=16';
-import { buildRooms } from './rooms.js?v=21';
+import { buildRooms } from './rooms.js?v=23';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=30';
-import { bulbs } from './bulbs.js?v=1';
+import { startLife } from './life.js?v=32';
 import { createSound } from '../sound.js?v=3';
-import { makeCast, earBlush } from '../cast.js?v=24';
+import { makeCast, earBlush } from '../cast.js?v=25';
 import { createCarry, ITEMS } from '../carry.js?v=2';
 import { makeBike, seatOn } from '../bike.js?v=1';
-import { load as loadSave, save as store, fresh } from './save.js?v=19';
-import { createDay, debugStart, PHASE_OF, STEPS, STEP_LABELS } from './day.js?v=14';
-import { createStory, GOALS, NIGHT } from './story.js?v=5';
-import { createMandat } from './mandat.js?v=1';
-import { createDirector } from './talk.js?v=2';
+import { load as loadSave, save as store, fresh } from './save.js?v=20';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=16';
+import { createStory, GOALS, NIGHT } from './story.js?v=7';
+import { createMandat } from './mandat.js?v=2';
+import { createDirector } from './talk.js?v=4';
+import { createCrew } from './crew.js?v=1';
+import { createList } from './list.js?v=1';
+import { createActs } from './acts.js?v=2';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 27, z0: -5, z1: 30 }, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
   { x0: -150, x1: BOUNDS.x0, z0: 6.6, z1: 12.2, c: PAL.road }, { x0: 34, x1: 150, z0: 6.6, z1: 12.2, c: PAL.road },
@@ -41,10 +41,10 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 // ---------- save + the day ----------
 const S = loadSave(); debugStart(S);
 const save = () => store(S);
-const day = createDay(W, hud, S, { out: () => story.play('out') });
+const day = createDay(W, hud, S, { out: () => story.play('out'), busy: () => !!story?.playing });
 
 // ---------- carry (T4): the bowl, what you hold; mandat (its seat is a carry target) ----------
-const cw = createCarry(scene, { onThrow: (it, vel) => it.kind === 'bowl' && slip(it, vel), onMessage: t => { if (!story?.playing) hud.toast(t); } });
+const cw = createCarry(scene, { onMessage: t => { if (!story?.playing) hud.toast(t); } });
 W.tick(dt => cw.update(dt));
 const mandat = createMandat(W, { at: L.STAGE, carry: cw, onBreak: why => hud.toast(mandat.rules.text(why)) });
 
@@ -55,7 +55,7 @@ const put = (c, x, z, ry, y) => { c.g.position.set(x, y ?? (x > 100 ? .05 : grou
 const hide = c => { c.g.visible = false; };
 const balloons = [];
 function person(id, x, z, ry = 0) {
-  const p = makeCast(id, (t, o) => { if ((t === 'lob' || t === 'throw') && o) onThrowFx(c, t, o); }, { kit: S.day === 1 ? 'day1' : undefined }); // T5b: day 1 = nobody has a pump yet
+  const p = makeCast(id, (t, o) => { if ((t === 'lob' || t === 'throw') && o && id !== 'mom0') onThrowFx(c, t, o); }, { kit: S.day === 1 ? 'day1' : undefined }); // T5b: day 1 = nobody has a pump yet
   const c = W.adopt({ g: p.ch.root, ch: p.ch, anim: p.anim, act: p.act, def: p.def, id });
   put(c, x, z, ry); return c;
 }
@@ -66,9 +66,12 @@ const bwabwa = person('bwabwa', 0, 0); const bwc = cw.carrier(bwabwa, { npc: tru
 const ngazwe = person('ngazwe', -3.3, -2.3, Math.PI / 2);
 const maythu = person('maythu', -5.6 + OX, 1.6), phoekyaw = person('phoekyaw', -2.95, 5.2), chocho = person('chocho', -3.9, -3.1 + OZ, Math.PI / 2);
 const sayagyi = person('sayagyi', 7, 4);
+const thura = person('thura', 0, 0); // ④'s boy with the vegetable basket (1-9, 1-10)
 const GANG = [ngazwe, maythu, phoekyaw, chocho];
 const kozaw = npc({ age: 'adult', hair: 'spiky', topStyle: 'jacket', bottom: 'pants', hat: 'none', x: -.5, z: 3.4, ry: Math.PI }); // Ko Zaw brings his string of lights to the lot (M3)
-const PEOPLE = { hero, mom, bwabwa, ngazwe, maythu, phoekyaw, chocho, sayagyi, kozaw };
+const PEOPLE = { hero, mom, bwabwa, ngazwe, maythu, phoekyaw, chocho, sayagyi, kozaw, thura }; // (+ the grown-ups of the ward, below)
+const crew = createCrew(W, { members: GANG, hero, ground, inRoom: () => !!inside, busy: () => hud.busy() || !!story?.playing });
+const list = createList({ S, hud, at: id => ({ cloth: BUCKET_SPOT, speaker: L.UNCLE, blossom: L.SCHOOL_TREE, lights: L.LIGHTS, flags: L.GROCER, floor: L.STAGE, ribbon: L.CLOTHES, pipe: L.TEA })[id] ?? null });
 const bowl = cw.item('bowl', 0, 0); // ငွေဖလား — Bwa Bwa's silver bowl
 // T5b: the bamboo bench by the door (set.js L.BENCH) is a carry target like the mandat's seat — the bowl sits on it all of T5b-1, and T5b-2's 「ဖလား ယူ」 lifts it from here
 const benchSock = new THREE.Object3D(); benchSock.position.set(L.BENCH.at.x, L.BENCH.top, L.BENCH.at.z); scene.add(benchSock);
@@ -178,6 +181,16 @@ W.addPet('dog', 'shop', 11.2, 30.0);      // waiting by the tea shop for scraps
 W.addPet('dog', 'shop', 7.6, 25.6);       // and by the mohinga pot
 W.addPet('dog', 'park', 21.0, 28.4);      // asleep in the shade at the trishaw stand
 W.addPet('cat', 'house', 28.6, 5.0);      // pharmacy step
+// ---------- T23a: the rest of day 1's people (beans) ----------
+const grocer = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none', x: L.GROCER.x, z: L.GROCER.z - 1.0, ry: 0 }); // the grocer in front of his shop (1-8)
+const htoohtoo = npc({ age: 'kid', hair: 'short', topStyle: 'tee', shirt: '#6fbf73', bottom: 'shorts', hat: 'none' }); // on the school swing (1-6)
+const umyint = npc({ age: 'elder', hair: 'short', topStyle: 'taikpon', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none' }); // his father, on the porch step
+const passers = { kids: [0, 1].map(() => npc({ age: 'kid', hair: 'short', topStyle: 'tank', bottom: 'shorts', hat: 'none', prop: 'bucket' })), men: [0, 1].map(i => npc({ age: 'adult', hair: i ? 'spiky' : 'short', topStyle: i ? 'tank' : 'shirt', bottom: i ? 'shorts' : 'longyi', hat: 'none', prop: 'bucket' })) }; // 1-2 (the bucket on the huddle) · 1-10 (they splash Thura)
+for (const c of [...passers.kids, ...passers.men]) { c.g.visible = false; c.dry = false; }
+Object.assign(PEOPLE, { auntsein: auntie, ubatin: uncle, vendor, grocer, htoohtoo, umyint });
+{ const sw = L.SWING.position; htoohtoo.g.position.set(sw.x, .22, sw.z); htoohtoo.g.rotation.y = Math.PI; htoohtoo.anim.setLoop('sit'); }
+{ umyint.g.position.set(L.DAD.x, .2, L.DAD.z); umyint.g.rotation.y = Math.PI; umyint.anim.setLoop('sit'); }
+W.idlers.push(grocer);
 
 // ---------- talk outside the story (ambient lines, unchanged from the ward) ----------
 const talk = (lines, done, who) => { if (who) { face(who); W.talkWith = who; } hud.talk(lines, () => { W.talkWith = null; done?.(); }); }; // T2: the camera frames you and whoever you're talking to
@@ -208,16 +221,11 @@ function onThrowFx(c, t, hand) { // a 'lob' (May Thu) or a 'throw' (you, with a 
   if (c === hero && (pc.busy?.kind === 'throw' || pc.item)) return;
   lobBalloon(c, hand.getWorldPosition(new THREE.Vector3()));
 }
-// your E with nothing to do: the bucket heave (world.js) or, once May Thu gave you one, a balloon (R swaps)
-S.tool ??= 'bucket';
-const setTool = t => { S.tool = t; hud.tool(t === 'balloon' ? 'balloon' : 'bucket'); if (!S.ball) $('tool').querySelector('small')?.remove(); $('hintr').hidden = !S.ball; save(); }; // one tool = no 「R · ပြောင်း」 hint
-const swapTool = () => { if (S.ball) setTool(S.tool === 'balloon' ? 'bucket' : 'balloon'); };
-$('tool').addEventListener('pointerdown', e => { e.stopPropagation(); swapTool(); });
-addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat) swapTool(); });
-setTool(S.ball ? S.tool : 'bucket');
+// your E with nothing to do: the bucket heave (world.js). One tool on day 1 — no 「R · ပြောင်း」
+S.tool = 'bucket'; hud.tool('bucket'); $('tool').querySelector('small')?.remove(); $('hintr').hidden = true;
 
 // ---------- the story runner + the day's beats ----------
-const story = createStory({ W, hud, who: k => PEOPLE[k] ?? null, name: () => S.name, son: () => S.girl ? 'သမီး' : 'သား', fast: () => !!window.zone?.fast, autotalk: () => new URLSearchParams(location.search).has('autotalk'), cue: (k, id) => { director?.cue(k); return CUES[k]?.(id); } });
+const story = createStory({ W, hud, who: k => PEOPLE[k] ?? null, name: () => S.name, girl: () => !!S.girl, fast: () => !!window.zone?.fast, autotalk: () => new URLSearchParams(location.search).has('autotalk'), cue: (k, id) => { director?.cue(k); return runCue(k, id); } });
 // T10: the talk director — a shot per line, mouths, gestures, listeners (yangon/talk.js); ?talk=0 = the old two-shot talk context
 const director = new URLSearchParams(location.search).get('talk') === '0' || !W.orbit ? null : createDirector({ W, hud, who: k => PEOPLE[k] ?? null, cast: () => Object.values(PEOPLE),
   room: () => inside ? { open: Math.PI / 4, x0: ROOMS[inside].bounds.x0, z0: ROOMS[inside].bounds.z0 } : null, // rooms.js: the back (−z) and left (−x) walls, open towards +x +z
@@ -231,69 +239,21 @@ const wait = s => life.wait(window.zone?.fast ? Math.min(s, .2) : s);
 const walk = (c, pts, loop = 'walk', max = 9) => { const gen = c.walkGen = (c.walkGen ?? 0) + 1; // a newer walk cancels this one's "arrive anyway"
   return Promise.race([life.walk(c, pts, loop), life.wait(max)]).then(() => { if (c.walkGen !== gen) return; const e = pts[pts.length - 1], [x, z] = e.isVector3 ? [e.x, e.z] : e; if (Math.hypot(c.g.position.x - x, c.g.position.z - z) > .3) put(c, x, z); }); }; // never stuck: arrive anyway
 const advance = next => { S.step = next; save(); };
-
-// fixed spots on the lot and round it
+// ---------- fixed spots ----------
 // T12: the home row moved 1 m away from the lot (OZ, set.js) — the door and Mum's spot with it; everything on the lot side stays
-const HOME_OUT = V(4.4, -3.3 + OZ), MUM_DAY = V(6.9, -3.5 + OZ), GATHER = V(-3.3, -2.3);
-// T5b-1 (Scene B): where the gang stops in front of you (a loose arc 2–2.5 m from the door, bench + bowl stay in frame to the east), where they come in from (the west end of the
-// home lane) and where they wait after Cho Cho leads off (wip)
+const HOME_OUT = V(4.4, -3.3 + OZ), MUM_DAY = V(6.9, -3.5 + OZ);
+// 1-2: where the gang stops in front of you (a loose arc 2–2.5 m from the door, bench + bowl stay in frame to the east) and where they come in from (the west end of the home lane)
 const ring = (deg, r) => [+(HOME_OUT.x - r * Math.cos(deg * Math.PI / 180)).toFixed(2), +(HOME_OUT.z + r * Math.sin(deg * Math.PI / 180)).toFixed(2)]; // a point r m from the hero's spot, deg° round from west (0) through south (90)
-const ARC = { ngazwe: ring(5, 2.3), maythu: ring(35, 2.1), chocho: ring(62, 2.2), phoekyaw: ring(105, 2.4) }; // a half-ring on the lane side: bench + bowl (east) stay clear
+const ARC = { ngazwe: ring(5, 2.3), maythu: ring(35, 2.1), chocho: ring(62, 2.2), phoekyaw: ring(105, 2.4) };
 const LANE_IN = { ngazwe: [-5.0, -2.4], maythu: [-5.1, -2.0], chocho: [-4.7, -2.7] };
-const AWAY = { chocho: [-4.2, -3.6], maythu: [-3.4, -3.3], ngazwe: [-2.4, -3.5], phoekyaw: [-1.4, -3.2] }; // where they walk off to (Cho Cho leads)
-const BIKE_PARK = V(-2.95, -1.7), WIP_BIKE = V(.8, -3.0);
-const LOT = { ngazwe: [.4, .4], maythu: [1.4, -.3], phoekyaw: [4.8, -.3], chocho: [-.2, 1.2] };
-const FRONT = { hero: [5.0, 4.3], ngazwe: [3.4, 4.0], maythu: [4.2, 4.4], phoekyaw: [5.9, 3.8], chocho: [6.5, 3.2] }; // five o'clock, at the mandat's front corner (not in line with the bus stop on the street behind)
-const BUCKET_SPOT = V(BTOP.x, BTOP.z + .55), AMP_SPOT = V(L.AMP.at.x + 1.05, L.AMP.at.z), TABLE = V(-.5, 2.6), TABLE_SPOT = V(.25, 2.7), WATER = V(5.2, 1.0), THROW = V(6.0, .3), THROW_RY = 1.03;
-const AZ_SIDE = Math.atan2(THROW.x - L.LAND4.x, THROW.z - L.LAND4.z) - Math.PI / 2; // side-on to the throw: the lot on one side of the frame, ④'s fence and yard on the other
-
-// ---------- the rope bucket from Auntie Sein's balcony (M1) ----------
-const bucket = W.keep(new THREE.Group()); scene.add(bucket);
-cyl(.27, .2, .42, '#3f8fd0', 0, 0, 0, 12, { parent: bucket });
-mesh(new THREE.TorusGeometry(.26, .02, 4, 16, Math.PI), '#2b2730', 0, .42, 0, { parent: bucket });
-const bWater = mesh(new THREE.CircleGeometry(.24, 16), new THREE.MeshBasicMaterial({ color: '#3fd3e0' }), 0, .05, 0, { parent: bucket, cast: false }); bWater.rotation.x = -Math.PI / 2; bWater.visible = false;
-const bCloth = mesh(new THREE.BoxGeometry(.38, .18, .28), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6) }), 0, .48, 0, { parent: bucket }); bCloth.visible = false;
-const rope = W.keep(mesh(new THREE.CylinderGeometry(.02, .02, 1, 4), '#efe3c8', 0, 0, 0, { cast: false }));
-const BK = { y: BTOP.y, to: BTOP.y, then: null, fill: 0 };
-const sendBucket = (y, then) => { BK.to = y; BK.then = then; };
-W.tick((dt, T) => {
-  const d = BK.to - BK.y; BK.y += Math.sign(d) * Math.min(Math.abs(d), dt * (BK.fill >= 1 ? .9 : 1.3));
-  if (Math.abs(BK.y - BK.to) <= .01 && BK.then) { const f = BK.then; BK.then = null; f(); }
-  const stuck = S.step === '1-3' && BK.fill < 1, sw = Math.abs(BK.y - BK.to) > .01 ? Math.sin(T * 5) * .05 : Math.sin(T * (stuck ? 2.3 : 1.3)) * (stuck ? .12 : .01); // empty, it swings in the breeze
-  bucket.position.set(BTOP.x + sw, BK.y, BTOP.z); bucket.rotation.z = sw * .5;
-  const len = BTOP.y + .5 - (BK.y + .42);
-  rope.position.set(BTOP.x + sw * .5, BK.y + .42 + len / 2, BTOP.z); rope.scale.y = Math.max(.01, len); rope.rotation.z = -sw * .3 / Math.max(len, .5);
-  bWater.visible = BK.fill > 0; bWater.position.y = .06 + .3 * Math.min(1, BK.fill);
-});
-
-// ---------- Shwe Wa asleep on U Ba Tin's amplifier (M2), the zinc lean-to beside her ----------
-const shweWa = W.addPet('cat', 'house', L.AMP.at.x, L.AMP.at.z, { coat: CAT_COATS[0], socks: true });
-shweWa.held = 'scene'; shweWa.anim.setLoop('sleep');
-const CAT = { at: 'amp', hop: null, back: 0, fish: null };
-const catTo = (to, then = 'sit', dur = .55) => { CAT.hop = { from: shweWa.g.position.clone(), to: to.clone(), t: 0, dur, then }; shweWa.anim.play('hop'); shweWa.g.rotation.y = Math.atan2(to.x - shweWa.g.position.x, to.z - shweWa.g.position.z); };
-shweWa.hit = () => { // splash the cat, not the roof: she bolts, U Ba Tin calls out — and she's back on the amplifier in a moment
-  shweWa.anim.soak(); shweWa.anim.emote('bang'); if (CAT.at !== 'amp') return;
-  life.say(uncle, 'ဟဲ့!', 1.6, 2.0); uncle.anim.play('call'); CAT.at = 'away'; CAT.back = 5; catTo(V(L.AMP.at.x + 1.2, 1.4), 'sit', .7);
-};
-let roofK = 0;
-W.tick(dt => {
-  const c = shweWa, p = c.g.position;
-  if (CAT.hop) { const h = CAT.hop; h.t += dt / h.dur; const k = Math.min(1, h.t); p.lerpVectors(h.from, h.to, k); p.y += Math.sin(k * Math.PI) * .45; if (k >= 1) { CAT.hop = null; c.anim.setLoop(h.then); } }
-  else if (CAT.at === 'amp') { p.set(L.AMP.g.position.x, L.AMP.top, L.AMP.g.position.z); if (c.anim.loop !== 'sleep') c.anim.setLoop('sleep'); }
-  else if (CAT.at === 'away' && (CAT.back -= dt) < 0) { CAT.at = 'amp'; catTo(V(L.AMP.at.x, L.AMP.at.z, L.AMP.top), 'sleep', .6); }
-  else if (CAT.at === 'fish') { const f = chocho.g.position, want = V(f.x - .45, f.z + .2); const d = Math.hypot(want.x - p.x, want.z - p.z); if (d > .15) { if (c.anim.loop !== 'walk') c.anim.setLoop('walk'); c.g.rotation.y = Math.atan2(want.x - p.x, want.z - p.z); const s = Math.min(d, c.anim.speed * dt); p.x += (want.x - p.x) / d * s; p.z += (want.z - p.z) / d * s; } else if (c.anim.loop !== 'sit') { c.anim.setLoop('sit'); c.anim.emote('heart', 2); } p.y = ground(p.x, p.z); }
-  if (roofK > 0) { roofK = Math.max(0, roofK - dt * 1.6); L.ROOF.sheet.position.y = L.ROOF.y + Math.sin(W.time() * 60) * .03 * roofK; }
-});
-const fishM = mesh(new THREE.ConeGeometry(.05, .2, 6), '#c9a46b', 0, 0, 0, { cast: false }); fishM.rotation.z = Math.PI / 2; fishM.visible = false; chocho.ch.arms[1].hand.add(fishM); fishM.position.set(0, -.08, .05); // Cho Cho's dried fish
-
-// ---------- Ko Zaw's table for the lights (M3), the string on it ----------
-const table = W.keep(new THREE.Group()); table.position.copy(TABLE); scene.add(table);
-box(.9, .5, .55, '#8a5a3a', 0, 0, 0, { parent: table }); for (let i = 0; i < 8; i++) mesh(new THREE.SphereGeometry(.05, 6, 5), i % 2 ? '#ffd23f' : '#ff8ad8', -.35 + i * .1, .54, Math.sin(i) * .1, { parent: table, cast: false });
-const tableSolid = W.solids[W.solid(TABLE.x, TABLE.z, .9, .55) - 1];
-let fixing = null, wetT = 0, shield = null, wetMsg = null;
-const wetFlash = document.createElement('div'); wetFlash.style.cssText = 'position:fixed;z-index:8;left:50%;top:18%;transform:translateX(-50%);padding:6px 16px;border-radius:14px;background:#fff6ea;color:#5a3550;font:16px/1.5 "Noto Sans Myanmar",Padauk,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3);display:none;pointer-events:none';
-document.body.appendChild(wetFlash);
-const flash = (t, s = 1.4) => { wetFlash.textContent = t; wetFlash.style.display = 'block'; clearTimeout(wetMsg); wetMsg = setTimeout(() => { wetFlash.style.display = 'none'; }, s * 1000); };
+const BIKE_PARK = V(-2.95, -1.7), BUCKET_SPOT = V(BTOP.x, BTOP.z + .55);
+const HUDDLE = V(HOME_OUT.x - 2.3, HOME_OUT.z + 1.0);        // the ring of five (1-2)
+const LOT_FRONT = V(L.STAGE.x, L.STAGE.z + 1.9);              // you come back to the lot here (1-9)
+const BOWL_AT = V(5.9, -1.0);                                   // the lot's north-east corner, on the road edge: where Nga Zwe sets the bowl down (1-9) and it is gone (1-10)
+const MONK = V(L.MONASTERY.x - .6, L.MONASTERY.z + 1.0);       // Bwa Bwa, seated at the monastery all day (ဥပုသ်)
+const CHASE_POLY = [[-5.4, -4.3], [8.6, -4.3], [8.6, 4.6], [-5.4, 4.6]]; // 1-10: Mum's range for the chase — the lane's east corner (10.2) is out of it
+const AT5 = { ngazwe: [5.9, 3.7], maythu: [4.3, 4.5], phoekyaw: [6.2, 4.6], chocho: [5.3, 5.0] }; // the five at the lot's east side (the bus stop does not stand between them and the camera)
+const ALL6 = ['floor', 'cloth', 'speaker', 'blossom', 'lights', 'flags'];
 
 // Phoe Kyaw's bike and his two buckets (1-2 on, he leaves them at the lot)
 const bike = makeBike({ color: '#6b7a3a' }); scene.add(W.keep(bike.g)); bike.g.visible = false;
@@ -312,11 +272,18 @@ const clothLook = b => mesh(new THREE.BoxGeometry(.4, .16, .3), new THREE.MeshLa
 const lightsLook = b => { for (let i = 0; i < 10; i++) mesh(new THREE.SphereGeometry(.045, 6, 5), i % 2 ? '#ffd23f' : '#ff8ad8', Math.cos(i * .63) * .16, .06 + (i % 3) * .02, Math.sin(i * .63) * .12, { parent: b, cast: false }); };
 const takeNow = it => { pc.pick(it); }; // bend, both hands, up to the chest
 const letGo = () => { const it = pc.item ?? pc.busy?.it; pc.busy = null; if (it && it !== bowl && it.state !== 'gone') cw.remove(it); pc.release(true); }; // empty hands now (never mid-pick: carry would put it back)
-const deliver = k => { letGo(); hero.anim.play('pick'); mandat.drop(k); if (!S.got.includes(k)) S.got.push(k); GANG.forEach(g => g.g.visible && g.anim.emote('heart')); };
-
 // ---------- the scenes ----------
-const MISSION = { m1: 0, catDown: false, wet: 0, puzzle: 0, told: false };
-let speaker = null, bwWalk = null; // the amplifier between you and Phoe Kyaw (M2) · Bwa Bwa on her way (1-6)
+const five = () => [hero, ...GANG];
+const deliver = k => { if (!S.got.includes(k)) S.got.push(k); mandat.drop(k); if (k === 'speaker') { L.AMP.g.visible = false; L.AMP.solid.x0 = L.AMP.solid.x1 = 1e9; } GANG.forEach(g => g.g.visible && g.anim.emote('heart')); save(); }; // an activity's item to the lot (a pile); the list ticks it
+let huddling = false, murmur = 0, music = false, benchReady = false, benchDone = null, checking = null, chaseEdge = null, thuraP = Promise.resolve(), armed19 = false, lotAllowed = true;
+W.tick(() => { if (huddling && !maythu.anim.one && maythu.g.visible) maythu.anim.play('note'); }); // May Thu keeps writing while the five murmur
+const cut = async fn => { await hud.fade(true, 400); fn(); W.snapCam(); await hud.fade(false, 400); }; // a place change inside a scene
+const toMonastery = () => { put(bwabwa, MONK.x, MONK.z, Math.PI); bwabwa.anim.setLoop('floor'); bwabwa.dry = true; }; // 「ဘုန်းကြီးကျောင်း သွားလိုက်ဦးမယ်」: she is there from the huddle till the evening
+const glintTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,250,220,.9)'); g.addColorStop(1, 'rgba(255,240,200,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64);
+  q.fillStyle = '#fff'; q.fillRect(30, 2, 4, 60); q.fillRect(2, 30, 60, 4); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const glint = (c, secs = .7) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.position.set(0, 1.0, .1); c.g.add(s); let t = 0;
+  streams.push(dt => { t += dt; const k = t / secs; s.scale.setScalar(Math.sin(Math.min(1, k) * Math.PI) * .9 + .01); if (k >= 1) { c.g.remove(s); return true; } }); };
+const dirTo = (c, p) => { let d = Math.atan2(p.x - c.g.position.x, p.z - c.g.position.z) - c.g.rotation.y; return Math.atan2(Math.sin(d), Math.cos(d)); };
 const CUES = {
   // 1-2 (T5b): Nga Zwe runs in alone and empty-handed; May Thu + Cho Cho walk up together, each shows a splash once; Phoe Kyaw last, on the bike
   ngazwe: async () => {
@@ -334,7 +301,7 @@ const CUES = {
   bike: async () => {
     bike.g.visible = true; bike.g.position.set(-2.95, 0, 5.2); bike.g.rotation.y = Math.PI / 2; seatOn(bike, phoekyaw, 'saddle'); phoekyaw.g.visible = true;
     bike.g.add(pails); pails.visible = true; pails.rotation.set(0, Math.PI / 2, 0); pails.position.set(-.42, .68, 0); // his two buckets on the rack
-    const from = bike.g.position.clone(), to = V(-2.95, -1.7), d = from.distanceTo(to); let t = 0;
+    const from = bike.g.position.clone(), to = BIKE_PARK.clone(), d = from.distanceTo(to); let t = 0;
     await new Promise(r => { const step = dt => { t += dt * 2.6 / d; const k = Math.min(1, t); bike.g.position.lerpVectors(from, to, k); bike.roll(dt * 2.6); if (k >= 1) { r(); return true; } }; streams.push(step); });
     phoekyaw.act('ring'); W.onFx?.('bike', bike.g.position);
     await wait(.9);
@@ -342,52 +309,142 @@ const CUES = {
     await walk(phoekyaw, [ARC.phoekyaw], 'walk', 8); face(phoekyaw, hero);
     phoekyaw.g.rotation.y = 0; phoekyaw.anim.play('splash'); await wait(1.2); face(phoekyaw, hero);
   },
-  maythu: () => { put(maythu, -5.4 + OX, 1.6); return walk(maythu, [[-4.0, 1.4], [-3.6, -1.4], [-2.6, -3.0]]).then(() => face(maythu, hero)); },
-  peek: () => { put(chocho, -3.95, -3.35 + OZ, Math.PI / 2); chocho.act('loop:peek'); }, // at the flats' edge of the lane
-  goal: id => { day.goal(GOALS[id]); },
-  weapons: async () => { // the three ways the gang throws water (T3 WEAPONS: ပြွတ် · ပူဖောင်း · ပုံး) — each shows theirs
-    const at = V(-1.0, -2.4);
-    face(ngazwe, at); hud.toast('ပြွတ် — ငဇွဲ'); stream(ngazwe, V(at.x, at.z, .1), .8); await wait(1.6);
-    face(maythu, at); hud.toast('ပူဖောင်း — မေသူ'); maythu.act('lob'); await wait(1.8);
-    face(phoekyaw, at); hud.toast('ပုံး — ဖိုးကျော်'); phoekyaw.anim.play('splash'); await wait(1.6);
+  // 1-2 continued (DAY1 §၃): the five put their heads together; Bwa Bwa goes to the monastery; two cards; May Thu's list
+  huddle: async () => {
+    crew.follow(false);
+    const spots = five().map((_, i) => { const a = i / 5 * Math.PI * 2 + .5; return [HUDDLE.x + Math.cos(a) * .85, HUDDLE.z + Math.sin(a) * .85]; });
+    await Promise.all(five().map((c, i) => walk(c, [spots[i]], 'walk', 5)));
+    five().forEach((c, i) => { c.g.rotation.y = Math.atan2(HUDDLE.x - spots[i][0], HUDDLE.z - spots[i][1]); c.anim.setLoop('huddle'); });
+    W.orbit?.focus(V(HUDDLE.x, HUDDLE.z, 1.0), { dist: 7.5, elev: .55, t: 1 });
+    huddling = true; murmur = .35; await wait(3);
   },
-  // after line 31: Cho Cho points down the lane and walks off west, the others follow a moment later
-  leave: async () => {
-    chocho.g.rotation.y = -Math.PI / 2; chocho.act('point'); await wait(1.0);
-    const first = walk(chocho, [AWAY.chocho], 'walk', 12); await wait(3);
-    await Promise.all([first, ...[ngazwe, maythu, phoekyaw].map(k => walk(k, [AWAY[k.id]], 'walk', 12))]);
-    await hud.fade(true, 500); placeWip(); await hud.fade(false, 500); // cut back to the house front: the gang stands round you, the bowl on the bench
+  bwabwaOut: async () => {
+    put(bwabwa, HOME_OUT.x + .2, HOME_OUT.z - .8, Math.PI); bwabwa.ch.umbrellaOpen?.(false); bwabwa.anim.setLoop('idle');
+    await walk(bwabwa, [[HOME_OUT.x - .4, HOME_OUT.z + .5]], 'walk', 5);
+    face(bwabwa, V(L.BENCH.at.x, 0, L.BENCH.at.z)); await wait(1.0); face(bwabwa, hero); // a glance at the bowl on the bench: still there
   },
-  ball: () => { S.ball = true; setTool('balloon'); hud.toast('+ ပူဖောင်း 🎈'); maythu.anim.play('wave'); },
-  // 1-6
-  lift: async () => {
-    W.orbit?.focus(V(L.STAGE.x, L.STAGE.z, 1.2), { dist: 10, elev: .7, t: .8 }); // from above: over the bus stop on the street
-    bwWalk = walk(bwabwa, [[5.4, -1.6], [5.3, 3.4], [3.6, 3.45]], 'walk', 14); // she's on her way with the bowl meanwhile
-    for (const k of ['floor', ...S.got.filter(k => k !== 'floor')]) { await mandat.add(k); if (!S.parts.includes(k)) S.parts.push(k); GANG.forEach(g => g.anim.emote('heart', 1)); }
-    S.got = []; save(); W.orbit?.release();
+  bwabwaLeave: () => { walk(bwabwa, [[HOME_OUT.x - .8, -1.9], [-3.0, -1.9], [-4.2, -2.3], [-4.0, 1.5]], 'walk', 24).then(() => { if (ix(S, S.step) <= ix(S, '1-4')) toMonastery(); }); },
+  card15: () => day.timecard('၁၅ မိနစ် အကြာ'),
+  card30: () => day.timecard('နာရီဝက် အကြာ'),
+  bucketOnRing: async () => { // 💦 two kids run past and empty a bucket on the ring; Phoe Kyaw is soaked and keeps eating, May Thu turns her back and shields her book
+    const [a, b] = passers.kids;
+    [a, b].forEach((k, i) => { put(k, HUDDLE.x - 5.5, HUDDLE.z + (i ? .9 : -.9), Math.PI / 2); k.anim.setLoop('run'); });
+    await Promise.all([a, b].map((k, i) => walk(k, [[HUDDLE.x - 1.9, HUDDLE.z + (i ? .6 : -.6)]], 'run', 3)));
+    maythu.anim.play('shield'); a.anim.play('splash'); jet(V(a.g.position.x + .3, a.g.position.z, 1.1), V(HUDDLE.x, HUDDLE.z, .9), { n: 46, t: .45, spread: .3, own: a.g });
+    await wait(.45); for (const k of [phoekyaw, ngazwe, hero]) k.anim.soak(); phoekyaw.anim.setLoop('huddle');
+    await wait(.5); [a, b].forEach((k, i) => walk(k, [[HUDDLE.x + 6, HUDDLE.z + (i ? 1.4 : -1.4)]], 'run', 4).then(() => hide(k)));
+    await wait(1.2);
   },
-  whistle: async () => { put(sayagyi, 5.2, 4.3); face(sayagyi, V(L.STAGE.x, L.STAGE.z)); sayagyi.act('whistle'); sound.fx('handbell', sayagyi.g.position); GANG.forEach(g => g.anim.emote('bang', 1.2)); await wait(1.5); },
-  bowl: async () => {
-    await (bwWalk ?? walk(bwabwa, [[3.6, 3.45]], 'walk', 8)); face(bwabwa, mandat.seatAt);
-    bwc.place(mandat.seat); await wait(.9);
+  closebook: async () => { huddling = false; murmur = 0; for (const k of five()) { k.anim.setLoop('idle'); k.anim.away = 0; } maythu.anim.play('closebook'); await wait(1.7); },
+  list: async () => { hud.cinematic(false); await list.open(); hud.cinematic(true); S.listed = true; save(); list.refresh(); },
+  chochoRun: () => { walk(chocho, [[-4.6, -2.6]], 'run', 4); },
+  // 1-3 (DAY1 §၄)
+  lookBack: async () => { hero.anim.glanceDir = 1; hero.anim.play('glance'); await wait(1.5); }, // a glance the way Bwa Bwa went: she is not there
+  offerBowl: async () => { // the 「offer」 is playing; at its held beat the bowl changes hands
+    if (hero.anim.one === 'offer') await wait(Math.max(0, .75 - hero.anim.oneT));
+    letGo(); bowl.g.visible = false; bowl.state = 'gone'; ngazwe.ch.tool = 'bowl'; ngazwe.ch.bowlAt = null;
   },
-  home: () => { walk(bwabwa, [[5.3, 3.4], [5.4, -1.6], [HOME_OUT.x, HOME_OUT.z - .3]], 'walk', 16).then(() => { if (S.step !== '1-6') toRoomChair(); }); walk(sayagyi, [[8.5, 4.6], [9.6, 5.2]], 'walk', 8).then(() => hide(sayagyi)); },
-  // 1-7
-  ding: async () => {
-    await wait(1.2); // five kids, very still
-    sound.fx('icebell', L.LAND4); dingBubble(); await wait(1.0);
+  potSplash: async () => { face(ngazwe, hero); ngazwe.anim.play('splash'); await wait(.55); hero.anim.soak(); W.onFx?.('splash', hero.g.position); await wait(.7); }, // 💦 he dips the bowl in the pot and lets you have it
+  gangRun: async () => { // all five after Cho Cho
+    crew.follow(false);
+    await Promise.all([ngazwe, maythu, phoekyaw, chocho, hero].map((k, i) => walk(k, [[-1.2 - i * .3, -2.5 + (i % 2 ? .6 : -.6)], [-4.4 - i * .15, -2.6 + (i % 2 ? .5 : -.5)]], 'run', 7)));
   },
-  back: () => { W.orbit?.release(); if (W.orbit) W.orbit.state.azGoal = -.3; }, // after the ④ kid's voice: back to the five of you from the south, a little west — the lane's lamp posts stay at the frame's edges (T5 review) so the lane's lamp post (7.1, −3.85) stays out of the middle (T5 review)
-  pinky: () => { face(chocho, hero); face(hero, chocho); chocho.anim.play('wave'); hero.anim.play('wave'); chocho.anim.emote('heart', 2); },
-  // 1-8
-  choice: () => new Promise(r => hud.menu({ title: 'ဖလား မဏ္ဍပ်ပေါ် ရှိတယ်နော်', close: null, items: NIGHT.map(([k, label]) => ({ label, on: () => { S.night[S.day - 1] = k; save(); r(k); } })) })),
-  ears: () => { hero.ch.blushEars(true); hero.anim.emote('dots', 2); }, // whatever you answer, the ears give you away (SCENARIO §3 1-8)
-  sleep: async () => {
-    const m = ROOMS.home.mat; await new Promise(r => day.walkTo(V(m.x, m.z), r)); hero.g.rotation.y = 0; hero.anim.setLoop('sit');
-    await hud.fade(true, 1200);
-    advance('done'); hero.ch.blushEars(false); day.card('ရက် ၂ — မကြာခင်');
+  // 1-4 … 1-8: the staging a script row names (stubs; the missions are T23b / T23c)
+  bell: () => { phoekyaw.act('ring'); W.onFx?.('bike', phoekyaw.g.position); },
+  vendorSplash: async () => { face(ngazwe, vendor); ngazwe.anim.play('splash'); await wait(.6); vendor.anim.play('laugh'); await wait(.8); }, // 💦 the vendor sprinkles her greens over the kids; he splashes back with the bowl
+  cutHouse: () => cut(() => { for (const c of [htoohtoo]) { c.g.position.set(L.DAD.x + 1.2, ground(L.DAD.x + 1.2, L.DAD.z + .8), L.DAD.z + .8); c.anim.setLoop('idle'); }
+    put(hero, L.DAD.x - 1.2, L.DAD.z + 2.4, Math.PI); face(hero, umyint); face(umyint, hero); crew.ring(V(L.DAD.x, L.DAD.z), { r: 2.5 }); }),
+  cutTree: () => cut(() => { const t = L.SCHOOL_TREE; htoohtoo.g.position.set(t.x - 1.4, ground(t.x - 1.4, t.z), t.z); htoohtoo.anim.setLoop('idle'); put(hero, t.x + 1.0, t.z - 2.6, 0); crew.ring(V(t.x, t.z), { r: 2.8 }); face(htoohtoo, hero); }),
+  ladderStays: () => {},
+  cutMonastery: () => cut(() => { hero.ch.blossom && (hero.ch.blossom.visible = true); toMonastery(); put(hero, MONK.x + 1.4, MONK.z + 1.3, -2.2); face(hero, bwabwa); face(bwabwa, hero); crew.ring(V(MONK.x, MONK.z), { r: 2.7 }); }),
+  takeBlossom: () => { if (hero.ch.blossom) hero.ch.blossom.visible = false; bwabwa.anim.emote('heart', 2); },
+  sweets: async () => { for (const k of five()) k.anim.emote('heart', 1.5); grocer.anim.play('laugh'); phoekyaw.act('loop:munch'); await wait(1.6); phoekyaw.anim.setLoop('idle'); },
+  pile: id => { const it = story.SCENES[id].item; deliver(it); list.tick(it); },
+  // 1-9 (DAY1 §၁၀)
+  setdown: async () => {
+    await walk(ngazwe, [[BOWL_AT.x - .7, BOWL_AT.z + .4]], 'walk', 6); face(ngazwe, BOWL_AT);
+    ngazwe.anim.play('setdown'); await wait(.9);
+    W.orbit?.focus(V(BOWL_AT.x, BOWL_AT.z, .3), { dist: 4.5, elev: .45, t: .5 }); await wait(2); W.orbit?.release(); // the camera rests on the bowl for 2 s, no line
+    walk(ngazwe, [[BOWL_AT.x - 1.8, BOWL_AT.z + 1.8]], 'walk', 4);
+  },
+  cardHour: async () => {
+    await hud.fade(true, 350); const c = day.timecard('တစ်နာရီ အကြာ', 2000);
+    for (const k of ALL6) { mandat.add(k, { instant: true }); if (!S.parts.includes(k)) S.parts.push(k); } S.got = []; save(); list.refresh();
+    day.clock(17, 0); music = true;
+    for (const k of GANG) { put(k, ...AT5[k.id]); k.anim.setLoop('idle'); } put(hero, 4.6, 4.3); W.snapCam();
+    await hud.fade(false, 350); await c;
+  },
+  thura: () => { thuraP = thuraPass(); },
+  fiveSplash: async () => { // 💦 glad, they splash one another; Nga Zwe with his bare hands (the bowl is on the ground by the road)
+    for (const [a, b, act] of [[hero, ngazwe, 'splash'], [ngazwe, hero, 'handsplash'], [maythu, phoekyaw, 'lob'], [phoekyaw, maythu, 'splash'], [chocho, hero, 'squirt']]) {
+      face(a, b); if (act === 'lob') maythu.act('lob'); else if (act === 'squirt') { chocho.act('squirt'); stream(chocho, V(b.g.position.x, b.g.position.z, 1), .5); } else a.anim.play(act);
+      await wait(.75);
+    }
+    await wait(1.2);
+  },
+  whistle: async () => {
+    await Promise.race([thuraP, wait(12)]); // (he has long gone by, with the basket)
+    put(sayagyi, 9.6, -2.0, -Math.PI / 2); sayagyi.act('whistle'); sound.fx('handbell', sayagyi.g.position);
+    for (const k of [hero, ngazwe, maythu, phoekyaw]) k.anim.hold = true; // everyone stops mid-splash
+    W.orbit?.focus(V(5.0, 4.0, 1.0), { dist: 5.5, elev: .32, az: 1.45, t: .4 }); // the freeze, from the west (not over the bus stop and the bus)
+    walk(chocho, [[ngazwe.g.position.x - .4, ngazwe.g.position.z - .35]], 'run', 2).then(() => face(chocho, hero)); // Cho Cho ducks behind Nga Zwe
+    await wait(1.0); await walk(sayagyi, [[8.2, -1.6], [6.9, 1.8]], 'walk', 9); sayagyi.act('loop:handsback'); face(sayagyi, V(L.STAGE.x, L.STAGE.z));
+  },
+  longBell: async () => { W.orbit?.release(); phoekyaw.anim.hold = false; phoekyaw.act('ring'); sound.fx('bike', phoekyaw.g.position); await wait(.9); phoekyaw.act('ring'); sound.fx('bike', phoekyaw.g.position); await wait(.7); for (const k of five()) k.anim.hold = false; },
+  sayaLeave: () => { walk(sayagyi, [[8.2, -1.6], [9.8, -2.0]], 'walk', 12).then(() => hide(sayagyi)); },
+  // 1-10 (DAY1 §၁၁)
+  patdown: async () => { ngazwe.anim.play('patdown'); await wait(2.4); },
+  pointSet: () => { ngazwe.anim.pointDir = dirTo(ngazwe, BOWL_AT); },
+  checkBowl: () => new Promise(res => { hud.cinematic(false); checking = { res, t: 0 }; }), // the player walks to the place; the five follow and gather
+  startle: async () => { hud.cinematic(true); crew.ring(V(BOWL_AT.x, BOWL_AT.z), { r: 1.6, spread: 70 }); for (const k of five()) k.anim.play('startle'); await wait(1.3); },
+  far: async () => { // the far shot: Thura at the east corner of the lane, bystanders splash him, something glints in the basket
+    const [m1, m2] = passers.men; put(m1, 9.4, -1.7, Math.PI); put(m2, 10.9, -3.5, -Math.PI / 2); put(thura, 5.6, -2.3, Math.PI / 2); thura.anim.setLoop('walk'); thura.ch.goggles && (thura.ch.gogglesUp = true);
+    W.orbit?.focus(V(7.8, -2.3, 1.0), { dist: 11, elev: .28, az: -1.57, t: .9 }); /* from the west, looking east along the lane */
+    const wk = walk(thura, [[8.3, -2.3], [10.0, -2.3]], 'walk', 8); await wait(2.4);
+    for (const m of [m1, m2]) { m.anim.play('splash'); jet(V(m.g.position.x, m.g.position.z, 1.1), V(thura.g.position.x, thura.g.position.z, 1.0), { n: 24, t: .4, own: m.g }); }
+    glint(thura, .6); await wait(.7); glint(thura, .6); await wk;
+  },
+  chase: async () => { // you may run after him; Mum's voice at the edge of what she allows
+    for (const m of passers.men) hide(m);
+    W.orbit?.release(); hud.cinematic(false); day.goal(GOALS.chase);
+    walk(thura, [[10.2, -2.3], [10.2, -9.6]], 'walk', 14).then(() => hide(thura));
+    day.range.set(CHASE_POLY, { out: () => chaseEdge?.() }); day.range.watch(true);
+    await Promise.race([new Promise(r => { chaseEdge = r; }), wait(12)]);
+    chaseEdge = null; day.range.set(null); hud.cinematic(true);
+  },
+  walkHome: async () => { // the five go home, heads down
+    const homes = { ngazwe: [-4.4, -3.6], maythu: [-4.2, -2.0], phoekyaw: [-4.6, -3.0], chocho: [-4.0, -2.6] };
+    for (const k of five()) k.anim.droop = 1;
+    await Promise.all([...GANG.map(k => walk(k, [homes[k.id]], 'walk', 12)), walk(hero, [[HOME_OUT.x, HOME_OUT.z + .6]], 'walk', 14)]);
+    await hud.fade(true, 900); for (const k of GANG) { hide(k); k.anim.droop = 0; } advance('1-11'); stage('1-11'); await hud.fade(false, 900);
+  },
+  // 1-11 (DAY1 §၁၂)
+  towel: async () => { // Mum tosses the face towel from the doorway
+    mom.anim.play('wave'); const cloth = mesh(new THREE.BoxGeometry(.24, .05, .18), '#f4f1e8', 0, 0, 0, { cast: false }); const from = mom.ch.arms[1].hand.getWorldPosition(new THREE.Vector3()); let t = 0;
+    await wait(.3); hero.anim.play('catch');
+    await new Promise(r => { streams.push(dt => { t += dt / .45; const k = Math.min(1, t), to = hero.ch.sockets.chest.getWorldPosition(new THREE.Vector3()); cloth.position.lerpVectors(from, to, k); cloth.position.y += Math.sin(k * Math.PI) * .35; cloth.rotation.y += dt * 9; if (k >= 1) { scene.remove(cloth); r(); return true; } }); });
+    await wait(1.2);
+  },
+  toRoom: async () => { // after the wash: the floor beside Bwa Bwa, the padauk on the shrine shelf
+    await hud.fade(true, 500); const m = ROOMS.home.mat; put(bwabwa, m.x + .9, m.z + .8, 0, .05); bwabwa.anim.setLoop('floor'); bwabwa.dry = false; /* the two sit across a line that is side-on to the room's camera */
+    hero.g.position.set(m.x + 2.3, .05, m.z - .6); face(bwabwa, hero); face(hero, bwabwa); hero.anim.setLoop('floor'); W.snapCam(); await hud.fade(false, 500);
+  },
+  choice: () => new Promise(r => hud.menu({ title: 'မြေး၊ ဒီနေ့ သင်္ကြန် ဘယ်လို လည်ခဲ့လဲ။', close: null, items: NIGHT.map(([k, label]) => ({ label, on: () => { S.night[S.day - 1] = k; save(); r({ beat: k }); } })) })),
+  ears: () => { hero.ch.blushEars(true); hero.anim.face?.('lie', 4); hero.anim.droop = 1; }, // not a lie: he did not dare tell
+  sleep: async () => { // to his own mat, lie down on it, the camera on him, then the fade
+    const m = ROOMS.home.mat; hero.anim.setLoop('idle'); await new Promise(r => day.walkTo(V(m.x + 1.0, m.z), r));
+    hero.g.position.set(m.x, .05, m.z); hero.g.rotation.y = Math.PI / 2; hero.anim.droop = 0; hero.anim.away = 0; hero.anim.setLoop('sleep');
+    W.orbit?.focus(V(m.x, .3, m.z), { dist: 5.2, elev: .62, t: .5 }); await wait(2.6);
+    await hud.fade(true, 1200); advance('done'); hero.ch.blushEars(false); await day.title(2); day.card('ရက် ၂ — မကြာခင်');
   },
 };
+async function thuraPass() { // 1-9, in the background: ④'s boy with his basket walks along the road past the bowl and takes it, without being seen
+  put(thura, .5, -2.1, Math.PI / 2); thura.anim.setLoop('walk');
+  await walk(thura, [[BOWL_AT.x - .6, BOWL_AT.z - .7]], 'walk', 10);
+  thura.anim.play('pick'); await wait(.7); ngazwe.ch.tool = 'none'; ngazwe.ch.bowlAt = null; // the bowl is gone
+  await walk(thura, [[10.2, -2.3], [10.2, -6]], 'walk', 12); hide(thura);
+}
+const runCue = (k, id) => { if (k.startsWith('goal:')) { day.goal(GOALS[k.slice(5)]); return; } return CUES[k]?.(id); };
 // story bubbles (「ဟာ」 at the slip, 「ဒင်း」 over ④'s yard): our own HTML, because world.js hides its speech layer while a scene
 // is busy (body.busy #bubbles) — and these two only ever happen inside one. Timed in game time, so a slow frame can't eat them.
 const cueCss = document.createElement('style'); cueCss.textContent = `.cuebub{position:fixed;z-index:6;left:0;top:0;padding:3px 12px 4px;border:2px solid #5a3550;border-radius:14px;background:#fff6ea;color:#5a3550;font:16px/1.5 "Noto Sans Myanmar",sans-serif;white-space:nowrap;pointer-events:none;transform:translate(-50%,-100%)}`; document.head.appendChild(cueCss);
@@ -396,18 +453,19 @@ function cueBubble(text, at, secs = 1.6) { const el = document.createElement('di
 W.tick(() => { for (let i = cues.length - 1; i >= 0; i--) { const c = cues[i]; if (W.time() > c.end) { c.el.remove(); cues.splice(i, 1); continue; }
   cp.copy(typeof c.at === 'function' ? c.at() : c.at).project(W.cam); const on = cp.z < 1 && Math.abs(cp.x) < 1.05 && Math.abs(cp.y) < 1.05;
   c.el.style.display = on ? 'block' : 'none'; if (on) { c.el.style.left = ((cp.x * .5 + .5) * innerWidth).toFixed(0) + 'px'; c.el.style.top = ((-cp.y * .5 + .5) * innerHeight - 8).toFixed(0) + 'px'; } } });
-const dingBubble = () => cueBubble('ဒင်း', L.LAND4.clone().setY(2.4), 1.6);
 
 // ---------- rooms: walk in off the street (shops) or the lane (home) ----------
 let inside = null, backTo = null, seated = null;
 const ROOM_NAME = { tea: 'ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', clothes: 'ရွှေရည် အထည်ဆိုင်', barber: 'ဆံပင်ညှပ်ဆိုင်', home: '' };
-function setInside(name, at) { const r = ROOMS[name]; inside = name; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'none'; /* the bucket stays outside */ W.setRoom(r); hero.g.position.set(at?.x ?? r.spawn.x, .05, at?.z ?? r.spawn.z); hero.g.rotation.y = Math.PI; W.snapCam(); day.range.watch(false); }
-function setOutside(at) { stand(); W.setRoom(null); inside = null; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'bucket'; hero.g.position.set(at.x, ground(at.x, at.z), at.z); hero.g.rotation.y = 0; W.snapCam(); day.range.watch(true); }
+const homeLamp = new THREE.PointLight('#ffcf94', 0, 12, 1.1); homeLamp.position.set(192, 2.2, 0); scene.add(homeLamp); // T23a: a lamp for the home room at night, so faces read (the room is lit by the dim night sky only)
+function setInside(name, at) { const r = ROOMS[name]; inside = name; homeLamp.intensity = name === 'home' && W.night() > .3 ? 16 : 0; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'none'; /* the bucket stays outside */ W.setRoom(r); hero.g.position.set(at?.x ?? r.spawn.x, .05, at?.z ?? r.spawn.z); hero.g.rotation.y = Math.PI; W.snapCam(); day.range.watch(false); }
+function setOutside(at) { homeLamp.intensity = 0; stand(); W.setRoom(null); inside = null; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'bucket'; hero.g.position.set(at.x, ground(at.x, at.z), at.z); hero.g.rotation.y = 0; W.snapCam(); day.range.watch(true); }
 async function enter(name) {
   hud.cinematic(true); await hud.fade(true, 350);
   backTo = name === 'home' ? HOME_OUT.clone() : W.player.g.position.clone(); setInside(name);
   await hud.fade(false, 350); hud.cinematic(false); if (ROOM_NAME[name]) hud.area(ROOM_NAME[name]);
   if (name === 'tea') greet();
+  if (name === 'home' && S.step === '1-11') scene111in(); // night: Mum's towel at the door, Bwa Bwa on the floor …
 }
 async function goOut() {
   hud.cinematic(true); await hud.fade(true, 350);
@@ -437,53 +495,48 @@ function sitBarber() { const ch = ROOMS.barber.chairs[0]; sitAt(ch, ch.lift); ta
 function tryOn() { const p = W.player, m = ROOMS.clothes.mirror; p.g.position.set(m.x, .05, m.z); p.g.rotation.y = -Math.PI / 2; talk([['အထည်ဆိုင် မမ', 'မှန်ရှေ့မှာ ဝတ်ကြည့်။']], () => openClothes({ W, hud, S, dress, onClose: () => tailor.anim.play('wave') }), tailor); }
 function toRoomChair() { const c = ROOMS.home.chair; put(bwabwa, c.x, c.z, c.ry, .05 + c.lift); bwabwa.anim.setLoop('sit'); }
 
-// wip (the stop after line 31): the gang stands in the half-ring round you at the house front, Phoe Kyaw's bike parked near with his two buckets on the rack
-function placeWip() {
-  for (const k of GANG) { put(k, ...ARC[k.id], 0); k.anim.setLoop('idle'); face(k, hero); }
-  bike.g.visible = true; bike.g.position.copy(WIP_BIKE); bike.g.rotation.y = Math.PI / 2; bike.g.add(pails); pails.visible = true; pails.rotation.set(0, Math.PI / 2, 0); pails.position.set(-.42, .68, 0);
-}
-// ---------- stage(step): where everyone is when a scene starts (a new game, a reload, the next scene) ----------
+// ---------- stage(step): where everyone is when a scene starts (a new game, a reload, the picker, the next scene) ----------
+// 1-4 … 1-8 are "pending": the activity has not started, you are roaming and the four trail you (crew.js); 1-9 pending = roam back to the lot
 function stage(step) {
-  const H = ROOMS.home, out = !['pro', '1-1', '1-8', 'done'].includes(step), NEW = ['pro', '1-1', '1-2', 'wip'].includes(step);
-  day.phase(PHASE_OF[step]); day.goal({ pro: '', '1-1': '', '1-2': '', '1-8': GOALS['1-7'], done: GOALS['1-7'] }[step] ?? GOALS['1-2']); // the goal line appears in 1-2 (its cue) and changes in 1-7
-  // family
-  if (out && !NEW) put(mom, MUM_DAY.x, MUM_DAY.z, Math.PI * .8); else if (step === '1-1' || step === 'pro') put(mom, H.mom.x, H.mom.z, H.mom.ry, .05); else put(mom, H.mat.x - .4, H.mat.z + 1.9, Math.PI * .75, .05); // at night (and in T5b's Scene B / wip, once you've stepped out) she's inside, out of the way
-  if (step === '1-6') put(bwabwa, 4.6, -3.0 + OZ, 0); else if (step === 'pro') { put(bwabwa, L.BENCH.at.x - .5, L.BENCH.at.z + .45, Math.atan2(.5, -.45)); bwabwa.anim.setLoop('idle'); } else toRoomChair(); // (pro: she stands at the bench's left end, turned in to the bowl, so the camera still sees it)
-  // the bowl: in Bwa Bwa's lap → in her arms (1-6) → on its seat (1-7) → over the fence (after)
+  const H = ROOMS.home, n = ix(S, step), ge = id => n >= ix(S, id), lt = id => n < ix(S, id), roam = ge('1-4') && lt('1-9');
+  day.clock(STAGE_HOUR[step], 0);
+  day.goal({ '1-3': GOALS.build, '1-9': GOALS['list.9'], '1-11': GOALS.nobody, done: GOALS.nobody }[step] ?? (roam ? GOALS['list.' + step.slice(2)] : ''));
+  // family: Mum is in the house (the door, in the morning and at night); Bwa Bwa at the bench → home till she leaves in 1-2 → the monastery all day → home on the floor at night
+  if (['pro', '1-1', '1-11', 'done'].includes(step)) put(mom, H.mom.x, H.mom.z, H.mom.ry, .05); else put(mom, H.mat.x - .4, H.mat.z + 1.9, Math.PI * .75, .05);
+  bwabwa.ch.umbrellaOpen?.(false); if (bwabwa.ch.cane) bwabwa.ch.cane.userData.open = false; bwabwa.dry = false; bwabwa.anim.hold = false;
+  if (step === 'pro') { put(bwabwa, L.BENCH.at.x - .5, L.BENCH.at.z + .45, Math.atan2(.5, -.45)); bwabwa.anim.setLoop('idle'); } // (pro: she stands at the bench's left end, turned in to the bowl, so the camera still sees it)
+  else if (lt('1-3')) toRoomChair(); else if (lt('1-11')) toMonastery(); else { put(bwabwa, H.mat.x + .6, H.mat.z - .6, Math.PI / 2, .05); bwabwa.anim.setLoop('floor'); }
+  // the bowl: on the bench until Nga Zwe borrows it (1-3), then in his hand until he sets it down (1-9), then gone
   if (bowl.by) { bowl.by.release(true); bowl.by = null; } if (bowl.at) { bowl.at.item = null; bowl.at = null; }
-  if (NEW) bowlOnBench(); // T5b-1: the bowl is on the bench the whole way (Bwa Bwa only polishes it in pro)
-  else if (['1-3', '1-4', '1-5', '1-6'].includes(step)) { bwc._load(bowl); bowl.g.visible = true; }
-  else if (step === '1-7') { scene.attach(bowl.g); mandat.seat.socket.add(bowl.g); bowl.g.position.set(0, 0, 0); bowl.g.scale.setScalar(1); bowl.g.rotation.set(0, 0, 0); bowl.state = 'placed'; bowl.at = mandat.seat; mandat.seat.item = bowl; bowl.g.visible = true; }
-  else { scene.attach(bowl.g); bowl.g.position.copy(L.LAND4); bowl.state = 'gone'; bowl.g.visible = false; } // in ④ now (T6)
-  // the gang
-  for (const k of GANG) { k.g.visible = false; k.anim.setLoop('idle'); }
-  if (['1-3', '1-4', '1-5'].includes(step)) for (const k of GANG) put(k, ...LOT[k.id], 0);
-  if (step === '1-3') put(ngazwe, BUCKET_SPOT.x + .9, BUCKET_SPOT.z + .4, Math.PI);
-  if (step === '1-4') { put(chocho, -3.3, .3, -Math.PI / 2); put(phoekyaw, -3.4, -.6, -Math.PI / 2); }
-  if (['1-6', '1-7'].includes(step)) for (const k of GANG) put(k, ...FRONT[k.id], Math.PI);
+  if (lt('1-4')) bowlOnBench(); else { scene.attach(bowl.g); bowl.state = 'gone'; bowl.g.visible = false; }
+  ngazwe.ch.bowlAt = null; ngazwe.ch.tool = ge('1-4') && lt('1-10') ? 'bowl' : 'none';
+  // the gang, and who passes through
+  for (const k of GANG) { k.g.visible = false; k.anim.setLoop('idle'); k.anim.hold = false; k.anim.droop = 0; k.anim.away = 0; }
+  for (const k of [thura, sayagyi, ...passers.kids, ...passers.men]) hide(k);
+  hero.anim.droop = 0; hero.anim.away = 0; hero.anim.hold = false; hero.ch.blossom && (hero.ch.blossom.visible = false);
   scene.attach(pails); pails.visible = false; bike.g.visible = false;
-  if (step === 'wip') placeWip(); // (1-2: nobody yet — each arrives on a cue)
-  else if (!NEW) { bike.g.visible = true; bike.g.position.set(6.4, 0, -1.2); bike.g.rotation.y = 0; pails.visible = out; if (out) { pails.position.set(WATER.x, .02, WATER.z); } }
-  // Saya Gyi at five o'clock only; Ko Zaw at his table for M3
-  hide(sayagyi); if (step === '1-5') put(kozaw, TABLE.x, TABLE.z + .7, Math.PI); else hide(kozaw);
-  table.visible = step === '1-5'; tableSolid.x0 = step === '1-5' ? TABLE.x - .45 : 1e9; tableSolid.x1 = step === '1-5' ? TABLE.x + .45 : 1e9;
-  // the mandat as far as it has got; today's hauls by the lot
-  for (const k of S.parts) mandat.add(k, { instant: true }); for (const k of ['cloth', 'speaker', 'lights']) mandat.drop(k, S.got.includes(k));
-  // M1 / M2 / M3 props as the save left them
-  BK.fill = 0; bCloth.visible = false; BK.y = BK.to = step === '1-3' ? STUCK : BTOP.y;
+  if (ge('1-2') && step !== '1-2') { bike.g.visible = true; bike.g.position.copy(BIKE_PARK); bike.g.rotation.y = Math.PI / 2; bike.g.add(pails); pails.visible = true; pails.rotation.set(0, Math.PI / 2, 0); pails.position.set(-.42, .68, 0); }
+  // the people of the ward keep their places (Ko Zaw by his stall; the grocer, Htoo Htoo and U Myint where the scenes find them)
+  put(kozaw, L.LIGHTS.x + .9, L.LIGHTS.z + .4, Math.PI);
+  htoohtoo.g.position.set(L.SWING.position.x, .22, L.SWING.position.z); htoohtoo.g.rotation.y = Math.PI; htoohtoo.anim.setLoop('sit');
+  // the mandat as far as it has got; today's hauls (the piles) by the lot
+  for (const k of S.parts) mandat.add(k, { instant: true }); for (const k of ALL6) mandat.drop(k, S.got.includes(k));
   const ampHere = !S.got.includes('speaker') && !S.parts.includes('speaker'); L.AMP.g.visible = ampHere; L.AMP.solid.x0 = ampHere ? L.AMP.at.x - .2 : 1e9; L.AMP.solid.x1 = ampHere ? L.AMP.at.x + .2 : 1e9;
-  CAT.at = ampHere ? 'amp' : 'home'; CAT.hop = null; if (!ampHere) { shweWa.g.position.set(UNCLE.x + .6, ground(UNCLE.x + .6, UNCLE.z + .6), UNCLE.z + .6); shweWa.anim.setLoop('sit'); }
-  fishM.visible = false; speaker = null; Object.assign(MISSION, { m1: 0, catDown: false, wet: 0, puzzle: 0, told: false });
-  letGo(); if (shield) { if (shield.state !== 'gone') cw.remove(shield); shield = null; }
-  if (step === '1-5') { shield = holdable('shield', 'ပုံး'); shield.g.position.set(-1.3, 0, 3.7); }
+  letGo(); huddling = false; murmur = 0; music = ge('1-10'); checking = null; benchReady = false; day.range.set(null);
   // you
-  if (step === '1-1') { setInside('home', V(H.mat.x + .5, H.mat.z + .4)); }
-  else if (step === '1-8' || step === 'done') { setInside('home', V(H.chair.x - .7, H.chair.z + 1.3)); face(hero, bwabwa); }
-  else if (inside) setOutside(HOME_OUT);
-  else day.range.watch(true);
-  hero.g.visible = step !== 'pro'; hero.ch.blushEars(false); $('end').hidden = true;
+  if (step === '1-1') setInside('home', V(H.mat.x + .5, H.mat.z + .4));
+  else if (step === 'done') { setInside('home', V(H.mat.x, H.mat.z)); hero.g.rotation.y = Math.PI / 2; hero.anim.setLoop('sleep'); }
+  else { if (inside) setOutside(HOME_OUT); else day.range.watch(true);
+    if (step === '1-9') put(hero, 4.6, 4.5, Math.PI); else if (step === '1-10') put(hero, 4.6, 4.3, Math.PI); else if (step === '1-11') put(hero, 9.5, -2.9, -Math.PI / 2); else if (step !== 'pro') put(hero, HOME_OUT.x, HOME_OUT.z, Math.PI);
+    W.snapCam(); }
+  if (step === '1-11') hero.anim.droop = 1;
+  if (step === '1-3') { for (const k of GANG) { put(k, ...ARC[k.id], 0); face(k, hero); } put(chocho, -4.6, -2.6, Math.PI / 2); }
+  else if (roam) crew.snap();
+  else if (step === '1-9' || step === '1-10') for (const k of GANG) { put(k, ...AT5[k.id]); face(k, hero); }
+  crew.follow(false);
+  hero.g.visible = step !== 'pro'; hero.ch.blushEars(false); $('end').hidden = true; list.refresh();
   { // T16: moods per step (story.js lines change them as they play; this is where a reload / the picker / ?step= starts): Scene B opens with everyone who knows sad (Phoe Kyaw arrives knowing nothing); line 25 turns them back to ok
-    const sad = step === '1-2' ? ['hero', 'ngazwe', 'maythu', 'chocho'] : []; for (const [k, p] of Object.entries(PEOPLE)) p.anim.mood(sad.includes(k) ? 'sad' : null);
+    const sad = step === '1-2' ? ['hero', 'ngazwe', 'maythu', 'chocho'] : []; for (const [k, p] of Object.entries(PEOPLE)) p.anim.mood?.(sad.includes(k) ? 'sad' : null);
   }
   if (DEBUG) console.log('stage', step);
 }
@@ -516,187 +569,88 @@ function tutorial() { // 1-1: walk, run, jump — one hint at a time, until you'
 W.tick(dt => {
   if (!tut || hud.busy()) return;
   const a = hero.anim, [k, text] = tut.steps[tut.i] ?? [];
-  if (!k || S.step >= '1-3') { tut = null; return; } // (by the first mission you've found your feet)
+  if (!k || ix(S, S.step) >= ix(S, '1-3')) { tut = null; return; } // (by the first mission you've found your feet)
   if ((k === 'walk' && a.loop === 'walk') || (k === 'run' && a.loop === 'run') || (k === 'jump' && a.one === 'jump') || (k === 'door' && !inside)) { tut.i++; tut.t = 0; return; }
   if ((tut.t -= dt) <= 0) { tut.t = 3; hud.toast(text); }
 });
-async function scene12() { // T5b-1: Scene B (lines 10–31), then the stop. (T5's hand-over to 1-3 — the lot, the rope bucket — comes back with T5b-2)
-  await story.play('1-2'); advance('wip'); showWip();
+async function scene12() { // Scene B (lines 10–36: the gang gathers, the huddle, May Thu's list) runs straight into 1-3
+  await story.play('1-2'); advance('1-3'); scene13();
 }
-function showWip() { // the creator's script ends at line 31: a card, 「အစက ပြန်ကြည့်」 (?new) or walk about with the gang waiting
-  $('eagain').textContent = 'အစက ပြန်ကြည့်'; $('ewalk').hidden = false;
-  day.card('ဆက်ရန်…', 'ရက် ၁ ရဲ့ ကျန်တဲ့ အပိုင်း — script စောင့်နေ');
+async function scene13() { // DAY1 §၄: Nga Zwe has nothing to splash with; you lend him grandfather's bowl
+  await story.play('1-3'); // lines 1-6 (+ the glance)
+  hud.cinematic(false); benchReady = true; day.goal(GOALS.build);
+  await new Promise(r => { benchDone = r; }); // the player walks to the bench and presses 「ဖလား ယူ」
+  benchReady = false; hud.cinematic(true); face(hero, benchSock); takeNow(bowl); await wait(1.2);
+  const hp = hero.g.position; await walk(ngazwe, [[hp.x - 1.1, hp.z + .4]], 'walk', 5); face(ngazwe, hero); face(hero, ngazwe);
+  await story.play('1-3', 'take'); // line 7 … 9 (the bowl changes hands, the pot splash, the run)
+  advance('1-4'); crew.snap(); arm('1-4');
 }
-$('ewalk').addEventListener('click', e => { e.stopPropagation(); $('end').hidden = true; });
-async function scene14() { await story.play('1-4'); }
-// five o'clock: everyone to the mandat
-async function scene16() {
-  hud.cinematic(true); await hud.fade(true, 700);
-  advance('1-6'); stage('1-6'); put(hero, ...FRONT.hero, Math.PI); W.snapCam();
-  await hud.fade(false, 700); hud.cinematic(false);
-  await story.play('1-6'); advance('1-7'); save();
-  await wait(1.0); await story.play('1-7');
+function arm(step) { // roaming: the next activity's spot is the only live one
+  crew.follow(true); acts.arm(null);
+  if (step === '1-9') { armed19 = true; lotAllowed = true; day.goal(GOALS['list.9']); return; }
+  if (ACTS[step]) { acts.arm(step); day.goal(GOALS['list.' + step.slice(2)]); }
 }
-// night: home, Bwa Bwa's question
-async function scene18() {
-  hud.cinematic(true); await hud.fade(true, 900);
-  advance('1-8'); stage('1-8');
-  await hud.fade(false, 900); hud.cinematic(false);
-  await story.play('1-8');
+// 1-9: back at the lot with everything → 「နောက်နေ့ ဆက်သွားမလား」 → ဟုတ် / ခဏ (keep roaming, ask again next time you come back)
+function ask19() {
+  if (!armed19 || story.playing || hud.busy()) return; lotAllowed = false; let yes = false;
+  hud.menu({ title: 'နောက်နေ့ ဆက်သွားမလား', close: 'ခဏ', items: [{ label: 'ဟုတ်', on: () => { yes = true; } }], onClose: () => { if (yes) { armed19 = false; scene19(); } } });
 }
+async function scene19() {
+  crew.follow(false); hud.cinematic(true); day.goal('');
+  crew.ring(V(L.STAGE.x + 2.6, L.STAGE.z + .9), { r: 1.9, spread: 70 });
+  await story.play('1-9'); advance('1-10'); scene110();
+}
+async function scene110() { crew.follow(false); hud.cinematic(true); await story.play('1-10'); scene111(); }
+function scene111() { hud.cinematic(false); day.goal(GOALS.nobody); } // you walk home along the lane (past the empty bench); the door starts the scene (enter('home'))
+async function scene111in() {
+  const H = ROOMS.home; hud.cinematic(true); /* Mum at the door, side-on to the room's camera, facing him: not behind him */
+  put(mom, H.mom.x + .9, H.mom.z - .9, 0, .05); hero.g.position.set(H.mom.x - 1.0, .05, H.mom.z + .3); face(mom, hero); face(hero, mom); W.snapCam();
+  await story.play('1-11'); hud.cinematic(true);
+} // (the night ends on a black screen and the card: no control back)
 
-// ---------- 1-7: the throw. The power bar only sets how high it goes: on the release the wet bowl slips every time ----------
-let flight = null; const lastThrow = { p: null, land: null, clear: null };
-async function throwBowl() {
-  put(hero, THROW.x, THROW.z, THROW_RY); W.snapCam();
-  hud.cinematic(true);
-  const p = await hud.power({ title: 'ပစ်မယ် — အား' });
-  lastThrow.p = p; flight = { p };
-  pc.throw();
-}
-function slip(it, vel) { // carry.js calls this at the release: we fly it ourselves (true = external)
-  const p = flight?.p ?? .5, from = it.g.position.clone();
-  // the water goes where you aimed …
-  const r = hero.g.rotation.y; for (let i = 0; i < 40; i++) W.spawn(from.clone(), V(Math.sin(r) * (3.5 + 3 * p) + (rnd() - .5), Math.cos(r) * (3.5 + 3 * p) + (rnd() - .5), 2.4 + 2 * p + rnd()), { own: hero.g, s: .9 });
-  // … the bowl doesn't: it squirts out of the wet hands sideways, tumbling — 「ဟာ」
-  cueBubble('ဟာ', () => hero.g.position.clone().setY(hero.g.position.y + 1.9), 1.7); hero.anim.emote('bang', 2); it.water && (it.water.visible = false);
-  const to = L.LAND4.clone().add(V((rnd() - .5) * .4, (rnd() - .5) * .4)); // always into ④'s yard: how hard you threw only changes how high it goes
-  flight = { it, p, t: 0, dur: 1.2 + .35 * p, from, to, h: 4.0 + 2.0 * p, crossed: false }; // h: the top of the arc — the power bar only changes this
-  for (const k of [hero, ...GANG]) k.anim.emote('bang', 2.6); // five kids: shock
-  W.orbit?.focus(it.g, { dist: 8, elev: .5, az: AZ_SIDE, t: .4 }); // follow the bowl side-on: you, the arc and ④'s fence in one frame, never the house wall (T5 review)
-  return true;
-}
-W.tick(dt => {
-  const f = flight; if (!f?.it) return;
-  f.t += dt; const k = Math.min(1, f.t / f.dur), g = f.it.g, side = Math.min(1, k / .15);
-  g.position.lerpVectors(f.from, f.to, k); g.position.y = f.from.y * (1 - k) + 4 * f.h * k * (1 - k);
-  if (k < .15) g.position.addScaledVector(V(Math.cos(hero.g.rotation.y), -Math.sin(hero.g.rotation.y)), .3 * Math.sin(side * Math.PI)); // the fumble: out of the hands to the left first
-  g.rotation.x += dt * 9; g.rotation.z += dt * 5;
-  if (!f.crossed && g.position.x > L.FENCE4.x) { f.crossed = true; const kc = (L.FENCE4.x - f.from.x) / (f.to.x - f.from.x); lastThrow.clear = +(f.from.y * (1 - kc) + 4 * f.h * kc * (1 - kc) - L.FENCE4.y).toFixed(2); /* height over the fence top where the arc crosses it */ W.orbit?.focus(L.FENCE4, { dist: 10, t: .6 }); }
-  if (k >= 1) { g.position.copy(f.to); g.rotation.set(0, g.rotation.y, 0); f.it.state = 'ground'; lastThrow.land = { x: +f.to.x.toFixed(2), z: +f.to.z.toFixed(2), side4: f.to.x > L.FENCE4.x }; flight = null; afterThrow(); }
-});
-async function afterThrow() {
-  W.orbit?.focus(THROW.clone().lerp(L.LAND4, .65).setY(1.3), { dist: 9, elev: .45, az: AZ_SIDE, t: .5 }); // hold side-on over the fence: the fence, the 「ဒင်း」 above it, the lot's edge — released after the ④ kid's voice (cue 'back')
-  await wait(1.5); bowl.g.visible = false; // a ④ kid has it now
-  hud.cinematic(false);
-  await story.play('1-7', 'after');
-  scene18();
-}
+// ---------- the five activities (acts.js): where each starts. T23b / T23c set ACTS[id].mission; until then a stub (stubs.js) stands in ----------
+const gp = c => V(c.g.position.x, c.g.position.z);
+const ACTS = {
+  '1-4': { who: 'auntsein', label: 'ပိတ်စ — အန်တီစိန်', at: () => BUCKET_SPOT, r: 3.6, stage: () => crew.ring(gp(auntie), { r: 2.5 }) },
+  '1-5': { who: 'ubatin', label: 'အသံချဲ့စက် — ဦးဘတင်', at: () => V(UNCLE.x, UNCLE.z), r: 3.6, stage: () => crew.ring(gp(uncle), { r: 2.2 }) },
+  '1-6': { who: 'umyint', label: 'ပိတောက်ပန်း — မူလတန်းကျောင်း', at: () => L.SCHOOL_TREE, r: 4.6, stage: () => { const t = L.SCHOOL_TREE; htoohtoo.g.position.set(L.SWING.position.x, .22, L.SWING.position.z); crew.ring(V(t.x, t.z), { r: 3.0 }); } },
+  '1-7': { who: 'kozaw', label: 'မီးကြိုး — ကိုဇော်', at: () => V(L.LIGHTS.x, L.LIGHTS.z), r: 3.6, stage: () => crew.ring(gp(kozaw), { r: 2.2 }) },
+  '1-8': { who: 'grocer', label: 'စက္ကူအလံ — ကုန်စုံဆိုင်', at: () => V(L.GROCER.x, L.GROCER.z), r: 3.0, press: false, stage: () => crew.ring(gp(grocer), { r: 2.2 }) },
+};
+const acts = createActs({ S, hud, day, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)] });
 
 // ---------- what you can do, where (E prompts; goal() = the goal marker points here) ----------
-const on = st => () => S.step === st && !story.playing && !flight;
+const homeOk = () => ['1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-11'].includes(S.step) && !acts.running;
 const SPOTS = [
   // home
-  { at: () => HOME_OUT, r: 1.1, label: () => inside || !['1-2', '1-3', '1-4', '1-5'].includes(S.step) ? null : 'အိမ်ထဲ ဝင်', goal: () => false, run: () => enter('home') },
-  { at: () => ROOMS.home.door, r: .9, label: () => inside === 'home' && ['1-1', '1-2', '1-3', '1-4', '1-5'].includes(S.step) && !story.playing ? 'အပြင် ထွက်' : null, goal: () => S.step === '1-1' && !story.playing, run: goOut },
-  { at: () => bwabwa.g.position, r: 1.3, label: () => inside === 'home' && S.step !== '1-8' && !story.playing ? 'ဘွားဘွား' : null, goal: () => false, run: () => { bwabwa.anim.emote('heart'); face(bwabwa); } },
-  // 1-3 M1: the empty bucket hangs; splash water up into it until it's heavy enough to come down with the cloth
-  { at: () => BUCKET_SPOT, r: 1.5, label: () => !on('1-3')() ? null : BK.fill < 1 ? 'ပုံးထဲ ရေပက်ထည့် 💦' : BK.y < .2 && !pc.item && bCloth.visible ? 'ပိတ်စ ယူ' : null, goal: () => on('1-3')() && !pc.item, run: m1 },
-  { at: () => mandat.pileAt, r: 1.6, label: () => S.step === '1-3' && pc.item?.def.name === 'ပိတ်စ' ? 'ပိတ်စ ချ' : S.step === '1-4' && speaker ? 'အသံချဲ့စက် ချ' : S.step === '1-5' && pc.item?.def.name === 'မီးကြိုး' ? 'မီးကြိုး ချ' : null,
-    goal: () => (S.step === '1-3' && pc.item?.def.name === 'ပိတ်စ') || (S.step === '1-4' && !!speaker) || (S.step === '1-5' && pc.item?.def.name === 'မီးကြိုး'), run: putDown },
-  // 1-4 M2: Cho Cho's line when you get there; the roof, not the cat; then the two of you carry it
-  { auto: true, at: () => L.AMP.at, r: 3.6, label: () => on('1-4')() && !MISSION.told ? 'ရွှေဝါ' : null, goal: () => on('1-4')() && !MISSION.told, run: () => { MISSION.told = true; scene14(); } },
-  { at: () => AMP_SPOT, r: 1.3, label: () => !on('1-4')() ? null : !MISSION.catDown ? 'သွပ်မိုးကို ရေပက် 💦' : !speaker ? 'အသံချဲ့စက် မ (ဖိုးကျော်နဲ့)' : null, goal: () => on('1-4')() && !speaker, run: m2 },
-  // 1-5 M3: Ko Zaw's string; water on it starts it over — shield it with the bucket
-  { at: () => TABLE_SPOT, r: 1.2, label: () => on('1-5')() && !fixing && pc.item?.def.name !== 'မီးကြိုး' ? 'မီးကြိုး ပြင် 💡' : null, goal: () => on('1-5')() && (MISSION.wet === 0 || pc.item === shield), run: m3 },
-  { at: () => shield?.g.position ?? V(0, -99, -99), r: 1.0, label: () => on('1-5')() && shield?.state === 'ground' && !pc.item ? 'ပုံး ကောက် 🪣' : null, goal: () => on('1-5')() && MISSION.wet > 0 && shield?.state === 'ground', run: () => takeNow(shield) },
-  // 1-7: take the bowl, fill it, throw
-  { at: () => mandat.seatAt, stand: () => V(mandat.seatAt.x, 3.35), r: 1.6, label: () => on('1-7')() && bowl.state === 'placed' && !pc.item && !pc.busy ? 'ဖလား ကောက်' : null, goal: () => on('1-7')() && bowl.state === 'placed', run: () => takeNow(bowl) },
-  { at: () => WATER, r: 1.3, label: () => on('1-7')() && pc.item === bowl && !pc.busy && !bowl.water?.visible ? 'ဖလားနဲ့ ရေခပ်' : null, goal: () => on('1-7')() && pc.item === bowl && !bowl.water?.visible, run: scoop },
-  { at: () => THROW, r: 1.4, label: () => on('1-7')() && pc.item === bowl && bowl.water?.visible && !pc.busy ? 'ပစ်' : null, goal: () => on('1-7')() && pc.item === bowl && !!bowl.water?.visible, run: throwBowl },
-  // the shops (off the main street — out of Mum's range on day 1)
-  { at: () => L.BARBER, r: 1.3, label: () => null /* v6: the hero is a cast.js kid; the wardrobe still dresses the v4 adult (T6 decides) */, goal: () => false, run: () => enter('barber') },
-  { at: () => L.CLOTHES, r: 1.3, label: () => null, goal: () => false, run: () => enter('clothes') },
+  { at: () => HOME_OUT, r: 1.1, label: () => inside || !homeOk() || story.playing ? null : 'အိမ်ထဲ ဝင်', goal: () => S.step === '1-11' && !inside && !story.playing, run: () => enter('home') },
+  { at: () => ROOMS.home.door, r: .9, label: () => inside === 'home' && !story.playing && (S.step === '1-1' || homeOk()) ? 'အပြင် ထွက်' : null, goal: () => S.step === '1-1' && !story.playing, run: goOut },
+  { at: () => bwabwa.g.position, r: 1.5, label: () => !inside && !story.playing && !acts.running && ix(S, S.step) >= ix(S, '1-3') && ix(S, S.step) < ix(S, '1-11') && bwabwa.g.position.distanceTo(MONK) < 1 ? 'ဘွားဘွား' : null, goal: () => false, run: () => { bwabwa.anim.emote('heart'); face(bwabwa); } },
+  // 1-3: the bowl on the bench
+  { at: () => V(L.BENCH.at.x, L.BENCH.at.z), stand: () => V(L.BENCH.at.x - .4, L.BENCH.at.z + 1.0), r: 1.7, label: () => benchReady && bowl.state === 'placed' && !pc.item && !pc.busy && !story.playing ? 'ဖလား ယူ' : null, goal: () => benchReady && bowl.state === 'placed', run: () => { benchDone?.(); benchDone = null; } },
+  // 1-4 … 1-8 (the activity's own spot, and its stub press) — acts.js
+  ...acts.spots(),
+  // 1-9: back at the lot: the menu
+  { auto: true, at: () => LOT_FRONT, r: 3.2, label: () => armed19 && lotAllowed && !story.playing && !hud.busy() && !inside ? 'မဏ္ဍပ်' : null, goal: () => armed19 && !story.playing, run: ask19 },
+  // 1-10: the place where the bowl was left
+  { at: () => BOWL_AT, r: 1.6, label: () => checking ? 'ချထားခဲ့တဲ့ နေရာ' : null, goal: () => !!checking, run: () => { const c = checking; checking = null; c?.res(); } },
+  // the shops
+  { at: () => L.BARBER, r: 1.3, label: () => W.night() > .3 ? null : 'ဆံပင်ညှပ်ဆိုင်ထဲ ဝင်', goal: () => false, run: () => enter('barber') },
+  { at: () => L.CLOTHES, r: 1.3, label: () => W.night() > .3 ? null : 'အထည်ဆိုင်ထဲ ဝင်', goal: () => false, run: () => enter('clothes') },
   { at: () => L.TEA, r: 1.4, label: () => W.night() > .3 ? null : 'လက်ဖက်ရည်ဆိုင်ထဲ ဝင်', goal: () => false, run: () => enter('tea') },
   ...['tea', 'clothes', 'barber'].map(n => ({ at: () => ROOMS[n].door, r: .9, label: () => inside === n ? 'အပြင် ထွက်' : null, goal: () => false, run: goOut })),
   { at: () => V(MY_TABLE.seats[0].x, MY_TABLE.seats[0].z), r: 1.1, label: () => inside === 'tea' && !seated ? 'ထိုင်ပြီး မှာစား ☕' : null, goal: () => false, run: () => order(MY_TABLE, MY_TABLE.seats[0]) },
-  { at: () => V(ROOMS.barber.chairs[0].x, ROOMS.barber.chairs[0].z), r: 1.3, label: () => inside === 'barber' && !seated ? 'ခုံပေါ် ထိုင်ပြီး ညှပ် ✂' : null, goal: () => false, run: sitBarber },
-  { at: () => ROOMS.clothes.mirror, r: 1.4, label: () => inside === 'clothes' ? 'မှန်ရှေ့မှာ ဝတ်ကြည့် 👕' : null, goal: () => false, run: tryOn },
   // ambient
-  { at: () => vendor.g.position, r: 1.6, label: () => W.night() > .3 || story.playing ? null : 'ဟင်းသီးဟင်းရွက်သည်', goal: () => false, run: () => talk([['ဟင်းသီးဟင်းရွက်သည်', 'ချဉ်ပေါင်ရွက်~ ပဲပင်ပေါက်~ ခရမ်းချဉ်သီး~']], null, vendor) },
+  { at: () => vendor.g.position, r: 1.6, label: () => W.night() > .3 || story.playing || acts.running ? null : 'ဟင်းသီးဟင်းရွက်သည်', goal: () => false, run: () => talk([['ဟင်းသီးဟင်းရွက်သည်', 'ချဉ်ပေါင်ရွက်~ ပဲပင်ပေါက်~ ခရမ်းချဉ်သီး~']], null, vendor) },
   { at: () => L.BELL, r: 1.4, label: () => 'ခေါင်းလောင်း ထိုး', goal: () => false, run: () => { W.player.anim.play('wave'); sound.fx('bell', L.BELL); hud.toast('ဒေါင်… ဒေါင်… ဒေါင်… သာဓု'); } },
 ];
-W.tick(() => { // walk-up triggers: an auto spot runs by itself once you're in its circle
+W.tick(dt => { // walk-up triggers: an auto spot runs by itself once you're in its circle
+  if (checking && !story.playing && (checking.t += dt) > 30) { const c = checking; checking = null; crew.ring(V(BOWL_AT.x, BOWL_AT.z), { r: 1.6 }); put(hero, BOWL_AT.x - 1.6, BOWL_AT.z + 1.0); c.res(); } // nobody went: they walk there themselves
+  if (!lotAllowed && armed19 && hero.g.position.distanceTo(V(LOT_FRONT.x, hero.g.position.y, LOT_FRONT.z)) > 6.4) lotAllowed = true; // 「ခဏ」: ask again when you come back
   if (W.frozen || hud.busy() || story.playing) return;
   const p = hero.g.position;
   for (const s of SPOTS) if (s.auto && s.label() && s.at().distanceTo(v.copy(p).setY(s.at().y)) < s.r) { s.run(); break; }
 });
-
-// ---------- the missions ----------
-async function m1() { // M1 the cloth
-  if (BK.fill >= 1) { if (bCloth.visible && BK.y < .2) { bCloth.visible = false; takeNow(holdable('cloth', 'ပိတ်စ', clothLook)); auntie.anim.play('wave'); } return; }
-  face(hero, v.set(BTOP.x, 0, BTOP.z)); hero.anim.play('splash'); await wait(.4);
-  jet(hero.ch.sockets.chest.getWorldPosition(new THREE.Vector3()), V(BTOP.x, BTOP.z, BK.y + .3), { own: hero.g });
-  await wait(.55); addWater(.34);
-}
-function addWater(k) {
-  if (BK.fill >= 1 || S.step !== '1-3') return;
-  BK.fill = Math.min(1, BK.fill + k); bucket.rotation.x = .1;
-  if (BK.fill >= 1) { bCloth.visible = true; auntie.anim.play('call'); sendBucket(BBOT.y, () => { ngazwe.anim.emote('heart'); }); } // heavy now: down it comes, the cloth on top
-}
-W.tick(dt => { // Nga Zwe squirts up into it too, while you're there
-  if (S.step !== '1-3' || BK.fill >= 1 || story.playing || !ngazwe.g.visible) return;
-  if (hero.g.position.distanceTo(V(BUCKET_SPOT.x, BUCKET_SPOT.z)) > 4) return;
-  if ((MISSION.m1 -= dt) > 0) return; MISSION.m1 = 2.4;
-  face(ngazwe, v.set(BTOP.x, 0, BTOP.z)); stream(ngazwe, V(BTOP.x, BTOP.z, BK.y + .3), .5); setTimeout(() => addWater(.12), 600);
-});
-function putDown() {
-  if (pc.busy) return; // still lifting it
-  if (S.step === '1-3') { deliver('cloth'); advance('1-4'); for (const k of [chocho, phoekyaw]) walk(k, [[-3.3, k === chocho ? .3 : -.6]], 'run'); return; }
-  if (S.step === '1-4') {
-    speaker = null; L.AMP.g.visible = false; deliver('speaker'); fishM.visible = false;
-    const was = [chocho, phoekyaw].map(k => k.g.position.clone()); advance('1-5'); stage('1-5');
-    [chocho, phoekyaw].forEach((k, i) => { put(k, was[i].x, was[i].z); walk(k, [LOT[k.id]], 'run'); }); // Cho Cho comes back from the side lane; Phoe Kyaw puts the speaker down here
-    return;
-  }
-  if (S.step === '1-5') { deliver('lights'); kozaw.anim.play('wave'); scene16(); }
-}
-async function m2() { // M2 the speaker
-  if (!MISSION.catDown) { // the zinc roof beside her, never her
-    hud.cinematic(true); face(hero, L.ROOF.at); shweWa.dry = true; hero.anim.play('splash'); await wait(.4); // (this splash is for the roof: the drops coming off it don't count against you)
-    jet(hero.ch.sockets.chest.getWorldPosition(new THREE.Vector3()), L.ROOF.at, { t: .5, own: hero.g });
-    await wait(.5); roofK = 1; for (let i = 0; i < 3; i++) setTimeout(() => sound.fx('hit', L.ROOF.at), i * 140);
-    if (CAT.at === 'amp') { shweWa.anim.emote('bang', 1.5); await wait(.6); CAT.at = 'down'; catTo(V(L.AMP.at.x + .7, -.9)); await wait(.8); }
-    // Cho Cho holds out the dried fish; Shwe Wa trots over to her
-    fishM.visible = true; face(chocho, shweWa); chocho.anim.play('wave'); CAT.at = 'fish'; MISSION.catDown = true; setTimeout(() => { shweWa.dry = false; }, 2500);
-    hud.cinematic(false); return;
-  }
-  if (!speaker) { // Phoe Kyaw takes the other side
-    speaker = { k: 0 }; L.AMP.solid.x0 = L.AMP.solid.x1 = 1e9; put(phoekyaw, AMP_SPOT.x + .2, AMP_SPOT.z - .7); hero.anim.play('pick'); phoekyaw.anim.play('pick');
-  }
-}
-W.tick(dt => { // the amplifier rides between the two of you; he walks at your side
-  if (!speaker) return;
-  const p = hero.g.position, r = hero.g.rotation.y, sx = Math.cos(r), sz = -Math.sin(r); // your right-hand side, as seen from behind
-  const want = V(p.x + sx * .9, p.z + sz * .9), d = phoekyaw.g.position.distanceTo(want);
-  phoekyaw.g.position.lerp(want, Math.min(1, dt * 6)); phoekyaw.g.position.y = ground(phoekyaw.g.position.x, phoekyaw.g.position.z); phoekyaw.g.rotation.y = r;
-  const L2 = hero.anim.loop; if (phoekyaw.anim.loop !== (d > .05 && L2 !== 'idle' ? L2 : 'idle')) phoekyaw.anim.setLoop(d > .05 && L2 !== 'idle' ? L2 : 'idle');
-  L.AMP.g.position.set((p.x + phoekyaw.g.position.x) / 2, .3, (p.z + phoekyaw.g.position.z) / 2); L.AMP.g.rotation.y = r;
-  hero.anim.reach.R = { target: L.AMP.g.position.clone().add(V(-sx * .2, -sz * .2, .3)), w: 1 }; phoekyaw.anim.reach.L = { target: L.AMP.g.position.clone().add(V(sx * .2, sz * .2, .3)), w: 1 };
-});
-W.tick(() => { if (!speaker && hero.anim.reach.R && !pc.item && !pc.busy) hero.anim.reach.R = null; if (!speaker && phoekyaw.anim.reach.L) phoekyaw.anim.reach.L = null; });
-async function m3() { // M3 the lights
-  face(hero, TABLE); hud.cinematic(true); MISSION.puzzle++;
-  wetT = window.zone?.fast ? 1.2 : MISSION.wet ? 6 : 3.5; // the first splash comes quickly, so you learn why
-  fixing = bulbs({ sound, onWin: () => { fixing = null; hud.cinematic(false); lightsDone(); }, onQuit: () => { fixing = null; hud.cinematic(false); } });
-}
-W.tick(dt => { // the kids splashing nearby: now and then a splash comes over the table
-  if (!fixing || (wetT -= dt) > 0) return;
-  wetT = 6;
-  const from = V(-2.0, 1.4, .8); jet(from, V(TABLE.x, TABLE.z, .6), { n: 16, t: .5 }); maythu.anim.play('splash');
-  if (pc.item === shield) { flash('💦 → 🪣 ✓'); shield.wob = 1; MISSION.blocked = (MISSION.blocked ?? 0) + 1; return; }
-  flash('💦'); const f = fixing; fixing = null; f.close(); MISSION.wet++;
-  story.play('1-5', 'wet').then(() => { hud.cinematic(false); hud.toast('ပုံး ကိုင်ပြီး ကာ 🪣'); });
-});
-function lightsDone() {
-  letGo(); if (shield) { if (shield.state !== 'gone') cw.remove(shield); shield = null; }
-  kozaw.anim.play('wave'); setTimeout(() => takeNow(holdable('lights', 'မီးကြိုး', lightsLook)), 300);
-}
-function scoop() { // fill the bowl from Phoe Kyaw's bucket
-  hero.anim.play('pick');
-  if (!bowl.water) { bowl.water = mesh(new THREE.CircleGeometry(.13, 16), new THREE.MeshBasicMaterial({ color: '#3fd3e0' }), 0, .06, 0, { parent: bowl.body, cast: false }); bowl.water.rotation.x = -Math.PI / 2; }
-  bowl.water.visible = true; bowl.wetK = 1;
-}
 
 // ---------- your E: talk / spots first (hud.play), then the rules, then water ----------
 const here = play(W, hud, { spots: SPOTS, goals: goalsAt, areaAt, mapAt: () => inside && (backTo ?? HOME_OUT) }).here;
@@ -704,13 +658,12 @@ const onSpot = W.onAction;
 W.onAction = () => {
   if (onSpot()) return true;
   if (W.frozen || inside) return !!inside; // no water indoors
-  if (pc.item || speaker) return true; // hands full
+  if (pc.item) return true; // hands full
   if (!mandat.canFire(hero.g.position)) { hud.toast(mandat.rules.text('mandat')); return true; } // rule 4: not in the mandat
-  if (S.ball && S.tool === 'balloon') { if (!hero.anim.one) hero.anim.play('bigthrow'); return true; }
   return false; // the bucket heave (world.js)
 };
 function goalsAt() {
-  if (story.playing || flight) return [];
+  if (story.playing) return [];
   return SPOTS.filter(s => s.goal() && (s.label() || s.auto)).map(s => s.at());
 }
 hud.initMap(AREAS.map(a => ({ ...a, label: a.short })), [{ x0: BOUNDS.x0, x1: BOUNDS.x1, z0: 6.6, z1: 12.2 }, { x0: 11.8, x1: 14.2, z0: 13.0, z1: BOUNDS.z1 }], BOUNDS);
@@ -721,10 +674,6 @@ const KIDS_AT = V(2.6, 1.9);
 W.tick((dt, T) => {
   const p = hero.g.position;
   VD.callT -= dt; if (VD.callT < 0 && vendor.g.visible) { call.visible = !call.visible; VD.callT = call.visible ? 2.6 : 5 + rnd() * 3; if (call.visible && !vendor.anim.one) vendor.anim.play('call'); }
-  if (['1-3', '1-5'].includes(S.step) && !story.playing) for (const k of [maythu, phoekyaw, chocho]) { // the gang splash each other while they wait
-    if (!k.g.visible || speaker) continue; k.idleT -= dt;
-    if (k.idleT < 0 && !k.anim.one && !W.frozen) { const t = pick(GANG.filter(o => o !== k && o.g.visible)); if (t) face(k, t); k.anim.play(rnd() < .7 ? 'splash' : 'jump'); k.idleT = 2.5 + rnd() * 3; }
-  }
   const inMarket = !inside && p.x < 11.8 && p.z > 13.0; roofA += ((inMarket ? .15 : 1) - roofA) * Math.min(1, dt * 4);
   for (const m of L.roofFade) { m.opacity = roofA; m.depthWrite = roofA > .95; }
   const lit = THREE.MathUtils.clamp((W.dusk() - .7) / .3, 0, 1) * (.5 + .5 * W.night());
@@ -733,7 +682,7 @@ W.tick((dt, T) => {
   { let crowd = 0; for (const ch of W.chars) if (ch.on && ch !== hero && ch.g.parent === scene && Math.abs(ch.g.position.x - p.x) + Math.abs(ch.g.position.z - p.z) < 7) crowd++;
     const mk = p.x < 11.8 && p.z > 13.0 ? 1 : THREE.MathUtils.clamp(1 - Math.max(p.x - 11.8, 13.0 - p.z) / 6, 0, 1);
     let engine = 0; for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
-    sound.env({ phase: { morning: 'morning', day: 'day', five: 'late', night: 'evening' }[day.at] ?? 'day', night: W.night(), inside, engine, market: shut ? 0 : mk, crowd: Math.min(1, crowd / 10),
+    sound.env({ phase: { morning: 'morning', day: 'day', five: 'late', night: 'evening' }[day.at] ?? 'day', night: W.night(), inside, engine, market: shut ? 0 : mk, crowd: Math.max(murmur, music ? .6 : 0, Math.min(1, crowd / 10)),
       water: THREE.MathUtils.clamp(1 - p.distanceTo(KIDS_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - p.distanceTo(L.MONASTERY) / 14, 0, 1) }); }
   for (const s of L.spin) s.rotation.y += dt * 2;
   for (const f of TR.spin) f.rotation.y += dt * 9;
@@ -780,14 +729,16 @@ $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden 
 // ---------- go ----------
 stage(S.step); save();
 W.start();
-if (DEBUG) window.zone = { W, S: () => S, day, story, director, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, bucket: () => ({ ...BK }), lastThrow, mission: MISSION,
-  bulbs: () => fixing, throwing: () => !!flight?.it, ding: () => cues.some(c => c.el.textContent === 'ဒင်း'), dingNow: () => dingBubble(), talking: () => hud.talking(), mini: () => hud.mini(), stage, bench, bowlOnBench, ARC, AWAY, pails, bike, fast: false,
+if (DEBUG) window.zone = { W, S: () => S, day, story, director, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES,
+  talking: () => hud.talking(), mini: () => hud.mini(), stage, bench, bowlOnBench, ARC, pails, bike, BOWL_AT, MONK, HUDDLE, fast: false,
   // tests: do what the goal points at — go there and press E (an auto spot just needs you there)
   next() {
-    if (hud.busy() || story.playing || flight || fixing) return 'busy';
+    if (hud.busy() || story.playing) return 'busy';
     const s = SPOTS.find(s => s.goal() && (s.label() || s.auto)); if (!s) return null;
     const at = s.stand?.() ?? s.at().clone().add(V(s.auto ? .4 : .25, s.auto ? .4 : .25)), lab = s.label(); hero.g.position.set(at.x, W.ground(at.x, at.z), at.z); W.snapCam();
-    if (!s.auto) s.run(); return lab;
-  } };
+    if (!s.auto) s.run(); return lab ?? 'auto';
+  },
+  choose(k) { const b = k === 'later' ? $('mclose') : $('mlist').querySelector('button'); if (k === 'dots') $('mlist').querySelectorAll('button')[1]?.click(); else b?.click(); } }; // the menus: 'later' = 「ခဏ」 · 'now' / 'yes' = the first button · 'dots' = the second
 if (S.step !== 'pro') $('title').classList.add('gone'); // pro keeps the page's 「သင်္ကြန်ပွဲ」 title; scene11 shows the day's card itself
-({ pro: scenePro, '1-1': scene11, '1-2': scene12, wip: showWip, '1-6': scene16, '1-7': () => story.play('1-7'), '1-8': () => story.play('1-8'), done: () => day.card('ရက် ၂ — မကြာခင်') })[S.step]?.();
+({ pro: scenePro, '1-1': scene11, '1-2': scene12, '1-3': scene13, '1-4': () => arm('1-4'), '1-5': () => arm('1-5'), '1-6': () => arm('1-6'), '1-7': () => arm('1-7'), '1-8': () => arm('1-8'), '1-9': () => arm('1-9'),
+  '1-10': scene110, '1-11': scene111, done: () => day.card('ရက် ၂ — မကြာခင်') })[S.step]?.();

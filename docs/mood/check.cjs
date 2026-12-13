@@ -1,8 +1,8 @@
 // T16 — mood + addressee (docs/plans/T16.md), headless Chromium (swiftshader; everything waits on game time, ?dt=)
-//   flow     ?new&autotalk (the old reading pace): at every one of the 31 lines, +1 s after it opens — the speaker's body / head faces `to` (TURNS loops: body ≤ 25°,
+//   flow     ?new&autotalk (the old reading pace): at every one of the 36 lines of 1-1 + 1-2, +1 s after it opens — the speaker's body / head faces `to` (TURNS loops: body ≤ 25°,
 //            head ≤ 25°; others: head ≤ 35°), every visible cast member within 8 m looks at the speaker (head ≤ 30°, body ≤ 30° in a TURNS loop), the camera sees the
 //            speaker's face (≤ 1.35 rad off its front) — and every tick, each idle character's painted face (no overlay / wet / one-shot) matches the mood table
-//   restore  ?day=1&step=1-2: the four who know are `sad`, Phoe Kyaw is not · a reload mid-scene · the moods at wip are ok · wet wins and the mood comes back
+//   restore  ?day=1&step=1-2: the four who know are `sad`, Phoe Kyaw is not · a reload mid-scene · the moods after 1-2 are ok · wet wins and the mood comes back
 //   wait     no ?autotalk: a line is still up after 15 s of game time with no input; one E press (typing finished) moves to the next
 //            (people the camera has left out of frame are not animated by world.js, so they are not counted)
 //   screenshots: lines 3, 9, 19 (Phoe Kyaw), 23, 25 → docs/mood/*.jpg
@@ -35,7 +35,8 @@ const SHOTS = { 3: 'line03-hero-sad', 9: 'line09-hero-pout', 19: 'line19-phoekya
       for (const name of s.q) { await shot(p, name); await p.evaluate(() => { zone.W.paused = false; }); log('   shot', name); }
       if (stop(s)) return s;
       if (Date.now() - t0 > limitS * 1e3) throw new Error('timeout ' + JSON.stringify(s));
-      if (!s.busy && !s.playing && !s.paused && !s.end) await p.evaluate(() => zone.next());
+      if (await p.evaluate(() => zone.list?.isOpen)) await p.evaluate(() => zone.hud.action()); /* T23a: May Thu's list opens at the end of 1-2: E closes it */
+      else if (!s.busy && !s.playing && !s.paused && !s.end) await p.evaluate(() => zone.next());
       await p.waitForTimeout(500);
     }
   }
@@ -83,15 +84,15 @@ const SHOTS = { 3: 'line03-hero-sad', 9: 'line09-hero-pout', 19: 'line19-phoekya
     log('flow: ?new&autotalk');
     const p = await open('new&autotalk'); await p.evaluate(async () => { const m = await import('/chibi.js?v=35'); zone.FACE = m.FACE; });
     await hook(p, SHOTS);
-    await drive(p, s => s.step === 'wip' && !s.playing, 3000);
-    const R = await p.evaluate(() => window.__R);
-    ok(R.lines.length === 31, `31 lines opened (${R.lines.length})`);
-    const sp = R.lines.filter(l => l.speaker), ls = sp.flatMap(l => l.listeners.map(x => ({ ...x, n: l.n })));
-    ok(sp.length === 31, `every line was sampled (${sp.length})`);
+    await drive(p, s => s.step === '1-3', 3000);
+    const R = await p.evaluate(() => window.__R); R.lines = R.lines.slice(0, 36); /* T23a: 1-1 + 1-2 are 36 lines now (the huddle + May Thu's list); 1-3 follows at once */
+    ok(R.lines.length === 36, `36 lines opened (${R.lines.length})`);
+    const sp = R.lines.filter(l => l.speaker && l.n <= 30), ls = sp.flatMap(l => l.listeners.map(x => ({ ...x, n: l.n })));
+    ok(sp.length === 30, `every line of 1-1 + 1-2 up to line 30 was sampled (${sp.length}); lines 31-36 (the huddle: the five stand heads together on purpose, Bwa Bwa walks off, the list) are not part of the facing / looking asserts`);
     const wb = Math.max(...sp.filter(l => l.speaker.turns).map(l => l.speaker.body)), wh = Math.max(...sp.filter(l => l.speaker.turns).map(l => l.speaker.head));
     const whn = Math.max(0, ...sp.filter(l => !l.speaker.turns).map(l => l.speaker.head));
     log(`   speakers: worst body ${wb.toFixed(1)}° · worst head (turning loops) ${wh.toFixed(1)}° · worst head (other loops) ${whn.toFixed(1)}° · non-turning: ${sp.filter(l => !l.speaker.turns).map(l => l.n + ':' + l.speaker.loop).join(' ') || '-'}`);
-    ok(wb <= 25 && wh <= 25 && whn <= 35, 'the speaker faces `to` at all 31 lines (body ≤ 25°, head ≤ 25°; non-turning loops head ≤ 35°)');
+    ok(wb <= 25 && wh <= 25 && whn <= 35, 'the speaker faces `to` at lines 1-30 (body ≤ 25°, head ≤ 25°; non-turning loops head ≤ 35°)');
     const lh = Math.max(...ls.map(x => x.head)), lb = Math.max(0, ...ls.filter(x => x.turns).map(x => x.body)), worst = ls.reduce((a, x) => x.head > a.head ? x : a, ls[0]);
     log(`   listeners (${ls.length} samples): worst head ${lh.toFixed(1)}° (${worst.id} at line ${worst.n}) · worst body ${lb.toFixed(1)}° · fewest listeners ${Math.min(...sp.map(l => l.listeners.length))}`);
     ok(lh <= 30 && lb <= 30, 'every visible cast member within 8 m looks at the speaker (head ≤ 30°, body ≤ 30°)');
@@ -104,7 +105,7 @@ const SHOTS = { 3: 'line03-hero-sad', 9: 'line09-hero-pout', 19: 'line19-phoekya
     log(`   mood: ${R.mood.checks} face checks, ${R.mood.badN || 0} mismatches`, JSON.stringify(R.mood.hist));
     ok(R.mood.checks > 200 && !R.mood.badN, 'every idle character\'s resting face matches the mood table');
     const fin = await p.evaluate(() => Object.fromEntries(Object.entries(zone.people).map(([k, c]) => [k, c.anim.moodName])));
-    ok(['hero', 'ngazwe', 'maythu', 'chocho', 'phoekyaw'].every(k => fin[k] === 'ok'), 'at wip everyone is `ok` ' + JSON.stringify(fin));
+    ok(['hero', 'ngazwe', 'maythu', 'chocho', 'phoekyaw'].every(k => fin[k] === 'ok'), 'after 1-2 everyone is `ok` ' + JSON.stringify(fin));
     await p.context().close();
   }
 
@@ -128,12 +129,12 @@ const SHOTS = { 3: 'line03-hero-sad', 9: 'line09-hero-pout', 19: 'line19-phoekya
           if (cur.n === shotAt && !W.paused) { W.paused = true; window.__q.push(nm); }
         });
       }, { shotAt: 14, nm: 'line23-' + (vn.startsWith('desk') ? 'desktop' : vn.startsWith('phone') ? 'phone' : 'landscape') });
-      await drive(p, s => s.step === 'wip' && !s.playing, 1500);
-      const O = await p.evaluate(() => window.__O.rows);
+      await drive(p, s => s.step === '1-3', 1500);
+      const O = (await p.evaluate(() => window.__O.rows)).slice(0, 27);
       const ots = O.filter(r => r.kind === 'ots'), worst = Math.max(0, ...ots.map(r => r.cov)), wOv = Math.max(0, ...ots.map(r => r.ov));
       log(`   ${O.length} lines · ${ots.length} ots · worst foreground coverage ${worst.toFixed(1)}% · worst overlap ${wOv.toFixed(3)} · kinds ${JSON.stringify(O.reduce((a, r) => (a[r.kind] = (a[r.kind] || 0) + 1, a), {}))}`);
       log('   blocked first choice → replaced:', O.filter(r => r.blocked0).map(r => r.n + (r.replaced ? '(replaced→' + r.kind + ')' : '(kept)')).join(' ') || 'none', '· still blocked:', O.filter(r => r.blocked).map(r => r.n).join(' ') || 'none');
-      ok(O.length === 22, `${vn}: lines 10–31 (22)`);
+      ok(O.length === 27, `${vn}: lines 10–36 (27)`);
       for (const r of O) if (r.blocked || r.ov > 0 || r.cov > 12) log('   line', r.n, r.kind, 'dist', r.dist, 'cov', r.cov?.toFixed(1), 'ov', r.ov?.toFixed(3), 'L', r.Lx, 'S', r.Sx, r.blocked ? 'BLOCKED by ' + JSON.stringify(r.by) : '');
       ok(worst <= 18, `${vn}: every ots shot keeps the listener's head box ≤ 18% of the viewport`);
       ok(wOv === 0, `${vn}: ... and off the speaker's head box`);

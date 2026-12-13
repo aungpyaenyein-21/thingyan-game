@@ -1,12 +1,12 @@
 // yangon/mandat.js — the kids' mandat on the empty lot (SCENARIO v6 §0 "the mandat grows"): every part has a fixed place on
-// the lot, so day after day you watch it fill in. Day 1: floor · cloth · speaker · lights. Day 2: sign. Day 3: drum + ice.
+// the lot, so day after day you watch it fill in. Day 1: floor · cloth · speaker · blossom · lights · flags. Day 2: sign. Day 3: drum + ice.
 // Day 4: the bowl, back on its seat. add(part) lifts a part up into place; drop(part) leaves a mission's haul on the ground
 // by the lot until five o'clock. The seat at the front is a carry.js target (Bwa Bwa sets the bowl there in 1-6, and 4-7).
 // Around it: rules.js's mandat zone (rule 4, no splashing within 2 m).
 import { createRules } from '../rules.js?v=1';
 
-export const PARTS = { floor: 1, cloth: 1, speaker: 1, lights: 1, sign: 2, drum: 3, ice: 3, bowl: 4 }; // part → the day it goes up
-export const PART_NAME = { floor: 'ကြမ်းပြင်', cloth: 'ပိတ်စ', speaker: 'အသံချဲ့စက်', lights: 'မီးကြိုး', sign: 'ဆိုင်းဘုတ်', drum: 'ရေစည်', ice: 'ရေခဲတုံး', bowl: 'ငွေဖလား' };
+export const PARTS = { floor: 1, cloth: 1, speaker: 1, blossom: 1, lights: 1, flags: 1, sign: 2, drum: 3, ice: 3, bowl: 4 }; // part → the day it goes up
+export const PART_NAME = { floor: 'ကြမ်းပြင်', cloth: 'ပိတ်စ', speaker: 'အသံချဲ့စက်', blossom: 'ပိတောက်ပန်း', lights: 'မီးကြိုး', flags: 'စက္ကူအလံ', sign: 'ဆိုင်းဘုတ်', drum: 'ရေစည်', ice: 'ရေခဲတုံး', bowl: 'ငွေဖလား' };
 
 // W: world · at: the lot's centre (set.js L.STAGE) · carry: a createCarry() world (for the seat) · onBreak(why): a rule broken
 export function createMandat(W, { at, carry, onBreak = () => {} }) {
@@ -36,6 +36,13 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
   { const o = part('lights'); // Ko Zaw's string along the front beam, sagging a little
     for (let i = 0; i <= 12; i++) { const base = i % 2 ? new THREE.Color(2.8, 2.3, 1.2) : new THREE.Color(2.8, 1.5, 1.4), m = mesh(new THREE.SphereGeometry(.06, 8, 6), new THREE.MeshBasicMaterial({ color: base.clone() }), SX - 1.6 + i * .27, 2.86 - Math.sin(i / 12 * Math.PI) * .12, SZ + .95, { ...o, cast: false }); m.userData.base = base; bulbs.push(m); } // over 1: they glow under bloom
   }
+  { const o = part('blossom'); // T23a: yellow padauk sprigs tied along the posts and the beam
+    for (const px of [-1.5, 1.5]) for (let i = 0; i < 9; i++) mesh(new THREE.SphereGeometry(.07, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', SX + px + Math.sin(i * 2.1) * .14, 1.3 + i * .17, SZ + .9 + Math.cos(i * 1.7) * .08, { ...o, cast: false });
+    for (let i = 0; i < 14; i++) mesh(new THREE.SphereGeometry(.07, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', SX - 1.2 + i * .185, 2.98 + Math.sin(i * 1.3) * .05, SZ - .9 + Math.cos(i) * .06, { ...o, cast: false });
+  }
+  { const o = part('flags'); // T23a: a string of paper flags across the back beam
+    for (let i = 0; i < 16; i++) mesh(new THREE.PlaneGeometry(.17, .2), new THREE.MeshLambertMaterial({ color: ['#e0574f', '#ffc83d', '#4fb3d9', '#6fbf73'][i % 4], side: THREE.DoubleSide }), SX - 1.45 + i * .19, 2.62 - Math.sin(i / 15 * Math.PI) * .1, SZ + .02, { ...o, cast: false });
+  }
   { const o = part('sign'); // day 2 (T6 paints it): a blank board on the front beam
     mesh(new THREE.PlaneGeometry(2.4, .5), new THREE.MeshLambertMaterial({ color: '#ffe7a3' }), SX, 2.55, SZ + .95, { ...o, cast: false });
   }
@@ -47,6 +54,8 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
   const PX = SX - 2.6, PZ = SZ + 1.6; // the corner by the lane
   { const o = pile('cloth'); mesh(new THREE.BoxGeometry(.5, .2, .36), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6) }), PX, .1, PZ, o); }
   { const o = pile('speaker'); for (const dx of [-.22, .22]) box(.36, .55, .32, '#26222b', PX + .9 + dx, .02, PZ, o); }
+  { const o = pile('blossom'); for (let i = 0; i < 12; i++) mesh(new THREE.SphereGeometry(.06, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', PX + 3.1 + Math.cos(i * .9) * .16, .1 + (i % 4) * .09, PZ + Math.sin(i * .9) * .12, { ...o, cast: false }); }
+  { const o = pile('flags'); for (let i = 0; i < 7; i++) mesh(new THREE.PlaneGeometry(.17, .2), new THREE.MeshLambertMaterial({ color: ['#e0574f', '#ffc83d', '#4fb3d9'][i % 3], side: THREE.DoubleSide }), PX + 4.2 + i * .06, .12 + i * .01, PZ, { ...o, cast: false }).rotation.x = -1.3; }
   { const o = pile('lights'); for (let i = 0; i < 10; i++) mesh(new THREE.SphereGeometry(.05, 6, 5), i % 2 ? '#ffd23f' : '#ff8ad8', PX + 1.9 + Math.cos(i * .63) * .22, .07, PZ + Math.sin(i * .63) * .22, { ...o, cast: false }); }
 
   // ---------- the bowl's seat: a carry target on the stand ----------

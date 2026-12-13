@@ -12,7 +12,7 @@ const errs = [];
 async function open(b, port, dt, vp = { width: 320, height: 200 }) {
   const p = await b.newPage({ viewport: vp });
   p.on('pageerror', e => errs.push(`${port}: ${e.message}`)); p.on('console', m => m.type() === 'error' && errs.push(`${port}: ${m.text()}`));
-  await p.goto(`http://localhost:${port}/yangon.html?new&day=1&step=1-3&debug&dt=${dt}`); await p.waitForFunction(() => window.zone?.W?.player, null, { timeout: 180000 });
+  await p.goto(`http://localhost:${port}/yangon.html?new&day=1&step=1-4&debug&dt=${dt}`); await p.waitForFunction(() => window.zone?.W?.player, null, { timeout: 180000 });
   await p.evaluate(() => { zone.fast = true; });
   await p.waitForFunction(() => !zone.story.playing && !zone.hud.busy() && !zone.W.frozen, null, { timeout: 180000, polling: 500 });
   // in-page driver: a script of [game seconds, action] steps run from a W.tick (so inputs land on exact frames), a recorder on the player's animator

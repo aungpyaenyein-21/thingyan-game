@@ -12,11 +12,11 @@
 // the nearest cast member. Your own lines frame you. The scene's side of the line of action is picked at its first shot and kept.
 // A wide too spread out for wideMax is an ots instead (camera.js). The mouth flaps while the line types, and at least .6 s.
 // zone.fast: cuts, no glide, no gestures, turns at once.
-import { TALK } from '../camera.js?v=5';
+import { TALK } from '../camera.js?v=6';
 
 const TURNS = ['idle', 'shoulder', 'handsback', 'munch']; // loops a body may turn in (not sitting, peeking, walking, on a bike)
 const LISTEN = ['idle', 'sit']; // loops the chat 'listen' layer suits (it folds the arms of a standing one)
-const MOVES = ['bike', 'maythu', 'peek', 'home', 'back', 'lift', 'polish']; // main.js cues that bring people on / move them / move the camera: the next line re-establishes
+const MOVES = ['bike', 'peek', 'polish', 'huddle', 'bwabwaOut', 'bwabwaLeave', 'chochoRun', 'gangRun', 'cutHouse', 'cutTree', 'cutMonastery', 'setdown', 'cardHour', 'thura', 'whistle', 'far', 'chase', 'startle', 'toRoom']; // main.js cues that bring people on / move them / move the camera: the next line re-establishes
 const FLAP = .6, LOG = 200, WIDE_CAP = 7, NEAR_M = 2.5, OTS_COV = .15; // a single speaker's wide never goes further than this (m) · nearer than this a thing is near-faded // the mouth flaps at least this long (s) · the shot log keeps the last LOG
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -63,6 +63,36 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
         if (mt && mt.depthWrite !== false && !(mt.transparent && mt.opacity < .9) && mt.side !== THREE.BackSide && sph.center.y + sph.radius > .4 && o.name !== 'ground' && o.name !== 'sky') solidsCache.push(o); }
       for (const c of o.children) walk(c);
     }; walk(W.scene); return solidsCache;
+  }
+  // T23a: the framing guarantee. Whatever shot the plan chose, the camera must see the speaker's head (and the listener's, when there is one) with nothing solid in
+  // between — the strict test: no "near-lens" slack, only the see-through (faded) things are skipped — the speaker's head in the middle 80 % of the frame, and no listener
+  // head over the speaker. If the plan's shot fails, try a ring of angles × distances × heights round the same target and take the best (the closest two-shots first).
+  const camAt = (r, o = {}) => { const az = o.az ?? r.az, e = o.elev ?? r.elev, d = o.dist ?? effD(r); return cp.copy(r.target).add(dir.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(d)); };
+  function strictBlock(pos, to) {
+    const D = pos.distanceTo(to); rc.set(pos, dir.copy(to).sub(pos).normalize()); rc.far = D;
+    for (const m of solidsList()) { const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (mt?.userData?.near || m.isInstancedMesh) continue; /* (falling petals, spray …) */ const hit = rc.intersectObject(m, false)[0]; if (hit && hit.distance < D - .3) return m; } /* (a margin: the check asks for .6) */
+    return null;
+  }
+  const pv = new THREE.Vector3(), pw = new THREE.Vector3();
+  function score(r, o, hs, hl, fy = null) {
+    const pos = pw.copy(camAt(r, o)); let v = 0;
+    if (strictBlock(pos, hs)) v += 10; if (hl && strictBlock(pos, hl)) v += 9;
+    tc.fov = W.cam.fov; tc.aspect = W.cam.aspect; tc.near = .1; tc.far = 100; tc.updateProjectionMatrix(); tc.position.copy(pos); tc.lookAt(r.target); tc.updateMatrixWorld(true);
+    const ps = pv.copy(hs).project(tc); if (Math.abs(ps.x) > .8 || Math.abs(ps.y) > .8 || ps.z > 1) v += 5 + Math.max(Math.abs(ps.x), Math.abs(ps.y)) - .8;
+    if (fy !== null) v += Math.max(0, Math.abs(wrap((o.az ?? r.az) - fy)) - 1.5) * 3; /* not from behind the speaker */
+    if (hl) { const pl = pv.copy(hl).project(tc); if (Math.abs(pl.x) > .95 || Math.abs(pl.y) > .95) v += 1.5; const rr = { ...r, ...o, pull: 0 }; const q = ots(rr, hl, hs); if (q.ov > 0) v += 4; if (q.cov > OTS_COV * 1.3) v += 2; }
+    return v;
+  }
+  function refine(r, hs, hl, S, rm, fy) {
+    solidsAt = -1; /* a fresh list: people and props moved since the last line (zone.fast puts lines at the same game time) */
+    const v0 = score(r, {}, hs, hl, fy); if (v0 === 0) return null;
+    const span = rm ? THREE.MathUtils.degToRad(45) : Math.PI, azs = [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.2, -2.2, Math.PI].map(a => r.az + a).filter(a => !rm || Math.abs(wrap(a - rm.open)) <= span);
+    let best = { v: v0, o: {} };
+    for (const d of [Math.min(r.dist, 4.2), 3.2, 4.6, 6, 7.5]) for (const e of [Math.max(r.elev, .4), .25, .4, .55, .72]) for (const a of azs) {
+      const o = { az: wrap(a), dist: d, elev: e }, v = score(r, o, hs, hl, fy) + .15 * Math.abs(wrap(a - r.az)) + .05 * d + (rm && d > 5 ? 1 : 0);
+      if (v < best.v - 1e-6) best = { v, o }; if (best.v < .3) break;
+    }
+    return best.v < v0 ? { moved: true, shot: { ...best.o, kind: 'free' } } : null;
   }
   const gazes = new Map(); // T16: c → who the head looks at (chibi.js anim.gaze = the head's turn off the body, eased)
   const look = (c, t) => { if (c && t) gazes.set(c, t); };
@@ -114,8 +144,10 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
       let best = { k: kd, s: sd, v: ev(first) }; const v0 = best.v;
       for (const [k, s2] of tries) { if (best.v === 0) break; const x = orbit.talkShot(hs, hl, k, { ...base, side: s2, dry: true }), v = ev(x); if (v < best.v) best = { k, s: s2, v }; }
       kd = best.k; sd = best.s; blocked0 = !clear(first, hs); replaced = kd !== (L ? kind : kind === 'ots' ? 'close' : kind) || (sd && sA && sd !== sA);
-      const r = orbit.talkShot(hs, hl, kd, { ...base, side: sd });
-      sc.side = r.side; sc.camAz = r.az; if (log.length >= LOG) log.shift(); log.push({ blocked0, blocked: !clear(r, hs), by, replaced, n: sc.n, who: o.who ?? name, to: L?.id ?? null, want: kind, kind: r.kind, pull0: +r.pull0.toFixed(2), pull: +r.pull.toFixed(2), why0: r.why0, fallback: r.fallback, dist: +r.dist.toFixed(2), elev: +r.elev.toFixed(2) });
+      let r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, dry: true }), free = null;
+      { const q = refine(r, hs, L ? hl : null, S, room(), fy); if (q && q.moved) { free = q.shot; r = { ...r, ...free }; } }
+      r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, free });
+      sc.side = r.side; sc.camAz = r.az; if (log.length >= LOG) log.shift(); log.push({ eff: effD(r), az: r.az, tx: r.target.x, ty: r.target.y, tz: r.target.z, free: !!free, blocked0, blocked: !clear(r, hs), by, replaced, n: sc.n, who: o.who ?? name, to: L?.id ?? null, want: kind, kind: r.kind, pull0: +r.pull0.toFixed(2), pull: +r.pull.toFixed(2), why0: r.why0, fallback: r.fallback, dist: +r.dist.toFixed(2), elev: +r.elev.toFixed(2) });
     }
     // acting: the speaker faces the listener; the rest face the speaker and listen
     if (addr) { turn(S, yawTo(S, L)); look(S, L); } else { turn(S, speakerYaw(S, L, orbit?.talking ? sc.camAz : null)); unlook(S); }
