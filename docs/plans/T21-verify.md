@@ -107,6 +107,9 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    now includes `sneak` (bucket arm rule, `_loadPose`). `motion/hero-glb.json` has `sneak: {gait 1, width .3}`.
    Measured on the glb: 1.0 Hz, .35 units/s, slide .9 cm. Without the gait (no tuning / procedural kid) it is
    the sine walk with the sneak upper body. Not wired to input or to 1-5 (the cat flees if the player runs).
+5q. Shouting up — new one-shot `shout` (1.6 s, STILL): head back, hands cupped beside the mouth by `_ikArc`
+   (a new helper: like `_ikHand` but the hand rises past the chest), only the free hand when the bucket or
+   the bowl is held. For 1-4. The mouth offsets are for the glb head.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

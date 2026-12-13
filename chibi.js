@@ -634,8 +634,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -1015,6 +1015,11 @@ export class ChibiAnimator {
     const c = this.ch, i = side === 'L' ? 0 : 1, R = unit ? (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03) : 1;
     (this.ik ||= {})[side] = { v: this._ikv[i].set(x * R, y * R, z * R), w };
   }
+  /* T21: like _ikHand, but the hand travels up past the chest to its place (k 0..1) instead of swinging out to the side. End point in body units, from that shoulder. */
+  _ikArc(side, ex, ey, ez, k) {
+    const c = this.ch, s = side === 'L' ? -1 : 1, R = (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO), S = [.03 * s, -.9 * R, .1 * R], M = [.12 * R * s, -.3 * R, .62 * R], E = [ex, ey, ez];
+    const b = i => (1 - k) * (1 - k) * S[i] + 2 * k * (1 - k) * M[i] + k * k * E[i]; this._ikHand(side, b(0), b(1), b(2), clamp01(k * 5), false);
+  }
   _reachIK() {
     const c = this.ch; c.spine.updateWorldMatrix(true, true);
     [['L', 0], ['R', 1]].forEach(([k, i]) => {
@@ -1057,6 +1062,16 @@ export class ChibiAnimator {
     this._ikHand(L ? 'L' : 'R', b(0), b(1), b(2), clamp01(k * 5), false);
     Object.assign(p, { headRy: p.headRy + yaw * s, headRz: p.headRz - .2 * k * s, headRx: p.headRx - .16 * k, spineRx: p.spineRx + .1 * k, spineRz: p.spineRz - .08 * k * s, spineRy: p.spineRy + .1 * k * s });
     if (L) { p.armLz = .6 * k; p.handLz = .5 * k; } else { p.armRz = -.6 * k; p.handRz = -.5 * k; p.armLx *= 1 - k; }
+    return p;
+  }
+  /* T21 calling up to someone above (1-4: 「အန်တီစိန်! ပိတ်စ တစ်ချပ်လောက် ရနိုင်မလား」 to the 4th-floor balcony). Head thrown back, chest open, the hands cupped beside
+     the mouth — only the free hand if the other holds the bucket or the bowl — and the mouth wide. The hands go to where the mouth is once the head has tipped back. */
+  _shout(p, t) {
+    const c = this.ch, k = ease(clamp01(t / .28)) * (1 - ease(clamp01((t - 1.12) / .4))), a = .5 * k, hx = c.neck.position.x + c.head.position.x, hy = c.neck.position.y + c.head.position.y, hz = c.neck.position.z + c.head.position.z;
+    const my = -.06 * Math.cos(a) + .12 * Math.sin(a), mz = .06 * Math.sin(a) + .12 * Math.cos(a), tl = c.tool; /* the mouth, in the chest's frame */
+    if (tl !== 'bowl') { const sh = c.arms[1].sh.position; this._ikArc('R', hx - .06 - sh.x, hy + my - .005 - sh.y, hz + mz + .02 - sh.z, k); p.handRz = -.4 * k; }
+    if (tl !== 'bucket') { const sh = c.arms[0].sh.position; this._ikArc('L', hx + .06 - sh.x, hy + my - .005 - sh.y, hz + mz + .02 - sh.z, k); p.handLz = .4 * k; }
+    Object.assign(p, { headRx: p.headRx - a, spineRx: p.spineRx - .13 * k, sy: (p.sy ?? 1) + .015 * k, expr: 'normal', mouth: k > .45 ? 'open' : 'smile' });
     return p;
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
