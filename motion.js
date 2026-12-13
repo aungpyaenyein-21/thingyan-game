@@ -26,8 +26,8 @@ function setCam(n) { camName = n; cam.position.set(...CAMS[n]); cam.lookAt(0, .5
 const tuning = { version: 1, loops: {}, oneshots: {} };
 const LOOPS = ['idle', 'walk', 'jog', 'run', 'sneak', 'sit', 'floor', 'sleep', 'huddle', 'squat', 'carry', 'eat', 'vend', 'push'];
 const LOOP_MY = { idle: 'ရပ်နေ', walk: 'လမ်းလျှောက်', jog: 'အပေါ့ပြေး', run: 'ပြေး', sneak: 'ခြေဖျားထောက် တိတ်တိတ်', sit: 'ခုံပေါ်ထိုင်', floor: 'မြေပေါ်ထိုင် (တင်ပျဉ်ခွေ)', sleep: 'ဖျာပေါ် အိပ်', huddle: 'ခေါင်းချင်းဆိုင် ဝိုင်းဖွဲ့ (၁-၂)', squat: 'ဆုပ်ထိုင်', carry: 'သယ်', eat: 'စား', vend: 'ဈေးရောင်း', push: 'တွန်း' };
-const SHOTS = ['jump', 'leap', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist', 'whisper', 'shake', 'pick', 'offer', 'handover', 'handup', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'bigthrow', 'laugh', 'call', 'nod', 'scratch', 'shrug', 'glance', 'hark', 'shout', 'point', 'note', 'showbook', 'closebook', 'shield'];
-const SHOT_MY = { jump: 'ခုန်', leap: 'ခုန်ပြီး လှမ်း (ငဇွဲ ၁-၆)', cheer: 'လက်သီးမြှောက် (၁-၉)', startle: 'လန့်ပြီး နောက်ဆုတ် (၁-၁၀)', catch: 'ပဝါဖမ်း (၁-၁၁)', setdown: 'ဖလားကို လမ်းဘေး ချထား (ငဇွဲ ၁-၉)', handsplash: 'လက်နဲ့ ရေကော်ပက် (ငဇွဲ ၁-၉)', patdown: 'ကိုယ်ပေါ် စမ်းရှာ (ငဇွဲ ၁-၁၀)', fist: 'မြေကြီးကြည့် · လက်သီးဆုပ် (ငဇွဲ ၁-၁၀)', whisper: 'တိုးတိုးပြော (မေသူ ၁-၅ · ဘယ်/ညာ အလှည့်ကျ)', shake: 'ရေထိ → ခါ', nod: 'ခေါင်းညိတ်', scratch: 'ခေါင်းကုတ်', shrug: 'ပခုံးတွန့် · လက်ဖြန့်', glance: 'လှည့်ကြည့် (ဘယ်/ညာ အလှည့်ကျ)', hark: 'နားကို လက်နဲ့ကာ (ငဇွဲ ၁-၄)', shout: 'အပေါ်ထပ်ကို မော့အော် (၁-၄)', point: 'လက်ညှိုးထိုး (ရှေ့/ဘယ်/ညာ အလှည့်ကျ)', note: 'စာအုပ်ထဲ ရေး (မေသူ)', showbook: 'စာအုပ် ဖွင့်ပြ (မေသူ ၁-၂)', closebook: 'စာအုပ် ပိတ် (မေသူ ၁-၉)', shield: 'ကျောခိုင်းပြီး စာအုပ်ကာ (မေသူ ၁-၂)', offer: 'ကမ်း (ရိုသေ · ၁-၃)', handover: 'ကမ်း (ပျော် · ၁-၆)', handup: 'အပေါ်ကို လှမ်းပေး (၁-၇)', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
+const SHOTS = ['jump', 'leap', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist', 'whisper', 'raise', 'shake', 'pick', 'offer', 'handover', 'handup', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'bigthrow', 'laugh', 'call', 'nod', 'scratch', 'shrug', 'glance', 'hark', 'shout', 'point', 'note', 'showbook', 'closebook', 'shield'];
+const SHOT_MY = { jump: 'ခုန်', leap: 'ခုန်ပြီး လှမ်း (ငဇွဲ ၁-၆)', cheer: 'လက်သီးမြှောက် (၁-၉)', startle: 'လန့်ပြီး နောက်ဆုတ် (၁-၁၀)', catch: 'ပဝါဖမ်း (၁-၁၁)', setdown: 'ဖလားကို လမ်းဘေး ချထား (ငဇွဲ ၁-၉)', handsplash: 'လက်နဲ့ ရေကော်ပက် (ငဇွဲ ၁-၉)', patdown: 'ကိုယ်ပေါ် စမ်းရှာ (ငဇွဲ ၁-၁၀)', fist: 'မြေကြီးကြည့် · လက်သီးဆုပ် (ငဇွဲ ၁-၁၀)', whisper: 'တိုးတိုးပြော (မေသူ ၁-၅ · ဘယ်/ညာ အလှည့်ကျ)', raise: 'လှေကား ထောင် (၁-၆)', shake: 'ရေထိ → ခါ', nod: 'ခေါင်းညိတ်', scratch: 'ခေါင်းကုတ်', shrug: 'ပခုံးတွန့် · လက်ဖြန့်', glance: 'လှည့်ကြည့် (ဘယ်/ညာ အလှည့်ကျ)', hark: 'နားကို လက်နဲ့ကာ (ငဇွဲ ၁-၄)', shout: 'အပေါ်ထပ်ကို မော့အော် (၁-၄)', point: 'လက်ညှိုးထိုး (ရှေ့/ဘယ်/ညာ အလှည့်ကျ)', note: 'စာအုပ်ထဲ ရေး (မေသူ)', showbook: 'စာအုပ် ဖွင့်ပြ (မေသူ ၁-၂)', closebook: 'စာအုပ် ပိတ် (မေသူ ၁-၉)', shield: 'ကျောခိုင်းပြီး စာအုပ်ကာ (မေသူ ၁-၂)', offer: 'ကမ်း (ရိုသေ · ၁-၃)', handover: 'ကမ်း (ပျော် · ၁-၆)', handup: 'အပေါ်ကို လှမ်းပေး (၁-၇)', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
 const SL = [['gait', 'သဘာဝ လမ်းလျှောက် (ခြေမချော်)', 'natural gait: walk, jog, run', 0, 1], ['width', 'ခြေနှစ်ဖက် အကွာ ကျဉ်း', 'narrow track (needs natural gait)', 0, 1], ['roll', 'ခြေချင်းဝတ် လှိမ့်မှု', 'ankle roll (needs natural gait)', 0],
   ['cycle', 'လှုပ်ရှားမှု အမြန်နှုန်း', 'cycle speed', .25], ['speed', 'မြေပေါ် သွားနှုန်း', 'ground speed', 0], ['leg', 'ခြေထောက် လှမ်းအကွာ', 'leg swing', 0], ['knee', 'ဒူး ကွေးမှု', 'knee bend', 0],
   ['arm', 'လက် လွှဲမှု', 'arm swing', 0], ['elbow', 'တံတောင် ကွေးမှု', 'elbow bend', 0], ['bounce', 'ခုန်ပေါက်မှု', 'bounce', 0], ['lean', 'ကိုယ် ရှေ့ကိုင်း', 'body lean', 0],
@@ -94,7 +94,7 @@ function setCompare(c) {
   proc.ch.root.position.x = c === 'both' && glb ? -.7 : 0; if (glb) glb.ch.root.position.x = c === 'both' ? .7 : 0; setPick(pickAt);
 }
 function step(n = 1, dt = .05) {
-  for (let i = 0; i < n; i++) { for (const h of all) { reachPick(h); h.anim.update(dt); } stepTowel(); stepSpeaker(); stepWater(dt); scroll = (scroll - prim.anim.speed * dt * (prim.anim.back ? -1 : 1)) % 1; grid.position.z = scroll; for (const h of all) if (h.ch.bowlAt) h.ch.bowlAt.z -= prim.anim.speed * dt * (prim.anim.back ? -1 : 1); /* a bowl left on the ground rides the treadmill away with the ground */ }
+  for (let i = 0; i < n; i++) { for (const h of all) { reachPick(h); h.anim.update(dt); } stepTowel(); stepSpeaker(); stepLadder(); stepWater(dt); scroll = (scroll - prim.anim.speed * dt * (prim.anim.back ? -1 : 1)) % 1; grid.position.z = scroll; for (const h of all) if (h.ch.bowlAt) h.ch.bowlAt.z -= prim.anim.speed * dt * (prim.anim.back ? -1 : 1); /* a bowl left on the ground rides the treadmill away with the ground */ }
   renderer.render(scene, cam);
 }
 
@@ -164,9 +164,22 @@ panel.append(el('h3', { textContent: 'ဦးတည်ရာ (direction of the lo
 /* carrying a heavy thing between two (1-5): the hand on the handle. The box is a stand-in for the speaker; the partner is not shown */
 const speaker = new THREE.Mesh(new THREE.BoxGeometry(.24, .28, .2), new THREE.MeshLambertMaterial({ color: '#3a3f4a' })); speaker.visible = false; scene.add(speaker);
 let share = 0; const setShare = v => { share = v === 'L' || v === 'R' ? v : 0; for (const h of all) h.anim.share = share || null; };
-function stepSpeaker() { const a = prim.anim; speaker.visible = (a.shareK || 0) > .03 || !!a.share; if (!speaker.visible) return; const sg = a.shareS || (a.share === 'R' ? -1 : 1), hd = prim.ch.arms[sg > 0 ? 0 : 1].hand.getWorldPosition(_t0);
+function stepSpeaker() { const a = prim.anim; speaker.visible = carryObj === 'speaker' && ((a.shareK || 0) > .03 || !!a.share); if (!speaker.visible) return; const sg = a.shareS || (a.share === 'R' ? -1 : 1), hd = prim.ch.arms[sg > 0 ? 0 : 1].hand.getWorldPosition(_t0);
   speaker.position.set(hd.x + sg * .135, Math.max(.14, hd.y - .09), hd.z); } /* its near side at the hand, the handle near the top; on the ground until the hand lifts it */
 panel.append(el('h3', { textContent: '၂ ယောက် မသယ် (carry between two: 1-5)' }), btnGroup([[0, 'မသယ်'], ['L', 'ဘယ်လက်'], ['R', 'ညာလက်']], () => share, setShare));
+/* the bamboo ladder (tuner only): on the shoulder while anim.shoulder is set, upright in front of him during 'raise' (it follows his hands, then tips onto the tree) */
+const ladder = new THREE.Group(); ladder.visible = false; scene.add(ladder);
+{ const bm = new THREE.MeshLambertMaterial({ color: '#c9a55a' }), LEN = 1.7, WID = .26; for (const x of [-WID / 2, WID / 2]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, LEN, 6), bm); r.position.set(x, LEN / 2, 0); ladder.add(r); }
+  for (let y = .2; y < LEN; y += .26) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, WID, 6), bm); r.rotation.z = Math.PI / 2; r.position.set(0, y, 0); ladder.add(r); } } /* origin = the middle of its feet, rails along +y */
+let ladPhi = 0, carryObj = 'speaker'; ladder.rotation.order = 'ZXY';
+function stepLadder() { const a = prim.anim, ch = prim.ch, rz = ch.root.position.z, rx = ch.root.position.x;
+  if (a.one === 'raise') { ladder.visible = true; const F = .26, t = a.oneT; ch.arms[0].hand.getWorldPosition(_t1); ch.arms[1].hand.getWorldPosition(_t2); _t1.add(_t2).multiplyScalar(.5);
+    if (t < 1.25) ladPhi = Math.max(-.17, Math.min(0, Math.atan2(rz + F - _t1.z - .035, _t1.y))); /* upright until his hands push it over */ else ladPhi += (-.17 - ladPhi) * Math.min(1, (t - 1.25) * .25 + .04);
+    ladder.position.set(rx, 0, rz + F); ladder.rotation.set(-ladPhi, 0, 0); return; }
+  ladder.visible = carryObj === 'ladder' && ((a.shareK || 0) > .03 || !!a.share); if (!ladder.visible) return; const sg = a.shareS || 1, hd = ch.arms[sg > 0 ? 0 : 1].hand.getWorldPosition(_t0);
+  ladder.position.set(hd.x + sg * .03, Math.max(.014, hd.y - .13 - .05), hd.z - 1.25); ladder.rotation.set(Math.PI / 2, 0, Math.PI / 2); /* on edge along his path, the top rail in his hand; he is the one in front */
+}
+panel.append(btnGroup([['speaker', 'အသံချဲ့စက်'], ['ladder', 'လှေကား (၁-၆)']], () => carryObj, v => { carryObj = v; }));
 let hold = 0; const setHold = v => { hold = +v; for (const h of all) h.anim.hold = !!hold; };
 panel.append(el('h3', { textContent: 'ရပ်တန့် (freeze: 1-9 ဝီစီသံ)' }), btnGroup([[0, 'လှုပ်'], [1, 'ရပ်တန့်!']], () => hold, setHold));
 const pickGrp = btnGroup([['none', 'မထား'], ['ground', 'မြေပေါ်'], ['bench', 'ခုံပေါ်'], ['chest', 'ရင်ဘတ်အမြင့်']], () => pickAt, setPick);
@@ -184,7 +197,7 @@ panel.append(el('div', { className: 'grp' }, el('button', { textContent: 'JSON �
 try { const r = await fetch('motion/hero-glb.json'); if (r.ok) load(await r.json()); } catch { /* no saved tuning yet */ }
 setCam('front'); setCompare(compare); setLoop(loop);
 
-window.motionLab = { ChibiAnimator, pause: v => { playing = !v; }, THREE, scene, cam, renderer, anim: prim.anim, ch: prim.ch, proc, glb, all, tuning, setLoop, setHands, setPick, setDroop, setAway, setBack, setHold, setShare, play, step, set, setDur, load, json, hasGlb: !!glb };
+window.motionLab = { ChibiAnimator, pause: v => { playing = !v; }, THREE, scene, cam, renderer, anim: prim.anim, ch: prim.ch, proc, glb, all, tuning, setLoop, setHands, setPick, setDroop, setAway, setBack, setHold, setShare, setCarryObj: v => { carryObj = v; }, play, step, set, setDur, load, json, hasGlb: !!glb };
 window.ready = true;
 let last = performance.now();
 renderer.setAnimationLoop(() => {

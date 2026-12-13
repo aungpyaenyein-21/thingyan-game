@@ -635,8 +635,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3, fist: 2.4, whisper: 1.9 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist', 'whisper']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3, fist: 2.4, whisper: 1.9, raise: 2.4 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist', 'whisper', 'raise']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -1207,7 +1207,9 @@ export class ChibiAnimator {
   /* T21 carrying something heavy between two (1-5: the hero and Phoe Kyaw take U Ba Tin's speaker to the lot, one handle each). A held state, not a one-shot:
      anim.share = 'L' | 'R' is the hand on the handle (the side the load and the partner are on), null lets go. As it eases in he bends to that side and takes the
      handle, then straightens with it: the arm hangs straight down to the handle, the body leans away from the weight, the free arm is out for balance. Walk with
-     setLoop('carry'). Easing out is the same in reverse (he sets it down). The scene keeps the load between the two gripping hands. */
+     setLoop('carry'). Easing out is the same in reverse (he sets it down). The scene keeps the load between the two gripping hands.
+     1-6 uses it too: the hero and Nga Zwe carry U Myint's bamboo ladder by its top rail, one behind the other, at arm's length down (on a shoulder it would
+     go through these big heads). */
   _share(p, k, sat) {
     const c = this.ch, sg = this.shareS || 1, mv = LOOPS[this.loop].f > 0, dip = Math.sin(Math.PI * clamp01(k)), sd = sg > 0 ? 'L' : 'R';
     this._ikHand(sd, sg * .05, -.37, .03, clamp01(k * 2.5), false); /* from that shoulder: almost straight down, a little out */
@@ -1218,6 +1220,20 @@ export class ChibiAnimator {
         Object.assign(p, { y: -.12 * dip / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
       else Object.assign(p, { y: -.08 * dip, kneeL: .7 * dip, kneeR: .7 * dip, legLx: -.4 * dip, legRx: -.4 * dip, footL: -.3 * dip, footR: -.3 * dip });
     }
+  }
+  /* T21 standing the ladder up against the tree (1-6, after the carry). Only the last part: the scene has the ladder already upright in front of him, its feet
+     on the ground a forearm ahead (he cannot walk it up from the ground: these arms do not reach above the head, and a ladder leaning his way goes through
+     it). Both hands on the rails at chest height, a short gather, then he shoves the top up and away until it tips onto the trunk and leaves his hands
+     (t = 1.25: 'raise' is emitted), stretching tall with his head back to watch the top; the arms stay up a beat, then come down. */
+  _raise(p, t) {
+    const c = this.ch, T = ONESHOT.raise, k = ease(clamp01(t / .35)) * (1 - ease(clamp01((t - (T - .55)) / .5))), g = ease(clamp01((t - .35) / .3)) * (1 - ease(clamp01((t - .7) / .25))), up = ease(clamp01((t - .7) / .55));
+    for (const [sd, sg] of [['R', 1], ['L', -1]]) this._ikHand(sd, -sg * .03, -.12 + .2 * up - .03 * g, .33 + .06 * up - .04 * g, k, false); /* the rails are a forearm in front: an upright ladder just clears his face */
+    Object.assign(p, { spineRx: p.spineRx + (.1 * g - .08 * up) * k, headRx: p.headRx - (.12 + .3 * up) * k, sy: (p.sy ?? 1) + (.02 * up - .015 * g) * k, expr: 'normal', mouth: up > .3 && k > .5 ? 'open' : 'smile' });
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .03, hip0 - .05 * g);
+      Object.assign(p, { y: -.05 * g / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
+    else Object.assign(p, { y: -.03 * g, kneeL: .35 * g, kneeR: .35 * g, legLx: -.18 * g, legRx: -.18 * g, footL: -.17 * g, footR: -.17 * g });
+    if (!this.thrown && t > 1.25) { this.thrown = true; this.emit('raise', c.arms[1].hand); }
+    return p;
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
      here the head goes most of the way round and the shoulders follow, it holds a beat, and comes back. anim.glanceDir: 1 = over his left shoulder (default), -1 = right.

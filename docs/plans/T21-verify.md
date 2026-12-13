@@ -193,6 +193,13 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    model. Only one kid with a box stand-in was seen in the tuner.
    `motion/hero-glb.json` now has a `carry` entry (the walk's numbers) so the carry loop uses the natural
    gait: this also changes every other glb use of `setLoop('carry')` (carry.js loads) — check those.
+5zg. Ladder carry and raise (1-6, hero and Nga Zwe) — the carry is the same `anim.share` state: each holds the
+   top rail at arm's length down, one behind the other, the ladder on edge beside them (a shoulder carry was
+   tried and dropped: the ladder goes through these big heads). New one-shot `raise` (2.4 s, STILL): only the
+   last part of standing it up — the scene must have the ladder already upright, its feet about .26 world
+   units in front of him; both hands on the rails, gather, shove, `emit('raise', hand)` at t = 1.25 (the scene
+   tips the ladder onto the trunk from there), arms up a beat, head back. Game side to do: the ladder object
+   in the two hands during the carry, the cut from carry to upright, the tip onto the tree.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
