@@ -20,6 +20,7 @@
 | T19b | [Load a model file from your device](#t19b-load-a-model-file-from-your-device-creator-2026-12-06) — ⚙ 「🧍 မော်ဒယ်ဖိုင် ဖွင့်」 picks a .glb on the phone/PC, keeps it in IndexedDB, the hero uses it after a reload; 「↩ မူလရုပ်」 clears it. The creator can play with the glb hero without the file ever being on the site | ✅ 2026-12-06 (PR · checks ALL PASS · merged) | design Opus · build Sonnet · branch `claude/glb-local` |
 | T20b | [Blank-face base + thanaka layer](#t20b-blank-face-base--thanaka-layer-creator-2026-12-06) — the hero rebuilt from a blank-face Tripo model (no sculpted eyes/brows/mouth/thanaka), T20 features pasted on it, thanaka as its own layer (washes off when wet) | ⏳ build on the creator's Mac (docs/LOCAL.md) — model in art/private | design Opus · build Sonnet · branch `claude/glb-blank` |
 | T21 | [Motion tuner for the glb hero](#t21-motion-tuner-for-the-glb-hero-creator-2026-12-06) — a page where the creator tunes Maung Maung's walk / run / idle / sit / jump / splash / kadaw / wave for the glb proportions (sliders + key poses), saves a JSON the game applies to the glb hero | ⏳ after T20b · build on the creator's Mac (docs/LOCAL.md) | design Opus · build Sonnet · branch `claude/motion` |
+| T22 | [Remove the old story's leftovers from the game](#t22-remove-the-old-storys-leftovers-from-the-game-creator-2026-12-13) — delete `yangon/downtown.js` (⑤ downtown, v4) and the v4 save leftovers that only it used; boot always loads the ward | ⏳ | design Opus · build Sonnet · branch `claude/cleanup` |
 | T19 | [glTF hero spike](#t19-gltf-hero-spike-creator-2026-12-06) — the hero drawn from a rigged .glb (Tripo, Mixamo bone names) and driven by the existing `ChibiAnimator`, behind `?glb=`; motion only (baked face for now); side-by-side lab + in-game Scene B + 40-character perf | ✅ 2026-12-06 spike (PR · plan + review · merged) — pose error ≤ 0.6 cm, 40 glb 3.5 ms vs 40 procedural 4.5 ms; skinning kinks in kadaw/pick/sitdown/arm-up; hero 29% faster with the glb's longer legs (`legK`) — decide in the next step | design Opus · build Sonnet · branch `claude/glb` |
 | T18 | [Longyi when seated + tucked shirt](#t18-longyi-when-seated--tucked-shirt-creator-2026-11-15) — a seated longyi / ပုဆိုး / ထဘီ drapes over the lap and down the shins (no knees through it); men's longyi has the shirt tucked in (the longyi's waist + knot over the shirt); no bottom ever pokes through a top in any pose | ✅ 2026-11-15 (PR · plan + 1 code review · merged) — htamein tucks with short tops, long blouses outside (creator to confirm) | design Opus · build Sonnet · branch `claude/cloth` |
 | T16 | [Mood + addressee + tap to advance](#t16-mood--addressee--tap-to-advance-issue-50) — issue #50: the sad face stays (Phoe Kyaw arrives `ok`, turns sad at line 24, all back to `ok` at 25), a speaker faces who they talk to (`to` on all 31 lines), listeners watch the speaker, lines wait for 「▸ ဆက်」 / E, talk director skips blocked shots, smaller ots foreground | ✅ 2026-11-15 (PR · plan + 1 code review · merged) | design Opus · build Sonnet · branch `claude/mood` |
@@ -592,6 +593,25 @@ Spec: [#40](https://github.com/aungpyaenyein-21/thingyan-game/issues/40) + its t
 Day 2+ (T6 — the pump stall, Bwa Bwa's 2-1 look) · `world.js` `camera.js` `chibi.js` `war.js` · the talk director itself (T10) · commit unless asked
 
 ---
+
+## T22 Remove the old story's leftovers from the game (creator, 2026-12-13)
+
+The creator wants only the current story in the repo ("今日やった最新のやつだけ残して、他を全部きれいにしたい"). The docs are being cleaned in a separate branch (`docs/archive/` and the Gemini handoff are deleted; SCENARIO v7 takes `docs/script/DAY1.md`'s 35 corrections). This task is the game-code side.
+
+**Remove**
+- `yangon/downtown.js` (⑤ downtown map, the bus ride, the 「ရေပန်းခေါင်း」 quest — the v4 story; unreachable since T5).
+- `yangon/boot.js`: always `import('./main.js?v=…')`; drop the `S.at === 'downtown'` branch and fix the header comment.
+- `yangon/save.js`: the "v4 leftovers" block (`ITEMS`, `NEED`, `ERRANDS`, `WHERE`, `party`, `finish`, `travel`) — grep first; remove only what nothing else imports. A stale `S.at` in someone's save must be harmless (ignored).
+- `sw.js`: drop `downtown` from the cached file list; bump `VERSION`.
+- Comments that point at `docs/archive/*` (grep `archive/` in `world.js`, `yangon/set.js`, `yangon/life.js`, `yangon/main.js` …): the folder is going away — drop the pointer or say what the code does without it. Comments only; don't change behaviour.
+
+**Keep** — everything the ward uses, including the ambient bus traffic in `life.js`, the shops/rooms, `brew.js`, `pulley.js`; `bulbs.js` stays for now (the new M3 replaces it in a later task).
+
+**Conventions** — `?v=` chain up to `yangon.html` → `boot.js`; `sw.js` VERSION; `/* */` inside one-line expressions.
+
+**Checks** — `docs/day1b/check.cjs` and `docs/mood/check.cjs` pass; `yangon.html?new` and `?debug&day=1&step=1-2` load with no console errors; `git grep -n downtown` shows nothing in game files. Restore any check screenshots that were only test runs.
+
+**Process** — this is a small removal: write a short `docs/plans/T22.md` (the files and what goes), then implement in the same branch and fill in Results; Opus reviews the PR.
 
 ## T20 glb hero face — expressions from the creator's sheet (creator, 2026-12-06)
 > 「終わったらそれを先にみたい… それがうまくいってから残りの4人をやる」 · 「ブランダー使わないでやってみて… あんまり良くなかったら、ブランダーでのを考える」 · 「画像通りできるの？」
