@@ -1,1 +1,28 @@
-{}
+{
+  "version": 1,
+  "loops": {
+    "walk": {
+      "gait": 0.8,
+      "width": 0.25,
+      "cycle": 0.6,
+      "speed": 0.55,
+      "bounce": 0.85
+    },
+    "jog": {
+      "gait": 1,
+      "width": 0.25,
+      "cycle": 0.75,
+      "speed": 0.5,
+      "arm": 0.8
+    },
+    "run": {
+      "gait": 1,
+      "width": 0.25,
+      "cycle": 0.75,
+      "speed": 0.45,
+      "arm": 0.65,
+      "lean": 0.7
+    }
+  },
+  "oneshots": {}
+}

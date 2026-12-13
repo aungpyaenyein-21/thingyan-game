@@ -560,7 +560,7 @@ function blobTex() {
 
 // ---------- animation ----------
 const KEYS = ['x', 'y', 'sy', 'hipsRy', 'hipsRz', 'spineRx', 'spineRy', 'spineRz', 'headRx', 'headRy', 'headRz',
-  'legLx', 'legRx', 'legLz', 'legRz', 'kneeL', 'kneeR', 'footL', 'footR',
+  'legLx', 'legRx', 'legLy', 'legRy', 'legLz', 'legRz', 'kneeL', 'kneeR', 'footL', 'footR', /* legLy / legRy (T21): the thigh's own twist, for crossed legs */
   'armLx', 'armLz', 'armRx', 'armRz', 'elbowL', 'elbowR', 'handLz', 'handRz', 'hold'];
 const base = () => Object.fromEntries(KEYS.map(k => [k, k === 'sy' ? 1 : 0]));
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
@@ -573,7 +573,7 @@ const clamp01 = t => Math.min(1, Math.max(0, t));
 // anim.chat = 'speak' | 'listen' | null: an upper-body layer over idle / sit / eat / vend for people talking in a group
 // anim.talking = true: the mouth flaps (open / o / smile, ~7 Hz with a little jitter) over whatever the pose says (T10 talk director)
 export const LOOPS = { idle: { f: 0, A: 0, speed: 0 }, walk: { f: 1.7, A: .45, speed: 0 }, jog: { f: 2.0, A: .63, speed: 0 }, run: { f: 2.35, A: .78, speed: 0 }, dance: { f: 0, A: 0, speed: 0 }, sit: { f: 0, A: 0, speed: 0 },
-  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
+  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
   push: { f: 1.45, A: .36, speed: 0 }, carry: { f: 1.5, A: .38, speed: 0 }, cycle: { f: 1.1, A: 0, speed: 0 }, coast: { f: 0, A: 0, speed: 0 } };
 const LEG = UP + LO;
 for (const k of ['walk', 'jog', 'run', 'push', 'carry']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
@@ -585,12 +585,48 @@ for (const k of ['walk', 'jog', 'run', 'push', 'carry']) LOOPS[k].speed = LEG * 
 export const KID_GAIT = 1.6;
 export const KID = { gait: KID_GAIT, stride: 1, lean: .1, hop: true, oldGait: 1.15 };
 const MOVES = ['walk', 'jog', 'run'];
+/* T21: the loops the natural gait layer can drive. D = share of the cycle a foot is down · zF = how far ahead of the hip it lands (× step) · Smax = longest step (× leg) ·
+   pOff / pHs = ankle pitch at toe-off / landing · lift = swing height (× leg) · off / hs = where in the stance the heel leaves / the foot is flat · pk = where the swing peaks ·
+   m0 = follow-through after toe-off · sw = when the toes come up in the swing · dip = body dip over the stance leg (run / jog: has a flight) · tw = hip / shoulder twist · x = side shift */
+const GAITS = { walk: { D: .56, zF: .5, Smax: 1.2, pOff: .62, pHs: .3, lift: .17, off: .6, hs: .16, pk: 1, m0: 1, sw: [.08, .8], tw: [.09, .2], x: .02 },
+  jog: { D: .44, zF: .4, Smax: 1.1, pOff: .8, pHs: .2, lift: .28, off: .5, hs: .2, pk: .8, m0: .7, sw: [.25, .7], dip: .04, tw: [.11, .22], x: .012 },
+  run: { D: .36, zF: .32, Smax: 1, pOff: .95, pHs: .12, lift: .4, off: .45, hs: .2, pk: .72, m0: .6, sw: [.3, .65], dip: .05, tw: [.13, .26], x: .008 } };
+GAITS.push = GAITS.carry = GAITS.walk;
+const GAIT = Object.keys(GAITS);
+/* crossed legs: each thigh points forward and out (yaw), lies almost flat (pitch) and turns about its own length (twist) so the shin folds in across the front.
+   The hip channels are Euler XYZ (legLx, legLy, legLz), so the three turns are composed here once and read back as that Euler */
+const FLOOR_LEG = (() => { const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), q = () => new THREE.Quaternion(), e = new THREE.Euler();
+  const f = (yaw, pitch, tw) => { e.setFromQuaternion(q().setFromAxisAngle(Y, yaw).multiply(q().setFromAxisAngle(X, pitch)).multiply(q().setFromAxisAngle(Y, tw)), 'XYZ'); return [e.x, e.y, e.z]; };
+  return { L: f(.78, -1.42, 1.25), R: f(-.74, -1.34, -1.2) }; })();
+/* 2-bone leg: the ankle at (z forward, dy below the hip) -> [thigh pitch (+ = forward), knee bend] */
+const legIK = (L1, L2, z, dy) => { const r = Math.min(.999 * (L1 + L2), Math.max(Math.abs(L1 - L2) + .01, Math.hypot(z, dy))), ac = x => Math.acos(Math.min(1, Math.max(-1, x))); return [Math.atan2(z, dy) + ac((L1 * L1 + r * r - L2 * L2) / (2 * L1 * r)), Math.PI - ac((L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2))]; };
+/* T21 the glb hero's bucket throw, in the chest's frame (x = his left, z = forward): [t, handle x, y (from the shoulders), z, bucket axis x, y, z (handle -> base),
+   the right hand's place: along the axis (× bucket length), off the axis (× bucket radius), the right hand's weight]. gather -> wind up -> heave (tips past level) -> follow through -> back to the side */
+const HEAVE = [[0, .14, -.3, .04, 0, -1, 0, .8, .55, 0], [.18, .07, -.15, .2, -.45, -.88, .12, .8, .55, 1], [.4, .12, -.18, .14, -.35, -.9, -.25, .8, .55, 1],
+  [.5, .03, -.15, .36, -.05, .05, -1, .97, .25, 1], [.58, .03, -.11, .37, 0, .42, -.91, 1, .2, 1], [.74, .08, -.2, .24, -.1, -.95, .1, .8, .55, 0], [.95, .14, -.3, .04, 0, -1, 0, .8, .55, 0]];
+const _hv1 = new THREE.Vector3(), _hv2 = new THREE.Vector3();
+const PITCH = [[0, -.05, -.3, .02], [.12, -.1, -.08, .06], [.3, -.13, .12, -.11], [.4, -.1, .2, .05], [.46, -.03, .22, .27], [.58, .14, -.14, .22], [.75, .1, -.28, .08]]; /* [t, x, y, z] */
+/* T21: the water of a tipped bucket (the glb hero's throw): n drops leaving the bucket's mouth along its own axis, aimed mostly where the thrower faces (fwd, world, unit).
+   The animator sends 'splash' once and then 'pour' for a few frames (bucket.userData.pourN drops each), so the water comes out as one tongue while the bucket swings through.
+   -> [{ p, v, s }] in world space; the caller owns the drops (world.js spawns them; motion.js draws its own). */
+export function bucketPour(B, n, fwd, rnd = Math.random) {
+  B.updateWorldMatrix(true, false);
+  const k = B.getWorldScale(new THREE.Vector3()).x, ax = new THREE.Vector3(0, 1, 0).transformDirection(B.matrixWorld), out = [];
+  const dir = new THREE.Vector3(ax.x, 0, ax.z).multiplyScalar(.35).addScaledVector(fwd, .65).setY(0).normalize(), side = new THREE.Vector3(dir.z, 0, -dir.x);
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * .12, p = B.localToWorld(new THREE.Vector3(Math.cos(a) * r, -.14, Math.sin(a) * r)).addScaledVector(ax, .03 * k);
+    const v = dir.clone().multiplyScalar(2.3 + rnd() * 1.5).addScaledVector(side, (rnd() - .5) * 1.1); v.y = 1.1 + rnd() * 1.3 + ax.y * 1.2;
+    out.push({ p, v, s: .8 + rnd() * .5 });
+  }
+  return out;
+}
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
 export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75 };
 const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
-const SEATED = ['sit', 'eat', 'vend', 'squat', 'cycle', 'coast'];
+const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
+const GROUND = ['squat', 'floor']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(); const _ikq = new THREE.Quaternion();
 // T18 seated skirt: 4 nodes down the cloth (waist, hip root, knee, hem), each y z ny nz ax rhoFront rhoBack in hips space; the cloth is the ellipse (half-widths ax across,
 // rho along the node's normal: front = up / forward, back = under / behind) swept down them. The hem hangs straight down from the knee (gravity), a squat's folded shins are inside it.
@@ -725,7 +761,42 @@ export class ChibiAnimator {
   _dur() { const d = this.ch.tuning?.oneshots?.[this.one]?.dur; return d > 0 ? Math.min(3, Math.max(.3, d)) : 1; }
   _tune(p, loop) {
     const e = this.ch.tuning?.loops?.[loop]; if (!e) return;
-    for (const [key, ks] of TUNE) { const m = e[key]; if (m === undefined || m === 1 || !(m >= 0)) continue; for (const k of ks) p[k] = k === 'sy' ? 1 + (p.sy - 1) * m : p[k] * m; }
+    const ng = e.gait > 0 && GAIT.includes(loop);
+    for (const [key, ks] of TUNE) { if (ng && (key === 'leg' || key === 'knee' || key === 'bounce')) continue; /* _gait used these itself */ const m = e[key]; if (m === undefined || m === 1 || !(m >= 0)) continue; for (const k of ks) p[k] = k === 'sy' ? 1 + (p.sy - 1) * m : p[k] * m; }
+  }
+  /* T21 natural gait (docs/plans/T21.md, phase 1b). The old walk / run swing the thigh as a sine: the stance foot cannot stay on the ground (it skates), the ankle
+     only cancels the shin, and the feet track hip-wide. This layer places each ankle instead and solves the leg with 2-bone IK:
+     stance = the foot moves back at exactly the ground speed (step length follows speed / cadence, so no skating), the heel lands toes-up, late stance rolls onto the ball;
+     swing = heel up behind, toes trailing, then toes up for the next landing. jog / run have a flight phase (both feet off the ground) and land the foot nearer the body.
+     e: gait 0..1 (blend), width 0..1 (0 = hip-wide, 1 = on one line), roll (ankle roll ×), knee (foot lift ×), bounce (body bob ×). */
+  _gait(p, name, e, f) {
+    const c = this.ch, l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, LL = L1 + L2, G = GAITS[name]; if (!(L1 > 0 && L2 > 0) || !G) return;
+    const g = clamp01(e.gait), roll = e.roll ?? 1, lift = e.knee ?? 1, bob = e.bounce ?? 1, D = G.D, Lf = .22 * LL;
+    const fq = (LOOPS[name].f || 0) * this.gaitOf(name) * this._tn('cycle', name); if (!(fq > .05)) return;
+    const need = this.speed / c.scale * D / fq, S = Math.min(need, G.Smax * LL); this.slip = need > 0 ? 1 - S / need : 0; /* longer than the legs can step = the rest skates */
+    const cf = Math.cos(f), sf = Math.sin(f), frac = x => x - Math.floor(x), sm = t => t * t * (3 - 2 * t), qL = frac((f - Math.PI / 2) / (2 * Math.PI)), zF = G.zF * S;
+    let h;
+    if (G.dip) { /* run / jog: the body dips over the stance leg and rises through the flight */
+      const hS = Math.min(.95 * LL, Math.sqrt(Math.max(.01, (.995 * LL) ** 2 - zF * zF))), dip = G.dip * LL * bob, u = frac(2 * qL), t = (u - 2 * D) / (1 - 2 * D);
+      h = u < 2 * D ? hS - dip * Math.sin(Math.PI * u / (2 * D)) : hS + dip * Math.PI * (1 - 2 * D) / (8 * D) * 4 * t * (1 - t);
+    } else { const hDS = Math.sqrt(Math.max(.01, (.998 * LL) ** 2 - zF * zF)), hMid = Math.min(.996 * LL, hDS + (.996 * LL - hDS) * bob); h = hDS + (hMid - hDS) * cf * cf; } /* walk: lowest with both feet down, highest over the stance leg */
+    const pOff = G.pOff * roll, pHs = G.pHs * roll, z0 = zF - S + Lf * (1 - Math.cos(pOff)), y0 = Lf * Math.sin(pOff), m = -S / D * (1 - D); /* toe-off point; m = the stance foot's speed, so the swing lands at the ground's pace */
+    const leg = q => { /* q 0..1 from this leg's landing -> [thigh, knee, foot] channels */
+      let z, y, ps;
+      if (q < D) { const s = q / D, a = pOff * sm(clamp01((s - G.off) / (1 - G.off))); z = zF - S * s + Lf * (1 - Math.cos(a)); y = Lf * Math.sin(a); ps = s < G.hs ? -pHs * (1 - sm(s / G.hs)) : a; }
+      else { const w = (q - D) / (1 - D), w2 = w * w, w3 = w2 * w;
+        z = (2 * w3 - 3 * w2 + 1) * z0 + (w3 - 2 * w2 + w) * m * G.m0 + (-2 * w3 + 3 * w2) * zF + (w3 - w2) * m;
+        y = y0 * (1 - sm(clamp01(w / .7))) + G.lift * LL * lift * Math.sin(Math.PI * w ** G.pk) ** 1.15; ps = pOff + (-pHs - pOff) * sm(clamp01((w - G.sw[0]) / G.sw[1])); }
+      const dy = h - y, r = Math.min(.999 * LL, Math.max(Math.abs(L1 - L2) + .01, Math.hypot(z, dy)));
+      const kn = Math.PI - Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2)))), th = Math.atan2(z, dy) + Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + r * r - L2 * L2) / (2 * L1 * r))));
+      return [-th, kn, th - kn + ps]; /* foot: flat (cancels thigh + knee), plus the roll (+ = toes down) */
+    };
+    const [lx, lk, lf] = leg(qL), [rx, rk, rf] = leg(frac(qL + .5));
+    const hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), wA = (e.width ?? 0) * Math.atan2(Math.abs(l0.hip.position.x), h), w = (a, b) => a + (b - a) * g;
+    p.legLx = w(p.legLx, lx); p.kneeL = w(p.kneeL, lk); p.footL = w(p.footL, lf); p.legRx = w(p.legRx, rx); p.kneeR = w(p.kneeR, rk); p.footR = w(p.footR, rf);
+    p.y = w(p.y, (h - hip0) / c.legK); p.legLz = w(p.legLz, -wA); p.legRz = w(p.legRz, wA);
+    p.x = w(p.x, -G.x * (e.width ?? 0) * cf); /* the weight goes over the stance foot */
+    p.hipsRy = w(p.hipsRy, -G.tw[0] * sf); p.spineRy = w(p.spineRy, G.tw[1] * sf); p.hipsRz = w(p.hipsRz, -.02 * cf); /* the hip goes forward with its own leg, the shoulders against it */
   }
   _xfade() { this.from = { ...this.out }; this.blendT = 0; }
 
@@ -804,6 +875,7 @@ export class ChibiAnimator {
       }
       if (name === 'push') { p.armLx = p.armRx = -1.2; p.armLz = .14; p.armRz = -.14; p.elbowL = p.elbowR = -.4; p.spineRx = .28; p.headRx = -.12; } // both hands on the cart's handle
       if (name === 'carry') { p.armLx = p.armRx = -.85; p.armLz = -.1; p.armRz = .1; p.elbowL = p.elbowR = -1.15; p.spineRx = -.02; p.headRx = .05; } // a tray held out in front
+      const tg = this.ch.tuning?.loops?.[name]; if (tg?.gait > 0 && GAIT.includes(name)) this._gait(p, name, tg, f); else this.slip = 0; /* T21: the natural gait (planted feet, ankle roll, narrow track), only where a tuning asks for it */
       p.mouth = run ? 'open' : 'smile';
       const stance = c > 0 ? 1 : -1; // dust on each foot strike while running
       if (run && stance !== this.lastStance) this.emit('dust', this.ch.legs[stance > 0 ? 1 : 0].foot);
@@ -825,6 +897,16 @@ export class ChibiAnimator {
       const b = Math.sin(T * 1.6);
       p.y = -.44; p.legLx = p.legRx = -1.55; p.kneeL = p.kneeR = 2.45; p.footL = p.footR = -.85; p.legLz = .28; p.legRz = -.28;
       p.spineRx = .5 + .02 * b; p.headRx = -.25; p.armLx = p.armRx = -.95; p.armLz = .15; p.armRz = -.15; p.elbowL = p.elbowR = -.5 - .15 * b;
+      if (this.ch.glb) { /* T21: the glb's legs are longer: fold them by IK so the feet stay flat on the ground and the hips sit just above the heels */
+        const c = this.ch, l0 = c.legs[0], [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .05, .125);
+        p.y = ((c.soleY ?? ANKLE) + .125 - (c.hips.position.y + l0.hip.position.y)) / c.legK; p.legLx = p.legRx = -th; p.kneeL = p.kneeR = kn; p.footL = p.footR = th - kn; p.legLz = .32; p.legRz = -.32;
+        p.spineRx = .38 + .02 * b; p.headRx = -.2; p.armLx = p.armRx = -1.15; p.armLz = .22; p.armRz = -.22; p.elbowL = p.elbowR = -.35 - .1 * b;
+      }
+    } else if (name === 'floor') { /* T21: sitting on the ground or a mat with the legs crossed (တင်ပျဉ်ခွေ), hands on the knees */
+      const b = Math.sin(T * 1.8), c = this.ch, l0 = c.legs[0];
+      p.y = (.1 - (c.hips.position.y + l0.hip.position.y)) / c.legK; p.sy = 1 + .01 * b;
+      [p.legLx, p.legLy, p.legLz] = FLOOR_LEG.L; [p.legRx, p.legRy, p.legRz] = FLOOR_LEG.R; p.kneeL = 2.38; p.kneeR = 1.95; p.footL = p.footR = .5; /* the left shin tucks in close, the right one lies in front of it */
+      p.spineRx = .14 + .015 * b; p.headRx = -.08; p.armLx = p.armRx = -.28; p.armLz = .4; p.armRz = -.4; p.elbowL = p.elbowR = -.55;
     } else if (name === 'ready') { // chinlone: up on the toes, knees soft, arms loose and out, eyes on the ball
       const b = Math.sin(T * 6 + this.seed);
       p.y = -.04 + .02 * b; p.kneeL = p.kneeR = .35; p.legLx = p.legRx = -.18; p.footL = p.footR = -.17; p.legLz = .08; p.legRz = -.08;
@@ -848,7 +930,7 @@ export class ChibiAnimator {
   _nimble(p, phi0, dt) {
     const lean = KID.lean * this.speed / 3.8; p.spineRx += lean; p.headRx -= lean * .7;
     const strike = Math.cos(phi0) > 0 !== Math.cos(this.phi) > 0; // a foot just came down
-    if (this.loop !== 'run' || this.one || !KID.hop) { this.hopK = -1; this.hopT = null; return; }
+    if (this.loop !== 'run' || this.one || !KID.hop || this.ch.tuning?.loops?.run?.gait > 0) { this.hopK = -1; this.hopT = null; return; } /* T21: the natural gait places the feet itself: no hop-skip over it */
     const g = this.hopGap, gap = () => Array.isArray(g) ? g[0] + (g[1] - g[0]) * ((this.seed * .37 + this.T * .61) % 1) : g;
     if (this.hopT === null) this.hopT = gap();
     if (this.hopK < 0) { this.hopT -= dt; if (this.hopT <= 0 && strike && this.hopOK) { this.hopK = 0; this.hopPhi = this.phi; } else return; }
@@ -872,6 +954,30 @@ export class ChibiAnimator {
       p.hipsRz += .08 * s * k; p.spineRz = -p.hipsRz * .45; p.headRx = -p.spineRx; p.headRy = 0; p.headRz = -(p.hipsRz + p.spineRz); p.sy = 1; p.armLx *= .5;
     } else if (this.load === 'hand') { p.armRx *= .4; p.elbowR = Math.min(p.elbowR, -.35); } // the hand with the thing in it swings less
   }
+  /* T21: the glb hero's bucket throw. The pose (_splash) moves the body; here the bucket follows a path in the chest's frame and both arms reach for it (IK):
+     the left hand keeps the handle, the right hand takes the bucket low on its side, then pushes the base through as it tips. */
+  _heave(t, B) {
+    const c = this.ch, [aL, aR] = c.arms, k = B.scale.x, gl = Math.abs(c.grip.y), K = HEAVE;
+    let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], u = ease(clamp01((t - a[0]) / (b[0] - a[0]))), v = j => a[j] + (b[j] - a[j]) * u;
+    const wL = ease(clamp01(t / .14)) * (1 - ease(clamp01((t - .78) / .17))), wR = v(9) * wL;
+    const H = _hv1.set(v(1), aL.sh.position.y + v(2), v(3)), d = _hv2.set(v(4), v(5), v(6)).normalize();
+    const sL = solveArm(_a.copy(H).sub(aL.sh.position), 1, _ikq, c.armUp, c.armLo + gl); aL.sh.quaternion.slerp(sL.q, wL); aL.elbow.rotation.x += (sL.e - aL.elbow.rotation.x) * wL; /* the grip (a little past the wrist) on the handle */
+    const P = _b.copy(H).addScaledVector(d, .36 * k * v(7)), n = _c.copy(aR.sh.position).sub(P); n.addScaledVector(d, -n.dot(d)); /* the wall that faces the right shoulder */
+    if (n.lengthSq() > 1e-6) P.addScaledVector(n.normalize(), .13 * k * v(8));
+    const sR = solveArm(P.sub(aR.sh.position), -1, _ikq, c.armUp, c.armLo + gl); aR.sh.quaternion.slerp(sR.q, wR); aR.elbow.rotation.x += (sR.e - aR.elbow.rotation.x) * wR;
+    aL.hand.updateWorldMatrix(true, false);
+    B.position.copy(c.root.worldToLocal(aL.hand.localToWorld(_a.copy(c.grip)))); /* the handle is where the left hand really is */
+    d.transformDirection(c.spine.matrixWorld).applyQuaternion(c.root.getWorldQuaternion(_ikq).invert());
+    B.quaternion.identity().slerp(_ikq.setFromUnitVectors(_c.set(0, -1, 0), d), wL);
+  }
+  /* T21: the glb hero's throwing hand. A path for the right hand in the chest's frame, from the right shoulder (x = his left, z = forward): cocked behind the ear,
+     the elbow leads, release high in front, then down across the body. The arm gets there by IK; the body's turn (_bigthrow) does the rest. */
+  _pitch(t) {
+    const c = this.ch, aR = c.arms[1], K = PITCH; let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], u = ease(clamp01((t - a[0]) / (b[0] - a[0]))), v = j => a[j] + (b[j] - a[j]) * u, w = ease(clamp01(t / .12)) * (1 - ease(clamp01((t - .62) / .13)));
+    const s = solveArm(_a.set(v(1), v(2), v(3)), -1, _ikq, c.armUp, c.armLo + Math.abs(c.grip.y)); aR.sh.quaternion.slerp(s.q, w); aR.elbow.rotation.x += (s.e - aR.elbow.rotation.x) * w;
+  }
   _reachIK() {
     const c = this.ch; c.spine.updateWorldMatrix(true, true);
     [['L', 0], ['R', 1]].forEach(([k, i]) => {
@@ -886,6 +992,15 @@ export class ChibiAnimator {
   _pick(p, t) { const k = Math.sin(Math.PI * clamp01(t / ONESHOT.pick)); Object.assign(p, { y: -.05 * k, legLx: -.5 * k, legRx: -.5 * k, kneeL: .9 * k, kneeR: .9 * k, footL: -.4 * k, footR: -.4 * k, spineRx: .6 * k, headRx: .2 * k, armLx: -.5 * k, armRx: -.5 * k }); return p; }
   // CHARACTERS §1 ပစ်တာ ကြီး: the whole arm drawn right back, the body turning away, then a big swing through and a step
   _bigthrow(p, t) {
+    if (this.ch.grip) { /* T21: the glb hero throws overarm: turn the right shoulder back and step, hips then chest come round, the arm follows through across the body (the hand's path: _pitch) */
+      const w = ease(clamp01(t / .3)), h = ease(clamp01((t - .26) / .18)), f = ease(clamp01((t - .3) / .2)), r = 1 - ease(clamp01((t - .56) / .19));
+      Object.assign(p, { spineRy: (-.55 * w + 1.15 * f) * r, hipsRy: (-.25 * w + .6 * h) * r, spineRx: (-.12 * w + .36 * f) * r, headRy: (.33 * w - .6 * f) * r, headRx: -.1 * f * r,
+        armLx: (-1.15 * w + 1.0 * f) * r, armLz: .25 * r, elbowL: (-.25 * w - 1.1 * f) * r, armRx: 0, armRz: -.2 * r, elbowR: -.3 * r,
+        legLx: (-.12 * w - .3 * f) * r, kneeL: (.05 * w + .3 * f) * r, footL: .1 * f * r, legRx: (-.05 * w + .22 * f) * r, kneeR: (.22 * w + .1 * f) * r, footR: (-.1 * w + .35 * f) * r, y: (-.02 * w - .02 * f) * r,
+        expr: 'normal', mouth: f > .2 ? 'open' : 'smile' });
+      if (!this.thrown && t > .44) { this.thrown = true; this.emit('throw', this.ch.arms[1].hand); }
+      return p;
+    }
     const w = ease(clamp01(t / .3)), f = ease(clamp01((t - .3) / .22)), r = 1 - ease(clamp01((t - .58) / .17));
     Object.assign(p, { armRx: (1.5 * w - 3.7 * f) * r, armRz: -.35 * w * r, elbowR: (-.7 * w + .6 * f) * r, armLx: (-1.0 * w + .7 * f) * r, armLz: .35 * r, elbowL: -.5 * r,
       spineRy: (.6 * w - 1.1 * f) * r, hipsRy: (.3 * w - .5 * f) * r, spineRx: (-.15 * w + .32 * f) * r, legLx: -.35 * f * r, kneeL: .2 * f * r, footL: .15 * f * r, expr: 'normal', mouth: f > .2 ? 'open' : 'smile' });
@@ -919,7 +1034,9 @@ export class ChibiAnimator {
       elbowL: -.5 * hold - .7 * wind - .2 * thr, elbowR: -.5 * hold - .7 * wind - .2 * thr,
       kneeL: .15 * hold + .25 * wind, kneeR: .15 * hold + .35 * wind, legLx: -.1 * wind - .3 * thr, footL: .1 * wind + .3 * thr, legRx: .1 * wind, footR: -.1 * wind,
       expr: thr > .5 ? 'happy' : 'normal', mouth: thr > .3 ? 'open' : 'smile' });
-    if (!this.thrown && t > .46) { this.thrown = true; this.emit('splash', this.ch.bucket); }
+    if (this.ch.grip) { const r = 1 - ease(clamp01((t - .6) / .3)); p.armLx *= r; p.armRx *= r; p.elbowL = p.elbowL * r - .15 * (1 - r); p.elbowR = p.elbowR * r - .15 * (1 - r); p.armLz = p.armLz * r + .14 * (1 - r); p.armRz = p.armRz * r - .14 * (1 - r); } /* T21: the glb hero's arms come back to his sides after the throw (the hands themselves follow the bucket: _heave) */
+    if (!this.thrown && t > .46) { this.thrown = true; this.pourT = t; this.emit('splash', this.ch.bucket); }
+    else if (this.thrown && this.ch.bucket.userData.pour && t < .6) { const n = Math.floor((t - this.pourT) * 400); if (n > 0) { this.pourT += n / 400; this.ch.bucket.userData.pourN = n; this.emit('pour', this.ch.bucket); } } /* T21: the rest of the bucketful, as it tips */
     return p;
   }
   _squirt(p, t) { // water gun: up to the shoulder, the other hand under it, a thin stream for half a second
@@ -982,6 +1099,7 @@ export class ChibiAnimator {
 
   _apply(p, dt) {
     const c = this.ch;
+    c.groundK = (c.groundK || 0) + ((GROUND.includes(this.loop) && !this.one ? 1 : 0) - (c.groundK || 0)) * clamp01(dt * 8); /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
     c.body.position.set(p.x, p.y * c.legK, 0); c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
     c.hips.rotation.set(0, p.hipsRy, p.hipsRz); c.spine.rotation.set(p.spineRx + (c.hunch || 0), p.spineRy, p.spineRz);
     this.gazeV = (this.gazeV || 0) + ((this.gaze || 0) - (this.gazeV || 0)) * (1 - Math.exp(-dt * 10)); // T16
@@ -990,11 +1108,12 @@ export class ChibiAnimator {
     if (c.gun) c.gun.visible = c.tool === 'gun' && !throwing;
     if (c.cane) { c.cane.visible = !throwing; c.cane.rotation.x = -(p.armRx + p.elbowR + p.spineRx + c.hunch); }
     const [lL, lR] = c.legs;
-    lL.hip.rotation.set(p.legLx, 0, p.legLz); lR.hip.rotation.set(p.legRx, 0, p.legRz);
+    lL.hip.rotation.set(p.legLx, p.legLy, p.legLz); lR.hip.rotation.set(p.legRx, p.legRy, p.legRz);
     lL.knee.rotation.x = p.kneeL; lR.knee.rotation.x = p.kneeR; lL.foot.rotation.x = p.footL; lR.foot.rotation.x = p.footR;
     const [aL, aR] = c.arms;
     aL.sh.rotation.set(p.armLx, 0, p.armLz); aR.sh.rotation.set(p.armRx, 0, p.armRz);
     aL.elbow.rotation.x = p.elbowL; aR.elbow.rotation.x = p.elbowR; aL.hand.rotation.z = p.handLz; aR.hand.rotation.z = p.handRz;
+    if (this.one === 'bigthrow' && c.grip) this._pitch(this.oneT / this._dur()); /* T21 */
     if (this.reach.L?.w > 0 || this.reach.R?.w > 0) this._reachIK(); // after the pose (one-shots included), so a reach wins over the animation by its weight
     // face (T6.5: four parts, see _faceNow)
     const fp = this._faceNow(p, dt), key = fp.eyes + '|' + fp.brows + '|' + fp.mouth + '|' + (fp.extra || '');
@@ -1002,18 +1121,22 @@ export class ChibiAnimator {
     // the bucket hangs from the left hand; while throwing it moves out in front between both hands (never through the body), then tips
     const B = c.bucket; B.visible = c.tool === 'bucket' || throwing;
     if (B.visible || c.hang) {
-      const hL = c.root.worldToLocal(c.arms[0].hand.getWorldPosition(_a)).add(_c.set(0, -.02, 0));
+      if (c.grip) c.arms[0].hand.updateWorldMatrix(true, false);
+      const hL = c.grip ? c.root.worldToLocal(c.arms[0].hand.localToWorld(_a.copy(c.grip))) : c.root.worldToLocal(c.arms[0].hand.getWorldPosition(_a)).add(_c.set(0, -.02, 0)); /* T21: c.grip = the glb hand's own grip point */
       if (c.hang) { c.hang.visible = !throwing; c.hang.position.copy(hL); }
       if (B.visible) {
         let rx = 0;
-        if (throwing) {
-          const t = this.oneT, hR = c.root.worldToLocal(c.arms[1].hand.getWorldPosition(_b));
-          const mid = hR.add(hL).multiplyScalar(.5), out = _c.set(mid.x, 0, mid.z), l = out.length();
-          if (l < .05) out.set(0, 0, 1); else out.divideScalar(l);
-          mid.addScaledVector(out, .14); hL.lerp(mid, ease(clamp01(t / .16)) * (1 - ease(clamp01((t - .8) / .15))));
-          rx = 1.9 * ease(clamp01((t - .42) / .14)) * (1 - ease(clamp01((t - .66) / .25)));
+        if (throwing && c.grip) this._heave(this.oneT / this._dur(), B); /* T21: the glb hero holds the bucket with both hands */
+        else {
+          if (throwing) {
+            const t = this.oneT / this._dur(), hR = c.root.worldToLocal(c.arms[1].hand.getWorldPosition(_b));
+            const mid = hR.add(hL).multiplyScalar(.5), out = _c.set(mid.x, 0, mid.z), l = out.length();
+            if (l < .05) out.set(0, 0, 1); else out.divideScalar(l);
+            mid.addScaledVector(out, .14); hL.lerp(mid, ease(clamp01(t / .16)) * (1 - ease(clamp01((t - .8) / .15))));
+            rx = 1.9 * ease(clamp01((t - .42) / .14)) * (1 - ease(clamp01((t - .66) / .25)));
+          }
+          B.position.copy(hL); B.rotation.set(rx, 0, Math.sin(this.phi) * .08);
         }
-        B.position.copy(hL); B.rotation.set(rx, 0, Math.sin(this.phi) * .08);
       }
     }
     // ponytail spring (follows body bounce + speed)

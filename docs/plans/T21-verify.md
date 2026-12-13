@@ -1,0 +1,82 @@
+# T21 — what still has to be verified (hand-off memo for a checking session)
+
+Repo: thingyan-game. Branch `claude/motion`, worktree
+`/Users/rd/Desktop/work space/thingyan-game/.claude/worktrees/agent-a6bd42db2d58c723f`.
+Commits: a894f41 (plan), ccb5076 (phase 1: `motion.html` tuner + the tuning hook), then one commit with
+everything below (phase 1b). Phase 1b was checked by eye in `motion.html` only (filmstrips + a few
+measurements). No check script has been run on its final state.
+Read `CLAUDE.md` first (`?v=` chain, no `//` inside one-line expressions, `art/private` never committed).
+
+## What changed in phase 1b
+Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `motion/hero-glb.json`.
+
+1. Natural gait layer — `chibi.js` `_gait()`, `GAITS`, `legIK`. Used only when
+   `ch.tuning.loops[<walk|jog|run|push|carry>].gait > 0` (so: the glb hero with `motion/hero-glb.json`).
+   Ankles are placed and the leg is solved by 2-bone IK; the step length follows ground speed / cadence
+   (`anim.slip` > 0 when the legs cannot cover it). jog / run have a flight phase.
+   New tuning keys: `gait` (0..1), `width` (0..1), `roll` (×). With gait on, `_tune` skips `leg`, `knee`,
+   `bounce` (the gait layer reads `knee` and `bounce` itself; `leg` is unused).
+   The kid hop-skip (`_nimble`) is off when `run.gait > 0`.
+2. Bucket grip — `gltfchibi.js` step 5b: `ch.grip` (grip point in the left hand's frame, from the hand's
+   own skinned vertices), the handle torus turned 90°, the bucket scaled to clear the ground
+   (≈ .65 for this model), `bucket.userData.pour = true`. `chibi.js` places the bucket at `ch.grip`.
+3. Bucket throw for the glb hero — `chibi.js` `_heave()` + `HEAVE` keys: both arms reach the bucket by IK
+   (left hand on the handle, right hand low on the wall, then on the base). `_splash` brings the arms back
+   after t = .6 when `ch.grip` is set. The old path now uses warped time (`oneT / _dur()`).
+4. Water — `chibi.js` `bucketPour()` (exported); `_splash` sends `'splash'` once, then `'pour'` for a few
+   frames (`bucket.userData.pourN`). `world.js` `emitFx`: a bucket with `userData.pour` pours from its mouth
+   (16 drops with `'splash'`, the rest with `'pour'`, 64 in all); other characters are unchanged.
+   `motion.js` has its own small drop renderer (a copy of the game's numbers) so the throw can be judged.
+5. Sitting — new pose channels `legLy` / `legRy` (thigh twist) in `KEYS` and `_apply`; new loop `floor`
+   (legs crossed on the ground; in `LOOPS`, `SEATED`, `GROUND`); `squat` uses IK for the glb only
+   (`ch.glb`); `ch.groundK` fades out gltfchibi's stool lift (`raise`) on the ground loops.
+5b. Balloon throw for the glb hero — `chibi.js` `_bigthrow` (new body pose when `ch.grip` is set: right
+   shoulder back, step, hips then chest come round) + `_pitch()` / `PITCH` (right hand path by IK, called
+   from `_apply`). Release still at t > .44 (`emit('throw', right hand)`), duration still .75.
+6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
+   the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
+7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
+
+## To verify (nothing here has been run on the final state)
+A. Scripts, one at a time, server on a port with no stale cache (the files changed after the `?v=` bump):
+   `docs/motion/check.cjs`, `docs/glb/check.cjs` (needs `BASE=`), `docs/glb/local.cjs`, `docs/glb/face.cjs`,
+   `docs/day1b/check.cjs`, `docs/mood/check.cjs`. Known before this work: mood fails one line on this Mac on
+   a clean main too (`phone-375x667: ... off the speaker's head box`). Restore overwritten `docs/**.jpg`.
+   - `docs/motion/check.cjs` failed `phone 375: no horizontal overflow (507 <= 375)` on an earlier state:
+     likely the long hints of the new sliders or the new button row. Fix the layout, not the check.
+   - `docs/glb/check.cjs` reported `FAILURES: 1` on an earlier state (which line was not read). It loads the
+     glb hero, which now gets `motion/hero-glb.json`: expect asserts on speed / feet / bucket to need a look.
+   - That earlier run overlapped edits, so treat all its results as unknown.
+B. No-glb game is unchanged: without `?glb=` nothing may differ (`ch.tuning` undefined, `ch.grip` undefined,
+   `userData.pour` unset, `ch.glb` falsy). Risk points: the new `legLy/legRy` keys (default 0), `groundK` on
+   every character, `emitFx` (the non-pour branch must behave exactly as before), `floor` in `SEATED`.
+   `docs/motion/check.cjs` asserts "no tuning / {} / all-ones = bit-identical bones": re-run it.
+C. `?v=` chain and `sw.js`: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js` changed after the branch's
+   bump. The branch already bumps them over main once; check every importer still points at the bumped
+   numbers and that `world.js` (now importing `bucketPour`) is bumped in its importers. `sw.js` VERSION and
+   precache list: is `motion/hero-glb.json` fetched when offline? (`gltfchibi.js` fails silently — confirm.)
+D. In the game (`yangon.html?glb=art/private/hero-face.glb&new&debug`): walk / jog / run speeds are about
+   half of before (walk 1.14, jog 1.71, run 2.24 units/s; were 2.08 / 3.43 / 4.98). Check: scripted walks
+   (`day.walkTo`) still arrive and their waits still fit; camera follow; NPCs that walk beside the hero;
+   the splash hits a target in front (aim = 65 % facing + 35 % bucket axis); `W.onFx('splash')` fires once
+   per throw; hit / soak logic still triggers from poured drops; thanaka washes off as before.
+E. `carry.js` `THROW_REL` / `THROW_T` × `bigthrow` dur (from ccb5076) has never been exercised. The new
+   overarm throw was only seen in the tuner: in the game check the balloon leaves from the raised right hand
+   (`onThrowFx`, `yangon/main.js`), and what the left hand does when it still holds the bucket.
+F. One-shots while on the ground (`floor` / `squat` + splash or wave): `groundK` drops to 0 during a
+   one-shot, so the body may pop. `sitdown` / `standup` are for the stool only; `floor` just cross-fades.
+G. Other models: grip, bucket scale and gait read the model's own bones / vertices — untested on any glb
+   but `hero-face.glb` / `hero-rig.glb`. Procedural kid with the tuning (tuner without a glb): gait + floor
+   only looked at once.
+H. Performance: `_gait` and `_heave` allocate nothing per frame except `bucketPour` (allocates per drop,
+   64 per throw). `gltfchibi` 5b loops all vertices once per attach (40-hero perf page: attach time).
+I. `origin/main` has moved since the branch was cut (#66 story v7, #67 T22 removed `downtown.js` and v4 save
+   bits, #68 `docs/MOTIONS.md`): the branch needs a merge / rebase, then the `?v=` numbers and `sw.js` VERSION
+   above both sides (CLAUDE.md), and the checks again after that.
+J. `docs/plans/T21.md` has no Results for any of this yet; `docs/TASKS.md` is design-owned (do not edit).
+
+## Not done / known limits
+- Walk with the creator's numbers slips ~10 % (cycle .6 with speed .55); cycle .65 removes it.
+- No finger bones: the hand intersects the handle a little.
+- Squat arms still reach forward (not resting on the knees).
+- Story code still uses `'sit'` (stool) where the hero sits on the mat at home (`yangon/main.js` ~386).

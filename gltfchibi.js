@@ -133,6 +133,24 @@ export function attachModel(ch, model, o = {}) {
   // the animator's ground speed, hop and sit drop scale with legK (a kid is .8): the glb's legs are longer, so its legK follows them and the stance foot stays planted (o.keepLegK keeps the proxy's)
   if (!o.keepLegK) ch.legK = (P.Hips.y - (P.LeftFoot.y + P.RightFoot.y) / 2) / .39;
   const raise = sole0 - seatSole(P.Hips.y, len('LeftUpLeg', 'LeftLeg'), len('LeftLeg', 'LeftFoot'), (P.LeftFoot.y + P.RightFoot.y) / 2, ch.legK);
+  // 5b. T21: where the left hand holds the bucket's handle. The proxy's hand pivot is the wrist; the glb has a real hand below it, so the handle goes through
+  //     the curl of the fingers (the hand's own vertices, in the proxy hand's frame: -y runs along the forearm) and its bar turns to run front-back through the fist.
+  {
+    const bi = mesh.skeleton.bones.indexOf(bones.LeftHand), g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position;
+    const C = Q().setFromUnitVectors(V().copy(P.LeftHand).sub(P.LeftForeArm).normalize(), DOWN), lo = V().setScalar(1e9), hi = V().setScalar(-1e9), v = V();
+    let n = 0;
+    for (let i = 0; i < pos.count && bi >= 0; i++) {
+      let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bi) w += sw.getComponent(i, k);
+      if (w > .6) { root.worldToLocal(mesh.localToWorld(v.fromBufferAttribute(pos, i))).sub(P.LeftHand).applyQuaternion(C); lo.min(v); hi.max(v); n++; }
+    }
+    if (n > 8) {
+      ch.grip = V().set((lo.x + hi.x) / 2, lo.y * .68, (lo.z + hi.z) / 2); /* 68 % of the way down the hand, in the middle of the fist */
+      const handle = ch.bucket?.children.find(m => m.geometry?.type === 'TorusGeometry'); if (handle) handle.rotation.y = Math.PI / 2;
+      if (ch.bucket) ch.bucket.userData.pour = true; /* its water leaves the mouth as it tips (chibi.js bucketPour) */
+      /* the glb's hand hangs lower than the chibi's: the bucket (.36 from the top of its handle to its base) is sized to clear the ground under the hanging hand, walk bob included */
+      const hang = P.LeftArm.y - (ch.armUp + ch.armLo) + ch.grip.y; if (ch.bucket) ch.bucket.scale.setScalar(Math.min(1, Math.max(.5, (hang - .085) / .36)));
+    }
+  }
   // 6. K = C * R per driven bone: the glb's rest orientation straightened to the proxy's rest pose (the A-pose correction is C)
   const ent = SPEC.map(([n, key, seg, want]) => {
     const e = { n, bone: bones[n], key, par: -1, K: Q(), rest: bones[n].quaternion.clone(), W: Q() };
@@ -148,7 +166,7 @@ export function attachModel(ch, model, o = {}) {
   const frac = (q, w) => _qb.copy(_qI).slerp(q, w);
   ch.post = () => {
     if (!body.visible) return; // culled by world.js: the pose is not needed
-    body.position.y += raise * seatK(Math.min(-ch.legs[0].hip.rotation.x, -ch.legs[1].hip.rotation.x)); // seated: the glb's feet on the same floor as the proxy kid's
+    body.position.y += raise * (1 - (ch.groundK || 0)) * seatK(Math.min(-ch.legs[0].hip.rotation.x, -ch.legs[1].hip.rotation.x)); // seated: the glb's feet on the same floor as the proxy kid's
     const { hips, spine, neck, head } = ch, Hq = c.hips.copy(hips.quaternion), Sq = c.Sq.multiplyQuaternions(Hq, spine.quaternion);
     c.sp0.multiplyQuaternions(Hq, frac(spine.quaternion, SF[0]));
     c.sp1.multiplyQuaternions(Hq, frac(spine.quaternion, SF[1]));
