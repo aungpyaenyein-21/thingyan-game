@@ -58,6 +58,12 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    the jump. Tuner: a box at ground / bench / chest height and `reachPick` copying carry.js's reach weights.
    In the game check real carry.js picks: the bowl from the bench (two hands, to the chest socket), an item on
    the ground, `deliver()` in yangon/main.js (plays `pick` with no reach target → ground bend).
+5g. Handing over with both hands — new one-shots `offer` (1.5 s, small bow + held pause: 1-3 the bowl to Nga
+   Zwe) and `handover` (1.15 s, head up, glad: 1-6 the blossom to grandma): `chibi.js` `_give` (body) +
+   `_present` (both hands by IK, in arm lengths; not glb-gated because nothing played these names before).
+   With tool `bowl` the bowl sits between both hands while it is offered. NOT wired into the game: carry.js
+   `give()` still moves one hand and plays nothing; scenes 1-3 / 1-6 need to call these (and hand the prop to
+   the taker at the hold). No blossom-branch prop yet.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

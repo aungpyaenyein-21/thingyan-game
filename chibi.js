@@ -632,8 +632,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -1012,6 +1012,27 @@ export class ChibiAnimator {
     });
   }
   // pickup: knees and back bend, eyes on the thing; the hand gets there by reach
+  /* T21 handing something over with both hands (no code before: carry.js's give only moved one hand).
+     offer    — 1-3: the hero holds out grandfather's silver bowl to Nga Zwe. Both arms out at the lower chest, a small bow of the head, a held pause (he is uneasy
+                about lending it), then back.
+     handover — 1-6: the first blossom branch to grandma, gladly: the same reach, shorter, head up, no bow.
+     The body is here; the hands' path is _present (IK, in arm lengths, so any body can use it). */
+  _offer(p, t) { return this._give(p, t, ONESHOT.offer, 1); }
+  _handover(p, t) { return this._give(p, t, ONESHOT.handover, 0); }
+  _give(p, t, T, bow) {
+    const k = ease(clamp01(t / .34)) * (1 - ease(clamp01((t - (T - .42)) / .38)));
+    Object.assign(p, { hold: 0, spineRx: (.1 + .15 * bow) * k, headRx: (bow ? .36 : -.07) * k, y: -.012 * bow * k, kneeL: .12 * bow * k, kneeR: .12 * bow * k, legLx: -.06 * bow * k, legRx: -.06 * bow * k, footL: -.06 * bow * k, footR: -.06 * bow * k,
+      armLx: p.armLx + (-.9 - p.armLx) * k, armRx: p.armRx + (-.9 - p.armRx) * k, elbowL: p.elbowL + (-.6 - p.elbowL) * k, elbowR: p.elbowR + (-.6 - p.elbowR) * k, armLz: p.armLz * (1 - k), armRz: p.armRz * (1 - k),
+      expr: bow ? 'normal' : 'happy', mouth: bow ? 'smile' : (k > .5 ? 'open' : 'smile') });
+    return p;
+  }
+  _present(t, T, bow) { /* both hands held out in front, a little lower with the bow */
+    const c = this.ch, [aL, aR] = c.arms, up = c.armUp ?? ARM_UP, lo = (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03), R = up + lo;
+    const w = ease(clamp01(t / .26)) * (1 - ease(clamp01((t - (T - .36)) / .3))), y = (-.34 - .22 * bow) * R, z = (.84 - .06 * bow) * R; /* glad: chest height and further out; humble: lower */
+    const sL = solveArm(_a.set(-.16 * R, y, z), 1, _ikq, up, lo); aL.sh.quaternion.slerp(sL.q, w); aL.elbow.rotation.x += (sL.e - aL.elbow.rotation.x) * w;
+    const sR = solveArm(_a.set(.16 * R, y, z), -1, _ikq, up, lo); aR.sh.quaternion.slerp(sR.q, w); aR.elbow.rotation.x += (sR.e - aR.elbow.rotation.x) * w;
+    return w;
+  }
   /* T21 picking something up, glb hero (1-3 the bowl from a bamboo bench, 1-4 the money from the hanging bucket, 1-7 a cable coil from the shop). The old pick always
      bent to the ground. Here the bend follows the height of what the hands reach for (anim.reach, set by carry.js): at bench height or above he only leans in, for
      the ground he folds at the hips and knees with the feet planted. No reach target = the ground, as before. */
@@ -1205,12 +1226,14 @@ export class ChibiAnimator {
     aL.sh.rotation.set(p.armLx, 0, p.armLz); aR.sh.rotation.set(p.armRx, 0, p.armRz);
     aL.elbow.rotation.x = p.elbowL; aR.elbow.rotation.x = p.elbowR; aL.hand.rotation.z = p.handLz; aR.hand.rotation.z = p.handRz;
     if (this.one === 'bigthrow' && c.grip) this._pitch(this.oneT / this._dur()); /* T21 */
+    const giving = this.one === 'offer' || this.one === 'handover', gw = giving ? this._present(this.oneT / this._dur(), ONESHOT[this.one], this.one === 'offer' ? 1 : 0) : 0; /* T21 */
     if (c.bowl) { /* T21: the bowl on the right palm; upright unless the throw tips it */
       c.bowl.visible = c.tool === 'bowl';
       if (c.bowl.visible) {
         const tb = this.one === 'bowl' ? this.oneT / this._dur() : -1, ax = tb >= 0 ? this._sling(tb, c.bowl) : null; c.bowl.userData.water.visible = !(tb > .36 && tb < .7); /* always full, but for a moment after the throw */
         aR.hand.updateWorldMatrix(true, false);
         c.bowl.position.copy(c.root.worldToLocal(aR.hand.localToWorld(c.grip ? _a.set(-c.grip.x, c.grip.y * .5, c.grip.z) : _a.set(0, -.03, 0)))).y += .015;
+        if (gw > 0) { aL.hand.updateWorldMatrix(true, false); c.bowl.position.lerp(_b.copy(c.root.worldToLocal(aL.hand.localToWorld(c.grip ? _c.set(c.grip.x, c.grip.y * .5, c.grip.z) : _c.set(0, -.03, 0)))).add(c.bowl.position).multiplyScalar(.5).setY(c.bowl.position.y), gw); } /* held between both hands while he offers it */
         if (ax) { ax.transformDirection(c.spine.matrixWorld).applyQuaternion(c.root.getWorldQuaternion(_ikq).invert()); c.bowl.quaternion.setFromUnitVectors(_c.set(0, 1, 0), ax); } else c.bowl.quaternion.identity();
       }
     }
