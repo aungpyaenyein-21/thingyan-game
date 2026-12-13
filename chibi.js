@@ -570,7 +570,7 @@ function blobTex() {
 // ---------- animation ----------
 const KEYS = ['x', 'y', 'sy', 'hipsRy', 'hipsRz', 'spineRx', 'spineRy', 'spineRz', 'headRx', 'headRy', 'headRz',
   'legLx', 'legRx', 'legLy', 'legRy', 'legLz', 'legRz', 'kneeL', 'kneeR', 'footL', 'footR', /* legLy / legRy (T21): the thigh's own twist, for crossed legs */
-  'armLx', 'armLz', 'armRx', 'armRz', 'elbowL', 'elbowR', 'handLz', 'handRz', 'hold'];
+  'armLx', 'armLz', 'armRx', 'armRz', 'elbowL', 'elbowR', 'handLz', 'handRz', 'hold', 'lie']; /* lie (T21) 0..1: the whole body laid over onto its right side (the sleep loop) */
 const base = () => Object.fromEntries(KEYS.map(k => [k, k === 'sy' ? 1 : 0]));
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 const clamp01 = t => Math.min(1, Math.max(0, t));
@@ -582,7 +582,7 @@ const clamp01 = t => Math.min(1, Math.max(0, t));
 // anim.chat = 'speak' | 'listen' | null: an upper-body layer over idle / sit / eat / vend for people talking in a group
 // anim.talking = true: the mouth flaps (open / o / smile, ~7 Hz with a little jitter) over whatever the pose says (T10 talk director)
 export const LOOPS = { idle: { f: 0, A: 0, speed: 0 }, walk: { f: 1.7, A: .45, speed: 0 }, jog: { f: 2.0, A: .63, speed: 0 }, run: { f: 2.35, A: .78, speed: 0 }, dance: { f: 0, A: 0, speed: 0 }, sit: { f: 0, A: 0, speed: 0 },
-  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
+  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, sleep: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
   push: { f: 1.45, A: .36, speed: 0 }, carry: { f: 1.5, A: .38, speed: 0 }, cycle: { f: 1.1, A: 0, speed: 0 }, coast: { f: 0, A: 0, speed: 0 } };
 const LEG = UP + LO;
 for (const k of ['walk', 'jog', 'run', 'push', 'carry', 'sneak']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
@@ -637,8 +637,8 @@ const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 
 export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5 };
 const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
-const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
-const GROUND = ['squat', 'floor']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
+const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
+const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(); const _ikq = new THREE.Quaternion();
 // T18 seated skirt: 4 nodes down the cloth (waist, hip root, knee, hem), each y z ny nz ax rhoFront rhoBack in hips space; the cloth is the ellipse (half-widths ax across,
 // rho along the node's normal: front = up / forward, back = under / behind) swept down them. The hem hangs straight down from the knee (gravity), a squat's folded shins are inside it.
@@ -935,6 +935,16 @@ export class ChibiAnimator {
         p.y = ((c.soleY ?? ANKLE) + .125 - (c.hips.position.y + l0.hip.position.y)) / c.legK; p.legLx = p.legRx = -th; p.kneeL = p.kneeR = kn; p.footL = p.footR = th - kn; p.legLz = .32; p.legRz = -.32;
         p.spineRx = .38 + .02 * b; p.headRx = -.2; p.armLx = p.armRx = -1.15; p.armLz = .22; p.armRz = -.22; p.elbowL = p.elbowR = -.35 - .1 * b;
       }
+    } else if (name === 'sleep') { /* T21: asleep on the mat (1-11 and every night; yangon/rooms.js home.mat). On his right side, knees drawn up, the under arm out in front of the
+                                    face and the upper hand resting by the chest, a slow breath. p.lie turns the whole body over (see _apply); the eyes and the mood are the scene's */
+      const b = Math.sin(T * 1.25), c = this.ch;
+      p.lie = 1; p.x = .5 * (c.hips.position.y + .3); p.y = .18 / c.legK; p.sy = 1 + .018 * b; /* x: centred on where he stood · y: the under shoulder and hip on the ground */
+      p.legLx = -.95; p.kneeL = 1.3; p.legRx = -.6; p.kneeR = .95; p.footL = p.footR = .35; p.legLz = -.12; p.legRz = -.05;
+      p.spineRx = .2; p.spineRz = -.08; p.headRx = .12; p.headRz = -.34; /* the head is big: it tips up off the ground, as on a pillow */ p.armRx = -1.15; p.elbowR = -.9; p.armRz = .1; p.armLx = -.75; p.elbowL = -1.35; p.armLz = -.25; p.expr = 'normal'; p.mouth = 'smile';
+      { /* the hands, placed (plain arm angles left them both held up in the air in front of him): the under hand tucked by the cheek like a pillow, the upper arm
+           draped over the chest with its hand resting on the mat in front of the belly. In the chest's frame the ground is on his right (-x), a little below that shoulder */
+        const sL = c.arms[0].sh.position, sR = c.arms[1].sh.position, w = clamp01(this.blendT / .25), gx = sR.x - .045, hy = c.neck.position.y + c.head.position.y;
+        this._ikHand('R', gx + .03 - sR.x, hy - .1 - sR.y, .17, w, false); this._ikHand('L', gx + .02 - sL.x, sL.y - .2 - sL.y, .2, w, false); p.handRz = 0; p.handLz = 0; }
     } else if (name === 'floor') { /* T21: sitting on the ground or a mat with the legs crossed (တင်ပျဉ်ခွေ), hands on the knees */
       const b = Math.sin(T * 1.8), c = this.ch, l0 = c.legs[0];
       p.y = (.1 - (c.hips.position.y + l0.hip.position.y)) / c.legK; p.sy = 1 + .01 * b;
@@ -1337,7 +1347,7 @@ export class ChibiAnimator {
     const c = this.ch;
     c.groundK = (c.groundK || 0) + ((GROUND.includes(this.loop) && !this.one ? 1 : 0) - (c.groundK || 0)) * clamp01(dt * 8);
     if ((this.one === 'jump' || this.one === 'leap' || this.one === 'pick' || this.one === 'handup' || this.one === 'cheer' || this.one === 'startle') && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
-    c.body.position.set(p.x, p.y * c.legK, 0); c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
+    c.body.position.set(p.x, p.y * c.legK, 0); c.body.rotation.z = (p.lie || 0) * Math.PI / 2; /* T21 lie: over onto his right side, the head to his right */ c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
     c.hips.rotation.set(0, p.hipsRy, p.hipsRz); c.spine.rotation.set(p.spineRx + (c.hunch || 0), p.spineRy, p.spineRz);
     this.gazeV = (this.gazeV || 0) + ((this.gaze || 0) - (this.gazeV || 0)) * (1 - Math.exp(-dt * 10)); // T16
     c.head.rotation.set(p.headRx - (c.hunch || 0) * .7, p.headRy + this.gazeV, p.headRz);

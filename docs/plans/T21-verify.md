@@ -146,6 +146,11 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
 5w. Catching the towel — new one-shot `catch` (1.5 s, STILL): hands up to the chest a beat late by `_ikHand`
    (free hands only), a small give when it lands at t = .45 (`emit('catch', right hand)`), held to the chest,
    head sinks. For 1-11. The towel in `motion.js` is a stand-in; no game code listens to `'catch'` yet.
+5x. Sleeping — new loop `sleep` (in `SEATED` and `GROUND`) and a new pose channel `lie` (in `KEYS`; `_apply`
+   sets `body.rotation.z = lie * π/2`: the body goes over onto its right side, head to his right, and `p.x` /
+   `p.y` put it on the ground centred on the root). For 1-11 and every night on `home.mat`. No lie-down /
+   get-up one-shots: it cross-fades (the body swings over in .25 s). `body.rotation` was never set before:
+   check nothing assumed it stays 0 (bucket / hang placement use world positions; the shadow blob stays put).
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
