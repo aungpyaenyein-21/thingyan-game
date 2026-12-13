@@ -89,6 +89,13 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    = his left) and `anim.pointDown` (rad below level, default .28); the arm by `_ikHand`, chest and head turn
    part of the way. Nga Zwe at 1-10. `talk.js` plays `point` as a talk gesture: on the glb it now points
    forward-down (pointDir 0) instead of level — check it still reads in conversations.
+5n. May Thu writing in her book, on the glb — `cast.js` `_note` has a `ch.glb` branch: the left hand under the
+   book's left edge and the right hand on the page by `_ikHand` (the book still snaps from the hand to the
+   chest at k > .5, as before). `cast.js` now also exports `notebook`; the tuner (`hands: book`) puts the
+   book + pencil on its characters and moves the pencil to the glb's ear (tuner only: her own model will
+   need its own pencil / cap placement).
+   `notebook()` on a glb with `ch.grip`: the book is carried by its top edge, flat against the leg
+   (`bookHome` follows); while writing a glb holds it at (.03, .16, .25) on the chest, tipped -1.2.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 const qs = new URLSearchParams(location.search);
 const { makeChibi, ChibiAnimator, setFaces, bucketPour } = await import('./chibi.js?v=42');
-const { CAST } = await import('./cast.js?v=24');
+const { CAST, notebook } = await import('./cast.js?v=24');
 const { loadModel, HERO_GLB, setFaceRenderer } = await import('./gltfchibi.js?v=6');
 const model = qs.has('glb') ? HERO_GLB : await loadModel('art/private/hero-face.glb');
 
@@ -26,8 +26,8 @@ function setCam(n) { camName = n; cam.position.set(...CAMS[n]); cam.lookAt(0, .5
 const tuning = { version: 1, loops: {}, oneshots: {} };
 const LOOPS = ['idle', 'walk', 'jog', 'run', 'sit', 'floor', 'squat', 'carry', 'eat', 'vend', 'push'];
 const LOOP_MY = { idle: 'ရပ်နေ', walk: 'လမ်းလျှောက်', jog: 'အပေါ့ပြေး', run: 'ပြေး', sit: 'ခုံပေါ်ထိုင်', floor: 'မြေပေါ်ထိုင် (တင်ပျဉ်ခွေ)', squat: 'ဆုပ်ထိုင်', carry: 'သယ်', eat: 'စား', vend: 'ဈေးရောင်း', push: 'တွန်း' };
-const SHOTS = ['jump', 'leap', 'shake', 'pick', 'offer', 'handover', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'bigthrow', 'laugh', 'call', 'nod', 'scratch', 'shrug', 'glance', 'hark', 'point'];
-const SHOT_MY = { jump: 'ခုန်', leap: 'ခုန်ပြီး လှမ်း (ငဇွဲ ၁-၆)', shake: 'ရေထိ → ခါ', nod: 'ခေါင်းညိတ်', scratch: 'ခေါင်းကုတ်', shrug: 'ပခုံးတွန့် · လက်ဖြန့်', glance: 'လှည့်ကြည့် (ဘယ်/ညာ အလှည့်ကျ)', hark: 'နားကို လက်နဲ့ကာ (ငဇွဲ ၁-၄)', point: 'လက်ညှိုးထိုး (ရှေ့/ဘယ်/ညာ အလှည့်ကျ)', offer: 'ကမ်း (ရိုသေ · ၁-၃)', handover: 'ကမ်း (ပျော် · ၁-၆)', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
+const SHOTS = ['jump', 'leap', 'shake', 'pick', 'offer', 'handover', 'splash', 'bowl', 'sitdown', 'standup', 'kadaw', 'wave', 'squirt', 'bigthrow', 'laugh', 'call', 'nod', 'scratch', 'shrug', 'glance', 'hark', 'point', 'note'];
+const SHOT_MY = { jump: 'ခုန်', leap: 'ခုန်ပြီး လှမ်း (ငဇွဲ ၁-၆)', shake: 'ရေထိ → ခါ', nod: 'ခေါင်းညိတ်', scratch: 'ခေါင်းကုတ်', shrug: 'ပခုံးတွန့် · လက်ဖြန့်', glance: 'လှည့်ကြည့် (ဘယ်/ညာ အလှည့်ကျ)', hark: 'နားကို လက်နဲ့ကာ (ငဇွဲ ၁-၄)', point: 'လက်ညှိုးထိုး (ရှေ့/ဘယ်/ညာ အလှည့်ကျ)', note: 'စာအုပ်ထဲ ရေး (မေသူ)', offer: 'ကမ်း (ရိုသေ · ၁-၃)', handover: 'ကမ်း (ပျော် · ၁-၆)', splash: 'ရေပက်', bowl: 'ဖလားနဲ့ ပက်', sitdown: 'ထိုင်ချ', standup: 'ထ', kadaw: 'ကန်တော့', wave: 'လက်ပြ', squirt: 'ရေသေနတ်', pick: 'ကောက်', bigthrow: 'ပစ်', laugh: 'ရယ်', call: 'ခေါ်' };
 const SL = [['gait', 'သဘာဝ လမ်းလျှောက် (ခြေမချော်)', 'natural gait: walk, jog, run', 0, 1], ['width', 'ခြေနှစ်ဖက် အကွာ ကျဉ်း', 'narrow track (needs natural gait)', 0, 1], ['roll', 'ခြေချင်းဝတ် လှိမ့်မှု', 'ankle roll (needs natural gait)', 0],
   ['cycle', 'လှုပ်ရှားမှု အမြန်နှုန်း', 'cycle speed', .25], ['speed', 'မြေပေါ် သွားနှုန်း', 'ground speed', 0], ['leg', 'ခြေထောက် လှမ်းအကွာ', 'leg swing', 0], ['knee', 'ဒူး ကွေးမှု', 'knee bend', 0],
   ['arm', 'လက် လွှဲမှု', 'arm swing', 0], ['elbow', 'တံတောင် ကွေးမှု', 'elbow bend', 0], ['bounce', 'ခုန်ပေါက်မှု', 'bounce', 0], ['lean', 'ကိုယ် ရှေ့ကိုင်း', 'body lean', 0],
@@ -73,7 +73,9 @@ function reachPick(h) {
 let loop = 'walk', playing = true, rate = 1, compare = glb ? 'both' : 'proc', scroll = 0;
 const setLoop = n => { loop = n; for (const h of all) h.anim.setLoop(n); syncLoop(); };
 let glanceDir = -1, pointI = -1; const POINTS = [0, .85, -.85]; const play = n => { if (n === 'glance') glanceDir = -glanceDir; if (n === 'point') pointI = (pointI + 1) % 3; for (const h of all) h.anim.pointDir = POINTS[Math.max(0, pointI)]; for (const h of all) { if (n === 'shake') h.anim.soak(.6); h.anim.glanceDir = glanceDir; h.anim.play(n); } }; /* shake = the way the game plays a hit: soak, then shake it off */
-let hands = 'bucket'; const setHands = t => { hands = t; for (const h of all) h.ch.tool = t; }; /* with / without the bucket: the animator carries the bucket arm differently */
+let hands = 'bucket'; const setHands = t => { hands = t; for (const h of all) { h.ch.tool = t === 'book' ? 'none' : t;
+  if (t === 'book' && !h.ch.book) { notebook(h.ch); if (h.ch.glb && h.ch.pencil) { h.ch.pencil.position.x = .118; h.ch.pencilHome.pos.copy(h.ch.pencil.position); } } /* May Thu's notebook + pencil (cast.js), on this body; the pencil sits at the glb's ear */
+  if (h.ch.book) h.ch.book.visible = t === 'book'; if (h.ch.pencil) h.ch.pencil.visible = t === 'book'; } }; /* with / without the bucket: the animator carries the bucket arm differently */
 function setCompare(c) {
   compare = c; proc.ch.root.visible = c !== 'glb' || !glb; if (glb) glb.ch.root.visible = c !== 'proc';
   proc.ch.root.position.x = c === 'both' && glb ? -.7 : 0; if (glb) glb.ch.root.position.x = c === 'both' ? .7 : 0; setPick(pickAt);
@@ -141,7 +143,7 @@ h3('ကစား (playback)');
 const pp = el('button', { textContent: 'ရပ် / ဆက် (pause / play)', onclick: () => { playing = !playing; pp.classList.toggle('on', !playing); } });
 panel.append(el('div', { className: 'grp' }, pp), btnGroup([[.25, '0.25×'], [.5, '0.5×'], [1, '1×']], () => rate, v => { rate = v; }));
 panel.append(el('h3', { textContent: 'ကင်မရာ (camera)' }), btnGroup([['front', 'ရှေ့ (front)'], ['side', 'ဘေး (side)'], ['q', '¾']], () => camName, setCam));
-panel.append(el('h3', { textContent: 'လက်ထဲမှာ (in hand)' }), btnGroup([['bucket', 'ရေပုံး (bucket)'], ['bowl', 'ဖလား (bowl · ငဇွဲ)'], ['none', 'လက်ဗလာ (empty)']], () => hands, setHands));
+panel.append(el('h3', { textContent: 'လက်ထဲမှာ (in hand)' }), btnGroup([['bucket', 'ရေပုံး (bucket)'], ['bowl', 'ဖလား (bowl · ငဇွဲ)'], ['book', 'စာအုပ် (မေသူ)'], ['none', 'လက်ဗလာ (empty)']], () => hands, setHands));
 let droop = 0, away = 0; const setDroop = v => { droop = +v; for (const h of all) h.anim.droop = droop; }, setAway = v => { away = +v; for (const h of all) h.anim.away = away; };
 panel.append(el('h3', { textContent: 'ကိုယ်ဟန် ထိန်းထား (held posture)' }), slider('ခေါင်းငုံ့ · စိတ်ဓာတ်ကျ', 'head down, limp (stand / floor sit / walk)', 0, 1, () => droop, setDroop), btnGroup([[-1, 'မျက်နှာလွှဲ ညာ'], [0, 'မလွှဲ'], [1, 'မျက်နှာလွှဲ ဘယ်']], () => away, v => setAway(v)));
 const pickGrp = btnGroup([['none', 'မထား'], ['ground', 'မြေပေါ်'], ['bench', 'ခုံပေါ်'], ['chest', 'ရင်ဘတ်အမြင့်']], () => pickAt, setPick);

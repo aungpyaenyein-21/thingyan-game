@@ -49,7 +49,9 @@ function showerCap(ch, c = '#f6a9c9') { // ရေချိုးခေါင်�
   for (let i = 0; i < 9; i++) { const a = i * .7, e = .55 + (i % 3) * .35; mesh(new THREE.SphereGeometry(.028, 6, 5), '#fff6ea', ch.head, Math.cos(a) * Math.sin(e) * R * 1.12, Math.cos(e) * R * 1.12 + .04, Math.sin(a) * Math.sin(e) * R * 1.12); }
 }
 function notebook(ch) { // အကြွေးစာအုပ် in the left hand + a pencil behind the ear
-  const book = mesh(new THREE.BoxGeometry(.13, .17, .025), '#d8b26a', ch.arms[0].hand, .02, -.07, .05); book.rotation.x = .3; ch.book = book; ch.bookHome = { parent: ch.arms[0].hand, pos: book.position.clone(), rot: book.rotation.clone() };
+  const book = mesh(new THREE.BoxGeometry(.13, .17, .025), '#d8b26a', ch.arms[0].hand, .02, -.07, .05); book.rotation.x = .3; ch.book = book;
+  if (ch.glb && ch.grip) { book.position.set(ch.grip.x + .012, ch.grip.y - .078, ch.grip.z); book.rotation.set(0, Math.PI / 2, .06); } /* T21: in a real hand (the glb) it is carried by its top edge, flat against the leg, cover outwards — not facing forward with the fingers through the page */
+  ch.bookHome = { parent: ch.arms[0].hand, pos: book.position.clone(), rot: book.rotation.clone() };
   const page = mesh(new THREE.BoxGeometry(.11, .15, .004), '#fff6ea', book, 0, 0, .015); // the open page, with lines of debts on it
   for (let i = 0; i < 5; i++) mesh(new THREE.BoxGeometry(.07 - (i % 2) * .02, .006, .002), '#5a3550', page, -.01, .05 - i * .025, .003);
   const pencil = mesh(new THREE.CylinderGeometry(.008, .008, .14, 6), '#ffd24d', ch.head, R * .95, .02, -.02); pencil.rotation.x = Math.PI / 2;
@@ -89,7 +91,7 @@ function goggles(ch, lens = '#ffb347') { // ရေကူးမျက်မှန
   const g = { hinge, up: true, set: up => { g.up = up; hinge.rotation.x = up ? -1.1 : 0; } }; g.set(true); // g.up: the face painter (chibi.js) hides Thura's eyes while the cups are down
   return g;
 }
-export { goggles }; // T8: war.js straps them on its kids (Thura, the ④ goggles kid, you once you own a pair)
+export { goggles, notebook }; /* notebook: T21 motion.html puts May Thu's book on the hero's model to tune her motions */ // T8: war.js straps them on its kids (Thura, the ④ goggles kid, you once you own a pair)
 function wall(ch) { // a corner of brick wall, in front and to her right, that she leans out past
   const w = new THREE.Group(); w.position.set(-.3, 0, .22); ch.root.add(w); w.visible = false;
   mesh(new THREE.BoxGeometry(.62, 1.35, .1), '#c98a6a', w, 0, .675, 0); mesh(new THREE.BoxGeometry(.66, .06, .14), '#8a5a4a', w, 0, 1.38, 0);
@@ -187,7 +189,8 @@ Object.assign(ChibiAnimator.prototype, {
   // the debt book: left hand holds it open at chest height, the pencil leaves the ear for the right hand and scribbles, head down reading
   _note(p, t) { const k = bell(t, 0, 1.8, .35), c = this.ch, scr = k > .9 ? Math.sin(t * 26) : 0; Object.assign(p, { armLx: -.7 * k, elbowL: -1.9 * k, armLz: .3 * k, handLz: -.6 * k, armRx: -.95 * k, elbowR: -1.95 * k + .06 * scr, armRz: -.55 * k, handRz: .9 * k + .3 * scr, headRx: .5 * k, headRy: .15 * k, spineRx: .1 * k, expr: 'normal', mouth: 'smile' });
     // while she writes, the open book sits in front of her chest tilted up to her eyes (on the spine, so it can't vanish inside an arm) and the pencil is in the right hand
-    if (k > .5 && !this.thrown) { this.thrown = true; if (c.book) moveTo(c.book, c.spine, .02, .1, .24, -.95, 0, 0); if (c.pencil) moveTo(c.pencil, c.arms[1].hand, .02, -.06, .04, 1.5, 0, .3); }
+    if (c.glb) { /* T21: on the glb the hands stopped at the shoulders and the book hung in the air. The left hand goes under the book's left edge and the right hand onto the page (IK), wherever the book sits on the chest */ const sL = c.arms[0].sh.position, sR = c.arms[1].sh.position; this._ikHand('L', .03 + .068 - sL.x, .16 - .04 - sL.y, .25 - .02 - sL.z, k, false); this._ikHand('R', .03 - .022 + .012 * scr - sR.x, .16 + .04 + .006 * scr - sR.y, .25 + .03 - .008 * scr - sR.z, k, false); /* the book is at (.03, .16, .25) on the chest: see moveTo below */ p.handLz = 0; p.handRz = .3 * k; p.headRx = .42 * k; p.headRy = .06 * k; }
+    if (k > .5 && !this.thrown) { this.thrown = true; if (c.book) c.glb ? moveTo(c.book, c.spine, .03, .16, .25, -1.2, 0, 0) : moveTo(c.book, c.spine, .02, .1, .24, -.95, 0, 0); /* T21 glb: chest height, tipped further back so the page faces his eyes */ if (c.pencil) moveTo(c.pencil, c.arms[1].hand, .02, -.06, .04, 1.5, 0, .3); }
     if (t > 1.9 && this.thrown === true) { this.thrown = 'back'; if (c.book) moveHome(c.book, c.bookHome); if (c.pencil) moveHome(c.pencil, c.pencilHome); } return p; },
   // overhand throw: wind up with the balloon high behind, lean back; snap forward, step through, and let it fly (cast.html spawns it)
   _lob(p, t) { const w = ease(clamp01(t / .5)), f = ease(clamp01((t - .55) / .18)), c = this.ch; if (c.balloon) c.balloon.visible = t < .62;
