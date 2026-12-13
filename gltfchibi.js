@@ -4,7 +4,7 @@
 // relative to each bone's rest pose (docs/plans/T19.md has the maths). Nothing here runs unless opts.model is given.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { attachFace, setFaceRenderer } from './gltfface.js?v=1'; // T20: the expression sheet inside a packed glb (tools/pack-face.cjs)
+import { attachFace, setFaceRenderer } from './gltfface.js?v=3'; // T20: the expression sheet inside a packed glb (tools/pack-face.cjs)
 export { setFaceRenderer }; // world.js / the labs hand over their renderer once (the face bake draws into a render target)
 
 // ?glb=<path>: a same-origin path under art/ (resolved from the site root), loaded once. Any failure -> null -> the procedural hero.
@@ -94,7 +94,10 @@ export function attachModel(ch, model, o = {}) {
   mesh.material = mat; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false;
   const fix = new THREE.Group(); ch.glbScene = scene; ch.glbMesh = mesh; /* T20: the glb's own frame (the face lab frames the head plane in it) */ fix.rotation.y = -Math.PI / 2; fix.scale.setScalar(s); fix.add(scene); body.add(fix);
   ch.glb = true; ch.glbBones = null; ch.noFace = true;
-  if (model.parser?.json?.extras?.thingyanFace) { const h = attachFace(ch, model, mat, o); if (h) ch.glbFace = h; } // T20: a packed glb carries the creator's sheet; chibi.js calls ch.glbFace(parts, FACE) on every face change ch.torso = ch.skirtMesh = ch.tail = null; ch.hairVol = [];
+  /* T20: a packed glb carries the creator's sheet; chibi.js calls ch.glbFace(parts, FACE) on every face change. T20b: ch.setThanaka(on) shows / hides the thanaka layer (a no-op without a packed face) */
+  ch.thanakaOn = true; ch.setThanaka = on => { ch.thanakaOn = !!on; ch.glbFace?.setThanaka(!!on); };
+  if (model.parser?.json?.extras?.thingyanFace) { const h = attachFace(ch, model, mat, o); if (h) ch.glbFace = h; }
+  ch.torso = ch.skirtMesh = ch.tail = null; ch.hairVol = [];
   ch.wetMats = [{ color: mat.color, specular: new THREE.Color(), userData: { base: mat.color.clone() } }]; // the wet loop darkens this
   // 4. rest capture, in root space (= body units: the root has no rotation yet and body is the identity)
   root.updateMatrixWorld(true);

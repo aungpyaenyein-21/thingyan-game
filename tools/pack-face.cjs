@@ -1,5 +1,5 @@
 // tools/pack-face.cjs (T20) — embed the creator's expression sheet (+ the landmark JSON) into a copy of the hero glb. No dependencies, no image decoding.
-//   node tools/pack-face.cjs <hero-rig.glb> <sheet.jpg> <face-landmarks.json> <out.glb>
+//   node tools/pack-face.cjs <maungmaung-blank-rig.glb | hero-rig.glb> <sheet.jpg> <face-landmarks.json> <out.glb>
 //   (landmarks: node tools/face-landmarks.cjs  ->  art/private/face-landmarks.json)
 // The JPEG is appended to the BIN chunk as one extra bufferView + an image that no texture references (valid glTF; stock viewers and GLTFLoader ignore it).
 // The landmark JSON goes to the root `extras.thingyanFace` ({ v, image, bufferView, ... }); gltfface.js reads both back at runtime.
@@ -17,6 +17,7 @@ while (off < glb.length) { const len = glb.readUInt32LE(off), type = glb.readUIn
   if (type === 0x4e4f534a) json = JSON.parse(data.toString('utf8')); else if (type === 0x004e4942) bin = data; off += 8 + len; }
 if (!json || !bin) throw new Error('missing JSON or BIN chunk');
 if (json.extras?.thingyanFace) throw new Error('already packed');
+if (!lm.nose || !lm.thanaka || !lm.cells?.every(c => c.gainUp && c.gainMo)) throw new Error('the landmark JSON is from the old (T20) tool: run tools/face-landmarks.cjs on the blank-face glb first (nose, thanaka, per-zone gains)');
 const pad4 = (n, f = 0) => Buffer.alloc((4 - (n % 4)) % 4, f);
 const binLen = bin.length + pad4(bin.length).length; /* the existing BIN chunk length is already a multiple of 4, but be safe */
 const start = binLen;
@@ -29,4 +30,5 @@ const jb = Buffer.from(JSON.stringify(json), 'utf8'), jbp = Buffer.concat([jb, p
 const head = Buffer.alloc(12); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + jbp.length + 8 + binOut.length, 8);
 const ch = (t, d) => { const h = Buffer.alloc(8); h.writeUInt32LE(d.length, 0); h.writeUInt32LE(t, 4); return Buffer.concat([h, d]); };
 fs.writeFileSync(outP, Buffer.concat([head, ch(0x4e4f534a, jbp), ch(0x004e4942, binOut)]));
+console.log(`nose ${JSON.stringify(lm.nose.c)} r ${JSON.stringify(lm.nose.r)} · thanaka cell ${lm.thanaka.cell} · ref ${JSON.stringify(lm.ref)}`);
 console.log(`wrote ${outP}: ${(glb.length / 1e6).toFixed(2)} MB + sheet ${(jpg.length / 1e3).toFixed(0)} kB -> ${(fs.statSync(outP).size / 1e6).toFixed(2)} MB, ${lm.cells.length} cells`);

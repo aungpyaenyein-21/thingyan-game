@@ -10,9 +10,9 @@
 // window.lab: motion(name) · step(n, dt) · measure() · perf(n, kind, frames)
 import * as THREE from 'three';
 const qs = new URLSearchParams(location.search), g = (k, d) => qs.get(k) ?? d;
-const { makeChibi, ChibiAnimator, setFaces } = await import('../../chibi.js?v=39');
-const { CAST } = await import('../../cast.js?v=21');
-const { loadModel, HERO_GLB } = await import('../../gltfchibi.js?v=3');
+const { makeChibi, ChibiAnimator, setFaces } = await import('../../chibi.js?v=41');
+const { CAST } = await import('../../cast.js?v=23');
+const { loadModel, HERO_GLB } = await import('../../gltfchibi.js?v=5');
 const model = qs.has('glb') ? HERO_GLB : await loadModel('art/private/hero-rig.glb'); /* ?glb= is loaded (once) by gltfchibi.js itself */
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#e8d6c0');

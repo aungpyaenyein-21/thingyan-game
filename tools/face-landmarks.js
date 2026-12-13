@@ -52,6 +52,27 @@ export function detectCell(img, R) {
   return o;
 }
 export const ANCHORS = [['leafL', 1], ['leafR', 1], ['earL', .5], ['earR', .5]];
+// T20b: the head silhouette against a white background: the first non-white row over the centre columns (the hair tuft) and the last one (the chin; only meaningful on the sheet)
+export function silhouette(img, R) {
+  const { data, width } = img, x0 = R.x + Math.round(R.w * .3), x1 = R.x + Math.round(R.w * .7), cx0 = R.x + Math.round(R.w * .46), cx1 = R.x + Math.round(R.w * .54), nw = (x, y) => { const p = px(data, width, x, y); return Math.min(p[0], p[1], p[2]) < 200; };
+  let top = null, bot = null;
+  for (let y = R.y; y < R.y + R.h && !top; y++) { let sx = 0, n = 0; for (let x = x0; x < x1; x++) if (nw(x, y)) { sx += x; n++; } if (n >= 2) top = { x: sx / n, y }; }
+  for (let y = R.y + R.h - 1; y >= R.y && !bot; y--) { let sx = 0, n = 0; for (let x = cx0; x < cx1; x++) if (nw(x, y)) { sx += x; n++; } if (n >= 2) bot = { x: sx / n, y }; }
+  return { top, bot };
+}
+// least-squares 1-D line q = s * p + t over weighted pairs
+export function fit1D(pairs) {
+  let sw = 0, mp = 0, mq = 0; for (const { p, q, w } of pairs) { sw += w; mp += w * p; mq += w * q; } mp /= sw; mq /= sw;
+  let num = 0, den = 0; for (const { p, q, w } of pairs) { num += w * (p - mp) * (q - mq); den += w * (p - mp) ** 2; }
+  const s = num / den; return { s, t: mq - s * mp };
+}
+// 2x3 affine helpers: [[m00, m01, tx], [m10, m11, ty]]
+export const axisAff = (fx, fy) => [[fx.s, 0, fx.t], [0, fy.s, fy.t]];
+export const simAff = S => [[S.A, -S.B, S.tx], [S.B, S.A, S.ty]];
+export const mulAff = (B, A) => [[B[0][0] * A[0][0] + B[0][1] * A[1][0], B[0][0] * A[0][1] + B[0][1] * A[1][1], B[0][0] * A[0][2] + B[0][1] * A[1][2] + B[0][2]], [B[1][0] * A[0][0] + B[1][1] * A[1][0], B[1][0] * A[0][1] + B[1][1] * A[1][1], B[1][0] * A[0][2] + B[1][1] * A[1][2] + B[1][2]]];
+export const applyAff = (M, p) => [M[0][0] * p[0] + M[0][1] * p[1] + M[0][2], M[1][0] * p[0] + M[1][1] * p[1] + M[1][2]];
+export const invAff = M => { const d = M[0][0] * M[1][1] - M[0][1] * M[1][0]; return [[M[1][1] / d, -M[0][1] / d, (M[0][1] * M[1][2] - M[1][1] * M[0][2]) / d], [-M[1][0] / d, M[0][0] / d, (M[1][0] * M[0][2] - M[0][0] * M[1][2]) / d]]; };
+export { px, isLeaf as leafKey };
 // least-squares similarity (rotation, uniform scale, translation) src -> dst over weighted point pairs: x' = A x - B y + tx, y' = B x + A y + ty
 export function fitSimilarity(pairs) {
   let sw = 0, px_ = 0, py = 0, qx = 0, qy = 0; for (const { p, q, w } of pairs) { sw += w; px_ += w * p[0]; py += w * p[1]; qx += w * q[0]; qy += w * q[1]; }
