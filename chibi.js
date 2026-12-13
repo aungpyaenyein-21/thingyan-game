@@ -582,7 +582,7 @@ const clamp01 = t => Math.min(1, Math.max(0, t));
 // anim.chat = 'speak' | 'listen' | null: an upper-body layer over idle / sit / eat / vend for people talking in a group
 // anim.talking = true: the mouth flaps (open / o / smile, ~7 Hz with a little jitter) over whatever the pose says (T10 talk director)
 export const LOOPS = { idle: { f: 0, A: 0, speed: 0 }, walk: { f: 1.7, A: .45, speed: 0 }, jog: { f: 2.0, A: .63, speed: 0 }, run: { f: 2.35, A: .78, speed: 0 }, dance: { f: 0, A: 0, speed: 0 }, sit: { f: 0, A: 0, speed: 0 },
-  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, sleep: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
+  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, huddle: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, sleep: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
   push: { f: 1.45, A: .36, speed: 0 }, carry: { f: 1.5, A: .38, speed: 0 }, cycle: { f: 1.1, A: 0, speed: 0 }, coast: { f: 0, A: 0, speed: 0 } };
 const LEG = UP + LO;
 for (const k of ['walk', 'jog', 'run', 'push', 'carry', 'sneak']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
@@ -927,6 +927,15 @@ export class ChibiAnimator {
       p.y = -.34; p.legLx = p.legRx = -1.25; p.kneeL = p.kneeR = 2.0; p.footL = p.footR = -.6; p.legLz = .2; p.legRz = -.2;
       p.spineRx = .22; p.armLx = p.armRx = -.75; p.armLz = .22; p.armRz = -.22; p.elbowL = p.elbowR = -.35; p.headRy = .45 * Math.sin(T * .35 + this.seed);
       if (fan) { p.armRx = -1.0; p.elbowR = -1.75; p.armRz = .1; p.handRz = .7 * Math.sin(T * 14); p.headRx = -.1; }
+    } else if (name === 'huddle') { /* T21: heads together in a ring (1-2: the five plan the pandal, only a murmur is heard; the scene stands them in a circle facing in).
+                                       Standing, bent well forward from the waist with the knees a little bent and the hands on the knees (see _apply), the head nodding
+                                       along with the murmur. anim.away lifts the head out to answer someone (1-2 line 32); a one-shot (note, shake) plays over it */
+      const c = this.ch, ph = (this.hudPh ??= Math.random() * 6.28), b = Math.sin(T * 1.5 + ph), n = Math.sin(T * 5.3 + ph * 2); /* ph: each kid nods in his own time */
+      p.spineRx = .62 + .03 * b; p.headRx = -.2 + .06 * n; p.headRz = .05 * Math.sin(T * .9 + ph); p.spineRy = .05 * Math.sin(T * .7 + ph);
+      p.armLx = p.armRx = -.5; p.elbowL = p.elbowR = -.3; p.armLz = .12; p.armRz = -.12; p.mouth = n > .35 ? 'open' : 'smile';
+      if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .05, hip0 - .05);
+        p.y = -.05 / c.legK; p.legLx = p.legRx = -th; p.kneeL = p.kneeR = kn; p.footL = p.footR = th - kn; p.legLz = .1; p.legRz = -.1; }
+      else { p.y = -.04; p.kneeL = p.kneeR = .45; p.legLx = p.legRx = -.25; p.footL = p.footR = -.2; }
     } else if (name === 'squat') { // squatting down: looking over a vendor's tray, scooping water from a basin
       const b = Math.sin(T * 1.6);
       p.y = -.44; p.legLx = p.legRx = -1.55; p.kneeL = p.kneeR = 2.45; p.footL = p.footR = -.85; p.legLz = .28; p.legRz = -.28;
@@ -1424,10 +1433,10 @@ export class ChibiAnimator {
       }
     }
     if (this.one === 'setdown') { const v = (this._sdv ||= new THREE.Vector3()).set(-.22, .03, .2); c.root.localToWorld(v); this.reach.R = { target: v, w: this._sdK || 0, auto: true }; } /* T21: the bowl hand goes to the ground beside his right foot */
-    else if (this.reach.R?.auto && !(c.glb && this.loop === 'squat' && !this.one)) this.reach.R = null;
+    else if (this.reach.R?.auto && !(c.glb && (this.loop === 'squat' || this.loop === 'huddle') && !this.one)) this.reach.R = null;
     if (c.glb) { /* T21: squatting and waiting (1-5), the glb's hands rest on his knees. Only when nothing else is steering a hand (carry.js uses anim.reach too) */
-      const sq = this.loop === 'squat' && !this.one;
-      for (let i = 0; i < 2; i++) { const k = i ? 'R' : 'L', r = this.reach[k]; if (sq && (!r || r.auto)) { const v = (this._kn ||= [new THREE.Vector3(), new THREE.Vector3()])[i]; c.legs[i].knee.getWorldPosition(v); v.y += .05 * c.scale; this.reach[k] = { target: v, w: c.groundK || 0, auto: true }; } else if (r?.auto) this.reach[k] = null; }
+      const hud = this.loop === 'huddle', sq = (this.loop === 'squat' || hud) && !this.one;
+      for (let i = 0; i < 2; i++) { const k = i ? 'R' : 'L', r = this.reach[k]; if (sq && (!r || r.auto)) { const v = (this._kn ||= [new THREE.Vector3(), new THREE.Vector3()])[i]; c.legs[i].knee.getWorldPosition(v); v.y += .05 * c.scale; this.reach[k] = { target: v, w: hud ? clamp01(this.blendT / .25) : c.groundK || 0, auto: true }; } else if (r?.auto) this.reach[k] = null; }
     }
     if (this.reach.L?.w > 0 || this.reach.R?.w > 0) this._reachIK(); // after the pose (one-shots included), so a reach wins over the animation by its weight
     // face (T6.5: four parts, see _faceNow)

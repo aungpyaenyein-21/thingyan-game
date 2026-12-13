@@ -172,6 +172,10 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    with a small shake, left arm stiff; at 1.05 s the chin comes up and the fist pumps once. Sets
    `p.face = 'lie'`. For 1-10 line 10. (Line 5's "looks at the ground" is `anim.droop`.) No finger bones: the
    "fist" is the arm pose only.
+5zc. Huddle — new loop `huddle` (standing, bent forward .62 rad, knees a little bent by leg IK, hands on the
+   knees through the same auto `anim.reach` as the squat, head nodding with a per-character phase, mouth
+   flapping). For 1-2 (five kids in a ring; the scene places them facing in). Only seen alone in the tuner:
+   check five in a ring do not cross heads, and that `anim.away` reads as "head out of the ring" (line 32).
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
