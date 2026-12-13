@@ -5,7 +5,7 @@
 //   → story.play(id, done)   the [ပြီးရင်] variant the mission answers ({ done: 'done:ok' }) → story.play(id, 'tick')   May Thu's ✓ line
 //   → the item's pile at the lot + the list tick (cue 'pile', main.js) → the next step is armed.
 // ACTS (main.js): id → { who, at() → Vector3, r, label, focus() → Vector3, stage?() }  · story.js SCENES[id]: hour, item, lines, beats, stub, stubDone, then
-import { stubMission } from './stubs.js?v=1';
+import { stubMission } from './stubs.js?v=2';
 
 export function createActs(c) {
   const { S, hud, day, story, crew, ACTS, SCENES, PEOPLE, hero, wait, advance, arm } = c;

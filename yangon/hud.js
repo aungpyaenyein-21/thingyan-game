@@ -51,7 +51,10 @@ export function createHud(W) {
   // ---------- toast + area banner ----------
   let toastT = 0, areaT = 0;
   const toast = t => { $('toast').textContent = t; $('toast').hidden = false; toastT = 2.6; };
-  const area = t => { $('area').textContent = t; $('area').classList.add('on'); areaT = 2.2; };
+  const area = (t, tries = 0) => { /* T23a: not over a time card: wait (real time, ≤ 6 s) until it has faded, then the banner */
+    const card = $('title'); if (card && !card.classList.contains('gone') && tries < 20) { setTimeout(() => area(t, tries + 1), 300); return; }
+    if (card && tries > 0) { setTimeout(() => { $('area').textContent = t; $('area').classList.add('on'); areaT = 2.2; }, 1200); return; } /* (the card's own fade is 1.2 s) */
+    $('area').textContent = t; $('area').classList.add('on'); areaT = 2.2; };
 
   // ---------- menus: one list of choices; an item's on() returning true keeps the menu open (live previews) ----------
   const later = []; // pictures still to draw, one per frame so nothing stalls

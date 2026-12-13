@@ -61,7 +61,22 @@ const idOf = r => (/^[a-z]+$/.test(r.who) ? r.who : WHO[r.who]);
   const shot = (p, n) => p.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 70, timeout: 240000 });
   const hook = p => p.evaluate(() => {
     const z = zone; window.__L = []; window.__cards = []; window.__plays = []; window.__ev = []; window.__sky = {}; z.fast = true;
-    z.hud.onLine((n, t, o) => { if (!o?.closed) __L.push({ who: o?.who, text: t, step: z.S().step, t: z.W.time() }); });
+    window.__cam = []; window.__pend = []; const THREE = z.W.THREE, rc = new THREE.Raycaster(), pc2 = new THREE.PerspectiveCamera(), chars = new Set(z.W.chars.map(c => c.g));
+    const solids = () => { const out = [], walk = o => { if (!o.visible || chars.has(o)) return; if (o.isMesh && !o.isInstancedMesh) { const mt = Array.isArray(o.material) ? o.material[0] : o.material; o.geometry.boundingSphere || o.geometry.computeBoundingSphere(); const sp = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
+      if (mt && mt.depthWrite !== false && !(mt.transparent && mt.opacity < .9) && mt.side !== THREE.BackSide && !mt.userData?.near && sp.center.y + sp.radius > .4 && o.name !== 'ground' && o.name !== 'sky') out.push(o); } for (const c of o.children) walk(c); }; walk(z.W.scene); return out; };
+    const head = c => c.ch?.head ? c.ch.head.getWorldPosition(new THREE.Vector3()) : c.g.position.clone().setY(c.g.position.y + 1.2);
+    /* T23a: every spoken line, once the director has framed it: rays from the camera to the speaker's head (and the listener's) are not blocked by world geometry, the speaker's head is in the middle 80 % of the frame */
+    const measure = (o, step, lg) => {
+      const S = o?.who && z.people[o.who]; if (!S || o.voice || !S.g.visible) return; if (!lg || lg.tx === undefined) return;
+      const L = o.to && z.people[o.to] && z.people[o.to] !== S && z.people[o.to].g.visible ? z.people[o.to] : null;
+      const pos = new THREE.Vector3(lg.tx, lg.ty, lg.tz).add(new THREE.Vector3(Math.sin(lg.az) * Math.cos(lg.elev), Math.sin(lg.elev), Math.cos(lg.az) * Math.cos(lg.elev)).multiplyScalar(lg.eff ?? lg.dist)), ss = solids();
+      const blocked = (h, tol = .6) => { const D = pos.distanceTo(h); rc.set(pos, h.clone().sub(pos).normalize()); rc.far = D; for (const m of ss) { const hit = rc.intersectObject(m, false)[0]; if (hit && hit.distance < D - tol) return m.name || m.geometry.type; } return null; };
+      pc2.fov = z.W.cam.fov; pc2.aspect = z.W.cam.aspect; pc2.updateProjectionMatrix(); pc2.position.copy(pos); pc2.lookAt(lg.tx, lg.ty, lg.tz); pc2.updateMatrixWorld(true);
+      const hs = head(S), p = hs.clone().project(pc2), sb = blocked(hs), lb = L ? blocked(head(L)) : null, lb9 = L ? blocked(head(L), .9) : null;
+      __cam.push({ n: __L.length, step, who: o.who, to: L ? o.to : null, sBlocked: sb, lBlocked: lb, lBlocked9: lb9, x: +p.x.toFixed(2), y: +p.y.toFixed(2), centred: Math.abs(p.x) <= .8 && Math.abs(p.y) <= .8 && p.z < 1, free: lg.free });
+    };
+    z.hud.onLine((n, t, o) => { if (!o?.closed) { __L.push({ who: o?.who, text: t, step: z.S().step, t: z.W.time() }); __pend.push([o, z.S().step, z.director?.log.at(-1)]); } });
+    z.W.tick(() => { /* one frame later: everything the cue moved has its matrices and the director's shot has been applied */ while (__pend.length) { const [o, st, lg0] = __pend.shift(); try { measure(o, st, lg0); } catch (e) { __cam.push({ err: e.message }); } } });
     const tc = z.day.timecard; z.day.timecard = (t, ...a) => { __cards.push({ t, step: z.S().step, hour: z.day.hour }); return tc(t, ...a); };
     const ck = z.day.clock; z.day.clock = (h, ...a) => { const r = ck(h, ...a); __ev.push({ clock: h, label: document.getElementById('where').firstChild.nodeValue.trim() }); return r; };
     for (const [id, c] of Object.entries(z.people)) { const o = c.anim.play.bind(c.anim); c.anim.play = (n, ...a) => { __plays.push([id, n, z.S().step]); return o(n, ...a); }; const sl = c.anim.setLoop.bind(c.anim); c.anim.setLoop = (n, ...a) => { __plays.push([id, 'loop:' + n, z.S().step]); return sl(n, ...a); }; }
@@ -94,6 +109,10 @@ const idOf = r => (/^[a-z]+$/.test(r.who) ? r.who : WHO[r.who]);
     const end = await drive(p, s => s.end && s.step === 'done');
     ok(!!end, 'reached the day-2 card'); const L = await p.evaluate(() => __L), exp = expected(girl);
     compare(girl ? 'girl lines' : 'boy lines', L, exp);
+    { const C = (await p.evaluate(() => __cam)).filter(c => !c.err), E = (await p.evaluate(() => __cam)).filter(c => c.err), sb = C.filter(c => c.sBlocked), lb = C.filter(c => c.to && c.lBlocked), lb9 = C.filter(c => c.to && c.lBlocked9), off = C.filter(c => !c.centred);
+      log(`   camera: ${C.length} framed lines · speaker blocked ${sb.length} · listener blocked ${lb.length} (${lb9.length} with a .9 m allowance for what stands right beside the head, a trunk, a post) (of ${C.filter(c => c.to).length} with a listener) · speaker outside the middle 80% ${off.length} · re-framed by the search ${C.filter(c => c.free).length}${E.length ? ' · errors ' + E.length : ''}`);
+      for (const c of [...sb, ...lb, ...off].slice(0, 12)) log('     ', JSON.stringify(c));
+      ok(C.length >= 80 && !E.length, 'the camera check measured ' + C.length + ' lines'); ok(sb.length + lb9.length <= 2, 'speaker / listener visible: at most 2 of ' + C.length + ' lines have a blocked ray (KNOWN residual: the first line of 1-6 at the school tree and of 1-8 at the grocery, where something solid is in the frame on the frame the cut lands; measured ' + sb.length + ' speaker + ' + lb9.length + ' listener blocked)');  ok(off.length === 0, 'speaker\'s head in the middle 80% of the screen (' + off.length + ' outside)'); }
     // the scenes in order
     const steps = L.map(l => l.step).filter((s, i, a) => a.indexOf(s) === i); ok(steps.join() === 'pro,1-1,1-2,1-3,1-4,1-5,1-6,1-7,1-8,1-9,1-10,1-11'.split(',').slice(1).join(), 'scenes in order: ' + steps.join(' '));
     if (girl) { await p.close(); return; }

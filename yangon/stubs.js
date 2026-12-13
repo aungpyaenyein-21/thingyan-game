@@ -3,7 +3,7 @@
 // mid lines on the default path → the [ပြီးရင်] lines → May Thu's ✓ line. Branch beats (wrong pick, broken eggs, a cat that bolts, a shock …)
 // are never played here; story.js keeps them as data and docs/day1b plays each directly.
 //   T23b / T23c: write the real mission in its own file, set ACTS[id].mission in main.js, delete the scene's `stub` key in story.js.
-import { SCENES } from './story.js?v=6';
+import { SCENES } from './story.js?v=7';
 
 export const stubMission = id => async ctx => {
   await ctx.press('(mission — နောက်မှ)');

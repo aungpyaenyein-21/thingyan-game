@@ -4,25 +4,25 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=6'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=29';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=33';
-import { createHud, play } from './hud.js?v=8';
+import { createWorld, PAL, SKINS } from '../world.js?v=30';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=34';
+import { createHud, play } from './hud.js?v=9';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=16';
-import { buildRooms } from './rooms.js?v=22';
+import { buildRooms } from './rooms.js?v=23';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=31';
+import { startLife } from './life.js?v=32';
 import { createSound } from '../sound.js?v=3';
 import { makeCast, earBlush } from '../cast.js?v=25';
 import { createCarry, ITEMS } from '../carry.js?v=2';
 import { makeBike, seatOn } from '../bike.js?v=1';
 import { load as loadSave, save as store, fresh } from './save.js?v=20';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=15';
-import { createStory, GOALS, NIGHT } from './story.js?v=6';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=16';
+import { createStory, GOALS, NIGHT } from './story.js?v=7';
 import { createMandat } from './mandat.js?v=2';
-import { createDirector } from './talk.js?v=3';
+import { createDirector } from './talk.js?v=4';
 import { createCrew } from './crew.js?v=1';
 import { createList } from './list.js?v=1';
-import { createActs } from './acts.js?v=1';
+import { createActs } from './acts.js?v=2';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 27, z0: -5, z1: 30 }, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
   { x0: -150, x1: BOUNDS.x0, z0: 6.6, z1: 12.2, c: PAL.road }, { x0: 34, x1: 150, z0: 6.6, z1: 12.2, c: PAL.road },
@@ -252,7 +252,7 @@ const LOT_FRONT = V(L.STAGE.x, L.STAGE.z + 1.9);              // you come back t
 const BOWL_AT = V(5.9, -1.0);                                   // the lot's north-east corner, on the road edge: where Nga Zwe sets the bowl down (1-9) and it is gone (1-10)
 const MONK = V(L.MONASTERY.x - .6, L.MONASTERY.z + 1.0);       // Bwa Bwa, seated at the monastery all day (ဥပုသ်)
 const CHASE_POLY = [[-5.4, -4.3], [8.6, -4.3], [8.6, 4.6], [-5.4, 4.6]]; // 1-10: Mum's range for the chase — the lane's east corner (10.2) is out of it
-const AT5 = { ngazwe: [5.4, 3.3], maythu: [4.0, 4.0], phoekyaw: [6.0, 4.4], chocho: [5.0, 2.2] }; // the five at the lot's east side (the bus stop does not stand between them and the camera)
+const AT5 = { ngazwe: [5.9, 3.7], maythu: [4.3, 4.5], phoekyaw: [6.2, 4.6], chocho: [5.3, 5.0] }; // the five at the lot's east side (the bus stop does not stand between them and the camera)
 const ALL6 = ['floor', 'cloth', 'speaker', 'blossom', 'lights', 'flags'];
 
 // Phoe Kyaw's bike and his two buckets (1-2 on, he leaves them at the lot)
@@ -386,10 +386,11 @@ const CUES = {
     await Promise.race([thuraP, wait(12)]); // (he has long gone by, with the basket)
     put(sayagyi, 9.6, -2.0, -Math.PI / 2); sayagyi.act('whistle'); sound.fx('handbell', sayagyi.g.position);
     for (const k of [hero, ngazwe, maythu, phoekyaw]) k.anim.hold = true; // everyone stops mid-splash
+    W.orbit?.focus(V(5.0, 4.0, 1.0), { dist: 5.5, elev: .32, az: 1.45, t: .4 }); // the freeze, from the west (not over the bus stop and the bus)
     walk(chocho, [[ngazwe.g.position.x - .4, ngazwe.g.position.z - .35]], 'run', 2).then(() => face(chocho, hero)); // Cho Cho ducks behind Nga Zwe
     await wait(1.0); await walk(sayagyi, [[8.2, -1.6], [6.9, 1.8]], 'walk', 9); sayagyi.act('loop:handsback'); face(sayagyi, V(L.STAGE.x, L.STAGE.z));
   },
-  longBell: async () => { phoekyaw.anim.hold = false; phoekyaw.act('ring'); sound.fx('bike', phoekyaw.g.position); await wait(.9); phoekyaw.act('ring'); sound.fx('bike', phoekyaw.g.position); await wait(.7); for (const k of five()) k.anim.hold = false; },
+  longBell: async () => { W.orbit?.release(); phoekyaw.anim.hold = false; phoekyaw.act('ring'); sound.fx('bike', phoekyaw.g.position); await wait(.9); phoekyaw.act('ring'); sound.fx('bike', phoekyaw.g.position); await wait(.7); for (const k of five()) k.anim.hold = false; },
   sayaLeave: () => { walk(sayagyi, [[8.2, -1.6], [9.8, -2.0]], 'walk', 12).then(() => hide(sayagyi)); },
   // 1-10 (DAY1 §၁၁)
   patdown: async () => { ngazwe.anim.play('patdown'); await wait(2.4); },
@@ -425,13 +426,15 @@ const CUES = {
     await wait(1.2);
   },
   toRoom: async () => { // after the wash: the floor beside Bwa Bwa, the padauk on the shrine shelf
-    await hud.fade(true, 500); const m = ROOMS.home.mat; put(bwabwa, m.x + .6, m.z - .6, Math.PI / 2, .05); bwabwa.anim.setLoop('floor'); bwabwa.dry = false;
-    hero.g.position.set(m.x + 2.0, .05, m.z - .6); hero.g.rotation.y = -Math.PI / 2; hero.anim.setLoop('floor'); W.snapCam(); await hud.fade(false, 500);
+    await hud.fade(true, 500); const m = ROOMS.home.mat; put(bwabwa, m.x + .9, m.z + .8, 0, .05); bwabwa.anim.setLoop('floor'); bwabwa.dry = false; /* the two sit across a line that is side-on to the room's camera */
+    hero.g.position.set(m.x + 2.3, .05, m.z - .6); face(bwabwa, hero); face(hero, bwabwa); hero.anim.setLoop('floor'); W.snapCam(); await hud.fade(false, 500);
   },
   choice: () => new Promise(r => hud.menu({ title: 'မြေး၊ ဒီနေ့ သင်္ကြန် ဘယ်လို လည်ခဲ့လဲ။', close: null, items: NIGHT.map(([k, label]) => ({ label, on: () => { S.night[S.day - 1] = k; save(); r({ beat: k }); } })) })),
   ears: () => { hero.ch.blushEars(true); hero.anim.face?.('lie', 4); hero.anim.droop = 1; }, // not a lie: he did not dare tell
-  sleep: async () => {
-    const m = ROOMS.home.mat; await new Promise(r => day.walkTo(V(m.x, m.z), r)); hero.g.position.set(m.x, .05, m.z); hero.g.rotation.y = Math.PI; hero.anim.droop = 0; hero.anim.away = 0; hero.anim.setLoop('sleep');
+  sleep: async () => { // to his own mat, lie down on it, the camera on him, then the fade
+    const m = ROOMS.home.mat; hero.anim.setLoop('idle'); await new Promise(r => day.walkTo(V(m.x + 1.0, m.z), r));
+    hero.g.position.set(m.x, .05, m.z); hero.g.rotation.y = Math.PI / 2; hero.anim.droop = 0; hero.anim.away = 0; hero.anim.setLoop('sleep');
+    W.orbit?.focus(V(m.x, .3, m.z), { dist: 5.2, elev: .62, t: .5 }); await wait(2.6);
     await hud.fade(true, 1200); advance('done'); hero.ch.blushEars(false); await day.title(2); day.card('ရက် ၂ — မကြာခင်');
   },
 };
@@ -454,8 +457,9 @@ W.tick(() => { for (let i = cues.length - 1; i >= 0; i--) { const c = cues[i]; i
 // ---------- rooms: walk in off the street (shops) or the lane (home) ----------
 let inside = null, backTo = null, seated = null;
 const ROOM_NAME = { tea: 'ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', clothes: 'ရွှေရည် အထည်ဆိုင်', barber: 'ဆံပင်ညှပ်ဆိုင်', home: '' };
-function setInside(name, at) { const r = ROOMS[name]; inside = name; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'none'; /* the bucket stays outside */ W.setRoom(r); hero.g.position.set(at?.x ?? r.spawn.x, .05, at?.z ?? r.spawn.z); hero.g.rotation.y = Math.PI; W.snapCam(); day.range.watch(false); }
-function setOutside(at) { stand(); W.setRoom(null); inside = null; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'bucket'; hero.g.position.set(at.x, ground(at.x, at.z), at.z); hero.g.rotation.y = 0; W.snapCam(); day.range.watch(true); }
+const homeLamp = new THREE.PointLight('#ffcf94', 0, 12, 1.1); homeLamp.position.set(192, 2.2, 0); scene.add(homeLamp); // T23a: a lamp for the home room at night, so faces read (the room is lit by the dim night sky only)
+function setInside(name, at) { const r = ROOMS[name]; inside = name; homeLamp.intensity = name === 'home' && W.night() > .3 ? 16 : 0; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'none'; /* the bucket stays outside */ W.setRoom(r); hero.g.position.set(at?.x ?? r.spawn.x, .05, at?.z ?? r.spawn.z); hero.g.rotation.y = Math.PI; W.snapCam(); day.range.watch(false); }
+function setOutside(at) { homeLamp.intensity = 0; stand(); W.setRoom(null); inside = null; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'bucket'; hero.g.position.set(at.x, ground(at.x, at.z), at.z); hero.g.rotation.y = 0; W.snapCam(); day.range.watch(true); }
 async function enter(name) {
   hud.cinematic(true); await hud.fade(true, 350);
   backTo = name === 'home' ? HOME_OUT.clone() : W.player.g.position.clone(); setInside(name);
@@ -521,7 +525,7 @@ function stage(step) {
   letGo(); huddling = false; murmur = 0; music = ge('1-10'); checking = null; benchReady = false; day.range.set(null);
   // you
   if (step === '1-1') setInside('home', V(H.mat.x + .5, H.mat.z + .4));
-  else if (step === 'done') { setInside('home', V(H.mat.x, H.mat.z)); hero.anim.setLoop('sleep'); }
+  else if (step === 'done') { setInside('home', V(H.mat.x, H.mat.z)); hero.g.rotation.y = Math.PI / 2; hero.anim.setLoop('sleep'); }
   else { if (inside) setOutside(HOME_OUT); else day.range.watch(true);
     if (step === '1-9') put(hero, 4.6, 4.5, Math.PI); else if (step === '1-10') put(hero, 4.6, 4.3, Math.PI); else if (step === '1-11') put(hero, 9.5, -2.9, -Math.PI / 2); else if (step !== 'pro') put(hero, HOME_OUT.x, HOME_OUT.z, Math.PI);
     W.snapCam(); }
@@ -598,7 +602,11 @@ async function scene19() {
 }
 async function scene110() { crew.follow(false); hud.cinematic(true); await story.play('1-10'); scene111(); }
 function scene111() { hud.cinematic(false); day.goal(GOALS.nobody); } // you walk home along the lane (past the empty bench); the door starts the scene (enter('home'))
-async function scene111in() { await story.play('1-11'); hud.cinematic(true); } // (the night ends on a black screen and the card: no control back)
+async function scene111in() {
+  const H = ROOMS.home; hud.cinematic(true); /* Mum at the door, side-on to the room's camera, facing him: not behind him */
+  put(mom, H.mom.x + .9, H.mom.z - .9, 0, .05); hero.g.position.set(H.mom.x - 1.0, .05, H.mom.z + .3); face(mom, hero); face(hero, mom); W.snapCam();
+  await story.play('1-11'); hud.cinematic(true);
+} // (the night ends on a black screen and the card: no control back)
 
 // ---------- the five activities (acts.js): where each starts. T23b / T23c set ACTS[id].mission; until then a stub (stubs.js) stands in ----------
 const gp = c => V(c.g.position.x, c.g.position.z);

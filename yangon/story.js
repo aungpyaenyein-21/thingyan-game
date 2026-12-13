@@ -11,7 +11,7 @@
 // stub plays after its press (default branch only), stubDone = the done variant it plays. T23b/c delete `stub`.
 // Each line waits for the player (E / tap) — T16. ?autotalk brings back the timer.
 
-import { clusters } from './hud.js?v=8';
+import { clusters } from './hud.js?v=9';
 
 export const NAMES = { hero: '{name}', mom: 'အမေ', bwabwa: 'ဘွားဘွား', ngazwe: 'ငဇွဲ', maythu: 'မေသူ', phoekyaw: 'ဖိုးကျော်', chocho: 'ချိုချို',
   sayagyi: 'ဆရာကြီး', kozaw: 'ကိုဇော်', auntsein: 'အန်တီစိန်', ubatin: 'ဦးဘတင်', vendor: 'ဟင်းသီးဟင်းရွက်သည်', htoohtoo: 'ထူးထူး', umyint: 'ဦးမြင့်', grocer: 'ကုန်စုံဆိုင် ဦးလေး' };
@@ -228,7 +228,7 @@ export const SCENES = {
     [null, null, { cue: 'thura' }],
     [null, null, { cue: 'fiveSplash' }],
     [null, null, { cue: 'whistle' }],
-    ['sayagyi', 'ဟွန်း… မဆိုးဘူး။'],
+    ['sayagyi', 'ဟွန်း… မဆိုးဘူး။', { shot: 'close' }],
     [null, null, { cue: 'longBell' }],
     ['ngazwe', '「မဆိုးဘူး」 တဲ့ကွာ။', { to: 'hero', face: 'pout' }],
     ['chocho', 'ချိုချို သိတယ်၊ ဘိုးဘိုး 「မဆိုးဘူး」 ဆိုရင် အရမ်းကောင်းတာ။', { to: 'ngazwe', face: 'sly' }],
