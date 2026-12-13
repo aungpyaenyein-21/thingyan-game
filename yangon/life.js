@@ -1,12 +1,12 @@
-// yangon/life.js — the ward going about its day (docs/archive/STORY.md §၄): people chatting in knots, eating at the mohinga stall,
+// yangon/life.js — the ward going about its day: people chatting in knots, eating at the mohinga stall,
 // vendors on their stools calling out, shoppers and old folk with offering trays in the morning, a trishaw doing the
 // market run, bicycles, the odd car, the yellow YBS bus and the people waiting for it, kids with a drum of water by the
 // road, chinlone once the day cools. None of it is a quest; it's the street. main.js owns the story people.
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL } from '../world.js?v=27';
-import { ROAD } from './set.js?v=31';
+import { PAL } from '../world.js?v=28';
+import { ROAD } from './set.js?v=32';
 
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const { THREE, scene, bean, mesh, box, cyl, textTex, bubbleTex, rnd, pick } = W;

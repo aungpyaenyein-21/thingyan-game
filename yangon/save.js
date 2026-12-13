@@ -23,9 +23,3 @@ export function load() {
 }
 export const save = S => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 export const wipe = () => { try { localStorage.removeItem(KEY); } catch {} };
-
-// ---------- v4 leftovers: only downtown.js (⑤, unreachable in the v6 story) still imports these; they keep it loading ----------
-export const ITEMS = { nozzle: 'ရေပန်းခေါင်း' }, NEED = 9, ERRANDS = [], WHERE = {}; // ERRANDS/WHERE: the old main.js, until the day-1 flow replaces it
-export const party = S => S.step === 'done';
-export function finish(S, q) { if (!(S.parts ??= []).includes(q)) S.parts.push(q); save(S); return false; }
-export function travel(S, to) { S.at = to; save(S); location.reload(); }
