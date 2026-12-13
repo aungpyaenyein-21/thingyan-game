@@ -757,6 +757,7 @@ export class ChibiAnimator {
     if (name === 'splash' && this.ch.tool === 'gun' && this.ch.gun) name = 'squirt'; // whatever's in your hands
     if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = 'bowl';
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0;
+    if (name === 'jump' && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1; /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
   }
   setTool(t) { if (this.ch.tools.includes(t)) this.ch.tool = t; }
   skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one] * this._dur()) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
@@ -1026,7 +1027,29 @@ export class ChibiAnimator {
     if (!this.thrown && t > .44) { this.thrown = true; this.emit('throw', this.ch.arms[1].hand); }
     return p;
   }
+  /* T21: the jump for the glb hero (1-1: a happy hop on the way out of the house). The old jump sank the longer legs into the ground in the crouch and the landing,
+     and went up two thirds of his height with the legs hanging. Here the feet stay planted by IK while he is down, he pushes off the toes, tucks one knee in the air
+     with the arms thrown up and out, and lands toes first into a soft knee bend. Same length as the old one (ONESHOT.jump). */
+  _jumpGlb(p, t) {
+    const c = this.ch, l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), K = c.legK;
+    const tD = .11, tA = .17, v = 3.0, g = 13, tAir = 2 * v / g, tL = tA + tAir, tC = ONESHOT.jump - tL;
+    const down = (yb, ank, pitch) => { const [th, kn] = legIK(L1, L2, .015, hip0 + yb - ank), f = th - kn + pitch; return { y: yb / K, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: f, footR: f }; }; /* both feet on the ground, hips at yb */
+    p = { ...p, x: 0, sy: 1, legLy: 0, legRy: 0, legLz: 0, legRz: 0, hipsRy: 0, hipsRz: 0, spineRy: 0, expr: 'normal', mouth: 'smile' };
+    if (t < tD) { const e = ease(t / tD); /* sink, arms back */
+      Object.assign(p, down(-.11 * e, 0, 0), { spineRx: .32 * e, headRx: -.12 * e, armLx: .85 * e, armRx: .85 * e, armLz: .12, armRz: -.12, elbowL: -.25, elbowR: -.25 });
+    } else if (t < tA) { const e = ease((t - tD) / (tA - tD)); /* push off: up onto the toes, arms swing through */
+      Object.assign(p, down(-.11 * (1 - e) + .03 * e, .04 * e, .55 * e), { spineRx: .32 * (1 - e) - .05 * e, headRx: -.12, armLx: .85 - 3.0 * e, armRx: .85 - 3.0 * e, armLz: .12 + .2 * e, armRz: -.12 - .2 * e, elbowL: -.25, elbowR: -.25, mouth: 'open' });
+    } else if (t < tL) { const u = t - tA, k = u / tAir, s = Math.sin(k * Math.PI), q = ease(clamp01((k - .72) / .28)), d = ease(clamp01((k - .5) / .5)), m = (a, b) => a + (b - a) * q; /* in the air: q = legs reach for the ground, d = arms come down */
+      Object.assign(p, { y: (.03 + v * u - .5 * g * u * u) / K, legLx: m(-.15 - .8 * s, -.1), kneeL: m(.3 + 1.05 * s, .2), footL: m(.5, .32), legRx: m(.12 * s - .02, -.1), kneeR: m(.2 + .5 * s, .2), footR: m(.55, .32),
+        spineRx: -.08 + .12 * k, headRx: -.15 * (1 - k), armLx: (-2.15 - .3 * s) * (1 - d) - 1.2 * d, armRx: (-2.15 - .3 * s) * (1 - d) - 1.2 * d, armLz: (.32 + .5 * s) * (1 - d) + .8 * d, armRz: -(.32 + .5 * s) * (1 - d) - .8 * d,
+        elbowL: -.25 - .3 * s, elbowR: -.25 - .3 * s, expr: 'happy', mouth: 'open' });
+    } else { const u = (t - tL) / tC, b = Math.sin(Math.min(1, u * 1.15) * Math.PI) * (1 - u * .4), toe = 1 - ease(clamp01(u / .14)), e = ease(clamp01(u / .55)); /* land toes first, the knees take it, arms settle */
+      Object.assign(p, down(-.13 * b, .025 * toe, .32 * toe), { spineRx: .26 * b, headRx: -.05 * b, armLx: -1.2 * (1 - e), armRx: -1.2 * (1 - e), armLz: .8 * (1 - e) + .14 * e, armRz: -.8 * (1 - e) - .14 * e, elbowL: -.3, elbowR: -.3, expr: u < .5 ? 'happy' : 'normal' });
+    }
+    return p;
+  }
   _jump(p, t) {
+    if (this.ch.glb) return this._jumpGlb(p, t); /* T21 */
     const tA = .14, v = 4.0, g = 13, tAir = 2 * v / g, tC = ONESHOT.jump - tA - tAir;
     p = { ...p, expr: 'normal', mouth: 'open' };
     if (t < tA) { const e = ease(t / tA);
@@ -1132,7 +1155,8 @@ export class ChibiAnimator {
 
   _apply(p, dt) {
     const c = this.ch;
-    c.groundK = (c.groundK || 0) + ((GROUND.includes(this.loop) && !this.one ? 1 : 0) - (c.groundK || 0)) * clamp01(dt * 8); /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
+    c.groundK = (c.groundK || 0) + ((GROUND.includes(this.loop) && !this.one ? 1 : 0) - (c.groundK || 0)) * clamp01(dt * 8);
+    if (this.one === 'jump' && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
     c.body.position.set(p.x, p.y * c.legK, 0); c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
     c.hips.rotation.set(0, p.hipsRy, p.hipsRz); c.spine.rotation.set(p.spineRx + (c.hunch || 0), p.spineRy, p.spineRz);
     this.gazeV = (this.gazeV || 0) + ((this.gaze || 0) - (this.gazeV || 0)) * (1 - Math.exp(-dt * 10)); // T16

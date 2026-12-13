@@ -41,6 +41,11 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    `'splash'` at t > .34, then `'pour'` at 200/s until t = .46 (about 30 drops); `bucketPour` now reads
    `userData.mouthY` / `mouthR`; `world.js` uses `userData.pour0`. No game character has `tools: ['bowl']`
    yet (cast.js `ngazwe` still has empty hands): tuner only.
+5d. Jump for the glb hero — `chibi.js` `_jumpGlb` (called from `_jump` when `ch.glb`): feet planted by `legIK`
+   in the crouch and the landing, push off the toes, lower (v 3.0, was 4.0; hips rise about a third of his
+   height), one knee tucked, arms up and out, toes-first landing. Same length (`ONESHOT.jump`). `play()` skips
+   the cross-fade for a standing glb jump (`blendT = 1`), and `groundK` is forced to 1 during it. Known: a
+   jump started while walking still dips the feet about 1.4 cm during the cross-fade.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
