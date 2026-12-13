@@ -758,7 +758,7 @@ export class ChibiAnimator {
     if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = 'bowl';
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0;
     if (name === 'shake' && this.ch.glb) this.blendT = .17; /* T21: a flinch is sudden: only a short cross-fade into it */
-    if (name === 'jump' && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1; /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
+    if ((name === 'jump' || name === 'pick') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1; /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
   }
   setTool(t) { if (this.ch.tools.includes(t)) this.ch.tool = t; }
   skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one] * this._dur()) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
@@ -1012,7 +1012,19 @@ export class ChibiAnimator {
     });
   }
   // pickup: knees and back bend, eyes on the thing; the hand gets there by reach
-  _pick(p, t) { const k = Math.sin(Math.PI * clamp01(t / ONESHOT.pick)); Object.assign(p, { y: -.05 * k, legLx: -.5 * k, legRx: -.5 * k, kneeL: .9 * k, kneeR: .9 * k, footL: -.4 * k, footR: -.4 * k, spineRx: .6 * k, headRx: .2 * k, armLx: -.5 * k, armRx: -.5 * k }); return p; }
+  /* T21 picking something up, glb hero (1-3 the bowl from a bamboo bench, 1-4 the money from the hanging bucket, 1-7 a cable coil from the shop). The old pick always
+     bent to the ground. Here the bend follows the height of what the hands reach for (anim.reach, set by carry.js): at bench height or above he only leans in, for
+     the ground he folds at the hips and knees with the feet planted. No reach target = the ground, as before. */
+  _pickGlb(p, t) {
+    const c = this.ch, l0 = c.legs[0], r = this.reach.R || this.reach.L, k = Math.sin(Math.PI * clamp01(t / ONESHOT.pick));
+    let h = 0; if (r?.target) h = c.root.worldToLocal(r.target.isObject3D ? r.target.getWorldPosition(_a) : _a.copy(r.target)).y;
+    const b = clamp01((.3 - h) / .26) * k, lean = (.16 + .5 * clamp01((.3 - h) / .26)) * k, hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE);
+    const [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .015 + .05 * b, hip0 - .17 * b);
+    Object.assign(p, { y: -.17 * b / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn, legLz: .1 * b, legRz: -.1 * b,
+      spineRx: lean, headRx: .12 * k + .15 * b, armLx: -.55 * k, armRx: -.55 * k, elbowL: -.3 * k, elbowR: -.3 * k });
+    return p;
+  }
+  _pick(p, t) { if (this.ch.glb) return this._pickGlb(p, t); /* T21 */ const k = Math.sin(Math.PI * clamp01(t / ONESHOT.pick)); Object.assign(p, { y: -.05 * k, legLx: -.5 * k, legRx: -.5 * k, kneeL: .9 * k, kneeR: .9 * k, footL: -.4 * k, footR: -.4 * k, spineRx: .6 * k, headRx: .2 * k, armLx: -.5 * k, armRx: -.5 * k }); return p; }
   // CHARACTERS §1 ပစ်တာ ကြီး: the whole arm drawn right back, the body turning away, then a big swing through and a step
   _bigthrow(p, t) {
     if (this.ch.grip) { /* T21: the glb hero throws overarm: turn the right shoulder back and step, hips then chest come round, the arm follows through across the body (the hand's path: _pitch) */
@@ -1178,7 +1190,7 @@ export class ChibiAnimator {
   _apply(p, dt) {
     const c = this.ch;
     c.groundK = (c.groundK || 0) + ((GROUND.includes(this.loop) && !this.one ? 1 : 0) - (c.groundK || 0)) * clamp01(dt * 8);
-    if (this.one === 'jump' && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
+    if ((this.one === 'jump' || this.one === 'pick') && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
     c.body.position.set(p.x, p.y * c.legK, 0); c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
     c.hips.rotation.set(0, p.hipsRy, p.hipsRz); c.spine.rotation.set(p.spineRx + (c.hunch || 0), p.spineRy, p.spineRz);
     this.gazeV = (this.gazeV || 0) + ((this.gaze || 0) - (this.gazeV || 0)) * (1 - Math.exp(-dt * 10)); // T16

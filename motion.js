@@ -58,6 +58,17 @@ const proc = mk(-.7, false), glb = model ? mk(.7, true) : null;
 if (!glb) proc.ch.tuning = tuning; /* no model: the sliders drive the procedural kid, so the hook can still be seen */
 const prim = glb || proc, all = glb ? [proc, glb] : [proc];
 
+/* something to pick up (tuner only): a small box in front of him at one of three heights. The hands go to it the way carry.js drives a pick-up (reach weight up over .22 s, then back) */
+const PICKS = { none: null, ground: .04, bench: .27, chest: .43 }; let pickAt = 'none';
+const thing = new THREE.Mesh(new THREE.BoxGeometry(.11, .07, .11), new THREE.MeshLambertMaterial({ color: '#dfe5ea' })); thing.visible = false; scene.add(thing);
+const stand = new THREE.Mesh(new THREE.BoxGeometry(.3, 1, .22), new THREE.MeshLambertMaterial({ color: '#9a7a4e' })); stand.visible = false; scene.add(stand);
+const setPick = k => { pickAt = k; const y = PICKS[k]; thing.visible = y != null; stand.visible = y != null && y > .1; if (y != null) { thing.position.set(prim.ch.root.position.x, y, .25); stand.scale.y = y - .035; stand.position.set(prim.ch.root.position.x, (y - .035) / 2, .27); } };
+const _pl = new THREE.Vector3(), _pr = new THREE.Vector3();
+function reachPick(h) {
+  if (h.anim.one !== 'pick' || PICKS[pickAt] == null) { if (h.picking) { h.anim.reach.L = h.anim.reach.R = null; h.picking = false; } return; }
+  const t = h.anim.oneT, w = Math.min(1, t / .22) * (1 - Math.min(1, Math.max(0, (t - .4) / .15))), x = h.ch.root.position.x, y = PICKS[pickAt];
+  h.anim.reach.L = { target: _pl.set(x + .05, y, .25), w }; h.anim.reach.R = { target: _pr.set(x - .05, y, .25), w }; h.picking = true;
+}
 // ---- state ----
 let loop = 'walk', playing = true, rate = 1, compare = glb ? 'both' : 'proc', scroll = 0;
 const setLoop = n => { loop = n; for (const h of all) h.anim.setLoop(n); syncLoop(); };
@@ -65,10 +76,10 @@ const play = n => { for (const h of all) { if (n === 'shake') h.anim.soak(.6); h
 let hands = 'bucket'; const setHands = t => { hands = t; for (const h of all) h.ch.tool = t; }; /* with / without the bucket: the animator carries the bucket arm differently */
 function setCompare(c) {
   compare = c; proc.ch.root.visible = c !== 'glb' || !glb; if (glb) glb.ch.root.visible = c !== 'proc';
-  proc.ch.root.position.x = c === 'both' && glb ? -.7 : 0; if (glb) glb.ch.root.position.x = c === 'both' ? .7 : 0;
+  proc.ch.root.position.x = c === 'both' && glb ? -.7 : 0; if (glb) glb.ch.root.position.x = c === 'both' ? .7 : 0; setPick(pickAt);
 }
 function step(n = 1, dt = .05) {
-  for (let i = 0; i < n; i++) { for (const h of all) h.anim.update(dt); stepWater(dt); scroll = (scroll - prim.anim.speed * dt) % 1; grid.position.z = scroll; }
+  for (let i = 0; i < n; i++) { for (const h of all) { reachPick(h); h.anim.update(dt); } stepWater(dt); scroll = (scroll - prim.anim.speed * dt) % 1; grid.position.z = scroll; }
   renderer.render(scene, cam);
 }
 
@@ -131,6 +142,8 @@ const pp = el('button', { textContent: 'ရပ် / ဆက် (pause / play)', o
 panel.append(el('div', { className: 'grp' }, pp), btnGroup([[.25, '0.25×'], [.5, '0.5×'], [1, '1×']], () => rate, v => { rate = v; }));
 panel.append(el('h3', { textContent: 'ကင်မရာ (camera)' }), btnGroup([['front', 'ရှေ့ (front)'], ['side', 'ဘေး (side)'], ['q', '¾']], () => camName, setCam));
 panel.append(el('h3', { textContent: 'လက်ထဲမှာ (in hand)' }), btnGroup([['bucket', 'ရေပုံး (bucket)'], ['bowl', 'ဖလား (bowl · ငဇွဲ)'], ['none', 'လက်ဗလာ (empty)']], () => hands, setHands));
+const pickGrp = btnGroup([['none', 'မထား'], ['ground', 'မြေပေါ်'], ['bench', 'ခုံပေါ်'], ['chest', 'ရင်ဘတ်အမြင့်']], () => pickAt, setPick);
+panel.append(el('h3', { textContent: 'ကောက်စရာ ထားမယ့် အမြင့် (thing to pick up)' }), pickGrp);
 if (glb) panel.append(el('h3', { textContent: 'နှိုင်းယှဉ် (compare)' }), btnGroup([['glb', 'glb'], ['proc', 'procedural'], ['both', 'နှစ်ခုလုံး (both)']], () => compare, setCompare));
 else panel.append(el('div', { id: 'noglb', className: 'row', textContent: 'glb မတွေ့ပါ — procedural ကိုသာ ပြထားသည် (no glb found)' }));
 
@@ -144,7 +157,7 @@ panel.append(el('div', { className: 'grp' }, el('button', { textContent: 'JSON �
 try { const r = await fetch('motion/hero-glb.json'); if (r.ok) load(await r.json()); } catch { /* no saved tuning yet */ }
 setCam('front'); setCompare(compare); setLoop(loop);
 
-window.motionLab = { ChibiAnimator, pause: v => { playing = !v; }, THREE, scene, cam, renderer, anim: prim.anim, ch: prim.ch, proc, glb, all, tuning, setLoop, setHands, play, step, set, setDur, load, json, hasGlb: !!glb };
+window.motionLab = { ChibiAnimator, pause: v => { playing = !v; }, THREE, scene, cam, renderer, anim: prim.anim, ch: prim.ch, proc, glb, all, tuning, setLoop, setHands, setPick, play, step, set, setDur, load, json, hasGlb: !!glb };
 window.ready = true;
 let last = performance.now();
 renderer.setAnimationLoop(() => {

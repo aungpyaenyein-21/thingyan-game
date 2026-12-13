@@ -52,6 +52,12 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    ~.25 s, then a smaller, slower shake with feet planted by `legIK`, ending in a grin; drips from t .28).
    `play('shake')` on a glb starts with `blendT = .17`. In the game check: a hit while walking / running, a
    hit during another one-shot (layer only, no shake), many hits in a row, NPC kids are unchanged.
+5f. Pick-up, glb hero — `chibi.js` `_pickGlb` (from `_pick` when `ch.glb`): the bend follows the height of
+   `anim.reach.R / .L`'s target (root-local y: ≥ .3 = lean only, lower = hips and knees fold with the feet
+   planted by `legIK`; no target = the ground). `groundK` forced to 1 and no cross-fade from standing, like
+   the jump. Tuner: a box at ground / bench / chest height and `reachPick` copying carry.js's reach weights.
+   In the game check real carry.js picks: the bowl from the bench (two hands, to the chest socket), an item on
+   the ground, `deliver()` in yangon/main.js (plays `pick` with no reach target → ground bend).
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
