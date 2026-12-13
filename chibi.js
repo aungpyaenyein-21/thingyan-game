@@ -634,8 +634,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -762,7 +762,8 @@ export class ChibiAnimator {
     if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = 'bowl';
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0; this.pourObj = null;
     if (name === 'shake' && this.ch.glb) this.blendT = .17; /* T21: a flinch is sudden: only a short cross-fade into it */
-    if ((name === 'jump' || name === 'leap' || name === 'pick' || name === 'handup' || name === 'cheer') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1; /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
+    if ((name === 'jump' || name === 'leap' || name === 'pick' || name === 'handup' || name === 'cheer') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1;
+    if (name === 'startle') this.blendT = .15; /* sudden */ /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
   }
   setTool(t) { if (this.ch.tools.includes(t)) this.ch.tool = t; }
   skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one] * this._dur()) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
@@ -1106,6 +1107,17 @@ export class ChibiAnimator {
       Object.assign(p, { y: yb / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn + .55 * k, footR: th - kn + .55 * k }); }
     return p;
   }
+  /* T21 a start (1-10: the place where the bowl was left is empty — all five). The body jerks back off the sight: one foot steps back and takes the weight, the chest
+     and the head pull away, the hands come up in front of the chest (the free hand only, if one holds something), a held beat, and he comes slowly back. */
+  _startle(p, t) {
+    const c = this.ch, T = ONESHOT.startle, k = ease(clamp01(t / .13)) * (1 - ease(clamp01((t - .7) / (T - .7)))), j = Math.exp(-t * 9), tl = c.tool;
+    if (tl !== 'bowl') this._ikHand('R', -.02, -.3, .6, k); if (tl !== 'bucket') this._ikHand('L', .02, -.3, .6, k);
+    Object.assign(p, { spineRx: p.spineRx - .2 * k, headRx: p.headRx - .1 * k, sy: (p.sy ?? 1) + .04 * j * k, handLz: .5 * k, handRz: -.5 * k, mouth: k > .3 ? 'o' : 'smile' });
+    if (c.glb) { const l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [tL, kL] = legIK(L1, L2, .015 + .05 * k, hip0 - .022 * k), [tR, kR] = legIK(L1, L2, .015 - .13 * k, hip0 - .022 * k);
+      Object.assign(p, { y: -.022 * k / c.legK, legLx: -tL, kneeL: kL, footL: tL - kL, legRx: -tR, kneeR: kR, footR: tR - kR }); }
+    else Object.assign(p, { legRx: .3 * k, kneeR: .12 * k, footR: -.42 * k, legLx: -.1 * k, footL: .1 * k });
+    return p;
+  }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
      here the head goes most of the way round and the shoulders follow, it holds a beat, and comes back. anim.glanceDir: 1 = over his left shoulder (default), -1 = right.
      Not a STILL one-shot: he can do it while walking. */
@@ -1313,7 +1325,7 @@ export class ChibiAnimator {
   _apply(p, dt) {
     const c = this.ch;
     c.groundK = (c.groundK || 0) + ((GROUND.includes(this.loop) && !this.one ? 1 : 0) - (c.groundK || 0)) * clamp01(dt * 8);
-    if ((this.one === 'jump' || this.one === 'leap' || this.one === 'pick' || this.one === 'handup' || this.one === 'cheer') && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
+    if ((this.one === 'jump' || this.one === 'leap' || this.one === 'pick' || this.one === 'handup' || this.one === 'cheer' || this.one === 'startle') && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
     c.body.position.set(p.x, p.y * c.legK, 0); c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
     c.hips.rotation.set(0, p.hipsRy, p.hipsRz); c.spine.rotation.set(p.spineRx + (c.hunch || 0), p.spineRy, p.spineRz);
     this.gazeV = (this.gazeV || 0) + ((this.gaze || 0) - (this.gazeV || 0)) * (1 - Math.exp(-dt * 10)); // T16

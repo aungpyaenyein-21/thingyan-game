@@ -7,6 +7,19 @@ everything below (phase 1b). Phase 1b was checked by eye in `motion.html` only (
 measurements). No check script has been run on its final state.
 Read `CLAUDE.md` first (`?v=` chain, no `//` inside one-line expressions, `art/private` never committed).
 
+## Where things stand (end of 2026-12-13)
+- Code: branch `claude/motion` (pushed; no PR yet). Everything in 5a–5v below is on it. Nothing has been run
+  through the check scripts. `origin/main` has moved (see item I): merge first, then verify.
+- The creator's status list: `docs/MOTIONS.md` on branch `claude/motions-day1-status`, PR #69 (docs only, open).
+  Day 1, three kids: 34 done · 0 code-exists · 17 no code. Each motion was shown to the creator in
+  `motion.html` and pushed after his OK, one at a time. `startle` (5v) is built and pushed but NOT yet OK'd.
+- Still to build (day 1): two-person carry (speaker), ladder carry / climb / pick blossoms, the huddle,
+  catch the towel, go to bed; Nga Zwe: put the bowl down by the road, bare-hand splash, pat himself down,
+  eyes on the ground + clenched fist; May Thu: open / close the book, whisper. None of the new motions is
+  wired into a scene yet.
+- To look at the work: serve the worktree without caching (the files changed after the `?v=` bump) and open
+  `motion.html`; default model `art/private/hero-face.glb` (not in git).
+
 ## What changed in phase 1b
 Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `motion/hero-glb.json`.
 
@@ -127,6 +140,9 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    carry.js timers. A hold that starts mid-pour sends the rest of that throw's water at once (`pourObj`,
    `pourEnd`, `pourRate`, set when a throw releases), so it does not come out in two halves (the creator saw
    that). Check a held one-shot resumes and ends cleanly, and the total stays 64 (bucket) / ~30 (bowl) drops.
+5v. Startled step back — new one-shot `startle` (1.15 s, STILL, short cross-fade): the right foot steps back
+   (per-leg `legIK` on a glb; plain angles otherwise), chest and head pull away, hands up by `_ikHand` (free
+   hands only). For 1-10, all three kids. The root does not move: it reads as a step back in place.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
