@@ -700,6 +700,7 @@ export class ChibiAnimator {
     this.loop = 'idle'; this.one = null; this.oneT = 0; this.T = 0; this.phi = 0; this.freq = 0;
     this.from = base(); this.out = base(); this.blendT = 1;
     this.tailA = 0; this.tailV = 0; this.lastStance = 0; this.seed = Math.random() * 10; this.chat = null; this.talking = false; this.flapT = 0; this.flapI = 0;
+    this.droop = 0; this.away = 0; this.droopK = 0; this.awayK = 0; /* T21 held posture: anim.droop 0..1 = head down, shoulders round, arms limp (kept until set back to 0) · anim.away -1..1 = the face turned aside (not meeting someone's eyes) */
     this.load = null; this.reach = { L: null, R: null }; // T4 carry: load = 'hand' | 'front' | 'head' (upper-body layer) · reach.L/R = { target: Object3D | world Vector3, w: 0..1 } (arm IK)
     this.kid = ch.opts?.age === 'kid'; this.hopGap = [3, 5]; this.hopOK = true; this.hopT = null; this.hopK = -1; // T9 hop-skip (no Math.random here: cast.html's regression replays a seeded sequence)
   }
@@ -768,7 +769,7 @@ export class ChibiAnimator {
     if (!c.bubble) { c.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoteTex(kind), depthWrite: false })); c.bubble.renderOrder = 10; c.root.add(c.bubble); }
     c.bubble.material.map = emoteTex(kind); c.bubble.visible = true; this.emT = 0; this.emDur = dur;
   }
-  get speed() { return STILL.includes(this.one) ? 0 : LOOPS[this.loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(this.loop) * this.strideOf(this.loop) * this._tn('speed'); } // ground speed (units/s)
+  get speed() { return STILL.includes(this.one) ? 0 : LOOPS[this.loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(this.loop) * this.strideOf(this.loop) * this._tn('speed') * (1 - .28 * (this.droopK || 0)); } // ground speed (units/s) · T21: slower with a droop
   /* T21 motion tuning (docs/plans/T21.md): ch.tuning = { loops: { walk: { cycle, speed, leg, knee, arm, elbow, bounce, lean, sway, head } }, oneshots: { jump: { dur } } } (multipliers, default 1). No tuning -> every call here returns 1 / does nothing. */
   _tn(key, loop = this.loop) { const v = this.ch.tuning?.loops?.[loop]?.[key]; return v > 0 || v === 0 ? v : 1; }
   _dur() { const d = this.ch.tuning?.oneshots?.[this.one]?.dur; return d > 0 ? Math.min(3, Math.max(.3, d)) : 1; }
@@ -785,7 +786,7 @@ export class ChibiAnimator {
   _gait(p, name, e, f) {
     const c = this.ch, l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, LL = L1 + L2, G = GAITS[name]; if (!(L1 > 0 && L2 > 0) || !G) return;
     const g = clamp01(e.gait), roll = e.roll ?? 1, lift = e.knee ?? 1, bob = e.bounce ?? 1, D = G.D, Lf = .22 * LL;
-    const fq = (LOOPS[name].f || 0) * this.gaitOf(name) * this._tn('cycle', name); if (!(fq > .05)) return;
+    const fq = (LOOPS[name].f || 0) * this.gaitOf(name) * this._tn('cycle', name) * (1 - .2 * (this.droopK || 0)); if (!(fq > .05)) return;
     const need = this.speed / c.scale * D / fq, S = Math.min(need, G.Smax * LL); this.slip = need > 0 ? 1 - S / need : 0; /* longer than the legs can step = the rest skates */
     const cf = Math.cos(f), sf = Math.sin(f), frac = x => x - Math.floor(x), sm = t => t * t * (3 - 2 * t), qL = frac((f - Math.PI / 2) / (2 * Math.PI)), zF = G.zF * S;
     let h;
@@ -816,7 +817,7 @@ export class ChibiAnimator {
   update(dt) {
     this.T += dt; this.blendT += dt;
     const L = LOOPS[this.loop];
-    this.freq += ((L.f || 0) * this.gaitOf(this.loop) * this._tn('cycle') - this.freq) * clamp01(dt * 6);
+    this.freq += ((L.f || 0) * this.gaitOf(this.loop) * this._tn('cycle') * (1 - .2 * (this.droopK || 0)) - this.freq) * clamp01(dt * 6);
     const phi0 = this.phi; this.phi += this.freq * Math.PI * 2 * dt;
     this.slip = 0; /* T21: only a gait loop that cannot keep up sets it */
     let pose = this._loopPose(this.loop);
@@ -827,6 +828,8 @@ export class ChibiAnimator {
     if ((c.tool === 'bucket' || c.hang) && walking) { pose.armLx *= .3; pose.armLz = Math.max(pose.armLz, .3); pose.elbowL = -.06; } // a heavy bucket / basket: arm straight, out from the leg
     if (this.chat && !['walk', 'jog', 'run', 'push', 'carry', 'cycle'].includes(this.loop)) this._chat(pose, sat);
     if (this.load && walking) this._loadPose(pose);
+    this.droopK += (clamp01(this.droop || 0) - this.droopK) * clamp01(dt * 2.2); this.awayK += (Math.max(-1, Math.min(1, this.away || 0)) - this.awayK) * clamp01(dt * 3);
+    if (this.droopK > .002 || Math.abs(this.awayK) > .002) this._droop(pose, this.droopK, this.awayK, sat);
     if (this.hitT > 0 && c.glb) this._flinch(pose, clamp01((.7 - this.hitT) / .07) * ease(clamp01(this.hitT / .4))); /* T21: splashed */
     if (this.ch.tuning) this._tune(pose, this.loop);
     if (this.one) {
@@ -1165,6 +1168,16 @@ export class ChibiAnimator {
   _standup(p, t) { // p is the standing pose: lean forward, push on the knees, rise
     const k = ease(clamp01(t / ONESHOT.standup)), o = mix(sitPose(base(), this.T), p, k), m = Math.sin(Math.PI * k);
     o.spineRx += .55 * m; o.armLx += -.5 * m; o.armRx += -.5 * m; o.elbowL -= .4 * m; o.elbowR -= .4 * m; return o;
+  }
+  /* T21 a held, low posture (1-10: the bowl is gone, 「ဘွားဘွား ညနေ ပြန်လာတော့မယ်…」 · 1-11: he cannot tell grandma · the quiet walk home). Not a bow: the head hangs,
+     the shoulders round, the arms go limp and barely swing; walking it is slower too (the cadence and the ground speed together: see update / speed). k 0..1.
+     a = the face turned aside (1-11, 「ဘွားဘွားကို မကြည့်ဘဲ」). A layer over standing, sitting on the floor and walking; a one-shot on top still plays. */
+  _droop(p, k, a, sat) {
+    const mv = LOOPS[this.loop].f > 0;
+    p.headRx += .5 * k; p.headRz += .05 * k; p.spineRx += (mv ? .09 : sat ? .13 : .14) * k; p.sy = (p.sy ?? 1) - .02 * k;
+    if (!sat) { p.armLz *= 1 - .5 * k; p.armRz *= 1 - .5 * k; p.elbowL += (-.1 - p.elbowL) * .6 * k; p.elbowR += (-.1 - p.elbowR) * .6 * k; }
+    if (mv) { p.armLx *= 1 - .6 * k; p.armRx *= 1 - .6 * k; p.spineRy *= 1 - .4 * k; p.headRy *= 1 - .5 * k; }
+    p.headRy += .52 * a; p.spineRy += .1 * a; p.headRx += .06 * Math.abs(a) * (1 - k);
   }
   /* T21 splashed (the glb hero; 1-2, 1-3, 1-4, 1-9: sudden, he is not hurt): the shoulders jump, the forearms come up in front of the chest, the face turns away and down
      with the eyes shut, the body leans back off the water. k 0..1. An upper-body layer over whatever he is doing; the bucket arm only twitches. */

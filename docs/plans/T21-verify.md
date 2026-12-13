@@ -64,6 +64,13 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    With tool `bowl` the bowl sits between both hands while it is offered. NOT wired into the game: carry.js
    `give()` still moves one hand and plays nothing; scenes 1-3 / 1-6 need to call these (and hand the prop to
    the taker at the hold). No blossom-branch prop yet.
+5h. Held low posture — `chibi.js`: `anim.droop` (0..1, kept until set back) and `anim.away` (-1..1), smoothed
+   into `droopK` / `awayK` in `update`, applied by `_droop` (head hangs, shoulders round, arms limp and
+   barely swinging; `away` turns the face aside). Not glb-gated: nothing sets these yet, so 0 = no change.
+   With a droop the walk is slower: cadence × (1 - .2 k) in `update` and `_gait`, ground speed × (1 - .28 k)
+   in `speed` (measured: 1.14 → .82 units/s, slip 0). For 1-10 (standing, then the walk home) and 1-11
+   (sitting on the floor: `droop` for 「…」, `away` for 「ပျော်တယ်」). The old `bow` / `lift` one-shots (cast.js,
+   used for day 4) are untouched and still look too deep on the glb. Scenes do not set droop / away yet.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
