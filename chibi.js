@@ -632,7 +632,7 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15 };
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4 };
 const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
@@ -1042,6 +1042,14 @@ export class ChibiAnimator {
     const sL = solveArm(_a.set(-.16 * R, y, z), 1, _ikq, up, lo); aL.sh.quaternion.slerp(sL.q, w); aL.elbow.rotation.x += (sL.e - aL.elbow.rotation.x) * w;
     const sR = solveArm(_a.set(.16 * R, y, z), -1, _ikq, up, lo); aR.sh.quaternion.slerp(sR.q, w); aR.elbow.rotation.x += (sR.e - aR.elbow.rotation.x) * w;
     return w;
+  }
+  /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
+     here the head goes most of the way round and the shoulders follow, it holds a beat, and comes back. anim.glanceDir: 1 = over his left shoulder (default), -1 = right.
+     Not a STILL one-shot: he can do it while walking. */
+  _glance(p, t) {
+    const k = ease(clamp01(t / .3)) * (1 - ease(clamp01((t - .95) / .4))), s = this.glanceDir < 0 ? -1 : 1;
+    p.headRy += .95 * s * k; p.spineRy += .3 * s * k; p.hipsRy += .07 * s * k; p.headRx += .05 * k; p.headRz += -.06 * s * k;
+    return p;
   }
   /* T21 picking something up, glb hero (1-3 the bowl from a bamboo bench, 1-4 the money from the hanging bucket, 1-7 a cable coil from the shop). The old pick always
      bent to the ground. Here the bend follows the height of what the hands reach for (anim.reach, set by carry.js): at bench height or above he only leans in, for

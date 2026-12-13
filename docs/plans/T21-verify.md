@@ -76,6 +76,9 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    `ch.glb` branch (shrug: hands out to the sides by IK, no forced face; scratch: the hand goes to the back
    of the head). `nod` was looked at on the glb and left as it is. `cast.js` changed after the branch's
    `?v=` bump: check its importers. The non-glb branches are untouched.
+5j. Glance back — new one-shot `glance` (1.4 s, not STILL; `anim.glanceDir` 1 = over his left shoulder, -1 =
+   right): head most of the way round, shoulders follow, a held beat. For 1-3. Not wired into a scene. Check
+   it does not fight `anim.gaze` (T16 talk gaze adds to `headRy` in `_apply`).
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
