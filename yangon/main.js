@@ -2,24 +2,24 @@
 // missions for the kids' mandat on the lot (M1 the cloth, M2 the speaker, M3 the lights — water in every one), five o'clock
 // at the mandat, the silver bowl that slips over ④'s fence, and the night question. day.js runs the daily rhythm (phase,
 // Mum's range, goal line, cards), story.js holds the lines, mandat.js the mandat, carry.js the bowl and what you hold.
-// The v4 "nine favours + Mandalay bus + Phoe Tha" flow is gone (git history / docs/archive); the shops, the tea shop's
+// The v4 "nine favours + Mandalay bus + Phoe Tha" flow is gone (git history); the shops, the tea shop's
 // people and the street life stay — on day 1 they're out of Mum's range.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=5'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=26';
+import { createWorld, PAL, SKINS } from '../world.js?v=27';
 import { CAT_COATS } from '../critters.js?v=16';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=30';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=31';
 import { createHud, play } from './hud.js?v=7';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=15';
-import { buildRooms } from './rooms.js?v=19';
+import { buildRooms } from './rooms.js?v=20';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=28';
+import { startLife } from './life.js?v=29';
 import { bulbs } from './bulbs.js?v=1';
 import { createSound } from '../sound.js?v=3';
 import { makeCast, earBlush } from '../cast.js?v=23';
 import { createCarry, ITEMS } from '../carry.js?v=1';
 import { makeBike, seatOn } from '../bike.js?v=1';
-import { load as loadSave, save as store, fresh } from './save.js?v=17';
-import { createDay, debugStart, PHASE_OF, STEPS, STEP_LABELS } from './day.js?v=12';
+import { load as loadSave, save as store, fresh } from './save.js?v=18';
+import { createDay, debugStart, PHASE_OF, STEPS, STEP_LABELS } from './day.js?v=13';
 import { createStory, GOALS, NIGHT } from './story.js?v=5';
 import { createMandat } from './mandat.js?v=1';
 import { createDirector } from './talk.js?v=2';
@@ -115,7 +115,7 @@ const tailor = npc({ age: 'adult', hair: 'bun', topStyle: 'yinphone', shirt: '#7
 const phoneGirl = npc({ age: 'adult', hair: 'long', topStyle: 'tee', shirt: '#f2c14e', bottom: 'skirt', hat: 'none', x: 26.1, z: 4.95 }, .14);
 const frondMan = npc({ age: 'adult', hair: 'short', topStyle: 'tank', shirt: '#86b96d', bottom: 'longyi', hat: 'bucket', x: -6.9, z: 25.1 });
 const mohingaLady = npc({ age: 'adult', hair: 'bun', topStyle: 'yinphone', shirt: '#e9a0b4', bottom: 'htamein', hat: 'none', x: 9.4, z: 15.0, ry: 0 });
-// ④ pagoda + monastery: monks are never splashed (dry) and never joked about (docs/archive/VISION.md §၉)
+// ④ pagoda + monastery: monks are never splashed (dry) and never joked about
 const ROBE = { topStyle: 'long', shirt: '#9a3a2a', bottom: 'longyi', bottomColor: ['#8a3a2a', '#a8432f'], hair: 'buzz', hairColor: '#3a2a26', hat: 'none', thanaka: false, flower: false, garland: false };
 const novices = [npc({ ...ROBE, age: 'kid', x: L.WELL.x, z: L.WELL.z + .2 }), npc({ ...ROBE, age: 'kid', x: L.POND.x - .4, z: L.POND.z + 1 })];
 const abbot = npc({ ...ROBE, age: 'elder', x: L.MONASTERY.x, z: L.MONASTERY.z - .4, ry: 0 });
