@@ -96,6 +96,10 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    need its own pencil / cap placement).
    `notebook()` on a glb with `ch.grip`: the book is carried by its top edge, flat against the leg
    (`bookHome` follows); while writing a glb holds it at (.03, .16, .25) on the chest, tipped -1.2.
+5o. May Thu shielding her book — new one-shot `shield` (1.8 s) in `cast.js`: turn away, round the back, the
+   book hugged to the chest (moved onto the spine at k > .45, home near the end, like `_note`), hands on it by
+   `_ikHand` on a glb. For 1-2 (the bucket on the huddle). The old `refuse` loop is untouched. A one-shot
+   ends by itself: if the scene needs her to hold longer, it must replay or the length must be a parameter.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

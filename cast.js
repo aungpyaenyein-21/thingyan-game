@@ -178,7 +178,7 @@ ChibiAnimator.prototype._loopPose = function (name) { if (!EXTRA_LOOPS[name]) re
 const bell = (t, a, b, r = .3) => ease(clamp01((t - a) / .3)) * (1 - ease(clamp01((t - b) / r))); // 0 → 1 after a, back to 0 after b
 const moveTo = (m, parent, x, y, z, rx = 0, ry = 0, rz = 0) => { parent.add(m); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); };
 const moveHome = (m, h) => { h.parent.add(m); m.position.copy(h.pos); m.rotation.copy(h.rot); };
-Object.assign(ONESHOT, { bow: 2.4, lift: 2.6, note: 2.2, lob: 1.5, whistle: 1.6, towel: 2.0, goggles: .9, shrug: 1.6, scold: 1.6, ring: 1.4,
+Object.assign(ONESHOT, { shield: 1.8, bow: 2.4, lift: 2.6, note: 2.2, lob: 1.5, whistle: 1.6, towel: 2.0, goggles: .9, shrug: 1.6, scold: 1.6, ring: 1.4,
   point: 1.3, hips: 1.4, scratch: 1.4, nod: 1.0, polish: 2.5 }); // T10 talk gestures (yangon/talk.js): pose only, no props, anyone can play them
 export const GESTURES = ['point', 'hips', 'scratch', 'nod'];
 Object.assign(ChibiAnimator.prototype, {
@@ -186,6 +186,18 @@ Object.assign(ChibiAnimator.prototype, {
   _bow(p, t) { const k = bell(t, 0, 2.0, .35); Object.assign(p, { headRx: .7 * k, spineRx: .18 * k, armLx: -.3 * k, armRx: -.3 * k, armLz: -.22 * k, armRz: .22 * k, elbowL: -.55 * k, elbowR: -.55 * k, handLz: .5 * k, handRz: -.5 * k, sy: 1 - .03 * k, expr: 'normal', mouth: 'smile' }); return p; },
   // from that bow: the head comes up slowly, chin lifts, chest out, hands open at the sides — and he speaks
   _lift(p, t) { const k = 1 - ease(clamp01((t - .6) / 1.0)), talk = t > 1.5; Object.assign(p, { headRx: .7 * k - .14 * (1 - k), spineRx: .18 * k - .08 * (1 - k), armLx: -.3 * k, armRx: -.3 * k, armLz: -.22 * k + .18 * (1 - k), armRz: .22 * k - .18 * (1 - k), elbowL: -.55 * k - .3 * (1 - k), elbowR: -.55 * k - .3 * (1 - k), handLz: .5 * k + .9 * (1 - k), handRz: -.5 * k - .9 * (1 - k), expr: 'normal', mouth: talk && Math.sin(t * 14) > 0 ? 'open' : 'smile' }); return p; },
+  /* T21 `shield` (May Thu, 1-2: a bucket is dumped on the huddle; she turns her back to it and covers her book so the list stays dry). Calm, not a panic: a quick turn
+     away, the back rounds over the book, which is hugged flat to the chest under both forearms, a held beat, then back. The old `refuse` loop (arms thrown up in
+     front of the face) stays for the chibi. On a glb the hands go onto the book by IK. */
+  _shield(p, t) {
+    const c = this.ch, T = ONESHOT.shield, k = ease(clamp01(t / .2)) * (1 - ease(clamp01((t - (T - .55)) / .45)));
+    Object.assign(p, { spineRy: p.spineRy + .7 * k, hipsRy: p.hipsRy + .22 * k, spineRx: p.spineRx + .32 * k, headRx: p.headRx + .42 * k, headRy: p.headRy + .22 * k, kneeL: .2 * k, kneeR: .2 * k, legLx: -.1 * k, legRx: -.1 * k, footL: -.1 * k, footR: -.1 * k, y: -.02 * k, sy: 1 - .02 * k,
+      armLx: -.9 * k, armRx: -.9 * k, elbowL: -1.9 * k, elbowR: -1.9 * k, armLz: -.25 * k, armRz: .25 * k, expr: k > .4 ? 'squint' : 'normal', mouth: 'smile' });
+    if (c.glb) { const sL = c.arms[0].sh.position, sR = c.arms[1].sh.position; this._ikHand('L', -.03 - sL.x, .17 - sL.y, .135 - sL.z, k, false); this._ikHand('R', .03 - sR.x, .12 - sR.y, .14 - sR.z, k, false); }
+    if (k > .45 && !this.thrown) { this.thrown = true; if (c.book) moveTo(c.book, c.spine, 0, .15, .105, .1, Math.PI, 0); } /* flat against the chest, the page inwards */
+    if (t > T - .42 && this.thrown === true) { this.thrown = 'back'; if (c.book) moveHome(c.book, c.bookHome); }
+    return p;
+  },
   // the debt book: left hand holds it open at chest height, the pencil leaves the ear for the right hand and scribbles, head down reading
   _note(p, t) { const k = bell(t, 0, 1.8, .35), c = this.ch, scr = k > .9 ? Math.sin(t * 26) : 0; Object.assign(p, { armLx: -.7 * k, elbowL: -1.9 * k, armLz: .3 * k, handLz: -.6 * k, armRx: -.95 * k, elbowR: -1.95 * k + .06 * scr, armRz: -.55 * k, handRz: .9 * k + .3 * scr, headRx: .5 * k, headRy: .15 * k, spineRx: .1 * k, expr: 'normal', mouth: 'smile' });
     // while she writes, the open book sits in front of her chest tilted up to her eyes (on the spine, so it can't vanish inside an arm) and the pencil is in the right hand
