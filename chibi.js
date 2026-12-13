@@ -760,7 +760,7 @@ export class ChibiAnimator {
   play(name) {
     if (name === 'splash' && this.ch.tool === 'gun' && this.ch.gun) name = 'squirt'; // whatever's in your hands
     if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = 'bowl';
-    this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0;
+    this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0; this.pourObj = null;
     if (name === 'shake' && this.ch.glb) this.blendT = .17; /* T21: a flinch is sudden: only a short cross-fade into it */
     if ((name === 'jump' || name === 'leap' || name === 'pick' || name === 'handup' || name === 'cheer') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1; /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
   }
@@ -818,6 +818,13 @@ export class ChibiAnimator {
   _xfade() { this.from = { ...this.out }; this.blendT = 0; }
 
   update(dt) {
+    /* T21 anim.hold: frozen on the spot (1-9: the headmaster's whistle, everyone stops mid-splash). Time stands still for the pose, whatever it was in the middle of;
+       a small jolt marks the moment (holdT counts real time). Set it back to false and the motion carries on from where it stopped. */
+    if (this.hold) {
+      if (this.holdT == null && this.pourObj && this.pourT < this.pourEnd) { /* stopped in the middle of pouring: the water already on its way leaves now, in one go (not half now and half when he moves again) */
+        const n = Math.floor((this.pourEnd - this.pourT) * this.pourRate); if (n > 0) { this.pourObj.userData.pourN = n; this.emit('pour', this.pourObj); } this.pourT = this.pourEnd; }
+      this.holdT = (this.holdT ?? 0) + dt; dt = 0;
+    } else this.holdT = null;
     this.T += dt; this.blendT += dt;
     const L = LOOPS[this.loop];
     this.freq += ((L.f || 0) * this.gaitOf(this.loop) * this._tn('cycle') * (1 - .2 * (this.droopK || 0)) - this.freq) * clamp01(dt * 6);
@@ -833,6 +840,7 @@ export class ChibiAnimator {
     if (this.load && walking) this._loadPose(pose);
     this.droopK += (clamp01(this.droop || 0) - this.droopK) * clamp01(dt * 2.2); this.awayK += (Math.max(-1, Math.min(1, this.away || 0)) - this.awayK) * clamp01(dt * 3);
     if (this.droopK > .002 || Math.abs(this.awayK) > .002) this._droop(pose, this.droopK, this.awayK, sat);
+    if (this.hold) { const j = Math.exp(-this.holdT * 8); pose.sy = (pose.sy ?? 1) + .045 * j; pose.headRx -= .1 * j; pose.spineRx -= .05 * j; } /* the jolt of stopping dead */
     if (this.hitT > 0 && c.glb) this._flinch(pose, clamp01((.7 - this.hitT) / .07) * ease(clamp01(this.hitT / .4))); /* T21: splashed */
     if (this.ch.tuning) this._tune(pose, this.loop);
     if (this.one) {
@@ -1197,8 +1205,8 @@ export class ChibiAnimator {
       kneeL: .15 * hold + .25 * wind, kneeR: .15 * hold + .35 * wind, legLx: -.1 * wind - .3 * thr, footL: .1 * wind + .3 * thr, legRx: .1 * wind, footR: -.1 * wind,
       expr: thr > .5 ? 'happy' : 'normal', mouth: thr > .3 ? 'open' : 'smile' });
     if (this.ch.grip) { const r = 1 - ease(clamp01((t - .6) / .3)); p.armLx *= r; p.armRx *= r; p.elbowL = p.elbowL * r - .15 * (1 - r); p.elbowR = p.elbowR * r - .15 * (1 - r); p.armLz = p.armLz * r + .14 * (1 - r); p.armRz = p.armRz * r - .14 * (1 - r); } /* T21: the glb hero's arms come back to his sides after the throw (the hands themselves follow the bucket: _heave) */
-    if (!this.thrown && t > .46) { this.thrown = true; this.pourT = t; this.emit('splash', this.ch.bucket); }
-    else if (this.thrown && this.ch.bucket.userData.pour && t < .6) { const n = Math.floor((t - this.pourT) * 400); if (n > 0) { this.pourT += n / 400; this.ch.bucket.userData.pourN = n; this.emit('pour', this.ch.bucket); } } /* T21: the rest of the bucketful, as it tips */
+    if (!this.thrown && t > .46) { this.thrown = true; this.pourT = t; this.pourEnd = .58; this.pourRate = 400; this.pourObj = this.ch.bucket.userData.pour ? this.ch.bucket : null; this.emit('splash', this.ch.bucket); }
+    else if (this.thrown && this.ch.bucket.userData.pour && t < .58) { /* 16 + 400/s × .12 s = 64 drops, the game's bucketful */ const n = Math.floor((t - this.pourT) * 400); if (n > 0) { this.pourT += n / 400; this.ch.bucket.userData.pourN = n; this.emit('pour', this.ch.bucket); } } /* T21: the rest of the bucketful, as it tips */
     return p;
   }
   /* T21 the bowl throw (Nga Zwe, day 1). Like the bucket, the bowl always has water in it (the creator: no scooping): swing it back past the right hip,
@@ -1211,7 +1219,7 @@ export class ChibiAnimator {
       armLx: .25 * w - .35 * f, armLz: .2 + .35 * (w + f), elbowL: -.35, expr: f > .4 ? 'happy' : 'normal', mouth: f > .3 ? 'open' : 'smile' });
     p.footL = -(p.legLx + p.kneeL); p.footR = -(p.legRx + p.kneeR) + .3 * f;
     const B = this.ch.bowl;
-    if (!this.thrown && t > .34) { this.thrown = true; this.pourT = t; this.emit('splash', B); }
+    if (!this.thrown && t > .34) { this.thrown = true; this.pourT = t; this.pourEnd = .46; this.pourRate = 200; this.pourObj = B; this.emit('splash', B); }
     else if (this.thrown && t < .46) { const n = Math.floor((t - this.pourT) * 200); if (n > 0) { this.pourT += n / 200; B.userData.pourN = n; this.emit('pour', B); } }
     return p;
   }

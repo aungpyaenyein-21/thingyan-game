@@ -121,6 +121,12 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
 5t. Fist in the air — new one-shot `cheer` (1.5 s, STILL): a dip, then up on the toes with one fist high by
    `_ikArc` (the left one when the bowl is held), the other fist at the waist unless it holds the bucket. For
    1-9. Same glb planting rules as `jump`.
+5u. Freeze — `anim.hold` (in `update`: `dt` becomes 0 for the whole pose update while it is true, so loops,
+   one-shots, blinks, the wet timer and `hitT` all stand still; `holdT` counts real time for a small jolt).
+   For 1-9 (the whistle). Things outside the animator keep running: world.js water already in the air,
+   carry.js timers. A hold that starts mid-pour sends the rest of that throw's water at once (`pourObj`,
+   `pourEnd`, `pourRate`, set when a throw releases), so it does not come out in two halves (the creator saw
+   that). Check a held one-shot resumes and ends cleanly, and the total stays 64 (bucket) / ~30 (bowl) drops.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

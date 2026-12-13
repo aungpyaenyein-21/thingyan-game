@@ -148,6 +148,8 @@ let droop = 0, away = 0; const setDroop = v => { droop = +v; for (const h of all
 panel.append(el('h3', { textContent: 'ကိုယ်ဟန် ထိန်းထား (held posture)' }), slider('ခေါင်းငုံ့ · စိတ်ဓာတ်ကျ', 'head down, limp (stand / floor sit / walk)', 0, 1, () => droop, setDroop), btnGroup([[-1, 'မျက်နှာလွှဲ ညာ'], [0, 'မလွှဲ'], [1, 'မျက်နှာလွှဲ ဘယ်']], () => away, v => setAway(v)));
 let back = 0; const setBack = v => { back = +v; for (const h of all) h.anim.back = !!back; };
 panel.append(el('h3', { textContent: 'ဦးတည်ရာ (direction of the loop)' }), btnGroup([[0, 'ရှေ့ကို'], [1, 'နောက်ပြန် (backwards)']], () => back, setBack));
+let hold = 0; const setHold = v => { hold = +v; for (const h of all) h.anim.hold = !!hold; };
+panel.append(el('h3', { textContent: 'ရပ်တန့် (freeze: 1-9 ဝီစီသံ)' }), btnGroup([[0, 'လှုပ်'], [1, 'ရပ်တန့်!']], () => hold, setHold));
 const pickGrp = btnGroup([['none', 'မထား'], ['ground', 'မြေပေါ်'], ['bench', 'ခုံပေါ်'], ['chest', 'ရင်ဘတ်အမြင့်']], () => pickAt, setPick);
 panel.append(el('h3', { textContent: 'ကောက်စရာ ထားမယ့် အမြင့် (thing to pick up)' }), pickGrp);
 if (glb) panel.append(el('h3', { textContent: 'နှိုင်းယှဉ် (compare)' }), btnGroup([['glb', 'glb'], ['proc', 'procedural'], ['both', 'နှစ်ခုလုံး (both)']], () => compare, setCompare));
@@ -163,7 +165,7 @@ panel.append(el('div', { className: 'grp' }, el('button', { textContent: 'JSON �
 try { const r = await fetch('motion/hero-glb.json'); if (r.ok) load(await r.json()); } catch { /* no saved tuning yet */ }
 setCam('front'); setCompare(compare); setLoop(loop);
 
-window.motionLab = { ChibiAnimator, pause: v => { playing = !v; }, THREE, scene, cam, renderer, anim: prim.anim, ch: prim.ch, proc, glb, all, tuning, setLoop, setHands, setPick, setDroop, setAway, setBack, play, step, set, setDur, load, json, hasGlb: !!glb };
+window.motionLab = { ChibiAnimator, pause: v => { playing = !v; }, THREE, scene, cam, renderer, anim: prim.anim, ch: prim.ch, proc, glb, all, tuning, setLoop, setHands, setPick, setDroop, setAway, setBack, setHold, play, step, set, setDur, load, json, hasGlb: !!glb };
 window.ready = true;
 let last = performance.now();
 renderer.setAnimationLoop(() => {
