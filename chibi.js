@@ -2,7 +2,7 @@
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attachModel } from './gltfchibi.js?v=5'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
+import { attachModel } from './gltfchibi.js?v=6'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
 const UP = .2, LO = .19, ANKLE = .075;         // thigh, shin, ankle→sole (longer legs than v1)
@@ -457,6 +457,15 @@ export function makeChibi(opts = {}) {
     part(new THREE.CylinderGeometry(.015, .015, .5, 8), '#7a4a2e', cane, 0, -.25, 0); part(new THREE.SphereGeometry(.03, 8, 6), '#7a4a2e', cane);
   }
 
+  // T21 the silver bowl (ဖလား, carry.js's profile at hand size): origin under its base, so it sits on the right palm; o.tools has 'bowl' (Nga Zwe borrows it on day 1)
+  let bowlG = null;
+  if (tools.includes('bowl')) {
+    bowlG = new THREE.Group(); bowlG.visible = false; root.add(bowlG);
+    const prof = [[0, 0], [.1, 0], [.135, .025], [.15, .085], [.155, .09], [.14, .09], [.125, .04], [0, .025]].map(([x, y]) => new THREE.Vector2(x * .92, y * .92));
+    const bm = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), new THREE.MeshPhongMaterial({ color: '#dfe5ea', specular: '#ffffff', shininess: 110, side: THREE.DoubleSide })); bm.castShadow = true; bowlG.add(bm);
+    const wm = new THREE.Mesh(new THREE.CircleGeometry(.125, 16), new THREE.MeshBasicMaterial({ color: '#8fd3f0' })); wm.rotation.x = -Math.PI / 2; wm.position.y = .068; bowlG.add(wm);
+    bowlG.userData = { pour: true, pour0: 8, mouthY: .083, mouthR: .12, water: wm }; /* its water leaves over the rim (bucketPour) */
+  }
   // the water bucket: origin at the top of its handle, so it hangs from the left hand; both hands swing it to throw
   const bucketG = new THREE.Group(); bucketG.visible = false; root.add(bucketG);
   part(new THREE.CylinderGeometry(.15, .11, .22, 16), o.accent, bucketG, 0, -.25);
@@ -478,7 +487,7 @@ export function makeChibi(opts = {}) {
 
   skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), new Set(), wetMats); // the torso's outline stays its own child: the hem moves (T18)
 
-  const ch = { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
+  const ch = { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, bowl: bowlG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
     wet: 0, wetShown: false, wetMats, hairVol: vol, drips, bubble: null };
   if (o.model) attachModel(ch, o.model, o); // T19
   return ch;
@@ -560,8 +569,8 @@ function blobTex() {
 
 // ---------- animation ----------
 const KEYS = ['x', 'y', 'sy', 'hipsRy', 'hipsRz', 'spineRx', 'spineRy', 'spineRz', 'headRx', 'headRy', 'headRz',
-  'legLx', 'legRx', 'legLz', 'legRz', 'kneeL', 'kneeR', 'footL', 'footR',
-  'armLx', 'armLz', 'armRx', 'armRz', 'elbowL', 'elbowR', 'handLz', 'handRz', 'hold'];
+  'legLx', 'legRx', 'legLy', 'legRy', 'legLz', 'legRz', 'kneeL', 'kneeR', 'footL', 'footR', /* legLy / legRy (T21): the thigh's own twist, for crossed legs */
+  'armLx', 'armLz', 'armRx', 'armRz', 'elbowL', 'elbowR', 'handLz', 'handRz', 'hold', 'lie']; /* lie (T21) 0..1: the whole body laid over onto its right side (the sleep loop) */
 const base = () => Object.fromEntries(KEYS.map(k => [k, k === 'sy' ? 1 : 0]));
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 const clamp01 = t => Math.min(1, Math.max(0, t));
@@ -573,10 +582,10 @@ const clamp01 = t => Math.min(1, Math.max(0, t));
 // anim.chat = 'speak' | 'listen' | null: an upper-body layer over idle / sit / eat / vend for people talking in a group
 // anim.talking = true: the mouth flaps (open / o / smile, ~7 Hz with a little jitter) over whatever the pose says (T10 talk director)
 export const LOOPS = { idle: { f: 0, A: 0, speed: 0 }, walk: { f: 1.7, A: .45, speed: 0 }, jog: { f: 2.0, A: .63, speed: 0 }, run: { f: 2.35, A: .78, speed: 0 }, dance: { f: 0, A: 0, speed: 0 }, sit: { f: 0, A: 0, speed: 0 },
-  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
+  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, huddle: { f: 0, A: 0, speed: 0 }, climb: { f: 0, A: 0, speed: 0 }, onladder: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, sleep: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
   push: { f: 1.45, A: .36, speed: 0 }, carry: { f: 1.5, A: .38, speed: 0 }, cycle: { f: 1.1, A: 0, speed: 0 }, coast: { f: 0, A: 0, speed: 0 } };
 const LEG = UP + LO;
-for (const k of ['walk', 'jog', 'run', 'push', 'carry']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
+for (const k of ['walk', 'jog', 'run', 'push', 'carry', 'sneak']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
 // T9 (docs/plans/T9.md) kids move quick and nimble. On walk / jog / run a kid's cadence and ground speed are × KID.gait (both, so the
 // stance foot stays planted) and the leg swing × KID.stride (pose and speed together); every other loop keeps the old kid gait 1.15.
 // At size .72 (legK .8): walk 1.59 · jog 2.62 · run 3.81 m/s. lean: forward, × ground speed / 3.8. hop: the hop-skip on the run,
@@ -585,10 +594,54 @@ for (const k of ['walk', 'jog', 'run', 'push', 'carry']) LOOPS[k].speed = LEG * 
 export const KID_GAIT = 1.6;
 export const KID = { gait: KID_GAIT, stride: 1, lean: .1, hop: true, oldGait: 1.15 };
 const MOVES = ['walk', 'jog', 'run'];
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow']; // one-shots you can't walk through
+/* T21: the loops the natural gait layer can drive. D = share of the cycle a foot is down · zF = how far ahead of the hip it lands (× step) · Smax = longest step (× leg) ·
+   pOff / pHs = ankle pitch at toe-off / landing · lift = swing height (× leg) · off / hs = where in the stance the heel leaves / the foot is flat · pk = where the swing peaks ·
+   m0 = follow-through after toe-off · sw = when the toes come up in the swing · dip = body dip over the stance leg (run / jog: has a flight) · tw = hip / shoulder twist · x = side shift */
+const GAITS = { walk: { D: .56, zF: .5, Smax: 1.2, pOff: .62, pHs: .3, lift: .17, off: .6, hs: .16, pk: 1, m0: 1, sw: [.08, .8], tw: [.09, .2], x: .02 },
+  jog: { D: .44, zF: .4, Smax: 1.1, pOff: .8, pHs: .2, lift: .28, off: .5, hs: .2, pk: .8, m0: .7, sw: [.25, .7], dip: .04, tw: [.11, .22], x: .012 },
+  run: { D: .36, zF: .32, Smax: 1, pOff: .95, pHs: .12, lift: .4, off: .45, hs: .2, pk: .72, m0: .6, sw: [.3, .65], dip: .05, tw: [.13, .26], x: .008 } };
+GAITS.push = GAITS.carry = GAITS.walk;
+/* sneak: on tiptoe the whole way (toe = the ankle's pitch while the foot is down), landing toes first (pHs < 0), each foot lifted high and put down with care, hips kept low (crouch) */
+GAITS.sneak = { D: .62, zF: .5, Smax: 1, pOff: .8, pHs: -.4, toe: .38, crouch: .09, lift: .3, off: .35, hs: .28, pk: .85, m0: .5, sw: [.15, .7], tw: [.05, .1], x: .03 };
+const GAIT = Object.keys(GAITS);
+const SLEEP_FACE = { eyes: 'blink', brows: 0, mouth: 'smile', extra: null }; /* 'blink' is the closed eye */
+/* crossed legs: each thigh points forward and out (yaw), lies almost flat (pitch) and turns about its own length (twist) so the shin folds in across the front.
+   The hip channels are Euler XYZ (legLx, legLy, legLz), so the three turns are composed here once and read back as that Euler */
+const FLOOR_LEG = (() => { const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), q = () => new THREE.Quaternion(), e = new THREE.Euler();
+  const f = (yaw, pitch, tw) => { e.setFromQuaternion(q().setFromAxisAngle(Y, yaw).multiply(q().setFromAxisAngle(X, pitch)).multiply(q().setFromAxisAngle(Y, tw)), 'XYZ'); return [e.x, e.y, e.z]; };
+  return { L: f(.78, -1.42, 1.25), R: f(-.74, -1.34, -1.2) }; })();
+/* 2-bone leg: the ankle at (z forward, dy below the hip) -> [thigh pitch (+ = forward), knee bend] */
+/* T21 climbing a ladder: cycles per second · the hip's height over the foot just placed · how far the body rises over that foot before it leaves */
+const CLIMB = { hz: 1.1, top: .19, d: .2 };
+const legIK = (L1, L2, z, dy) => { const r = Math.min(.999 * (L1 + L2), Math.max(Math.abs(L1 - L2) + .01, Math.hypot(z, dy))), ac = x => Math.acos(Math.min(1, Math.max(-1, x))); return [Math.atan2(z, dy) + ac((L1 * L1 + r * r - L2 * L2) / (2 * L1 * r)), Math.PI - ac((L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2))]; };
+/* T21 the glb hero's bucket throw, in the chest's frame (x = his left, z = forward): [t, handle x, y (from the shoulders), z, bucket axis x, y, z (handle -> base),
+   the right hand's place: along the axis (× bucket length), off the axis (× bucket radius), the right hand's weight]. gather -> wind up -> heave (tips past level) -> follow through -> back to the side */
+const HEAVE = [[0, .14, -.3, .04, 0, -1, 0, .8, .55, 0], [.18, .07, -.15, .2, -.45, -.88, .12, .8, .55, 1], [.4, .12, -.18, .14, -.35, -.9, -.25, .8, .55, 1],
+  [.5, .03, -.15, .36, -.05, .05, -1, .97, .25, 1], [.58, .03, -.11, .37, 0, .42, -.91, 1, .2, 1], [.74, .08, -.2, .24, -.1, -.95, .1, .8, .55, 0], [.95, .14, -.3, .04, 0, -1, 0, .8, .55, 0]];
+const _hv1 = new THREE.Vector3(), _hv2 = new THREE.Vector3();
+const SLING = [[0, -.05, -.45, .5, 0, 1, 0], [.24, -.36, -.52, -.28, 0, .95, -.3], [.36, -.1, .02, .92, 0, .42, .9], [.48, .15, .3, .8, 0, -.15, .99], [.85, -.05, -.45, .5, 0, 1, 0]]; /* [t, hand x, y, z, opening x, y, z] */
+const PITCH = [[0, -.05, -.3, .02], [.12, -.1, -.08, .06], [.3, -.13, .12, -.11], [.4, -.1, .2, .05], [.46, -.03, .22, .27], [.58, .14, -.14, .22], [.75, .1, -.28, .08]]; /* [t, x, y, z] */
+/* T21: the water of a tipped bucket (the glb hero's throw): n drops leaving the bucket's mouth along its own axis, aimed mostly where the thrower faces (fwd, world, unit).
+   The animator sends 'splash' once and then 'pour' for a few frames (bucket.userData.pourN drops each), so the water comes out as one tongue while the bucket swings through.
+   -> [{ p, v, s }] in world space; the caller owns the drops (world.js spawns them; motion.js draws its own). */
+export function bucketPour(B, n, fwd, rnd = Math.random) {
+  B.updateWorldMatrix(true, false);
+  const k = B.getWorldScale(new THREE.Vector3()).x, ax = new THREE.Vector3(0, 1, 0).transformDirection(B.matrixWorld), out = [];
+  const dir = new THREE.Vector3(ax.x, 0, ax.z).multiplyScalar(.35).addScaledVector(fwd, .65).setY(0).normalize(), side = new THREE.Vector3(dir.z, 0, -dir.x);
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * (B.userData.mouthR ?? .12), p = B.localToWorld(new THREE.Vector3(Math.cos(a) * r, B.userData.mouthY ?? -.14, Math.sin(a) * r)).addScaledVector(ax, .03 * k);
+    const v = dir.clone().multiplyScalar(2.3 + rnd() * 1.5).addScaledVector(side, (rnd() - .5) * 1.1); v.y = 1.1 + rnd() * 1.3 + ax.y * 1.2;
+    out.push({ p, v, s: .8 + rnd() * .5 });
+  }
+  return out;
+}
+const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
+  ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3, fist: 2.4, whisper: 1.9, raise: 2.4, pluck: 1.8 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist', 'whisper', 'raise', 'pluck']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
-const SEATED = ['sit', 'eat', 'vend', 'squat', 'cycle', 'coast'];
+const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
+const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(); const _ikq = new THREE.Quaternion();
 // T18 seated skirt: 4 nodes down the cloth (waist, hip root, knee, hem), each y z ny nz ax rhoFront rhoBack in hips space; the cloth is the ellipse (half-widths ax across,
 // rho along the node's normal: front = up / forward, back = under / behind) swept down them. The hem hangs straight down from the knee (gravity), a squat's folded shins are inside it.
@@ -652,6 +705,8 @@ export class ChibiAnimator {
     this.loop = 'idle'; this.one = null; this.oneT = 0; this.T = 0; this.phi = 0; this.freq = 0;
     this.from = base(); this.out = base(); this.blendT = 1;
     this.tailA = 0; this.tailV = 0; this.lastStance = 0; this.seed = Math.random() * 10; this.chat = null; this.talking = false; this.flapT = 0; this.flapI = 0;
+    this.ik = null; this._ikv = [new THREE.Vector3(), new THREE.Vector3()]; /* T21: a pose can ask for a hand place this frame: _ikHand (consumed in _apply) */
+    this.droop = 0; this.away = 0; this.droopK = 0; this.awayK = 0; /* T21 held posture: anim.droop 0..1 = head down, shoulders round, arms limp (kept until set back to 0) · anim.away -1..1 = the face turned aside (not meeting someone's eyes) */
     this.load = null; this.reach = { L: null, R: null }; // T4 carry: load = 'hand' | 'front' | 'head' (upper-body layer) · reach.L/R = { target: Object3D | world Vector3, w: 0..1 } (arm IK)
     this.kid = ch.opts?.age === 'kid'; this.hopGap = [3, 5]; this.hopOK = true; this.hopT = null; this.hopK = -1; // T9 hop-skip (no Math.random here: cast.html's regression replays a seeded sequence)
   }
@@ -707,35 +762,97 @@ export class ChibiAnimator {
   setLoop(name) { if (name === this.loop && !this.one) return; this.loop = name; this.one = null; this._xfade(); }
   play(name) {
     if (name === 'splash' && this.ch.tool === 'gun' && this.ch.gun) name = 'squirt'; // whatever's in your hands
-    this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0;
+    if (name === 'splash' && this.ch.tool === 'bowl' && this.ch.bowl) name = this.ch.bowlAt ? 'handsplash' : 'bowl'; /* the bowl is on the ground: he splashes with his hands */
+    this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0; this.pourObj = null;
+    if (name === 'shake' && this.ch.glb) this.blendT = .17; /* T21: a flinch is sudden: only a short cross-fade into it */
+    if ((name === 'jump' || name === 'leap' || name === 'pick' || name === 'handup' || name === 'cheer') && this.ch.glb && !LOOPS[this.loop].f) this.blendT = 1;
+    if (name === 'startle') this.blendT = .15; /* sudden */ /* T21: from standing, the glb jump eases in by itself; a cross-fade would un-plant its feet */
   }
   setTool(t) { if (this.ch.tools.includes(t)) this.ch.tool = t; }
-  skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one]) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
-  soak(k = 1) { this.ch.wet = Math.min(1, this.ch.wet + k); this.hitT = .7; } // hit by water: >_< for a moment, then dries over ~10 s
+  skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one] * this._dur()) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
+  soak(k = 1) { this.ch.wet = Math.min(1, this.ch.wet + k); this.hitT = .7; this.hitS = this.hitS > 0 ? -1 : 1; } /* hitS: which way he turns his face away, alternating */ // hit by water: >_< for a moment, then dries over ~10 s
   emote(kind, dur = 1.6) {
     const c = this.ch;
     if (!c.bubble) { c.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoteTex(kind), depthWrite: false })); c.bubble.renderOrder = 10; c.root.add(c.bubble); }
     c.bubble.material.map = emoteTex(kind); c.bubble.visible = true; this.emT = 0; this.emDur = dur;
   }
-  get speed() { return STILL.includes(this.one) ? 0 : LOOPS[this.loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(this.loop) * this.strideOf(this.loop); } // ground speed (units/s)
+  get speed() { return STILL.includes(this.one) ? 0 : LOOPS[this.loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(this.loop) * this.strideOf(this.loop) * this._tn('speed') * (1 - .28 * (this.droopK || 0)); } // ground speed (units/s) · T21: slower with a droop
+  /* T21 motion tuning (docs/plans/T21.md): ch.tuning = { loops: { walk: { cycle, speed, leg, knee, arm, elbow, bounce, lean, sway, head } }, oneshots: { jump: { dur } } } (multipliers, default 1). No tuning -> every call here returns 1 / does nothing. */
+  _tn(key, loop = this.loop) { const v = this.ch.tuning?.loops?.[loop]?.[key]; return v > 0 || v === 0 ? v : 1; }
+  _dur() { const d = this.ch.tuning?.oneshots?.[this.one]?.dur; return d > 0 ? Math.min(3, Math.max(.3, d)) : 1; }
+  _tune(p, loop) {
+    const e = this.ch.tuning?.loops?.[loop]; if (!e) return;
+    const ng = e.gait > 0 && GAIT.includes(loop);
+    for (const [key, ks] of TUNE) { if (ng && (key === 'leg' || key === 'knee' || key === 'bounce')) continue; /* _gait used these itself */ const m = e[key]; if (m === undefined || m === 1 || !(m >= 0)) continue; for (const k of ks) p[k] = k === 'sy' ? 1 + (p.sy - 1) * m : p[k] * m; }
+  }
+  /* T21 natural gait (docs/plans/T21.md, phase 1b). The old walk / run swing the thigh as a sine: the stance foot cannot stay on the ground (it skates), the ankle
+     only cancels the shin, and the feet track hip-wide. This layer places each ankle instead and solves the leg with 2-bone IK:
+     stance = the foot moves back at exactly the ground speed (step length follows speed / cadence, so no skating), the heel lands toes-up, late stance rolls onto the ball;
+     swing = heel up behind, toes trailing, then toes up for the next landing. jog / run have a flight phase (both feet off the ground) and land the foot nearer the body.
+     e: gait 0..1 (blend), width 0..1 (0 = hip-wide, 1 = on one line), roll (ankle roll ×), knee (foot lift ×), bounce (body bob ×). */
+  _gait(p, name, e, f) {
+    const c = this.ch, l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, LL = L1 + L2, G = GAITS[name]; if (!(L1 > 0 && L2 > 0) || !G) return;
+    const g = clamp01(e.gait), roll = e.roll ?? 1, lift = e.knee ?? 1, bob = e.bounce ?? 1, D = G.D, Lf = .22 * LL;
+    const fq = (LOOPS[name].f || 0) * this.gaitOf(name) * this._tn('cycle', name) * (1 - .2 * (this.droopK || 0)); if (!(fq > .05)) return;
+    const need = this.speed / c.scale * D / fq, S = Math.min(need, G.Smax * LL); this.slip = need > 0 ? 1 - S / need : 0; /* longer than the legs can step = the rest skates */
+    const cf = Math.cos(f), sf = Math.sin(f), frac = x => x - Math.floor(x), sm = t => t * t * (3 - 2 * t), qL = frac((f - Math.PI / 2) / (2 * Math.PI)), zF = G.zF * S;
+    let h;
+    if (G.dip) { /* run / jog: the body dips over the stance leg and rises through the flight */
+      const hS = Math.min(.95 * LL, Math.sqrt(Math.max(.01, (.995 * LL) ** 2 - zF * zF))), dip = G.dip * LL * bob, u = frac(2 * qL), t = (u - 2 * D) / (1 - 2 * D);
+      h = u < 2 * D ? hS - dip * Math.sin(Math.PI * u / (2 * D)) : hS + dip * Math.PI * (1 - 2 * D) / (8 * D) * 4 * t * (1 - t);
+    } else { const hDS = Math.sqrt(Math.max(.01, (.998 * LL) ** 2 - zF * zF)), hMid = Math.min(.996 * LL, hDS + (.996 * LL - hDS) * bob); h = (hDS + (hMid - hDS) * cf * cf) * (1 - (G.crouch || 0)); } /* walk: lowest with both feet down, highest over the stance leg */
+    const pOff = G.pOff * roll, pHs = G.pHs * roll, toe = G.toe || 0, land = Math.max(0, toe - pHs) /* the ankle's lift at the moment of landing (0 for a heel strike) */, z0 = zF - S + Lf * (1 - Math.cos(pOff)), y0 = Lf * Math.sin(pOff), m = -S / D * (1 - D); /* toe-off point; m = the stance foot's speed, so the swing lands at the ground's pace */
+    const leg = q => { /* q 0..1 from this leg's landing -> [thigh, knee, foot] channels */
+      let z, y, ps;
+      if (q < D) { const s = q / D, a = Math.max(toe, pOff * sm(clamp01((s - G.off) / (1 - G.off)))); ps = s < G.hs ? toe - pHs * (1 - sm(s / G.hs)) : a; const up = Math.max(0, ps); z = zF - S * s + Lf * (1 - Math.cos(up)); y = Lf * Math.sin(up); } /* on the ball of the foot whenever it is pitched toes-down */
+      else { const w = (q - D) / (1 - D), w2 = w * w, w3 = w2 * w;
+        z = (2 * w3 - 3 * w2 + 1) * z0 + (w3 - 2 * w2 + w) * m * G.m0 + (-2 * w3 + 3 * w2) * (zF + Lf * (1 - Math.cos(land))) + (w3 - w2) * m;
+        y = y0 * (1 - sm(clamp01(w / .7))) + Lf * Math.sin(land) * sm(clamp01((w - .6) / .4)) + G.lift * LL * lift * Math.sin(Math.PI * w ** G.pk) ** 1.15; ps = pOff + (toe - pHs - pOff) * sm(clamp01((w - G.sw[0]) / G.sw[1])); }
+      const dy = h - y, r = Math.min(.999 * LL, Math.max(Math.abs(L1 - L2) + .01, Math.hypot(z, dy)));
+      const kn = Math.PI - Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2)))), th = Math.atan2(z, dy) + Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + r * r - L2 * L2) / (2 * L1 * r))));
+      return [-th, kn, th - kn + ps]; /* foot: flat (cancels thigh + knee), plus the roll (+ = toes down) */
+    };
+    const [lx, lk, lf] = leg(qL), [rx, rk, rf] = leg(frac(qL + .5));
+    const hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), wA = (e.width ?? 0) * Math.atan2(Math.abs(l0.hip.position.x), h), w = (a, b) => a + (b - a) * g;
+    p.legLx = w(p.legLx, lx); p.kneeL = w(p.kneeL, lk); p.footL = w(p.footL, lf); p.legRx = w(p.legRx, rx); p.kneeR = w(p.kneeR, rk); p.footR = w(p.footR, rf);
+    p.y = w(p.y, (h - hip0) / c.legK); p.legLz = w(p.legLz, -wA); p.legRz = w(p.legRz, wA);
+    p.x = w(p.x, -G.x * (e.width ?? 0) * cf); /* the weight goes over the stance foot */
+    p.hipsRy = w(p.hipsRy, -G.tw[0] * sf); p.spineRy = w(p.spineRy, G.tw[1] * sf); p.hipsRz = w(p.hipsRz, -.02 * cf); /* the hip goes forward with its own leg, the shoulders against it */
+  }
   _xfade() { this.from = { ...this.out }; this.blendT = 0; }
 
   update(dt) {
+    /* T21 anim.hold: frozen on the spot (1-9: the headmaster's whistle, everyone stops mid-splash). Time stands still for the pose, whatever it was in the middle of;
+       a small jolt marks the moment (holdT counts real time). Set it back to false and the motion carries on from where it stopped. */
+    if (this.hold) {
+      if (this.holdT == null && this.pourObj && this.pourT < this.pourEnd) { /* stopped in the middle of pouring: the water already on its way leaves now, in one go (not half now and half when he moves again) */
+        const n = Math.floor((this.pourEnd - this.pourT) * this.pourRate); if (n > 0) { this.pourObj.userData.pourN = n; this.emit('pour', this.pourObj); } this.pourT = this.pourEnd; }
+      this.holdT = (this.holdT ?? 0) + dt; dt = 0;
+    } else this.holdT = null;
     this.T += dt; this.blendT += dt;
     const L = LOOPS[this.loop];
-    this.freq += ((L.f || 0) * this.gaitOf(this.loop) - this.freq) * clamp01(dt * 6);
-    const phi0 = this.phi; this.phi += this.freq * Math.PI * 2 * dt;
+    this.freq += ((L.f || 0) * this.gaitOf(this.loop) * this._tn('cycle') * (1 - .2 * (this.droopK || 0)) - this.freq) * clamp01(dt * 6);
+    const phi0 = this.phi; this.phi += this.freq * Math.PI * 2 * dt * (this.back ? -1 : 1); /* T21 anim.back: the same steps run backwards = stepping backwards (1-5: he backs away from the cat); whoever moves him moves him backwards by anim.speed */
+    this.slip = 0; /* T21: only a gait loop that cannot keep up sets it */
     let pose = this._loopPose(this.loop);
     if (this.kid && MOVES.includes(this.loop)) this._nimble(pose, phi0, dt);
-    const c = this.ch, sat = SEATED.includes(this.loop), walking = ['idle', 'walk', 'jog', 'run'].includes(this.loop);
+    const c = this.ch, sat = SEATED.includes(this.loop), walking = ['idle', 'walk', 'jog', 'run', 'sneak'].includes(this.loop);
     if (c.cane && walking) { pose.armRx = pose.armRx * .3 - .3; pose.armRz = -.1; pose.elbowR = -.5; } // cane hand held forward
+    if (c.tool === 'bowl' && c.bowl && !sat && !c.bowlAt) { pose.armRx = -.3 + pose.armRx * .12; pose.armRz = -.06; pose.elbowR = -1.3; pose.handRz = 0; } /* T21: the bowl rides on the right palm, forearm level */
     if ((c.tool === 'bucket' || c.hang) && walking) { pose.armLx *= .3; pose.armLz = Math.max(pose.armLz, .3); pose.elbowL = -.06; } // a heavy bucket / basket: arm straight, out from the leg
     if (this.chat && !['walk', 'jog', 'run', 'push', 'carry', 'cycle'].includes(this.loop)) this._chat(pose, sat);
     if (this.load && walking) this._loadPose(pose);
+    this.droopK += (clamp01(this.droop || 0) - this.droopK) * clamp01(dt * 2.2); this.awayK += (Math.max(-1, Math.min(1, this.away || 0)) - this.awayK) * clamp01(dt * 3);
+    if (this.droopK > .002 || Math.abs(this.awayK) > .002) this._droop(pose, this.droopK, this.awayK, sat);
+    this.shareK = (this.shareK || 0) + ((this.share ? 1 : 0) - (this.shareK || 0)) * clamp01(dt * 2.6); if (this.share) this.shareS = this.share === 'R' ? -1 : 1;
+    if (this.shareK > .004) this._share(pose, this.shareK, sat);
+    if (this.hold) { const j = Math.exp(-this.holdT * 8); pose.sy = (pose.sy ?? 1) + .045 * j; pose.headRx -= .1 * j; pose.spineRx -= .05 * j; } /* the jolt of stopping dead */
+    if (this.hitT > 0 && c.glb) this._flinch(pose, clamp01((.7 - this.hitT) / .07) * ease(clamp01(this.hitT / .4))); /* T21: splashed */
+    if (this.ch.tuning) this._tune(pose, this.loop);
     if (this.one) {
-      this.oneT += dt; const d = ONESHOT[this.one];
+      this.oneT += dt; const dk = this._dur(), d = ONESHOT[this.one] * dk;
       if (this.oneT >= d) { this.one = null; this._xfade(); }
-      else pose = this['_' + this.one](pose, this.oneT);
+      else pose = this['_' + this.one](pose, this.oneT / dk);
     }
     const w = ease(clamp01(this.blendT / .25));
     for (const k of KEYS) this.out[k] = this.from[k] + (pose[k] - this.from[k]) * w;
@@ -751,7 +868,7 @@ export class ChibiAnimator {
     if (name === 'idle') {
       const b = Math.sin(T * 2.2);
       p.sy = 1 + .012 * b; p.spineRx = .02 * b; p.armLz = .14 + .03 * b; p.armRz = -.14 - .03 * b; p.elbowL = p.elbowR = -.15; p.headRz = .05 * Math.sin(T * .9);
-    } else if (name === 'walk' || name === 'jog' || name === 'run' || name === 'push' || name === 'carry') {
+    } else if (name === 'walk' || name === 'jog' || name === 'run' || name === 'push' || name === 'carry' || name === 'sneak') {
       const run = name === 'run', A = LOOPS[name].A * this.strideOf(name), f = this.phi, s = Math.sin(f), c = Math.cos(f);
       const thL = A * s, thR = -thL;
       p.legLx = -thL; p.legRx = -thR;
@@ -793,7 +910,10 @@ export class ChibiAnimator {
         p.elbowL = -.25 - .2 * Math.max(0, -s); p.elbowR = -.25 - .2 * Math.max(0, s);
       }
       if (name === 'push') { p.armLx = p.armRx = -1.2; p.armLz = .14; p.armRz = -.14; p.elbowL = p.elbowR = -.4; p.spineRx = .28; p.headRx = -.12; } // both hands on the cart's handle
+      if (name === 'sneak') { /* T21 creeping up on the cat (1-5): bent low, the hands up in front of the chest, the head pushed forward, every step placed (the feet: GAITS.sneak) */
+        p.spineRx = .3 + .03 * Math.cos(2 * f); p.headRx = -.2; p.headRy = .1 * Math.sin(f * .5); p.armLx = -.6 + .1 * s; p.armRx = -.6 - .1 * s; p.armLz = -.04; p.armRz = .04; p.elbowL = p.elbowR = -1.55; p.handLz = .2; p.handRz = -.2; p.sy = .985; }
       if (name === 'carry') { p.armLx = p.armRx = -.85; p.armLz = -.1; p.armRz = .1; p.elbowL = p.elbowR = -1.15; p.spineRx = -.02; p.headRx = .05; } // a tray held out in front
+      const tg = this.ch.tuning?.loops?.[name]; if (tg?.gait > 0 && GAIT.includes(name)) this._gait(p, name, tg, f); else this.slip = 0; /* T21: the natural gait (planted feet, ankle roll, narrow track), only where a tuning asks for it */
       p.mouth = run ? 'open' : 'smile';
       const stance = c > 0 ? 1 : -1; // dust on each foot strike while running
       if (run && stance !== this.lastStance) this.emit('dust', this.ch.legs[stance > 0 ? 1 : 0].foot);
@@ -811,10 +931,53 @@ export class ChibiAnimator {
       p.y = -.34; p.legLx = p.legRx = -1.25; p.kneeL = p.kneeR = 2.0; p.footL = p.footR = -.6; p.legLz = .2; p.legRz = -.2;
       p.spineRx = .22; p.armLx = p.armRx = -.75; p.armLz = .22; p.armRz = -.22; p.elbowL = p.elbowR = -.35; p.headRy = .45 * Math.sin(T * .35 + this.seed);
       if (fan) { p.armRx = -1.0; p.elbowR = -1.75; p.armRz = .1; p.handRz = .7 * Math.sin(T * 14); p.headRx = -.1; }
+    } else if (name === 'climb' || name === 'onladder') { /* T21: on the bamboo ladder (1-6: up to the padauk blossoms, and down). The ladder is in front of him, leaning away;
+         `climb` goes up hand over hand (anim.back: down), `onladder` stands still on it (the pluck one-shot plays over that). The feet and the hands are placed by IK
+         from the hips and the shoulders; the scene moves the root: the root is the height of the rung under his low foot, and anim.climbV is its speed (world
+         units a second, 0 when still) along the ladder */
+      const c = this.ch, go = name === 'climb', u0 = go ? T * CLIMB.hz * (this.back ? -1 : 1) : .05, fr = x => x - Math.floor(x), w = clamp01(this.blendT / .25);
+      const limb = u => { u = fr(u); return u < .6 ? u / .6 : 1 - ease((u - .6) / .4); }; /* 0 = just placed, high · 1 = low, about to leave for the next */
+      const fR = limb(u0), fL = limb(u0 + .5), hR = limb(u0 + .6), hL = limb(u0 + .1), sw = Math.sin(u0 * Math.PI * 2), b = Math.sin(T * 1.7);
+      this.climbV = go ? CLIMB.hz * CLIMB.d / .6 * c.scale * (this.back ? -1 : 1) : 0;
+      if (c.glb) { const l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, leg = f => legIK(L1, L2, .17, CLIMB.top + CLIMB.d * f), [tR, kR] = leg(fR), [tL, kL] = leg(fL);
+        p.legRx = -tR; p.kneeR = kR; p.footR = tR - kR; p.legLx = -tL; p.kneeL = kL; p.footL = tL - kL; p.legLz = .06; p.legRz = -.06; }
+      else { p.legRx = -1.2 + .9 * fR; p.kneeR = 1.6 - 1.2 * fR; p.footR = -.3; p.legLx = -1.2 + .9 * fL; p.kneeL = 1.6 - 1.2 * fL; p.footL = -.3; }
+      this._ikHand('R', -.02, .1 - .22 * hR, .3, w, false); this._ikHand('L', .02, .1 - .22 * hL, .3, w, false); /* on the rails, from each shoulder */
+      p.armLx = p.armRx = -1.2; p.elbowL = p.elbowR = -.8; p.spineRx = .1 + (go ? 0 : .01 * b); p.headRx = -.24; p.hipsRz = .05 * sw * (go ? 1 : 0); p.spineRz = -.03 * sw * (go ? 1 : 0); p.sy = 1 + (go ? 0 : .006 * b);
+    } else if (name === 'huddle') { /* T21: heads together in a ring (1-2: the five plan the pandal, only a murmur is heard; the scene stands them in a circle facing in).
+                                       Standing, bent well forward from the waist with the knees a little bent and the hands on the knees (see _apply), the head nodding
+                                       along with the murmur. anim.away lifts the head out to answer someone (1-2 line 32); a one-shot (note, shake) plays over it */
+      const c = this.ch, ph = (this.hudPh ??= Math.random() * 6.28), b = Math.sin(T * 1.5 + ph), n = Math.sin(T * 5.3 + ph * 2); /* ph: each kid nods in his own time */
+      p.spineRx = .62 + .03 * b; p.headRx = -.2 + .06 * n; p.headRz = .05 * Math.sin(T * .9 + ph); p.spineRy = .05 * Math.sin(T * .7 + ph);
+      p.armLx = p.armRx = -.5; p.elbowL = p.elbowR = -.3; p.armLz = .12; p.armRz = -.12; p.mouth = n > .35 ? 'open' : 'smile';
+      if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .05, hip0 - .05);
+        p.y = -.05 / c.legK; p.legLx = p.legRx = -th; p.kneeL = p.kneeR = kn; p.footL = p.footR = th - kn; p.legLz = .1; p.legRz = -.1; }
+      else { p.y = -.04; p.kneeL = p.kneeR = .45; p.legLx = p.legRx = -.25; p.footL = p.footR = -.2; }
     } else if (name === 'squat') { // squatting down: looking over a vendor's tray, scooping water from a basin
       const b = Math.sin(T * 1.6);
       p.y = -.44; p.legLx = p.legRx = -1.55; p.kneeL = p.kneeR = 2.45; p.footL = p.footR = -.85; p.legLz = .28; p.legRz = -.28;
       p.spineRx = .5 + .02 * b; p.headRx = -.25; p.armLx = p.armRx = -.95; p.armLz = .15; p.armRz = -.15; p.elbowL = p.elbowR = -.5 - .15 * b;
+      if (this.ch.glb) { /* T21: the glb's legs are longer: fold them by IK so the feet stay flat on the ground and the hips sit just above the heels */
+        const c = this.ch, l0 = c.legs[0], [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .05, .125);
+        p.y = ((c.soleY ?? ANKLE) + .125 - (c.hips.position.y + l0.hip.position.y)) / c.legK; p.legLx = p.legRx = -th; p.kneeL = p.kneeR = kn; p.footL = p.footR = th - kn; p.legLz = .32; p.legRz = -.32;
+        p.spineRx = .38 + .02 * b; p.headRx = -.2; p.armLx = p.armRx = -1.15; p.armLz = .22; p.armRz = -.22; p.elbowL = p.elbowR = -.35 - .1 * b;
+      }
+    } else if (name === 'sleep') { /* T21: asleep on the mat (1-11 and every night; yangon/rooms.js home.mat). On his right side, knees drawn up, the under arm out in front of the
+                                    face and the upper hand resting by the chest, a slow breath. p.lie turns the whole body over (see _apply); the eyes and the mood are the scene's */
+      const b = Math.sin(T * 1.25), c = this.ch;
+      p.lie = 1; p.x = .5 * (c.hips.position.y + .3); p.y = .18 / c.legK; p.sy = 1 + .018 * b; /* x: centred on where he stood · y: the under shoulder and hip on the ground */
+      p.legLx = -.95; p.kneeL = 1.3; p.legRx = -.6; p.kneeR = .95; p.footL = p.footR = .35; p.legLz = -.12; p.legRz = -.05;
+      p.spineRx = .2; p.spineRz = -.08; p.headRx = .12; p.headRz = -.34; /* the head is big: it tips up off the ground, as on a pillow */ p.armRx = -1.15; p.elbowR = -.9; p.armRz = .1; p.armLx = -.75; p.elbowL = -1.35; p.armLz = -.25; p.expr = 'normal'; p.mouth = 'smile';
+      p.face = SLEEP_FACE; /* eyes shut. A scene that wants him lying awake (1-11) overrides it with anim.face() / anim.mood() is below this, so use anim.face */
+      { /* the hands, placed (plain arm angles left them both held up in the air in front of him): the under hand tucked by the cheek like a pillow, the upper arm
+           draped over the chest with its hand resting on the mat in front of the belly. In the chest's frame the ground is on his right (-x), a little below that shoulder */
+        const sL = c.arms[0].sh.position, sR = c.arms[1].sh.position, w = clamp01(this.blendT / .25), gx = sR.x - .045, hy = c.neck.position.y + c.head.position.y;
+        this._ikHand('R', gx + .03 - sR.x, hy - .1 - sR.y, .17, w, false); this._ikHand('L', gx + .02 - sL.x, sL.y - .2 - sL.y, .2, w, false); p.handRz = 0; p.handLz = 0; }
+    } else if (name === 'floor') { /* T21: sitting on the ground or a mat with the legs crossed (တင်ပျဉ်ခွေ), hands on the knees */
+      const b = Math.sin(T * 1.8), c = this.ch, l0 = c.legs[0];
+      p.y = (.1 - (c.hips.position.y + l0.hip.position.y)) / c.legK; p.sy = 1 + .01 * b;
+      [p.legLx, p.legLy, p.legLz] = FLOOR_LEG.L; [p.legRx, p.legRy, p.legRz] = FLOOR_LEG.R; p.kneeL = 2.38; p.kneeR = 1.95; p.footL = p.footR = .5; /* the left shin tucks in close, the right one lies in front of it */
+      p.spineRx = .14 + .015 * b; p.headRx = -.08; p.armLx = p.armRx = -.28; p.armLz = .4; p.armRz = -.4; p.elbowL = p.elbowR = -.55;
     } else if (name === 'ready') { // chinlone: up on the toes, knees soft, arms loose and out, eyes on the ball
       const b = Math.sin(T * 6 + this.seed);
       p.y = -.04 + .02 * b; p.kneeL = p.kneeR = .35; p.legLx = p.legRx = -.18; p.footL = p.footR = -.17; p.legLz = .08; p.legRz = -.08;
@@ -838,7 +1001,7 @@ export class ChibiAnimator {
   _nimble(p, phi0, dt) {
     const lean = KID.lean * this.speed / 3.8; p.spineRx += lean; p.headRx -= lean * .7;
     const strike = Math.cos(phi0) > 0 !== Math.cos(this.phi) > 0; // a foot just came down
-    if (this.loop !== 'run' || this.one || !KID.hop) { this.hopK = -1; this.hopT = null; return; }
+    if (this.loop !== 'run' || this.one || !KID.hop || this.ch.tuning?.loops?.run?.gait > 0) { this.hopK = -1; this.hopT = null; return; } /* T21: the natural gait places the feet itself: no hop-skip over it */
     const g = this.hopGap, gap = () => Array.isArray(g) ? g[0] + (g[1] - g[0]) * ((this.seed * .37 + this.T * .61) % 1) : g;
     if (this.hopT === null) this.hopT = gap();
     if (this.hopK < 0) { this.hopT -= dt; if (this.hopT <= 0 && strike && this.hopOK) { this.hopK = 0; this.hopPhi = this.phi; } else return; }
@@ -862,6 +1025,48 @@ export class ChibiAnimator {
       p.hipsRz += .08 * s * k; p.spineRz = -p.hipsRz * .45; p.headRx = -p.spineRx; p.headRy = 0; p.headRz = -(p.hipsRz + p.spineRz); p.sy = 1; p.armLx *= .5;
     } else if (this.load === 'hand') { p.armRx *= .4; p.elbowR = Math.min(p.elbowR, -.35); } // the hand with the thing in it swings less
   }
+  /* T21: the glb hero's bucket throw. The pose (_splash) moves the body; here the bucket follows a path in the chest's frame and both arms reach for it (IK):
+     the left hand keeps the handle, the right hand takes the bucket low on its side, then pushes the base through as it tips. */
+  _heave(t, B) {
+    const c = this.ch, [aL, aR] = c.arms, k = B.scale.x, gl = Math.abs(c.grip.y), K = HEAVE;
+    let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], u = ease(clamp01((t - a[0]) / (b[0] - a[0]))), v = j => a[j] + (b[j] - a[j]) * u;
+    const wL = ease(clamp01(t / .14)) * (1 - ease(clamp01((t - .78) / .17))), wR = v(9) * wL;
+    const H = _hv1.set(v(1), aL.sh.position.y + v(2), v(3)), d = _hv2.set(v(4), v(5), v(6)).normalize();
+    const sL = solveArm(_a.copy(H).sub(aL.sh.position), 1, _ikq, c.armUp, c.armLo + gl); aL.sh.quaternion.slerp(sL.q, wL); aL.elbow.rotation.x += (sL.e - aL.elbow.rotation.x) * wL; /* the grip (a little past the wrist) on the handle */
+    const P = _b.copy(H).addScaledVector(d, .36 * k * v(7)), n = _c.copy(aR.sh.position).sub(P); n.addScaledVector(d, -n.dot(d)); /* the wall that faces the right shoulder */
+    if (n.lengthSq() > 1e-6) P.addScaledVector(n.normalize(), .13 * k * v(8));
+    const sR = solveArm(P.sub(aR.sh.position), -1, _ikq, c.armUp, c.armLo + gl); aR.sh.quaternion.slerp(sR.q, wR); aR.elbow.rotation.x += (sR.e - aR.elbow.rotation.x) * wR;
+    aL.hand.updateWorldMatrix(true, false);
+    B.position.copy(c.root.worldToLocal(aL.hand.localToWorld(_a.copy(c.grip)))); /* the handle is where the left hand really is */
+    d.transformDirection(c.spine.matrixWorld).applyQuaternion(c.root.getWorldQuaternion(_ikq).invert());
+    B.quaternion.identity().slerp(_ikq.setFromUnitVectors(_c.set(0, -1, 0), d), wL);
+  }
+  /* T21: the glb hero's throwing hand. A path for the right hand in the chest's frame, from the right shoulder (x = his left, z = forward): cocked behind the ear,
+     the elbow leads, release high in front, then down across the body. The arm gets there by IK; the body's turn (_bigthrow) does the rest. */
+  _pitch(t) {
+    const c = this.ch, aR = c.arms[1], K = PITCH; let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], u = ease(clamp01((t - a[0]) / (b[0] - a[0]))), v = j => a[j] + (b[j] - a[j]) * u, w = ease(clamp01(t / .12)) * (1 - ease(clamp01((t - .62) / .13)));
+    const s = solveArm(_a.set(v(1), v(2), v(3)), -1, _ikq, c.armUp, c.armLo + Math.abs(c.grip.y)); aR.sh.quaternion.slerp(s.q, w); aR.elbow.rotation.x += (s.e - aR.elbow.rotation.x) * w;
+  }
+  /* T21: where the right hand takes the bowl in the bowl throw (the chest's frame, from the right shoulder, in arm lengths) and how the bowl tips (its opening's direction). */
+  _sling(t, B) {
+    const c = this.ch, aR = c.arms[1], K = SLING, up = c.armUp ?? ARM_UP, lo = (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03), R = up + lo; let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], u = ease(clamp01((t - a[0]) / (b[0] - a[0]))), v = j => a[j] + (b[j] - a[j]) * u, w = ease(clamp01(t / .1)) * (1 - ease(clamp01((t - .68) / .15)));
+    const s = solveArm(_a.set(v(1) * R, v(2) * R, v(3) * R), -1, _ikq, up, lo); aR.sh.quaternion.slerp(s.q, w); aR.elbow.rotation.x += (s.e - aR.elbow.rotation.x) * w;
+    return _hv2.set(v(4), v(5), v(6)).normalize().lerp(_hv1.set(0, 1, 0), 1 - w).normalize();
+  }
+  /* T21: a gesture asks for a hand to be somewhere this frame, in the chest's frame from that hand's own shoulder (x = his left, y up, z forward).
+     unit true = in arm lengths (fits any body), false = body units. w = how much the arm obeys (0..1). Applied after the pose in _apply, then forgotten. */
+  _ikHand(side, x, y, z, w, unit = true) {
+    const c = this.ch, i = side === 'L' ? 0 : 1, R = unit ? (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03) : 1;
+    (this.ik ||= {})[side] = { v: this._ikv[i].set(x * R, y * R, z * R), w };
+  }
+  /* T21: like _ikHand, but the hand travels up past the chest to its place (k 0..1) instead of swinging out to the side. End point in body units, from that shoulder. */
+  _ikArc(side, ex, ey, ez, k) {
+    const c = this.ch, s = side === 'L' ? -1 : 1, R = (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO), S = [.03 * s, -.9 * R, .1 * R], M = [.12 * R * s, -.3 * R, .62 * R], E = [ex, ey, ez];
+    const b = i => (1 - k) * (1 - k) * S[i] + 2 * k * (1 - k) * M[i] + k * k * E[i]; this._ikHand(side, b(0), b(1), b(2), clamp01(k * 5), false);
+  }
   _reachIK() {
     const c = this.ch; c.spine.updateWorldMatrix(true, true);
     [['L', 0], ['R', 1]].forEach(([k, i]) => {
@@ -873,16 +1078,262 @@ export class ChibiAnimator {
     });
   }
   // pickup: knees and back bend, eyes on the thing; the hand gets there by reach
-  _pick(p, t) { const k = Math.sin(Math.PI * clamp01(t / ONESHOT.pick)); Object.assign(p, { y: -.05 * k, legLx: -.5 * k, legRx: -.5 * k, kneeL: .9 * k, kneeR: .9 * k, footL: -.4 * k, footR: -.4 * k, spineRx: .6 * k, headRx: .2 * k, armLx: -.5 * k, armRx: -.5 * k }); return p; }
+  /* T21 handing something over with both hands (no code before: carry.js's give only moved one hand).
+     offer    — 1-3: the hero holds out grandfather's silver bowl to Nga Zwe. Both arms out at the lower chest, a small bow of the head, a held pause (he is uneasy
+                about lending it), then back.
+     handover — 1-6: the first blossom branch to grandma, gladly: the same reach, shorter, head up, no bow.
+     The body is here; the hands' path is _present (IK, in arm lengths, so any body can use it). */
+  _offer(p, t) { return this._give(p, t, ONESHOT.offer, 1); }
+  _handover(p, t) { return this._give(p, t, ONESHOT.handover, 0); }
+  _give(p, t, T, bow) {
+    const k = ease(clamp01(t / .34)) * (1 - ease(clamp01((t - (T - .42)) / .38)));
+    Object.assign(p, { hold: 0, spineRx: (.1 + .15 * bow) * k, headRx: (bow ? .36 : -.07) * k, y: -.012 * bow * k, kneeL: .12 * bow * k, kneeR: .12 * bow * k, legLx: -.06 * bow * k, legRx: -.06 * bow * k, footL: -.06 * bow * k, footR: -.06 * bow * k,
+      armLx: p.armLx + (-.9 - p.armLx) * k, armRx: p.armRx + (-.9 - p.armRx) * k, elbowL: p.elbowL + (-.6 - p.elbowL) * k, elbowR: p.elbowR + (-.6 - p.elbowR) * k, armLz: p.armLz * (1 - k), armRz: p.armRz * (1 - k),
+      expr: bow ? 'normal' : 'happy', mouth: bow ? 'smile' : (k > .5 ? 'open' : 'smile') });
+    return p;
+  }
+  _present(t, T, bow) { /* both hands held out in front, a little lower with the bow */
+    const c = this.ch, [aL, aR] = c.arms, up = c.armUp ?? ARM_UP, lo = (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03), R = up + lo;
+    const w = ease(clamp01(t / .26)) * (1 - ease(clamp01((t - (T - .36)) / .3))), y = (-.34 - .22 * bow) * R, z = (.84 - .06 * bow) * R; /* glad: chest height and further out; humble: lower */
+    const sL = solveArm(_a.set(-.16 * R, y, z), 1, _ikq, up, lo); aL.sh.quaternion.slerp(sL.q, w); aL.elbow.rotation.x += (sL.e - aL.elbow.rotation.x) * w;
+    const sR = solveArm(_a.set(.16 * R, y, z), -1, _ikq, up, lo); aR.sh.quaternion.slerp(sR.q, w); aR.elbow.rotation.x += (sR.e - aR.elbow.rotation.x) * w;
+    return w;
+  }
+  /* T21 「ဘာတဲ့…?」 — a hand cupped behind the ear (Nga Zwe, 1-4: auntie shouts down from her balcony and the horns drown her out). Not Cho Cho's sneaky `listen` loop:
+     he turns that ear up toward the voice, leans in, chin up, and holds it a moment. The hand is put at the ear itself (_ikHand), wherever the head has turned to. */
+  _hark(p, t) {
+    const c = this.ch, k = ease(clamp01(t / .3)) * (1 - ease(clamp01((t - 1.25) / .4))), L = c.tool === 'bowl' && c.bowl, s = L ? -1 : 1, a = c.arms[L ? 0 : 1], sh = a.sh.position; /* the bowl is in the right hand: then it is the left ear */
+    const R = (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO), yaw = .42 * k, ex = -.105 * Math.cos(yaw) - .02 * Math.sin(yaw), ez = .105 * Math.sin(yaw) - .02 * Math.cos(yaw); /* the right ear, after the head's turn (mirrored for the left) */
+    const E = [(c.neck.position.x + c.head.position.x + ex - .035) * s - sh.x, c.neck.position.y + c.head.position.y - .01 - sh.y, c.neck.position.z + c.head.position.z + ez - .03 - sh.z];
+    const S = [.03 * s, -.9 * R, .1 * R], M = [.12 * R * s, -.3 * R, .62 * R], b = i => (1 - k) * (1 - k) * S[i] + 2 * k * (1 - k) * M[i] + k * k * E[i]; /* up past the chest, not out to the side */
+    this._ikHand(L ? 'L' : 'R', b(0), b(1), b(2), clamp01(k * 5), false);
+    Object.assign(p, { headRy: p.headRy + yaw * s, headRz: p.headRz - .2 * k * s, headRx: p.headRx - .16 * k, spineRx: p.spineRx + .1 * k, spineRz: p.spineRz - .08 * k * s, spineRy: p.spineRy + .1 * k * s });
+    if (L) { p.armLz = .6 * k; p.handLz = .5 * k; } else { p.armRz = -.6 * k; p.handRz = -.5 * k; p.armLx *= 1 - k; }
+    return p;
+  }
+  /* T21 calling up to someone above (1-4: 「အန်တီစိန်! ပိတ်စ တစ်ချပ်လောက် ရနိုင်မလား」 to the 4th-floor balcony). Head thrown back, chest open, the hands cupped beside
+     the mouth — only the free hand if the other holds the bucket or the bowl — and the mouth wide. The hands go to where the mouth is once the head has tipped back. */
+  _shout(p, t) {
+    const c = this.ch, k = ease(clamp01(t / .28)) * (1 - ease(clamp01((t - 1.12) / .4))), a = .5 * k, hx = c.neck.position.x + c.head.position.x, hy = c.neck.position.y + c.head.position.y, hz = c.neck.position.z + c.head.position.z;
+    const my = -.06 * Math.cos(a) + .12 * Math.sin(a), mz = .06 * Math.sin(a) + .12 * Math.cos(a), tl = c.tool; /* the mouth, in the chest's frame */
+    if (tl !== 'bowl') { const sh = c.arms[1].sh.position; this._ikArc('R', hx - .06 - sh.x, hy + my - .005 - sh.y, hz + mz + .02 - sh.z, k); p.handRz = -.4 * k; }
+    if (tl !== 'bucket') { const sh = c.arms[0].sh.position; this._ikArc('L', hx + .06 - sh.x, hy + my - .005 - sh.y, hz + mz + .02 - sh.z, k); p.handLz = .4 * k; }
+    Object.assign(p, { headRx: p.headRx - a, spineRx: p.spineRx - .13 * k, sy: (p.sy ?? 1) + .015 * k, expr: 'normal', mouth: k > .45 ? 'open' : 'smile' });
+    return p;
+  }
+  /* T21 handing something up to someone above (1-7: a coil of light cable to Ko Zaw on his ladder, three times, quick). Up on the toes, both hands pushed up and a
+     little forward — one hand if the other holds the bucket — eyes on the hands, a short hold at the top for the other to take it, and down. */
+  _handup(p, t) {
+    const c = this.ch, T = ONESHOT.handup, k = ease(clamp01(t / .32)) * (1 - ease(clamp01((t - (T - .5)) / .42))), R = (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03);
+    if (c.tool !== 'bowl') this._ikArc('R', -.06 * R, .8 * R, .56 * R, k); /* his arms do not reach past the top of his own head: up AND forward, shoulder-width apart, so the face stays clear */
+    if (c.tool !== 'bucket') this._ikArc('L', .06 * R, .8 * R, .56 * R, k);
+    Object.assign(p, { headRx: p.headRx - .42 * k, spineRx: p.spineRx - .09 * k, sy: (p.sy ?? 1) + .02 * k, mouth: 'smile' });
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .015, hip0 + .032 * k - .04 * k); /* up on the toes */
+      Object.assign(p, { y: .032 * k / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn + .55 * k, footR: th - kn + .55 * k }); }
+    return p;
+  }
+  /* T21 a fist in the air (1-9: the six things are piled up, 「ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်!」). A quick dip, then up onto the toes with one fist punched high — up
+     and a little forward and out, because his arm cannot clear the top of his own head — the other fist tucked at the waist, chest out, chin up, a held beat. */
+  _cheer(p, t) {
+    const c = this.ch, a = ease(clamp01(t / .15)) * (1 - ease(clamp01((t - .15) / .13))), k = ease(clamp01((t - .17) / .2)) * (1 - ease(clamp01((t - 1.05) / .42)));
+    const R = (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03), L = c.tool === 'bowl' && c.bowl; /* the bowl hand stays down: then the left fist goes up */
+    this._ikArc(L ? 'L' : 'R', (L ? .16 : -.16) * R, .84 * R, .42 * R, k);
+    Object.assign(p, { headRx: p.headRx + .1 * a - .3 * k, spineRx: p.spineRx + .12 * a - .11 * k, spineRz: (L ? -.06 : .06) * k, sy: (p.sy ?? 1) - .03 * a + .025 * k, expr: k > .3 ? 'happy' : 'normal', mouth: k > .3 ? 'open' : 'smile' });
+    if (!L && c.tool !== 'bucket') { p.armLx = -.15 * k; p.armLz = .3 * k; p.elbowL = -1.6 * k; } /* the other fist at the waist (not while it holds the bucket) */
+    if (L) { p.handLz = 0; } else p.handRz = 0;
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), yb = -.06 * a + .03 * k, [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .015, hip0 + yb - .04 * k);
+      Object.assign(p, { y: yb / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn + .55 * k, footR: th - kn + .55 * k }); }
+    return p;
+  }
+  /* T21 a start (1-10: the place where the bowl was left is empty — all five). The body jerks back off the sight: one foot steps back and takes the weight, the chest
+     and the head pull away, the hands come up in front of the chest (the free hand only, if one holds something), a held beat, and he comes slowly back. */
+  _startle(p, t) {
+    const c = this.ch, T = ONESHOT.startle, k = ease(clamp01(t / .13)) * (1 - ease(clamp01((t - .7) / (T - .7)))), j = Math.exp(-t * 9), tl = c.tool;
+    if (tl !== 'bowl') this._ikHand('R', -.02, -.3, .6, k); if (tl !== 'bucket') this._ikHand('L', .02, -.3, .6, k);
+    Object.assign(p, { spineRx: p.spineRx - .2 * k, headRx: p.headRx - .1 * k, sy: (p.sy ?? 1) + .04 * j * k, handLz: .5 * k, handRz: -.5 * k, mouth: k > .3 ? 'o' : 'smile' });
+    if (c.glb) { const l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [tL, kL] = legIK(L1, L2, .015 + .05 * k, hip0 - .022 * k), [tR, kR] = legIK(L1, L2, .015 - .13 * k, hip0 - .022 * k);
+      Object.assign(p, { y: -.022 * k / c.legK, legLx: -tL, kneeL: kL, footL: tL - kL, legRx: -tR, kneeR: kR, footR: tR - kR }); }
+    else Object.assign(p, { legRx: .3 * k, kneeR: .12 * k, footR: -.42 * k, legLx: -.1 * k, footL: .1 * k });
+    return p;
+  }
+  /* T21 catching something soft thrown to him (1-11, night: mum tosses a face towel from the door, 「ဟဲ့… ရွှဲနစ်နေတာပဲ」). He is soaked, tired and heavy-hearted (the bowl
+     is gone), so it is not a keen catch: he looks up a beat late, the hands come up to the chest just in time, it lands against him with a small give, he holds it
+     there and the head sinks again. The towel arrives at t = .45 ('catch' is emitted with the right hand so the scene can put it in his hands). */
+  _catch(p, t) {
+    const c = this.ch, T = ONESHOT.catch, up = ease(clamp01((t - .14) / .28)), hit = Math.exp(-Math.max(0, t - .45) * 7) * (t > .45 ? 1 : 0), hug = ease(clamp01((t - .5) / .3)), out = 1 - ease(clamp01((t - (T - .35)) / .35)), k = up * out;
+    const R = (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03), y = (-.3 - .08 * hug) * R, z = (.6 - .1 * hug) * R, tl = c.tool; /* held just in front of the chest, not pressed into it */
+    if (tl !== 'bowl') this._ikHand('R', .12 * R, y, z, k); if (tl !== 'bucket') this._ikHand('L', -.12 * R, y, z, k);
+    Object.assign(p, { headRx: p.headRx - .18 * up * (1 - hug) + .22 * hug * out, spineRx: p.spineRx - .07 * hit + .05 * hug * out, sy: (p.sy ?? 1) - .02 * hit, handLz: .4 * k, handRz: -.4 * k, mouth: 'smile' });
+    if (!this.thrown && t > .45) { this.thrown = true; this.emit('catch', c.arms[1].hand); }
+    return p;
+  }
+  /* T21 Nga Zwe puts the bowl down by the road (1-9: to help raise the bamboo poles — the moment the whole story turns on, and it has to look like nothing). He
+     does not stop to look at it: a short dip and a lean to his right, the bowl goes down beside his foot while his head is already turned to where he is going, the
+     hand lets go and he straightens. From the release the bowl stays where it was put (ch.bowlAt, a world position; set it back to null when someone picks it up). */
+  _setdown(p, t) {
+    const c = this.ch, k = ease(clamp01(t / .42)) * (1 - ease(clamp01((t - .62) / .5)));
+    this._sdK = c.bowlAt ? k * (1 - ease(clamp01((t - .58) / .16))) : k; /* how much the right hand is still going to the ground (see _apply) */
+    Object.assign(p, { spineRx: p.spineRx + .55 * k, spineRz: p.spineRz + .26 * k, headRy: p.headRy + .42 * k, headRx: p.headRx - .12 * k, armLz: p.armLz + .22 * k, armLx: -.2 * k });
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .03, hip0 - .32 * k);
+      Object.assign(p, { y: -.32 * k / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn, legLz: .06 * k, legRz: -.1 * k }); }
+    else Object.assign(p, { y: -.1 * k, kneeL: .8 * k, kneeR: .8 * k, legLx: -.45 * k, legRx: -.45 * k, footL: -.35 * k, footR: -.35 * k });
+    if (!this.thrown && t > .56 && c.bowl && c.tool === 'bowl') { this.thrown = true; c.bowl.updateWorldMatrix(true, false); c.bowlAt = c.bowl.getWorldPosition(new THREE.Vector3()); c.bowlT = 0; this.emit('setdown', c.bowl); }
+    return p;
+  }
+  /* T21 Nga Zwe splashing bare-handed (1-9: his bowl is on the ground by the road, everyone else has a bucket). Both hands cupped dip into the water in front of
+     him (a friend's bucket or a basin: the scene stands him by one), then flick it up and forward with the fingers open. A handful, not a bucketful: 'flick' from each hand. */
+  _handsplash(p, t) {
+    const c = this.ch, T = ONESHOT.handsplash, d = ease(clamp01(t / .26)), f = ease(clamp01((t - .34) / .12)), out = 1 - ease(clamp01((t - (T - .32)) / .32)), dip = d * (1 - f), fl = f * out, m = (a, b) => a + (b - a) * f;
+    for (const [sd, sg] of [['R', 1], ['L', -1]]) this._ikHand(sd, sg * m(.09, .0), m(-.27, -.03), m(.29, .39), d * out, false); /* from each shoulder: together at hip height, then up and out in front of the chest */
+    Object.assign(p, { spineRx: p.spineRx + .32 * dip - .1 * fl, headRx: p.headRx + .12 * dip - .12 * fl, handLz: .5 * fl, handRz: -.5 * fl, expr: f > .4 && out > .3 ? 'happy' : 'normal', mouth: f > .3 && out > .3 ? 'open' : 'smile' });
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .02, hip0 - .06 * dip);
+      Object.assign(p, { y: -.06 * dip / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
+    else Object.assign(p, { y: -.04 * dip, kneeL: .4 * dip, kneeR: .4 * dip, legLx: -.2 * dip, legRx: -.2 * dip, footL: -.2 * dip, footR: -.2 * dip });
+    if (!this.thrown && t > .41) { this.thrown = true; this.emit('flick', c.arms[1].hand); this.emit('flick', c.arms[0].hand); }
+    return p;
+  }
+  /* T21 Nga Zwe pats himself down for the bowl (1-10: 「ဖလား ပြန်ပေး」 — and it is not on him). Both hands slap his pockets, twice, his head going from one side to the
+     other; then his chest; then he holds his empty hands out and looks down at them. The face is `lie` (eyes aside, red ears) unless the scene sets another. */
+  _patdown(p, t) {
+    const c = this.ch, T = ONESHOT.patdown, w = ease(clamp01(t / .2)) * (1 - ease(clamp01((t - (T - .35)) / .35))), s1 = ease(clamp01((t - .62) / .2)), s2 = ease(clamp01((t - 1.15) / .24));
+    const pat = t < .62 ? Math.max(0, Math.sin((t - .18) * Math.PI / .11)) : t < 1.15 ? Math.max(0, Math.sin((t - .8) * Math.PI / .11)) : 0, hip = (1 - s1) * w, m = (a, b, d) => (a + (b - a) * s1) * (1 - s2) + d * s2;
+    for (const [sd, sg] of [['R', 1], ['L', -1]]) this._ikHand(sd, sg * (m(-.02, .07, .0) - .02 * pat * (1 - s1)), m(-.32, -.12, -.2), m(.07, .13, .3) + .03 * pat, w, false); /* pockets → chest → held out, empty */
+    Object.assign(p, { spineRx: p.spineRx + (.1 + .06 * s2) * w, headRx: p.headRx + (.26 + .1 * s2) * w, headRy: p.headRy + .4 * Math.sin((t - .1) * Math.PI / .26) * hip * (t > .1 ? 1 : 0),
+      sy: (p.sy ?? 1) - .012 * pat, handLz: .5 * s2 * w, handRz: -.5 * s2 * w, face: w > .2 ? 'lie' : p.face });
+    return p;
+  }
+  /* T21 Nga Zwe, eyes on the ground, makes a fist (1-10: 「ဘယ်သူမှ မပြောရ။ မနက်ဖြန် ငါတို့ ကိုယ်တိုင် ပြန်ယူမယ်။」). Head down first while the right fist comes up
+     tight in front of his chest, shaking a little, the other arm stiff at his side; then the chin comes up and the fist gives one short, hard pump. Face `lie` unless the scene sets another. */
+  _fist(p, t) {
+    const T = ONESHOT.fist, w = ease(clamp01(t / .35)) * (1 - ease(clamp01((t - (T - .4)) / .4))), up = ease(clamp01((t - 1.05) / .25)), pump = Math.exp(-Math.pow((t - 1.42) / .09, 2)), sh = (1 - up) * Math.sin(t * 46) * .004;
+    this._ikHand('R', .04 + sh, -.17 - .05 * pump, .19 + .02 * pump, w, false);
+    Object.assign(p, { headRx: p.headRx + (.42 * (1 - up) - .06 * up) * w, spineRx: p.spineRx + (.1 * (1 - up) - .04 * up) * w, sy: (p.sy ?? 1) - .015 * pump,
+      armLz: p.armLz + .12 * w, armLx: p.armLx + .1 * w, elbowL: p.elbowL - .35 * w, handRz: -.3 * w, face: w > .2 ? 'lie' : p.face });
+    return p;
+  }
+  /* T21 a whisper to the one beside her (1-5: May Thu to Phoe Kyaw 「ဖိုးကျော်၊ မုန့် မဝါးနဲ့။」; Cho Cho's 「ချိုချို သိတယ်…」 too). She leans and turns her head to
+     that side and the far hand comes up beside her mouth as a wall. anim.whisperDir: 1 = the listener is on her left (default), -1 = on her right. The mouth is the talk's. */
+  _whisper(p, t) {
+    const c = this.ch, T = ONESHOT.whisper, d = this.whisperDir < 0 ? -1 : 1, k = ease(clamp01(t / .3)) * (1 - ease(clamp01((t - (T - .4)) / .4))), sd = d > 0 ? 'R' : 'L', s = c.arms[d > 0 ? 1 : 0].sh.position;
+    this._ikHand(sd, -.03 * d - s.x, c.neck.position.y + c.head.position.y - .21 - s.y, .2 - s.z, k, false); /* beside the mouth (low on the big head), in front of the cheek */
+    Object.assign(p, { spineRz: p.spineRz - .15 * d * k, spineRy: p.spineRy + .16 * d * k, headRy: p.headRy + .42 * d * k, headRz: p.headRz - .08 * d * k, headRx: p.headRx + .08 * k, spineRx: p.spineRx + .06 * k, [d > 0 ? 'handRz' : 'handLz']: -.4 * d * k });
+    return p;
+  }
+  /* T21 carrying something heavy between two (1-5: the hero and Phoe Kyaw take U Ba Tin's speaker to the lot, one handle each). A held state, not a one-shot:
+     anim.share = 'L' | 'R' is the hand on the handle (the side the load and the partner are on), null lets go. As it eases in he bends to that side and takes the
+     handle, then straightens with it: the arm hangs straight down to the handle, the body leans away from the weight, the free arm is out for balance. Walk with
+     setLoop('carry'). Easing out is the same in reverse (he sets it down). The scene keeps the load between the two gripping hands.
+     1-6 uses it too: the hero and Nga Zwe carry U Myint's bamboo ladder by its top rail, one behind the other, at arm's length down (on a shoulder it would
+     go through these big heads). */
+  _share(p, k, sat) {
+    const c = this.ch, sg = this.shareS || 1, mv = LOOPS[this.loop].f > 0, dip = Math.sin(Math.PI * clamp01(k)), sd = sg > 0 ? 'L' : 'R';
+    this._ikHand(sd, sg * .05, -.37, .03, clamp01(k * 2.5), false); /* from that shoulder: almost straight down, a little out */
+    p.spineRz += (.11 * k - .3 * dip) * sg; p.headRz -= (.07 * k - .12 * dip) * sg; p.spineRx += .22 * dip; p.spineRy *= 1 - .6 * k; p.hipsRy *= 1 - .4 * k; p.sy = (p.sy ?? 1) - .015 * k;
+    if (sg > 0) { p.armRz -= .3 * k; p.armRx *= 1 - .6 * k; p.elbowR += (-.3 - p.elbowR) * k; } else { p.armLz += .3 * k; p.armLx *= 1 - .6 * k; p.elbowL += (-.3 - p.elbowL) * k; } /* the free arm: out to the side, whatever the loop does with it (the carry loop holds both hands up in front) */
+    if (!mv && !sat && dip > .01) { /* standing: the knees bend to reach the handle on the ground */
+      if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .03, hip0 - .12 * dip);
+        Object.assign(p, { y: -.12 * dip / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
+      else Object.assign(p, { y: -.08 * dip, kneeL: .7 * dip, kneeR: .7 * dip, legLx: -.4 * dip, legRx: -.4 * dip, footL: -.3 * dip, footR: -.3 * dip });
+    }
+  }
+  /* T21 standing the ladder up against the tree (1-6, after the carry). Only the last part: the scene has the ladder already upright in front of him, its feet
+     on the ground a forearm ahead (he cannot walk it up from the ground: these arms do not reach above the head, and a ladder leaning his way goes through
+     it). Both hands on the rails at chest height, a short gather, then he shoves the top up and away until it tips onto the trunk and leaves his hands
+     (t = 1.25: 'raise' is emitted), stretching tall with his head back to watch the top; the arms stay up a beat, then come down. */
+  _raise(p, t) {
+    const c = this.ch, T = ONESHOT.raise, k = ease(clamp01(t / .35)) * (1 - ease(clamp01((t - (T - .55)) / .5))), g = ease(clamp01((t - .35) / .3)) * (1 - ease(clamp01((t - .7) / .25))), up = ease(clamp01((t - .7) / .55));
+    for (const [sd, sg] of [['R', 1], ['L', -1]]) this._ikHand(sd, -sg * .03, -.12 + .2 * up - .03 * g, .33 + .06 * up - .04 * g, k, false); /* the rails are a forearm in front: an upright ladder just clears his face */
+    Object.assign(p, { spineRx: p.spineRx + (.1 * g - .08 * up) * k, headRx: p.headRx - (.12 + .3 * up) * k, sy: (p.sy ?? 1) + (.02 * up - .015 * g) * k, expr: 'normal', mouth: up > .3 && k > .5 ? 'open' : 'smile' });
+    if (c.glb) { const l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .03, hip0 - .05 * g);
+      Object.assign(p, { y: -.05 * g / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
+    else Object.assign(p, { y: -.03 * g, kneeL: .35 * g, kneeR: .35 * g, legLx: -.18 * g, legRx: -.18 * g, footL: -.17 * g, footR: -.17 * g });
+    if (!this.thrown && t > 1.25) { this.thrown = true; this.emit('raise', c.arms[1].hand); }
+    return p;
+  }
+  /* T21 picking a blossom branch (1-6, on the ladder: the timing press). The right hand leaves the rail, reaches up and out to his right for the branch, takes it
+     (t = .6: 'pluck' is emitted with that hand) with a short tug, and brings it down in front of his chest where he looks at it; then the hand goes back. The
+     left hand stays on the rail. On the ground (not on the ladder) it works the same from his side. */
+  _pluck(p, t) {
+    const c = this.ch, T = ONESHOT.pluck, a = ease(clamp01(t / .45)), pull = ease(clamp01((t - .6) / .3)), out = 1 - ease(clamp01((t - (T - .4)) / .4)), tug = Math.exp(-Math.pow((t - .62) / .06, 2)), on = this.loop === 'onladder' || this.loop === 'climb';
+    const S = [-.02, -.11, .3], Rc = [-.14, .14, .3], C = [.06, -.1 - .02 * tug, .2], q = i => { const r = (S[i] + (Rc[i] - S[i]) * a); return S[i] + (r + (C[i] - r) * pull - S[i]) * out; };
+    this._ikHand('R', q(0), q(1) - .02 * tug, q(2), on ? 1 : a * out, false);
+    const rk = a * (1 - pull) * out, hk = pull * out;
+    Object.assign(p, { headRy: p.headRy - .35 * rk, headRx: p.headRx - .12 * rk + .3 * hk, spineRz: p.spineRz + .1 * rk, spineRy: p.spineRy - .1 * rk, expr: hk > .5 ? 'happy' : 'normal', mouth: hk > .4 ? 'open' : 'smile' });
+    if (!this.thrown && t > .6) { this.thrown = true; this.emit('pluck', c.arms[1].hand); }
+    return p;
+  }
+  /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
+     here the head goes most of the way round and the shoulders follow, it holds a beat, and comes back. anim.glanceDir: 1 = over his left shoulder (default), -1 = right.
+     Not a STILL one-shot: he can do it while walking. */
+  _glance(p, t) {
+    const k = ease(clamp01(t / .3)) * (1 - ease(clamp01((t - .95) / .4))), s = this.glanceDir < 0 ? -1 : 1;
+    p.headRy += .95 * s * k; p.spineRy += .3 * s * k; p.hipsRy += .07 * s * k; p.headRx += .05 * k; p.headRz += -.06 * s * k;
+    return p;
+  }
+  /* T21 picking something up, glb hero (1-3 the bowl from a bamboo bench, 1-4 the money from the hanging bucket, 1-7 a cable coil from the shop). The old pick always
+     bent to the ground. Here the bend follows the height of what the hands reach for (anim.reach, set by carry.js): at bench height or above he only leans in, for
+     the ground he folds at the hips and knees with the feet planted. No reach target = the ground, as before. */
+  _pickGlb(p, t) {
+    const c = this.ch, l0 = c.legs[0], r = this.reach.R || this.reach.L, k = Math.sin(Math.PI * clamp01(t / ONESHOT.pick));
+    let h = 0; if (r?.target) h = c.root.worldToLocal(r.target.isObject3D ? r.target.getWorldPosition(_a) : _a.copy(r.target)).y;
+    const b = clamp01((.3 - h) / .26) * k, lean = (.16 + .5 * clamp01((.3 - h) / .26)) * k, hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE);
+    const [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .015 + .05 * b, hip0 - .17 * b);
+    Object.assign(p, { y: -.17 * b / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn, legLz: .1 * b, legRz: -.1 * b,
+      spineRx: lean, headRx: .12 * k + .15 * b, armLx: -.55 * k, armRx: -.55 * k, elbowL: -.3 * k, elbowR: -.3 * k });
+    return p;
+  }
+  _pick(p, t) { if (this.ch.glb) return this._pickGlb(p, t); /* T21 */ const k = Math.sin(Math.PI * clamp01(t / ONESHOT.pick)); Object.assign(p, { y: -.05 * k, legLx: -.5 * k, legRx: -.5 * k, kneeL: .9 * k, kneeR: .9 * k, footL: -.4 * k, footR: -.4 * k, spineRx: .6 * k, headRx: .2 * k, armLx: -.5 * k, armRx: -.5 * k }); return p; }
   // CHARACTERS §1 ပစ်တာ ကြီး: the whole arm drawn right back, the body turning away, then a big swing through and a step
   _bigthrow(p, t) {
+    if (this.ch.grip) { /* T21: the glb hero throws overarm: turn the right shoulder back and step, hips then chest come round, the arm follows through across the body (the hand's path: _pitch) */
+      const w = ease(clamp01(t / .3)), h = ease(clamp01((t - .26) / .18)), f = ease(clamp01((t - .3) / .2)), r = 1 - ease(clamp01((t - .56) / .19));
+      Object.assign(p, { spineRy: (-.55 * w + 1.15 * f) * r, hipsRy: (-.25 * w + .6 * h) * r, spineRx: (-.12 * w + .36 * f) * r, headRy: (.33 * w - .6 * f) * r, headRx: -.1 * f * r,
+        armLx: (-1.15 * w + 1.0 * f) * r, armLz: .25 * r, elbowL: (-.25 * w - 1.1 * f) * r, armRx: 0, armRz: -.2 * r, elbowR: -.3 * r,
+        legLx: (-.12 * w - .3 * f) * r, kneeL: (.05 * w + .3 * f) * r, footL: .1 * f * r, legRx: (-.05 * w + .22 * f) * r, kneeR: (.22 * w + .1 * f) * r, footR: (-.1 * w + .35 * f) * r, y: (-.02 * w - .02 * f) * r,
+        expr: 'normal', mouth: f > .2 ? 'open' : 'smile' });
+      if (!this.thrown && t > .44) { this.thrown = true; this.emit('throw', this.ch.arms[1].hand); }
+      return p;
+    }
     const w = ease(clamp01(t / .3)), f = ease(clamp01((t - .3) / .22)), r = 1 - ease(clamp01((t - .58) / .17));
     Object.assign(p, { armRx: (1.5 * w - 3.7 * f) * r, armRz: -.35 * w * r, elbowR: (-.7 * w + .6 * f) * r, armLx: (-1.0 * w + .7 * f) * r, armLz: .35 * r, elbowL: -.5 * r,
       spineRy: (.6 * w - 1.1 * f) * r, hipsRy: (.3 * w - .5 * f) * r, spineRx: (-.15 * w + .32 * f) * r, legLx: -.35 * f * r, kneeL: .2 * f * r, footL: .15 * f * r, expr: 'normal', mouth: f > .2 ? 'open' : 'smile' });
     if (!this.thrown && t > .44) { this.thrown = true; this.emit('throw', this.ch.arms[1].hand); }
     return p;
   }
+  /* T21: the jump for the glb hero (1-1: a happy hop on the way out of the house). The old jump sank the longer legs into the ground in the crouch and the landing,
+     and went up two thirds of his height with the legs hanging. Here the feet stay planted by IK while he is down, he pushes off the toes, tucks one knee in the air
+     with the arms thrown up and out, and lands toes first into a soft knee bend. Same length as the old one (ONESHOT.jump). */
+  _jumpGlb(p, t, reach = false) {
+    const c = this.ch, l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), K = c.legK;
+    const tD = .11, tA = .17, v = 3.0, g = 13, tAir = 2 * v / g, tL = tA + tAir, tC = ONESHOT.jump - tL;
+    const down = (yb, ank, pitch) => { const [th, kn] = legIK(L1, L2, .015, hip0 + yb - ank), f = th - kn + pitch; return { y: yb / K, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: f, footR: f }; }; /* both feet on the ground, hips at yb */
+    p = { ...p, x: 0, sy: 1, legLy: 0, legRy: 0, legLz: 0, legRz: 0, hipsRy: 0, hipsRz: 0, spineRy: 0, expr: 'normal', mouth: 'smile' };
+    if (t < tD) { const e = ease(t / tD); /* sink, arms back */
+      Object.assign(p, down(-.11 * e, 0, 0), { spineRx: .32 * e, headRx: -.12 * e, armLx: .85 * e, armRx: .85 * e, armLz: .12, armRz: -.12, elbowL: -.25, elbowR: -.25 });
+    } else if (t < tA) { const e = ease((t - tD) / (tA - tD)); /* push off: up onto the toes, arms swing through */
+      Object.assign(p, down(-.11 * (1 - e) + .03 * e, .04 * e, .55 * e), { spineRx: .32 * (1 - e) - .05 * e, headRx: -.12, armLx: .85 - 3.0 * e, armRx: .85 - 3.0 * e, armLz: .12 + .2 * e, armRz: -.12 - .2 * e, elbowL: -.25, elbowR: -.25, mouth: 'open' });
+    } else if (t < tL) { const u = t - tA, k = u / tAir, s = Math.sin(k * Math.PI), q = ease(clamp01((k - .72) / .28)), d = ease(clamp01((k - .5) / .5)), m = (a, b) => a + (b - a) * q; /* in the air: q = legs reach for the ground, d = arms come down */
+      Object.assign(p, { y: (.03 + v * u - .5 * g * u * u) / K, legLx: m(-.15 - .8 * s, -.1), kneeL: m(.3 + 1.05 * s, .2), footL: m(.5, .32), legRx: m(.12 * s - .02, -.1), kneeR: m(.2 + .5 * s, .2), footR: m(.55, .32),
+        spineRx: -.08 + .12 * k, headRx: -.15 * (1 - k), armLx: (-2.15 - .3 * s) * (1 - d) - 1.2 * d, armRx: (-2.15 - .3 * s) * (1 - d) - 1.2 * d, armLz: (.32 + .5 * s) * (1 - d) + .8 * d, armRz: -(.32 + .5 * s) * (1 - d) - .8 * d,
+        elbowL: -.25 - .3 * s, elbowR: -.25 - .3 * s, expr: 'happy', mouth: 'open' });
+    } else { const u = (t - tL) / tC, b = Math.sin(Math.min(1, u * 1.15) * Math.PI) * (1 - u * .4), toe = 1 - ease(clamp01(u / .14)), e = ease(clamp01(u / .55)); /* land toes first, the knees take it, arms settle */
+      Object.assign(p, down(-.13 * b, .025 * toe, .32 * toe), { spineRx: .26 * b, headRx: -.05 * b, armLx: -1.2 * (1 - e), armRx: -1.2 * (1 - e), armLz: .8 * (1 - e) + .14 * e, armRz: -.8 * (1 - e) - .14 * e, elbowL: -.3, elbowR: -.3, expr: u < .5 ? 'happy' : 'normal' });
+    }
+    if (reach) { /* T21 `leap` (Nga Zwe, 1-6: he jumps for the padauk blossom and cannot reach it): one arm stretched straight up, the body long, the eyes on the branch */
+      const A = c.tool === 'bowl' && c.bowl ? 'L' : 'R', O = A === 'L' ? 'R' : 'L', sg = A === 'L' ? 1 : -1; /* the bowl stays in the right hand: then the left one reaches */
+      const up = t < tD ? 0 : t < tA ? ease((t - tD) / (tA - tD)) : t < tL ? 1 : 1 - ease(clamp01((t - tL) / (tC * .7))), air = t >= tA && t < tL, k = air ? (t - tA) / tAir : 0;
+      p['arm' + A + 'x'] = p['arm' + A + 'x'] * (1 - up) - 2.6 * up; p['arm' + A + 'z'] = .45 * sg * up + p['arm' + A + 'z'] * (1 - up); p['elbow' + A] = p['elbow' + A] * (1 - up) - .05 * up; p['hand' + A + 'z'] = 0;
+      this._ikHand(A, .26 * sg, .9, .28, up); /* straight up would go through his own head: up, a little out and forward */
+      if (c.tool !== 'bowl') { p['arm' + O + 'x'] = p['arm' + O + 'x'] * (1 - up) + .4 * up; p['arm' + O + 'z'] = -.25 * sg; p['elbow' + O] = -.3; }
+      else { p.armRx = -.3; p.armRz = -.06; p.elbowR = -1.3; p.handRz = 0; } /* the bowl hand keeps the bowl level */
+      p.headRx = -.4 * up; p.spineRx = p.spineRx * (1 - up) - .1 * up; p.spineRz = -.07 * sg * up; p.expr = 'normal'; p.mouth = air ? 'open' : 'smile';
+      if (air) { const q = ease(clamp01((k - .72) / .28)), m = (a, b) => a + (b - a) * q; p.legLx = m(.08, -.1); p.kneeL = m(.1, .2); p.footL = m(.62, .32); p.legRx = m(-.03, -.1); p.kneeR = m(.14, .2); p.footR = m(.62, .32); }
+    }
+    return p;
+  }
+  _leap(p, t) { return this.ch.glb ? this._jumpGlb(p, t, true) : this._jump(p, t); }
   _jump(p, t) {
+    if (this.ch.glb) return this._jumpGlb(p, t); /* T21 */
     const tA = .14, v = 4.0, g = 13, tAir = 2 * v / g, tC = ONESHOT.jump - tA - tAir;
     p = { ...p, expr: 'normal', mouth: 'open' };
     if (t < tA) { const e = ease(t / tA);
@@ -909,7 +1360,23 @@ export class ChibiAnimator {
       elbowL: -.5 * hold - .7 * wind - .2 * thr, elbowR: -.5 * hold - .7 * wind - .2 * thr,
       kneeL: .15 * hold + .25 * wind, kneeR: .15 * hold + .35 * wind, legLx: -.1 * wind - .3 * thr, footL: .1 * wind + .3 * thr, legRx: .1 * wind, footR: -.1 * wind,
       expr: thr > .5 ? 'happy' : 'normal', mouth: thr > .3 ? 'open' : 'smile' });
-    if (!this.thrown && t > .46) { this.thrown = true; this.emit('splash', this.ch.bucket); }
+    if (this.ch.grip) { const r = 1 - ease(clamp01((t - .6) / .3)); p.armLx *= r; p.armRx *= r; p.elbowL = p.elbowL * r - .15 * (1 - r); p.elbowR = p.elbowR * r - .15 * (1 - r); p.armLz = p.armLz * r + .14 * (1 - r); p.armRz = p.armRz * r - .14 * (1 - r); } /* T21: the glb hero's arms come back to his sides after the throw (the hands themselves follow the bucket: _heave) */
+    if (!this.thrown && t > .46) { this.thrown = true; this.pourT = t; this.pourEnd = .58; this.pourRate = 400; this.pourObj = this.ch.bucket.userData.pour ? this.ch.bucket : null; this.emit('splash', this.ch.bucket); }
+    else if (this.thrown && this.ch.bucket.userData.pour && t < .58) { /* 16 + 400/s × .12 s = 64 drops, the game's bucketful */ const n = Math.floor((t - this.pourT) * 400); if (n > 0) { this.pourT += n / 400; this.ch.bucket.userData.pourN = n; this.emit('pour', this.ch.bucket); } } /* T21: the rest of the bucketful, as it tips */
+    return p;
+  }
+  /* T21 the bowl throw (Nga Zwe, day 1). Like the bucket, the bowl always has water in it (the creator: no scooping): swing it back past the right hip,
+     then sling it forward underarm with one hand so the water leaves over the rim. The hand's path and the bowl's tilt: _sling. */
+  _bowl(p, t) {
+    const w = ease(clamp01(t / .2)) * (1 - ease(clamp01((t - .26) / .1))), f = ease(clamp01((t - .26) / .13)) * (1 - ease(clamp01((t - .48) / .3)));
+    p = { ...p, hold: 0 };
+    Object.assign(p, { spineRx: -.06 * w + .28 * f, spineRy: -.5 * w + .55 * f, hipsRy: -.2 * w + .3 * f, headRx: -.1 * f, headRy: .3 * w - .3 * f,
+      kneeL: .25 * w + .2 * f, kneeR: .3 * w, legLx: -.1 * w - .32 * f, legRx: -.12 * w + .12 * f, y: -.02 * w - .02 * f,
+      armLx: .25 * w - .35 * f, armLz: .2 + .35 * (w + f), elbowL: -.35, expr: f > .4 ? 'happy' : 'normal', mouth: f > .3 ? 'open' : 'smile' });
+    p.footL = -(p.legLx + p.kneeL); p.footR = -(p.legRx + p.kneeR) + .3 * f;
+    const B = this.ch.bowl;
+    if (!this.thrown && t > .34) { this.thrown = true; this.pourT = t; this.pourEnd = .46; this.pourRate = 200; this.pourObj = B; this.emit('splash', B); }
+    else if (this.thrown && t < .46) { const n = Math.floor((t - this.pourT) * 200); if (n > 0) { this.pourT += n / 200; B.userData.pourN = n; this.emit('pour', B); } }
     return p;
   }
   _squirt(p, t) { // water gun: up to the shoulder, the other hand under it, a thin stream for half a second
@@ -947,7 +1414,36 @@ export class ChibiAnimator {
     const k = ease(clamp01(t / ONESHOT.standup)), o = mix(sitPose(base(), this.T), p, k), m = Math.sin(Math.PI * k);
     o.spineRx += .55 * m; o.armLx += -.5 * m; o.armRx += -.5 * m; o.elbowL -= .4 * m; o.elbowR -= .4 * m; return o;
   }
+  /* T21 a held, low posture (1-10: the bowl is gone, 「ဘွားဘွား ညနေ ပြန်လာတော့မယ်…」 · 1-11: he cannot tell grandma · the quiet walk home). Not a bow: the head hangs,
+     the shoulders round, the arms go limp and barely swing; walking it is slower too (the cadence and the ground speed together: see update / speed). k 0..1.
+     a = the face turned aside (1-11, 「ဘွားဘွားကို မကြည့်ဘဲ」). A layer over standing, sitting on the floor and walking; a one-shot on top still plays. */
+  _droop(p, k, a, sat) {
+    const mv = LOOPS[this.loop].f > 0;
+    p.headRx += .5 * k; p.headRz += .05 * k; p.spineRx += (mv ? .09 : sat ? .13 : .14) * k; p.sy = (p.sy ?? 1) - .02 * k;
+    if (!sat) { p.armLz *= 1 - .5 * k; p.armRz *= 1 - .5 * k; p.elbowL += (-.1 - p.elbowL) * .6 * k; p.elbowR += (-.1 - p.elbowR) * .6 * k; }
+    if (mv) { p.armLx *= 1 - .6 * k; p.armRx *= 1 - .6 * k; p.spineRy *= 1 - .4 * k; p.headRy *= 1 - .5 * k; }
+    p.headRy += .52 * a; p.spineRy += .1 * a; p.headRx += .06 * Math.abs(a) * (1 - k);
+  }
+  /* T21 splashed (the glb hero; 1-2, 1-3, 1-4, 1-9: sudden, he is not hurt): the shoulders jump, the forearms come up in front of the chest, the face turns away and down
+     with the eyes shut, the body leans back off the water. k 0..1. An upper-body layer over whatever he is doing; the bucket arm only twitches. */
+  _flinch(p, k) {
+    const s = this.hitS || 1, bk = this.ch.tool === 'bucket' ? .25 : 1, m = (a, b, w) => a + (b - a) * w;
+    p.armLx = m(p.armLx, -.75, k * bk); p.elbowL = m(p.elbowL, -1.9, k * bk); p.armLz = m(p.armLz, -.1, k * bk);
+    p.armRx = m(p.armRx, -.85, k); p.elbowR = m(p.elbowR, -1.95, k); p.armRz = m(p.armRz, .12, k);
+    p.spineRx += -.14 * k; p.spineRz += .07 * s * k; p.headRx += .3 * k; p.headRy += .42 * s * k; p.headRz += .1 * s * k; p.sy = (p.sy ?? 1) - .03 * k;
+  }
+  /* T21: after the flinch he shakes the water off — smaller and slower than the chibi's wet-dog shake, feet planted, and it ends in a grin (the story: he laughs it off) */
+  _shakeGlb(p, t) {
+    const c = this.ch, l0 = c.legs[0], hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), on = ease(clamp01((t - .24) / .16)), d = on * (1 - ease(clamp01((t - .7) / .3))), w = Math.sin((t - .24) * 27) * d;
+    const [th, kn] = legIK(-l0.knee.position.y, -l0.foot.position.y, .015, hip0 - .035 * d), a = (x, y) => x + (y - x) * on;
+    Object.assign(p, { hold: 0, y: -.035 * d / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn,
+      spineRy: .3 * w, headRy: a(p.headRy, -.42 * w), hipsRy: -.1 * w, armLx: a(p.armLx, -.25), armRx: a(p.armRx, -.25), armLz: a(p.armLz, .42 + .22 * Math.sin(t * 31) * d), armRz: a(p.armRz, -.42 - .22 * Math.sin(t * 31 + 1) * d),
+      elbowL: a(p.elbowL, -.75), elbowR: a(p.elbowR, -.75), handLz: .5 * w, handRz: -.5 * w, expr: t < .72 ? 'squint' : 'happy', mouth: t < .3 ? 'open' : 'smile' });
+    if (t > .28 && t < .7 && Math.floor(t * 40) !== Math.floor((t - 1 / 60) * 40)) this.emit('drip', c.head);
+    return p;
+  }
   _shake(p, t) { // wet-dog shake
+    if (this.ch.glb) return this._shakeGlb(p, t); /* T21 */
     const d = 1 - t / ONESHOT.shake, w = Math.sin(t * 34) * d;
     Object.assign(p, { hold: 0, spineRy: .45 * w, headRy: -.55 * w, hipsRy: -.15 * w, armLz: .7 + .35 * Math.sin(t * 40), armRz: -.7 - .35 * Math.sin(t * 40 + 1), elbowL: -.4, elbowR: -.4,
       kneeL: .25, kneeR: .25, y: -.03, expr: 'squint', mouth: 'open' });
@@ -972,7 +1468,9 @@ export class ChibiAnimator {
 
   _apply(p, dt) {
     const c = this.ch;
-    c.body.position.set(p.x, p.y * c.legK, 0); c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
+    c.groundK = (c.groundK || 0) + ((GROUND.includes(this.loop) && !this.one ? 1 : 0) - (c.groundK || 0)) * clamp01(dt * 8);
+    if ((this.one === 'jump' || this.one === 'leap' || this.one === 'pick' || this.one === 'handup' || this.one === 'cheer' || this.one === 'startle') && c.glb) c.groundK = 1; /* the jump plants the feet itself too (its crouch must not get the stool lift) */ /* T21: on the ground the pose owns the hips' height (gltfchibi's stool lift fades out) */
+    c.body.position.set(p.x, p.y * c.legK, 0); c.body.rotation.z = (p.lie || 0) * Math.PI / 2; /* T21 lie: over onto his right side, the head to his right */ c.body.scale.set(1 / Math.sqrt(p.sy), p.sy, 1 / Math.sqrt(p.sy));
     c.hips.rotation.set(0, p.hipsRy, p.hipsRz); c.spine.rotation.set(p.spineRx + (c.hunch || 0), p.spineRy, p.spineRz);
     this.gazeV = (this.gazeV || 0) + ((this.gaze || 0) - (this.gazeV || 0)) * (1 - Math.exp(-dt * 10)); // T16
     c.head.rotation.set(p.headRx - (c.hunch || 0) * .7, p.headRy + this.gazeV, p.headRz);
@@ -980,11 +1478,34 @@ export class ChibiAnimator {
     if (c.gun) c.gun.visible = c.tool === 'gun' && !throwing;
     if (c.cane) { c.cane.visible = !throwing; c.cane.rotation.x = -(p.armRx + p.elbowR + p.spineRx + c.hunch); }
     const [lL, lR] = c.legs;
-    lL.hip.rotation.set(p.legLx, 0, p.legLz); lR.hip.rotation.set(p.legRx, 0, p.legRz);
+    lL.hip.rotation.set(p.legLx, p.legLy, p.legLz); lR.hip.rotation.set(p.legRx, p.legRy, p.legRz);
     lL.knee.rotation.x = p.kneeL; lR.knee.rotation.x = p.kneeR; lL.foot.rotation.x = p.footL; lR.foot.rotation.x = p.footR;
     const [aL, aR] = c.arms;
     aL.sh.rotation.set(p.armLx, 0, p.armLz); aR.sh.rotation.set(p.armRx, 0, p.armRz);
     aL.elbow.rotation.x = p.elbowL; aR.elbow.rotation.x = p.elbowR; aL.hand.rotation.z = p.handLz; aR.hand.rotation.z = p.handRz;
+    if (this.one === 'bigthrow' && c.grip) this._pitch(this.oneT / this._dur()); /* T21 */
+    if (this.ik) { const up = c.armUp ?? ARM_UP, lo = (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03); /* T21: hands a gesture asked for (_ikHand) */
+      for (let i = 0; i < 2; i++) { const h = this.ik[i ? 'R' : 'L']; if (!h || !(h.w > 0)) continue; const a = c.arms[i], q = solveArm(_a.copy(h.v), i ? -1 : 1, _ikq, up, lo); a.sh.quaternion.slerp(q.q, Math.min(1, h.w)); a.elbow.rotation.x += (q.e - a.elbow.rotation.x) * Math.min(1, h.w); }
+      this.ik = null; }
+    const giving = this.one === 'offer' || this.one === 'handover', gw = giving ? this._present(this.oneT / this._dur(), ONESHOT[this.one], this.one === 'offer' ? 1 : 0) : 0; /* T21 */
+    if (c.bowl) { /* T21: the bowl on the right palm; upright unless the throw tips it */
+      c.bowl.visible = c.tool === 'bowl';
+      if (c.bowl.visible && c.bowlAt) { /* left on the ground: it stays there whatever he does (a short fall from the hand's height at the moment he let go) */
+        c.bowlT = (c.bowlT || 0) + dt; c.bowl.position.copy(c.root.worldToLocal(_a.copy(c.bowlAt).setY(Math.max(.004, c.bowlAt.y - 5 * c.bowlT * c.bowlT)))); c.bowl.quaternion.copy(c.root.getWorldQuaternion(_ikq).invert()); c.bowl.userData.water.visible = true;
+      } else if (c.bowl.visible) {
+        const tb = this.one === 'bowl' ? this.oneT / this._dur() : -1, ax = tb >= 0 ? this._sling(tb, c.bowl) : null; c.bowl.userData.water.visible = !(tb > .36 && tb < .7); /* always full, but for a moment after the throw */
+        aR.hand.updateWorldMatrix(true, false);
+        c.bowl.position.copy(c.root.worldToLocal(aR.hand.localToWorld(c.grip ? _a.set(-c.grip.x, c.grip.y * .5, c.grip.z) : _a.set(0, -.03, 0)))).y += .015;
+        if (gw > 0) { aL.hand.updateWorldMatrix(true, false); c.bowl.position.lerp(_b.copy(c.root.worldToLocal(aL.hand.localToWorld(c.grip ? _c.set(c.grip.x, c.grip.y * .5, c.grip.z) : _c.set(0, -.03, 0)))).add(c.bowl.position).multiplyScalar(.5).setY(c.bowl.position.y), gw); } /* held between both hands while he offers it */
+        if (ax) { ax.transformDirection(c.spine.matrixWorld).applyQuaternion(c.root.getWorldQuaternion(_ikq).invert()); c.bowl.quaternion.setFromUnitVectors(_c.set(0, 1, 0), ax); } else c.bowl.quaternion.identity();
+      }
+    }
+    if (this.one === 'setdown') { const v = (this._sdv ||= new THREE.Vector3()).set(-.22, .03, .2); c.root.localToWorld(v); this.reach.R = { target: v, w: this._sdK || 0, auto: true }; } /* T21: the bowl hand goes to the ground beside his right foot */
+    else if (this.reach.R?.auto && !(c.glb && (this.loop === 'squat' || this.loop === 'huddle') && !this.one)) this.reach.R = null;
+    if (c.glb) { /* T21: squatting and waiting (1-5), the glb's hands rest on his knees. Only when nothing else is steering a hand (carry.js uses anim.reach too) */
+      const hud = this.loop === 'huddle', sq = (this.loop === 'squat' || hud) && !this.one;
+      for (let i = 0; i < 2; i++) { const k = i ? 'R' : 'L', r = this.reach[k]; if (sq && (!r || r.auto)) { const v = (this._kn ||= [new THREE.Vector3(), new THREE.Vector3()])[i]; c.legs[i].knee.getWorldPosition(v); v.y += .05 * c.scale; this.reach[k] = { target: v, w: hud ? clamp01(this.blendT / .25) : c.groundK || 0, auto: true }; } else if (r?.auto) this.reach[k] = null; }
+    }
     if (this.reach.L?.w > 0 || this.reach.R?.w > 0) this._reachIK(); // after the pose (one-shots included), so a reach wins over the animation by its weight
     // face (T6.5: four parts, see _faceNow)
     const fp = this._faceNow(p, dt), key = fp.eyes + '|' + fp.brows + '|' + fp.mouth + '|' + (fp.extra || '');
@@ -992,18 +1513,22 @@ export class ChibiAnimator {
     // the bucket hangs from the left hand; while throwing it moves out in front between both hands (never through the body), then tips
     const B = c.bucket; B.visible = c.tool === 'bucket' || throwing;
     if (B.visible || c.hang) {
-      const hL = c.root.worldToLocal(c.arms[0].hand.getWorldPosition(_a)).add(_c.set(0, -.02, 0));
+      if (c.grip) c.arms[0].hand.updateWorldMatrix(true, false);
+      const hL = c.grip ? c.root.worldToLocal(c.arms[0].hand.localToWorld(_a.copy(c.grip))) : c.root.worldToLocal(c.arms[0].hand.getWorldPosition(_a)).add(_c.set(0, -.02, 0)); /* T21: c.grip = the glb hand's own grip point */
       if (c.hang) { c.hang.visible = !throwing; c.hang.position.copy(hL); }
       if (B.visible) {
         let rx = 0;
-        if (throwing) {
-          const t = this.oneT, hR = c.root.worldToLocal(c.arms[1].hand.getWorldPosition(_b));
-          const mid = hR.add(hL).multiplyScalar(.5), out = _c.set(mid.x, 0, mid.z), l = out.length();
-          if (l < .05) out.set(0, 0, 1); else out.divideScalar(l);
-          mid.addScaledVector(out, .14); hL.lerp(mid, ease(clamp01(t / .16)) * (1 - ease(clamp01((t - .8) / .15))));
-          rx = 1.9 * ease(clamp01((t - .42) / .14)) * (1 - ease(clamp01((t - .66) / .25)));
+        if (throwing && c.grip) this._heave(this.oneT / this._dur(), B); /* T21: the glb hero holds the bucket with both hands */
+        else {
+          if (throwing) {
+            const t = this.oneT / this._dur(), hR = c.root.worldToLocal(c.arms[1].hand.getWorldPosition(_b));
+            const mid = hR.add(hL).multiplyScalar(.5), out = _c.set(mid.x, 0, mid.z), l = out.length();
+            if (l < .05) out.set(0, 0, 1); else out.divideScalar(l);
+            mid.addScaledVector(out, .14); hL.lerp(mid, ease(clamp01(t / .16)) * (1 - ease(clamp01((t - .8) / .15))));
+            rx = 1.9 * ease(clamp01((t - .42) / .14)) * (1 - ease(clamp01((t - .66) / .25)));
+          }
+          B.position.copy(hL); B.rotation.set(rx, 0, Math.sin(this.phi) * .08);
         }
-        B.position.copy(hL); B.rotation.set(rx, 0, Math.sin(this.phi) * .08);
       }
     }
     // ponytail spring (follows body bounce + speed)
