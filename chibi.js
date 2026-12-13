@@ -635,8 +635,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -1164,6 +1164,16 @@ export class ChibiAnimator {
       Object.assign(p, { y: -.06 * dip / c.legK, legLx: -th, legRx: -th, kneeL: kn, kneeR: kn, footL: th - kn, footR: th - kn }); }
     else Object.assign(p, { y: -.04 * dip, kneeL: .4 * dip, kneeR: .4 * dip, legLx: -.2 * dip, legRx: -.2 * dip, footL: -.2 * dip, footR: -.2 * dip });
     if (!this.thrown && t > .41) { this.thrown = true; this.emit('flick', c.arms[1].hand); this.emit('flick', c.arms[0].hand); }
+    return p;
+  }
+  /* T21 Nga Zwe pats himself down for the bowl (1-10: 「ဖလား ပြန်ပေး」 — and it is not on him). Both hands slap his pockets, twice, his head going from one side to the
+     other; then his chest; then he holds his empty hands out and looks down at them. The face is `lie` (eyes aside, red ears) unless the scene sets another. */
+  _patdown(p, t) {
+    const c = this.ch, T = ONESHOT.patdown, w = ease(clamp01(t / .2)) * (1 - ease(clamp01((t - (T - .35)) / .35))), s1 = ease(clamp01((t - .62) / .2)), s2 = ease(clamp01((t - 1.15) / .24));
+    const pat = t < .62 ? Math.max(0, Math.sin((t - .18) * Math.PI / .11)) : t < 1.15 ? Math.max(0, Math.sin((t - .8) * Math.PI / .11)) : 0, hip = (1 - s1) * w, m = (a, b, d) => (a + (b - a) * s1) * (1 - s2) + d * s2;
+    for (const [sd, sg] of [['R', 1], ['L', -1]]) this._ikHand(sd, sg * (m(-.02, .07, .0) - .02 * pat * (1 - s1)), m(-.32, -.12, -.2), m(.07, .13, .3) + .03 * pat, w, false); /* pockets → chest → held out, empty */
+    Object.assign(p, { spineRx: p.spineRx + (.1 + .06 * s2) * w, headRx: p.headRx + (.26 + .1 * s2) * w, headRy: p.headRy + .4 * Math.sin((t - .1) * Math.PI / .26) * hip * (t > .1 ? 1 : 0),
+      sy: (p.sy ?? 1) - .012 * pat, handLz: .5 * s2 * w, handRz: -.5 * s2 * w, face: w > .2 ? 'lie' : p.face });
     return p;
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
