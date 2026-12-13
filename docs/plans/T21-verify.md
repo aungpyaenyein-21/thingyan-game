@@ -143,6 +143,9 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
 5v. Startled step back — new one-shot `startle` (1.15 s, STILL, short cross-fade): the right foot steps back
    (per-leg `legIK` on a glb; plain angles otherwise), chest and head pull away, hands up by `_ikHand` (free
    hands only). For 1-10, all three kids. The root does not move: it reads as a step back in place.
+5w. Catching the towel — new one-shot `catch` (1.5 s, STILL): hands up to the chest a beat late by `_ikHand`
+   (free hands only), a small give when it lands at t = .45 (`emit('catch', right hand)`), held to the chest,
+   head sinks. For 1-11. The towel in `motion.js` is a stand-in; no game code listens to `'catch'` yet.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

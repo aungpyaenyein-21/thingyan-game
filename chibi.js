@@ -634,8 +634,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -1116,6 +1116,17 @@ export class ChibiAnimator {
     if (c.glb) { const l0 = c.legs[0], L1 = -l0.knee.position.y, L2 = -l0.foot.position.y, hip0 = c.hips.position.y + l0.hip.position.y - (c.soleY ?? ANKLE), [tL, kL] = legIK(L1, L2, .015 + .05 * k, hip0 - .022 * k), [tR, kR] = legIK(L1, L2, .015 - .13 * k, hip0 - .022 * k);
       Object.assign(p, { y: -.022 * k / c.legK, legLx: -tL, kneeL: kL, footL: tL - kL, legRx: -tR, kneeR: kR, footR: tR - kR }); }
     else Object.assign(p, { legRx: .3 * k, kneeR: .12 * k, footR: -.42 * k, legLx: -.1 * k, footL: .1 * k });
+    return p;
+  }
+  /* T21 catching something soft thrown to him (1-11, night: mum tosses a face towel from the door, 「ဟဲ့… ရွှဲနစ်နေတာပဲ」). He is soaked, tired and heavy-hearted (the bowl
+     is gone), so it is not a keen catch: he looks up a beat late, the hands come up to the chest just in time, it lands against him with a small give, he holds it
+     there and the head sinks again. The towel arrives at t = .45 ('catch' is emitted with the right hand so the scene can put it in his hands). */
+  _catch(p, t) {
+    const c = this.ch, T = ONESHOT.catch, up = ease(clamp01((t - .14) / .28)), hit = Math.exp(-Math.max(0, t - .45) * 7) * (t > .45 ? 1 : 0), hug = ease(clamp01((t - .5) / .3)), out = 1 - ease(clamp01((t - (T - .35)) / .35)), k = up * out;
+    const R = (c.armUp ?? ARM_UP) + (c.armLo ?? ARM_LO) + (c.grip ? Math.abs(c.grip.y) : .03), y = (-.3 - .08 * hug) * R, z = (.6 - .1 * hug) * R, tl = c.tool; /* held just in front of the chest, not pressed into it */
+    if (tl !== 'bowl') this._ikHand('R', .12 * R, y, z, k); if (tl !== 'bucket') this._ikHand('L', -.12 * R, y, z, k);
+    Object.assign(p, { headRx: p.headRx - .18 * up * (1 - hug) + .22 * hug * out, spineRx: p.spineRx - .07 * hit + .05 * hug * out, sy: (p.sy ?? 1) - .02 * hit, handLz: .4 * k, handRz: -.4 * k, mouth: 'smile' });
+    if (!this.thrown && t > .45) { this.thrown = true; this.emit('catch', c.arms[1].hand); }
     return p;
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
