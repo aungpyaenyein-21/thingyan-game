@@ -635,8 +635,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3, fist: 2.4 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3, fist: 2.4, whisper: 1.9 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist', 'whisper']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -1192,6 +1192,14 @@ export class ChibiAnimator {
     this._ikHand('R', .04 + sh, -.17 - .05 * pump, .19 + .02 * pump, w, false);
     Object.assign(p, { headRx: p.headRx + (.42 * (1 - up) - .06 * up) * w, spineRx: p.spineRx + (.1 * (1 - up) - .04 * up) * w, sy: (p.sy ?? 1) - .015 * pump,
       armLz: p.armLz + .12 * w, armLx: p.armLx + .1 * w, elbowL: p.elbowL - .35 * w, handRz: -.3 * w, face: w > .2 ? 'lie' : p.face });
+    return p;
+  }
+  /* T21 a whisper to the one beside her (1-5: May Thu to Phoe Kyaw 「ဖိုးကျော်၊ မုန့် မဝါးနဲ့။」; Cho Cho's 「ချိုချို သိတယ်…」 too). She leans and turns her head to
+     that side and the far hand comes up beside her mouth as a wall. anim.whisperDir: 1 = the listener is on her left (default), -1 = on her right. The mouth is the talk's. */
+  _whisper(p, t) {
+    const c = this.ch, T = ONESHOT.whisper, d = this.whisperDir < 0 ? -1 : 1, k = ease(clamp01(t / .3)) * (1 - ease(clamp01((t - (T - .4)) / .4))), sd = d > 0 ? 'R' : 'L', s = c.arms[d > 0 ? 1 : 0].sh.position;
+    this._ikHand(sd, -.03 * d - s.x, c.neck.position.y + c.head.position.y - .21 - s.y, .2 - s.z, k, false); /* beside the mouth (low on the big head), in front of the cheek */
+    Object.assign(p, { spineRz: p.spineRz - .15 * d * k, spineRy: p.spineRy + .16 * d * k, headRy: p.headRy + .42 * d * k, headRz: p.headRz - .08 * d * k, headRx: p.headRx + .08 * k, spineRx: p.spineRx + .06 * k, [d > 0 ? 'handRz' : 'handLz']: -.4 * d * k });
     return p;
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;

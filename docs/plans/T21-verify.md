@@ -182,6 +182,9 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    others, two small pushes, shut, back) and `closebook` (1.6 s: open book in front, right hand brings the
    cover over, snap, chin up, back). The procedural May Thu gets the cover too: check her book in the game
    (cast.html, 1-2) still looks right carried, and that `shield` (book hugged, cover shut) is unchanged.
+5ze. Whisper — new one-shot `whisper` (1.9 s, STILL): lean and head turn to the listener's side, the far hand by
+   IK beside the mouth. `anim.whisperDir` 1 = listener on her left (default), -1 = right. For 1-5 (May Thu
+   line 8; Cho Cho's two whispered lines can use it once her model exists). Pose only, the mouth is the talk's.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
