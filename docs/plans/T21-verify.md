@@ -85,6 +85,10 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
 5l. Jump and reach — new one-shot `leap` (.98 s): `_jumpGlb(p, t, true)`: one arm straight up (the left one
    when the bowl is in the right hand), body long, eyes up, no knee tuck. Nga Zwe at 1-6. On a non-glb
    character `leap` falls back to the old `_jump`. Same planting / no-cross-fade rules as `jump`.
+5m. Pointing on the glb — `cast.js` `_point` has a `ch.glb` branch: `anim.pointDir` (rad from straight ahead, +
+   = his left) and `anim.pointDown` (rad below level, default .28); the arm by `_ikHand`, chest and head turn
+   part of the way. Nga Zwe at 1-10. `talk.js` plays `point` as a talk gesture: on the glb it now points
+   forward-down (pointDir 0) instead of level — check it still reads in conversations.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
