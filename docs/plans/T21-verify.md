@@ -110,6 +110,11 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
 5q. Shouting up — new one-shot `shout` (1.6 s, STILL): head back, hands cupped beside the mouth by `_ikArc`
    (a new helper: like `_ikHand` but the hand rises past the chest), only the free hand when the bucket or
    the bowl is held. For 1-4. The mouth offsets are for the glb head.
+5r. For 1-5 (put the fish down, back off, wait): `anim.back` (the phase runs backwards in `update`: any gait
+   loop steps backwards; the caller must move the root backwards by `anim.speed`) and, on a glb in the `squat`
+   loop, the hands rest on the knees (an `auto` entry in `anim.reach`, set in `_apply` only when no one else
+   holds that hand, cleared on leaving squat). Putting the fish down itself = `pick` with a ground target
+   (5f). Check `anim.reach` is not left with a stale `auto` entry when carry.js starts a pick from a squat.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

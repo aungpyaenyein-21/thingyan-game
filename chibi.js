@@ -821,7 +821,7 @@ export class ChibiAnimator {
     this.T += dt; this.blendT += dt;
     const L = LOOPS[this.loop];
     this.freq += ((L.f || 0) * this.gaitOf(this.loop) * this._tn('cycle') * (1 - .2 * (this.droopK || 0)) - this.freq) * clamp01(dt * 6);
-    const phi0 = this.phi; this.phi += this.freq * Math.PI * 2 * dt;
+    const phi0 = this.phi; this.phi += this.freq * Math.PI * 2 * dt * (this.back ? -1 : 1); /* T21 anim.back: the same steps run backwards = stepping backwards (1-5: he backs away from the cat); whoever moves him moves him backwards by anim.speed */
     this.slip = 0; /* T21: only a gait loop that cannot keep up sets it */
     let pose = this._loopPose(this.loop);
     if (this.kid && MOVES.includes(this.loop)) this._nimble(pose, phi0, dt);
@@ -1309,6 +1309,10 @@ export class ChibiAnimator {
         if (gw > 0) { aL.hand.updateWorldMatrix(true, false); c.bowl.position.lerp(_b.copy(c.root.worldToLocal(aL.hand.localToWorld(c.grip ? _c.set(c.grip.x, c.grip.y * .5, c.grip.z) : _c.set(0, -.03, 0)))).add(c.bowl.position).multiplyScalar(.5).setY(c.bowl.position.y), gw); } /* held between both hands while he offers it */
         if (ax) { ax.transformDirection(c.spine.matrixWorld).applyQuaternion(c.root.getWorldQuaternion(_ikq).invert()); c.bowl.quaternion.setFromUnitVectors(_c.set(0, 1, 0), ax); } else c.bowl.quaternion.identity();
       }
+    }
+    if (c.glb) { /* T21: squatting and waiting (1-5), the glb's hands rest on his knees. Only when nothing else is steering a hand (carry.js uses anim.reach too) */
+      const sq = this.loop === 'squat' && !this.one;
+      for (let i = 0; i < 2; i++) { const k = i ? 'R' : 'L', r = this.reach[k]; if (sq && (!r || r.auto)) { const v = (this._kn ||= [new THREE.Vector3(), new THREE.Vector3()])[i]; c.legs[i].knee.getWorldPosition(v); v.y += .05 * c.scale; this.reach[k] = { target: v, w: c.groundK || 0, auto: true }; } else if (r?.auto) this.reach[k] = null; }
     }
     if (this.reach.L?.w > 0 || this.reach.R?.w > 0) this._reachIK(); // after the pose (one-shots included), so a reach wins over the animation by its weight
     // face (T6.5: four parts, see _faceNow)
