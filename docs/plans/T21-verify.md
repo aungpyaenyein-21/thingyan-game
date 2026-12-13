@@ -118,6 +118,9 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
 5s. Handing up — new one-shot `handup` (1.3 s, STILL): both hands up and a little forward by `_ikArc` (one hand
    with the bucket / bowl), eyes up; on a glb also up on the toes (legIK, same planting rules as `jump`). For
    1-7 (three cable coils to Ko Zaw on the ladder). No prop, not wired; the height is fixed (arm's reach).
+5t. Fist in the air — new one-shot `cheer` (1.5 s, STILL): a dip, then up on the toes with one fist high by
+   `_ikArc` (the left one when the bowl is held), the other fist at the waist unless it holds the bucket. For
+   1-9. Same glb planting rules as `jump`.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.
