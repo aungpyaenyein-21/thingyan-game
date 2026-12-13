@@ -60,6 +60,9 @@ async function loadLocal() {
 export const LOCAL_ACTIVE = !flag && markerOn();
 export const HERO_GLB = flag ? await loadModel(flag) : LOCAL_ACTIVE ? await loadLocal() : null;
 export const LOCAL_ON = LOCAL_ACTIVE && !!HERO_GLB;
+/* T21: motion/hero-glb.json (the creator's tuning of the glb hero's motion; numbers only). Fetched only when a glb hero is active; any failure or a non-object -> null (no tuning) */
+async function fetchTuning() { try { const r = await fetch(new URL('motion/hero-glb.json', import.meta.url)); if (!r.ok) return null; const j = await r.json(); return j && typeof j === 'object' && !Array.isArray(j) ? j : null; } catch { return null; } }
+export const HERO_TUNING = HERO_GLB ? await fetchTuning() : null;
 
 const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3();
 const UPV = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), FWD = new THREE.Vector3(0, 0, 1);
@@ -94,6 +97,7 @@ export function attachModel(ch, model, o = {}) {
   mesh.material = mat; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false;
   const fix = new THREE.Group(); ch.glbScene = scene; ch.glbMesh = mesh; /* T20: the glb's own frame (the face lab frames the head plane in it) */ fix.rotation.y = -Math.PI / 2; fix.scale.setScalar(s); fix.add(scene); body.add(fix);
   ch.glb = true; ch.glbBones = null; ch.noFace = true;
+  ch.tuning = o.tuning === undefined ? HERO_TUNING : o.tuning; /* T21: the motion tuning (null = the animator's own numbers) */
   /* T20: a packed glb carries the creator's sheet; chibi.js calls ch.glbFace(parts, FACE) on every face change. T20b: ch.setThanaka(on) shows / hides the thanaka layer (a no-op without a packed face) */
   ch.thanakaOn = true; ch.setThanaka = on => { ch.thanakaOn = !!on; ch.glbFace?.setThanaka(!!on); };
   if (model.parser?.json?.extras?.thingyanFace) { const h = attachFace(ch, model, mat, o); if (h) ch.glbFace = h; }

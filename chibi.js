@@ -2,7 +2,7 @@
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attachModel } from './gltfchibi.js?v=5'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
+import { attachModel } from './gltfchibi.js?v=6'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
 const UP = .2, LO = .19, ANKLE = .075;         // thigh, shin, ankle→sole (longer legs than v1)
@@ -585,6 +585,8 @@ for (const k of ['walk', 'jog', 'run', 'push', 'carry']) LOOPS[k].speed = LEG * 
 export const KID_GAIT = 1.6;
 export const KID = { gait: KID_GAIT, stride: 1, lean: .1, hop: true, oldGait: 1.15 };
 const MOVES = ['walk', 'jog', 'run'];
+const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
+  ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
 export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75 };
 const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
@@ -710,20 +712,27 @@ export class ChibiAnimator {
     this.one = name; this.oneT = 0; this._xfade(); this.thrown = false; this.sq = 0;
   }
   setTool(t) { if (this.ch.tools.includes(t)) this.ch.tool = t; }
-  skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one]) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
+  skip(dt) { if (this.fx) this.fx.t -= dt; if (this.one && (this.oneT += dt) >= ONESHOT[this.one] * this._dur()) { this.one = null; this._xfade(); } if (this.jt && this.one !== this.jt.name && this.loop !== this.jt.name) this._jsonEnd(); } // off screen: no pose, but one-shots still end (scripts wait on them)
   soak(k = 1) { this.ch.wet = Math.min(1, this.ch.wet + k); this.hitT = .7; } // hit by water: >_< for a moment, then dries over ~10 s
   emote(kind, dur = 1.6) {
     const c = this.ch;
     if (!c.bubble) { c.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoteTex(kind), depthWrite: false })); c.bubble.renderOrder = 10; c.root.add(c.bubble); }
     c.bubble.material.map = emoteTex(kind); c.bubble.visible = true; this.emT = 0; this.emDur = dur;
   }
-  get speed() { return STILL.includes(this.one) ? 0 : LOOPS[this.loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(this.loop) * this.strideOf(this.loop); } // ground speed (units/s)
+  get speed() { return STILL.includes(this.one) ? 0 : LOOPS[this.loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(this.loop) * this.strideOf(this.loop) * this._tn('speed'); } // ground speed (units/s)
+  /* T21 motion tuning (docs/plans/T21.md): ch.tuning = { loops: { walk: { cycle, speed, leg, knee, arm, elbow, bounce, lean, sway, head } }, oneshots: { jump: { dur } } } (multipliers, default 1). No tuning -> every call here returns 1 / does nothing. */
+  _tn(key, loop = this.loop) { const v = this.ch.tuning?.loops?.[loop]?.[key]; return v > 0 || v === 0 ? v : 1; }
+  _dur() { const d = this.ch.tuning?.oneshots?.[this.one]?.dur; return d > 0 ? Math.min(3, Math.max(.3, d)) : 1; }
+  _tune(p, loop) {
+    const e = this.ch.tuning?.loops?.[loop]; if (!e) return;
+    for (const [key, ks] of TUNE) { const m = e[key]; if (m === undefined || m === 1 || !(m >= 0)) continue; for (const k of ks) p[k] = k === 'sy' ? 1 + (p.sy - 1) * m : p[k] * m; }
+  }
   _xfade() { this.from = { ...this.out }; this.blendT = 0; }
 
   update(dt) {
     this.T += dt; this.blendT += dt;
     const L = LOOPS[this.loop];
-    this.freq += ((L.f || 0) * this.gaitOf(this.loop) - this.freq) * clamp01(dt * 6);
+    this.freq += ((L.f || 0) * this.gaitOf(this.loop) * this._tn('cycle') - this.freq) * clamp01(dt * 6);
     const phi0 = this.phi; this.phi += this.freq * Math.PI * 2 * dt;
     let pose = this._loopPose(this.loop);
     if (this.kid && MOVES.includes(this.loop)) this._nimble(pose, phi0, dt);
@@ -732,10 +741,11 @@ export class ChibiAnimator {
     if ((c.tool === 'bucket' || c.hang) && walking) { pose.armLx *= .3; pose.armLz = Math.max(pose.armLz, .3); pose.elbowL = -.06; } // a heavy bucket / basket: arm straight, out from the leg
     if (this.chat && !['walk', 'jog', 'run', 'push', 'carry', 'cycle'].includes(this.loop)) this._chat(pose, sat);
     if (this.load && walking) this._loadPose(pose);
+    if (this.ch.tuning) this._tune(pose, this.loop);
     if (this.one) {
-      this.oneT += dt; const d = ONESHOT[this.one];
+      this.oneT += dt; const dk = this._dur(), d = ONESHOT[this.one] * dk;
       if (this.oneT >= d) { this.one = null; this._xfade(); }
-      else pose = this['_' + this.one](pose, this.oneT);
+      else pose = this['_' + this.one](pose, this.oneT / dk);
     }
     const w = ease(clamp01(this.blendT / .25));
     for (const k of KEYS) this.out[k] = this.from[k] + (pose[k] - this.from[k]) * w;
