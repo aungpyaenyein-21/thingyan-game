@@ -1,7 +1,7 @@
 // T17 — landscape on phones, headless Chromium (swiftshader, ?dt=.2)
 //   card     portrait phone → #rot visible; 「ရပြီ」 closes; rotate to landscape → gone, and doesn't return rotating back
 //            landscape at launch → no card · desktop → no card · lock attempt (stubbed, rejecting) logs nothing
-//   layout   667×375 + 844×390: Scene A line, Scene B line, ⚙ menu, wip card, ⚙ restart picker — every visible HUD control inside the viewport, no two overlap
+//   layout   667×375 + 844×390: Scene A line, Scene B line, ⚙ menu, the day-2 card, ⚙ restart picker, May Thu's list (pinned: no overlap · open: inside the screen, clear of the right-hand controls) — every visible HUD control inside the viewport, no two overlap
 //   manifest orientation 'landscape'
 // run: (cd the repo) python3 -m http.server 8805 &  node docs/landscape/check.cjs   (PORT=)
 const { chromium } = require('playwright');
@@ -23,7 +23,7 @@ const LOCK = () => { window.__lock = 0; try { Object.defineProperty(navigator, '
   const click = (p, id) => p.evaluate(id => document.getElementById(id).click(), id);
 
   // every visible HUD control: inside the viewport, no two overlapping
-  const IDS = ['goal', 'where', 'opt', 'opts', 'splash', 'jump', 'tool', 'rotl', 'rotr', 'stick', 'prompt', 'dlg', 'toast', 'end', 'confirm', 'pick', 'mini', 'menu', 'upd', 'inst'];
+  const IDS = ['pin', 'goal', 'where', 'opt', 'opts', 'splash', 'jump', 'tool', 'rotl', 'rotr', 'stick', 'prompt', 'dlg', 'toast', 'end', 'confirm', 'pick', 'mini', 'menu', 'upd', 'inst'];
   const hud = (p, tag, extra = []) => p.evaluate(([ids, tag]) => {
     const vw = innerWidth, vh = innerHeight, boxes = [];
     for (const id of ids) {
@@ -88,11 +88,17 @@ const LOCK = () => { window.__lock = 0; try { Object.defineProperty(navigator, '
     for (let i = 0; i < 12; i++) { const n = await p.evaluate(() => document.getElementById('dname').textContent); if (n && n !== first) break; await tap(p); await p.waitForTimeout(400); await waitDlg(p); }
     await layout(p, tag + ' Scene B gang line'); await shot(p, `B-${tag}`);
     await p.context().close();
-    p = await open('day=1&step=wip', { width: w, height: h }, true);
+    p = await open('day=1&step=1-4', { width: w, height: h }, true); await p.evaluate(() => { zone.hero.g.position.set(-4.5, 0, -2.6); }); await p.waitForTimeout(1500); /* away from the home door's prompt */
+    await layout(p, tag + ' roaming HUD + the pinned list'); await shot(p, `list-pinned-${tag}`);
+    await p.evaluate(() => { zone.list.open(); }); await p.waitForTimeout(400);
+    { const o = await p.evaluate(() => { const r = document.getElementById('paper').getBoundingClientRect(), hit = ['where', 'opt', 'tool', 'splash', 'jump', 'rotl', 'rotr'].filter(id => { const e = document.getElementById(id); if (!e || e.hidden || getComputedStyle(e).display === 'none') return false; const q = e.getBoundingClientRect(); return q.width > 2 && r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1; });
+        return { l: r.left, t: r.top, r: r.right, b: r.bottom, hit, vw: innerWidth, vh: innerHeight }; });
+      ok(o.l >= 0 && o.t >= 0 && o.r <= o.vw + .5 && o.b <= o.vh + .5 && !o.hit.length, `${tag} list open: inside the screen, clear of ${o.hit.join(',') || 'the right-hand controls'} (${o.l | 0},${o.t | 0},${o.r | 0},${o.b | 0})`); await shot(p, `list-open-${tag}`); }
+    await p.evaluate(() => zone.list.close()); await p.context().close();
+    p = await open('day=1&step=done', { width: w, height: h }, true);
     await p.waitForFunction(() => !document.getElementById('end').hidden, null, { timeout: 180000 });
-    await layout(p, tag + ' wip card'); await shot(p, `wip-${tag}`);
-    await click(p, 'ewalk'); await p.waitForTimeout(500);
-    await layout(p, tag + ' walking HUD');
+    await layout(p, tag + ' day-2 card'); await shot(p, `card-${tag}`); await p.waitForTimeout(300);
+    await p.evaluate(() => { document.getElementById('end').hidden = true; });
     await p.evaluate(() => document.getElementById('opt').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
     await layout(p, tag + ' ⚙ menu'); await shot(p, `menu-${tag}`);
     await click(p, 'scn'); await layout(p, tag + ' scene picker'); await shot(p, `picker-${tag}`);

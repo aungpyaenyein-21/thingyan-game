@@ -1,10 +1,10 @@
 // yangon/hud.js — the DOM side of the ward: dialogue box, toasts, pick-one menus (barber, clothes, the night choice),
-// the timing mini-game, the power bar (1-7 throw), fades, the area banner and the minimap. Everything that blocks walking goes through sync().
+// the timing mini-game, May Thu's paper (T23a: the world stands still while it is open), the minimap flash, fades, the area banner and the minimap. Everything that blocks walking goes through sync().
 const $ = id => document.getElementById(id);
 
 export function createHud(W) {
-  let talking = null, menuOpen = null, mini = null, scene = false;
-  const sync = () => { W.frozen = !!(talking || menuOpen || mini || scene); document.body.classList.toggle('busy', W.frozen); }; // busy: phones tuck the HUD away
+  let talking = null, menuOpen = null, mini = null, scene = false, paperOpen = false, flashes = [];
+  const sync = () => { W.frozen = !!(talking || menuOpen || mini || scene || paperOpen); document.body.classList.toggle('busy', !!(talking || menuOpen || mini || scene)); document.body.classList.toggle('paper', paperOpen); }; // busy: phones tuck the HUD away
 
   // phones: tap the little map to open it big (with your bag); ⚙ holds sound / graphics / install / credits
   const stop = e => e.stopPropagation();
@@ -85,18 +85,7 @@ export function createHud(W) {
     $('mtitle2').textContent = title; $('mini').hidden = false; drawMini();
   }
   function drawMini() { $('mcount').textContent = `${mm(mini.hits)}/${mm(mini.need)}`; $('mband').style.width = `${mini.band * 100}%`; $('mband').style.left = `${(1 - mini.band) / 2 * 100}%`; }
-  // ---------- power bar (1-7): the marker runs along the bar and back; tap to let go — how far along is how hard ----------
-  const MINI_SMALL = $('mini').querySelector('small')?.textContent;
-  function power({ title, speed = .9 }) {
-    return new Promise(r => {
-      mini = { power: true, T: 0, speed, r }; sync();
-      $('mtitle2').textContent = title; $('mcount').textContent = ''; const s = $('mini').querySelector('small'); if (s) s.textContent = 'E / တို့ — ပစ်';
-      Object.assign($('mband').style, { left: '0%', width: '100%', background: 'linear-gradient(90deg,#fff6ea,#f2c14e,#c8553d)' }); $('mini').hidden = false;
-    });
-  }
-  const powerAt = m => 1 - Math.abs((m.T * m.speed) % 2 - 1); // 0 → 1 → 0 …
-  function snap(force) {
-    if (mini.power) { const x = force ?? powerAt(mini), f = mini.r; mini = null; $('mini').hidden = true; $('mband').style.background = ''; const s = $('mini').querySelector('small'); if (s) s.textContent = MINI_SMALL; sync(); f(x); return; }
+  function snap() {
     const x = (Math.sin(mini.T * mini.speed) + 1) / 2;
     if (Math.abs(x - .5) < mini.band / 2) { mini.hits++; mini.band *= .75; mini.speed *= 1.25; mini.onHit?.(); } else mini.onMiss?.();
     drawMini();
@@ -108,10 +97,17 @@ export function createHud(W) {
   const fade = (on, ms = 800) => new Promise(r => { const f = $('fade'); f.style.transition = `opacity ${ms}ms`; f.style.opacity = on ? 1 : 0; setTimeout(r, ms); });
   const cinematic = on => { scene = on; sync(); };
 
+  // May Thu's paper (list.js): open = the world stands still; E / a tap on the sheet's ✕ calls the close it registered
+  let paperClose = null;
+  function paper(on, close = null) { paperOpen = !!on; paperClose = on ? close : null; sync(); }
+  // a place on the minimap, pulsing for a moment (a tap on an item of the list); on phones the map opens big meanwhile
+  function flash(p, secs = 2.5) { if (!p) return; flashes.push({ x: p.x, z: p.z, t: secs }); if (matchMedia('(pointer:coarse)').matches) { $('where').classList.add('big'); setTimeout(() => $('where').classList.remove('big'), secs * 1000); } }
+
   // E / the round button: whatever is open gets it first
   function action() {
     if (talking) { tap(); return true; }
     if (mini) { snap(); return true; }
+    if (paperOpen) { paperClose?.(); return true; } // T23a: E closes May Thu's paper
     if (menuOpen) return true; // menus take clicks / taps
     if (scene) return true;
     return false;
@@ -135,6 +131,7 @@ export function createHud(W) {
   function drawMap(player, goals, T) {
     const c = $('map'), g = c.getContext('2d'); g.drawImage(mapBase, 0, 0);
     for (const p of goals) { const [x, y] = pt(p.x, p.z); g.fillStyle = '#f2c14e'; g.strokeStyle = '#5a3550'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 4 + Math.sin(T * 4) * .8, 0, 7); g.fill(); g.stroke(); }
+    for (const f of flashes) { const [x, y] = pt(f.x, f.z), k = (T * 2.2) % 1; g.strokeStyle = '#c8553d'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 5 + k * 16, 0, 7); g.stroke(); g.fillStyle = '#c8553d'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
     const [x, y] = pt(player.x, player.z);
     if (W.orbit) { // north stays up; a soft wedge shows which way the camera looks (T2)
       const a = Math.atan2(-Math.cos(W.orbit.az), -Math.sin(W.orbit.az)), r = 26; g.fillStyle = 'rgba(255,246,232,.55)';
@@ -144,16 +141,17 @@ export function createHud(W) {
   }
 
   W.tick((dt, T) => {
-    if (mini) { mini.T += dt; $('mcur').style.left = `${(mini.power ? powerAt(mini) : (Math.sin(mini.T * mini.speed) + 1) / 2) * 100}%`; }
+    for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i].t -= dt) <= 0) flashes.splice(i, 1);
+    if (mini) { mini.T += dt; $('mcur').style.left = `${(Math.sin(mini.T * mini.speed) + 1) / 2 * 100}%`; }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').hidden = true;
     if (areaT > 0 && (areaT -= dt) <= 0) $('area').classList.remove('on');
   });
 
   const tool = t => { $('tool').innerHTML = t === 'gun' ? '<i>🔫</i><b>ရေသေနတ်</b><small>R · ပြောင်း</small>' : t === 'balloon' ? '<i>🎈</i><b>ပူဖောင်း</b><small>R · ပြောင်း</small>' : '<i>🪣</i><b>ရေပုံး</b><small>R · ပြောင်း</small>'; $('tool').classList.toggle('gun', t === 'gun' || t === 'balloon'); };
   tool(W.player?.ch.tool ?? 'bucket');
-  return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, menu, closeMenu, timing, power, release: p => mini?.power && snap(p), fade, cinematic, action, initMap, tool,
+  return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, menu, closeMenu, timing, fade, paper, flash, cinematic, action, initMap, tool,
     map: (p, goals, T, dt) => { if ((mapT -= dt) <= 0 && mapBase) { mapT = .1; drawMap(p, goals, T); } },
-    talking: () => !!talking, menuOpen: () => !!menuOpen, mini: () => mini, busy: () => !!(talking || menuOpen || mini || scene) };
+    talking: () => !!talking, menuOpen: () => !!menuOpen, mini: () => mini, busy: () => !!(talking || menuOpen || mini || scene || paperOpen) };
 }
 // play(): the "what can I do here" loop both maps share. spots: [{ at() → Vector3, r, label() → text | null, goal() → bool, run() }];
 // a spot your goal points at beats a nearer bystander for the E prompt. goals() → positions for the gold arrows + minimap dots.

@@ -16,7 +16,7 @@ import { TALK } from '../camera.js?v=5';
 
 const TURNS = ['idle', 'shoulder', 'handsback', 'munch']; // loops a body may turn in (not sitting, peeking, walking, on a bike)
 const LISTEN = ['idle', 'sit']; // loops the chat 'listen' layer suits (it folds the arms of a standing one)
-const MOVES = ['bike', 'maythu', 'peek', 'home', 'back', 'lift', 'polish']; // main.js cues that bring people on / move them / move the camera: the next line re-establishes
+const MOVES = ['bike', 'peek', 'polish', 'huddle', 'bwabwaOut', 'bwabwaLeave', 'chochoRun', 'gangRun', 'cutHouse', 'cutTree', 'cutMonastery', 'setdown', 'cardHour', 'thura', 'whistle', 'far', 'chase', 'startle', 'toRoom']; // main.js cues that bring people on / move them / move the camera: the next line re-establishes
 const FLAP = .6, LOG = 200, WIDE_CAP = 7, NEAR_M = 2.5, OTS_COV = .15; // a single speaker's wide never goes further than this (m) · nearer than this a thing is near-faded // the mouth flaps at least this long (s) · the shot log keeps the last LOG
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 

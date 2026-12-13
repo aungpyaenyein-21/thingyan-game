@@ -30,7 +30,7 @@ const OLD = { widths: { back: 2.0, side: 2.0, east: 1.6 }, calls: { 'home lane (
 
   // ---------- 1 + 2. widths, draw calls ----------
   if (want('widths') || want('calls')) {
-    const p = await open('new&q=off&day=1&step=1-3');
+    const p = await open('new&q=off&day=1&step=1-4');
     const r = await p.evaluate(async () => {
       const W = zone.W, g = W.ground, span = (f, a, b) => { let lo = null, hi = null; for (let t = a; t <= b; t += .01) if (Math.abs(f(t) - .05) < 1e-6) { lo ??= t; hi = t; } return +(hi - lo + .01).toFixed(2); };
       const widths = { back: span(z => g(4, z), -8, 0), side: span(x => g(x, 2), -9, 0), east: span(x => g(x, -6), 6, 14) };
@@ -52,7 +52,7 @@ const OLD = { widths: { back: 2.0, side: 2.0, east: 1.6 }, calls: { 'home lane (
   // ---------- 3. a scene clears the stage ----------
   if (want('clear')) {
     log('3. clearFor: 3 extras round you, a scene starts');
-    const p = await open('new&day=1&step=1-5');
+    const p = await open('new&day=1&step=1-4');
     await p.waitForFunction(() => !zone.story.playing && !zone.hud.busy(), null, { timeout: 180000 });
     const r = await p.evaluate(async () => {
       const W = zone.W, at = new W.THREE.Vector3(2.6, 0, 1.9); zone.hero.g.position.set(at.x, W.ground(at.x, at.z), at.z); W.snapCam(); zone.fast = false;
@@ -61,7 +61,7 @@ const OLD = { widths: { back: 2.0, side: 2.0, east: 1.6 }, calls: { 'home lane (
       await gwait(.3);
       const d = c => Math.hypot(c.g.position.x - at.x, c.g.position.z - at.z), t0 = W.time(), track = [];
       const before = ex.map(c => +d(c).toFixed(1));
-      zone.story.play('1-5', 'wet'); // Ko Zaw's line — any story.play clears
+      zone.story.play('1-7', 'shock'); // Ko Zaw's line (T23a) — any story.play clears
       let all = null;
       while (W.time() < t0 + 6) { await gwait(.25); const ds = ex.map(d); track.push([+(W.time() - t0).toFixed(1), ...ds.map(x => +x.toFixed(1))]); if (all === null && ds.every(x => x > 10)) all = +(W.time() - t0).toFixed(2); }
       return { before, all, end: ex.map(c => ({ d: +d(c).toFixed(1), vis: c.g.visible })), track: track.filter((_, i) => i % 3 === 0), cleared: zone.life.cleared() };
@@ -98,7 +98,7 @@ const OLD = { widths: { back: 2.0, side: 2.0, east: 1.6 }, calls: { 'home lane (
   // the home lane and the east lane off it; the dist-6 views are shot again with the fade off (…-nofade) to compare
   if (want('lane') || want('tuned')) {
     log('5. the home lane at dist 6 / 11 × az 0 / 90 / 180 / 270');
-    const p = await open('new&day=1&step=1-3');
+    const p = await open('new&day=1&step=1-4');
     await p.waitForFunction(() => !zone.story.playing && !zone.hud.busy(), null, { timeout: 180000 });
     const view = (x, z, dist, az) => p.evaluate(async ([x, z, dist, az]) => { const W = zone.W; zone.hero.g.position.set(x, W.ground(x, z), z); zone.hero.g.rotation.y = az + Math.PI;
       W.orbit.tune.base = dist; W.orbit.state.azGoal = az; W.snapCam(); await gwait(1.2); const c = W.cam.position;

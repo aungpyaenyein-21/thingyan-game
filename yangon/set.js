@@ -4,7 +4,7 @@
 // Everything here is scenery: it is baked into a few meshes at start (world.bake). People and what they do live in main.js / story.js.
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL } from '../world.js?v=28';
+import { PAL } from '../world.js?v=29';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 // T12 (issue #41 §2): ① lanes ×1.5. The lot side stays put (the back lane's south edge, the side lane's east edge, the east
@@ -316,7 +316,7 @@ export function buildSet(W) {
   }
   // tea shop (လက်ဖက်ရည်ဆိုင်): you can go in (rooms.js); a few low tables spill out onto the apron
   // grocery (ကုန်စုံဆိုင်): crates of soft drinks, rice sacks and egg trays out on the apron (the tea shop moved to the big place by the market)
-  shopFlat(13.6, 5.2, 4, PAL.pink, 'ရွှေလမင်း ကုန်စုံဆိုင်', '#c8553d', '#ffe7a3');
+  L.GROCER = shopFlat(13.6, 5.2, 4, PAL.pink, 'ရွှေလမင်း ကုန်စုံဆိုင်', '#c8553d', '#ffe7a3'); // T23a: where you stand at the grocery (1-8)
   for (const [tx, tz] of [[11.6, 5.1], [15.6, 5.1]]) { for (let i = 0; i < 3; i++) box(.5, .3, .4, pick(['#e0574f', '#3f6fa8', '#f2c14e']), tx - .3 + (i % 2) * .55, .14 + (i >> 1) * .3, tz); cyl(.22, .26, .5, '#e9e1d2', tx + .65, .14, tz, 8); solid(tx + .15, tz, 1.4, .5); }
   box(.6, .06, .4, '#d9b98f', 13.6, .7, 5.0); for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(.05, 6, 4), '#fbf4e6', 13.4 + (i % 3) * .14, .78, 4.92 + (i >> 1 & 1) * .14); // eggs
   // betel stall (ကွမ်းယာဆိုင်) on the apron

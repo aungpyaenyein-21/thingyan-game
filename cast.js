@@ -85,7 +85,28 @@ function greens(ch) { const g = new THREE.Group(); g.position.set(0, -.06, .02);
 function umbrella(ch) { // closed, carried like a cane (the animator keeps ch.cane upright)
   const g = new THREE.Group(); g.position.set(0, -.02, .02); ch.arms[1].hand.add(g);
   mesh(new THREE.CylinderGeometry(.03, .012, .48, 8), '#1e1a20', g, 0, -.25); mesh(new THREE.TorusGeometry(.03, .01, 6, 12, Math.PI), '#7a4a2e', g, 0, .02);
+  /* T23a: it opens (act 'umbrella', 1-2 line 31): the pole goes up through the hand and the canopy spreads above it */
+  const up = new THREE.Group(); up.visible = false; g.add(up); mesh(new THREE.CylinderGeometry(.012, .012, .3, 6), '#1e1a20', up, 0, .15);
+  const canopy = mesh(new THREE.ConeGeometry(.34, .16, 14, 1, true), '#c8553d', up, 0, .36); canopy.material = new THREE.MeshLambertMaterial({ color: '#c8553d', side: THREE.DoubleSide });
+  const low = g.children[0]; ch.umbrellaOpen = on => { up.visible = on; low.visible = !on; }; g.userData.open = false;
   ch.cane = g; return g;
+}
+function beads(ch) { // ပုတီး: a loop of small beads hanging from the left hand (Bwa Bwa: 1-2, 1-6, 1-11)
+  const g = new THREE.Group(); g.position.set(0, -.07, .03); ch.arms[0].hand.add(g);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; mesh(new THREE.SphereGeometry(.018, 6, 5), '#6a3a22', g, Math.sin(a) * .035, -.04 - (1 - Math.cos(a)) * .05, 0); }
+  ch.beads = g; return g;
+}
+function basket(ch) { // Thura's vegetable basket (ဟင်းရွက်ခြင်း) on his left arm: wicker, greens on top; the glint of 1-10 is added over it by the ward
+  const g = new THREE.Group(); g.position.set(0, -.1, .06); ch.arms[0].hand.add(g);
+  mesh(new THREE.CylinderGeometry(.13, .09, .12, 10), '#b08a4a', g, 0, -.02, 0);
+  for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(.05, 7, 6), i % 2 ? '#4f9a3a' : '#7cc45a', g, (i - 2) * .04, .05 + (i % 2) * .02, (i % 3 - 1) * .03).scale.set(1, .7, 1.2);
+  ch.basket = g; return g;
+}
+function blossom(ch) { // a padauk branch in the right hand (1-6: the first sprig for Bwa Bwa); hidden until the scene gives it
+  const g = new THREE.Group(); g.position.set(0, -.04, .05); g.visible = false; ch.arms[1].hand.add(g);
+  mesh(new THREE.CylinderGeometry(.008, .012, .34, 5), '#6a4a2e', g, 0, .12, 0).rotation.z = .25;
+  for (let i = 0; i < 9; i++) mesh(new THREE.SphereGeometry(.035, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', g, .04 + Math.sin(i * 2.3) * .05, .12 + i * .028, Math.cos(i * 1.9) * .04);
+  ch.blossom = g; return g;
 }
 function goggles(ch, lens = '#ffb347') { // ရေကူးမျက်မှန်: a strap round the head and two cups that swing down over the eyes or up on the forehead
   mesh(new THREE.SphereGeometry(R * 1.12, 28, 3, 0, Math.PI * 2, .85, .2), '#2e3a59', ch.head);
@@ -148,7 +169,7 @@ export const CAST = [
     build: () => {}, acts: [['scold', 'ဟဲ့!']] },
   { id: 'bwabwa', name: 'ဘွားဘွား', side: 1, note: 'ကုန်း · အဖြူ+အညို · ထီး · နှေး',
     opts: { age: 'elder', hunch: .35, build: 'round', hair: 'bun', hairColor: HAIR_GREY, top: '#f4f1e8', topStyle: 'yinphone', print: '', bottom: 'htamein', bottomColor: ['#6a4a2a', '#b08a5a'], thanaka: 'round', eyes: 'sleepy', brows: 'thin', lips: 'smile', marks: 'none', head: 'round', shoes: 'slipper', shoeColor: '#3a2a1a', cane: false, accent: '#f4f1e8' },
-    build: ch => { umbrella(ch); ch.gait = .6; }, acts: [['loop:walk', 'လမ်းလျှောက် (နှေး)']] },
+    build: ch => { umbrella(ch); beads(ch); ch.gait = .6; }, acts: [['loop:walk', 'လမ်းလျှောက် (နှေး)'], ['umbrella', 'ထီး ဖွင့်']] },
 ];
 
 // ---------- the tics: extra loops and one-shots, patched onto the shared animator ----------
@@ -277,8 +298,9 @@ ChibiAnimator.prototype.skip = function (dt) {
 // T5b: day 1's kit — nobody has a steel pump yet (SCENARIO v6.1 §3 table). makeCast(id, emit, { kit: 'day1' }); anyone not listed, and no kit
 // at all (cast.html, camlab, carry-lab, day 2+), is built as in CAST. opts: extra chibi opts · build: replaces CAST's build
 const DAY1 = {
-  hero: { opts: { tools: ['bucket'], tool: 'bucket' }, build: () => {} },                       // the bucket is the only tool
-  ngazwe: { build: ch => { ch.blushEars = earBlush(ch); } },                                    // nothing in his hands (the bowl comes in T5b-2)
+  hero: { opts: { tools: ['bucket'], tool: 'bucket' }, build: ch => blossom(ch) },             // the bucket is the only tool (+ a hidden blossom branch, 1-6)
+  ngazwe: { opts: { tools: ['bowl'], tool: 'none' }, build: ch => { ch.blushEars = earBlush(ch); } }, // nothing in his hands until he borrows the bowl (1-3: anim.setTool('bowl'))
+  thura: { build: ch => { ch.goggles = goggles(ch); basket(ch); } },                            // ④'s boy with his vegetable basket, no pump (1-9 / 1-10)
   phoekyaw: { opts: { tools: ['bucket'], tool: 'bucket' }, build: ch => { snack(ch); bikeBell(ch); } }, // a bucket in hand (two more on the bike)
 };
 export function makeCast(id, emit, { kit } = {}) {
@@ -293,6 +315,7 @@ export function makeCast(id, emit, { kit } = {}) {
       if (ch.wall) ch.wall.visible = name === 'peek';
       return;
     }
+    if (k === 'umbrella') { ch.umbrellaOpen?.(!ch.cane?.userData.open); if (ch.cane) ch.cane.userData.open = !ch.cane.userData.open; return; }
     if (k === 'redeye' || k === 'ears') { if (anim.loop !== 'idle' && anim.loop !== 'shoulder') act('loop:idle'); } // the face has to be up to see it
     if (k === 'redeye') { ch.opts.redEye = !ch.opts.redEye; ch.faceKey = ''; return; }
     if (k === 'ears') return ch.blushEars?.(ch.earsOn = !ch.earsOn);

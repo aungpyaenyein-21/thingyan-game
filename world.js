@@ -105,13 +105,13 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
   if (sky) { scene.background = null; scene.fog = new THREE.Fog(sky.horizon.clone(), 30, 115); }
   const town = ORBIT && surround ? createSurround(scene, B, surround) : null;
   const occluders = []; // see occluder() below
-  function setTime(t) { // 0 day .. 1 dusk; windows (PAL.window) glow as it gets dark
-    dusk = THREE.MathUtils.clamp(t, 0, 1); night = THREE.MathUtils.clamp(t - 1, 0, 1);
-    sun.color.set(mix(mix('#ffb46b', '#ff7a5a', dusk), '#8fa0e8', night)); sun.intensity = 2.4 - dusk * 1.5 - night * .6; // the sun goes, a cool moonlight stays
-    hemi.color.set(mix(mix('#ffe2c4', '#9a8ad0', dusk), '#5d68b0', night)); hemi.groundColor.set(mix(mix(TONE.shade, '#3f3368', dusk), '#221d3e', night)); hemi.intensity = 1.55 - dusk * .35 - night * .55;
+  function setTime(t) { // −1 early morning · 0 day .. 1 dusk (T23a: below 0 = morning: a paler sun, a cooler, bluer fill); windows (PAL.window) glow as it gets dark
+    dusk = THREE.MathUtils.clamp(t, 0, 1); night = THREE.MathUtils.clamp(t - 1, 0, 1); const dawn = THREE.MathUtils.clamp(-t, 0, 1);
+    sun.color.set(mix(mix(mix('#ffb46b', '#ffe3b8', dawn), '#ff7a5a', dusk), '#8fa0e8', night)); sun.intensity = 2.4 - dawn * .5 - dusk * 1.5 - night * .6; // the sun goes, a cool moonlight stays
+    hemi.color.set(mix(mix(mix('#ffe2c4', '#d4e6ff', dawn), '#9a8ad0', dusk), '#5d68b0', night)); hemi.groundColor.set(mix(mix(mix(TONE.shade, '#6f7fa8', dawn), '#3f3368', dusk), '#221d3e', night)); hemi.intensity = 1.55 + dawn * .1 - dusk * .35 - night * .55;
     M(PAL.window).emissive.set('#ffc46b').multiplyScalar(dusk * dusk * .9 + night * .4);
     for (const o of occluders) for (const c of o.mats) if (c.userData.base.emissive) c.emissive.copy(c.userData.base.emissive); // see-through buildings' windows light up too
-    document.body.style.background = mix(mix('#f9b8a0', '#7a4f92', dusk), '#1c2150', night);
+    document.body.style.background = mix(mix(mix('#f9b8a0', '#cfe0f5', dawn), '#7a4f92', dusk), '#1c2150', night);
     drawSky();
   }
 
@@ -554,7 +554,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     // T9: light push walks, the middle jogs (the default: keyboard alone too), far out / Shift runs; talking or carrying walks instead of jogging
     let loop = !moving ? 'idle' : keys.ShiftLeft || keys.ShiftRight ? 'run' : !push ? 'jog' : push < MOVE.walkBand ? 'walk' : push < MOVE.runBand ? 'jog' : 'run';
     if (loop === 'jog' && (W.talkWith || (MOVE.carryWalk && pa.load))) loop = 'walk';
-    if ((!['dance', 'sit'].includes(pa.loop) || moving) && loop !== pa.loop) pa.setLoop(loop); // dancing / sitting last until you move; setLoop() drops any one-shot, so only on a real change
+    if (!player.arrive && (!['dance', 'sit', 'huddle', 'floor', 'sleep', 'squat'].includes(pa.loop) || moving) && loop !== pa.loop) pa.setLoop(loop); // dancing / sitting (T23a: and the huddle, the floor, sleep) last until you move; a scripted walk (life.walk sets .arrive) sets its own loop; setLoop() drops any one-shot, so only on a real change
     // the speed eases (full in MOVE.accel s, a halt in MOVE.stop s); the position still takes one collide()d step a frame
     const top = moving ? pa.speed : 0, gear = ['walk', 'jog', 'run'].includes(pa.loop);
     if ((moving && !top) || (!moving && !gear && pa.loop !== 'idle') || W.frozen || Math.hypot(player.g.position.x - lastP.x, player.g.position.z - lastP.z) > 1) vMove = 0; // a one-shot that plants you, a seat, a cutscene, a teleport: no glide

@@ -1,9 +1,9 @@
 // T13 — restart + scene picker, headless Chromium (swiftshader, ~1 fps, ?dt=.2)
 //   restart  mid-Scene-B + custom name/look/parts → ⚙ → 「အစက ပြန်စ」 → confirm → step 'pro', parts/got/night empty, name + look kept, no ?new left
 //   cancel   the confirm's 「မလုပ်တော့ဘူး」 → the save bytes are identical, no reload
-//   picker   the list has the day header + 4 buttons; each reaches its step (S.step after load)
+//   picker   the list has the day header + 13 buttons (pro … 1-11, done); a spread of them reach their step (S.step after load)
 //   girl     ?girl survives a restart
-//   again    the wip card's 「အစက ပြန်ကြည့်」 restarts the same way (hero kept)
+//   again    the day-2 card's 「အစက ပြန်ကစားမယ်」 restarts the same way (hero kept)
 //   phone    375×667: buttons ≥ 40px tall, no horizontal overflow · screenshots: menu, confirm, picker (desktop + phone)
 // run: (cd the repo) python3 -m http.server 8800 &  node docs/restart/check.cjs   (PORT=)
 const { chromium } = require('playwright');
@@ -36,23 +36,23 @@ const errs = [], fails = [], ok = (c, m) => { console.log(c ? '  ok  ' : '  FAIL
   ok(r.name === 'Kyaw' && r.hair === 'long', 'name + look kept'); ok(r.girl === true, '?girl survives'); ok(!/new/.test(r.search) && /girl/.test(r.search), 'URL keeps girl, no ?new: ' + r.search);
 
   console.log('picker + again + phone');
-  p = await open('day=1&step=wip', { width: 375, height: 667 }, true);
-  await click(p, 'ewalk');
+  p = await open('day=1&step=1-4', { width: 375, height: 667 }, true);
+  await p.evaluate(() => document.getElementById('rotx')?.click()); /* the portrait phone's 「ဖုန်း စောင်း」 card (T17) is closed first: it covers everything */
   await p.evaluate(() => document.getElementById('opt').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
   await reach(p, 'phone'); await shot(p, 'menu-phone');
   await click(p, 'scn'); await shot(p, 'picker-phone');
   const pk = await p.evaluate(() => ({ head: document.getElementById('phead').textContent, btns: [...document.querySelectorAll('#plist button')].map(b => ({ id: b.dataset.step, h: b.getBoundingClientRect().height })), ow: document.documentElement.scrollWidth > innerWidth }));
-  ok(pk.head === 'ရက် ၁' && pk.btns.map(x => x.id).join() === 'pro,1-1,1-2,wip', 'header + 4 steps: ' + pk.head);
+  ok(pk.head === 'ရက် ၁' && pk.btns.map(x => x.id).join() === 'pro,1-1,1-2,1-3,1-4,1-5,1-6,1-7,1-8,1-9,1-10,1-11,done', 'header + 13 steps: ' + pk.head);
   ok(pk.btns.every(x => x.h >= 40) && !pk.ow, 'phone: buttons ≥ 40px, no horizontal overflow');
   await click(p, 'redo'); await shot(p, 'confirm-phone');
-  for (const id of ['pro', '1-1', '1-2', 'wip']) {
+  for (const id of ['pro', '1-1', '1-2', '1-4', '1-9', '1-11', 'done']) {
     await click(p, 'scn'); await p.evaluate(() => { window.__old = 1; }); await p.evaluate(id => document.querySelector(`#plist button[data-step="${id}"]`).click(), id); await ready(p);
     const s = await st(p); ok(s.step === id, `picker → ${id} (S.step=${s.step})`);
   }
-  p = await open('day=1&step=wip'); await seed(p); await p.evaluate(() => { zone.S().step = 'wip'; });
-  await reload(p, 'eagain'); const g = await st(p); ok(g.step === 'pro' && g.name === 'Kyaw' && g.hair === 'long', 'wip card restart: pro, hero kept');
+  p = await open('day=1&step=done'); await seed(p); await p.evaluate(() => { zone.S().step = 'done'; });
+  await reload(p, 'eagain'); const g = await st(p); ok(g.step === 'pro' && g.name === 'Kyaw' && g.hair === 'long', 'day-2 card restart: pro, hero kept');
 
-  p = await open('day=1&step=wip'); await click(p, 'ewalk');
+  p = await open('day=1&step=1-4');
   await reach(p, 'desktop'); await shot(p, 'menu-desktop');
   ok(await p.evaluate(() => document.getElementById('hintr').hidden), 'day 1 help line has no R part');
   await click(p, 'scn'); await shot(p, 'picker-desktop');
