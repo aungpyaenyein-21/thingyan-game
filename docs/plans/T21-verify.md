@@ -168,6 +168,10 @@ Files: `chibi.js`, `gltfchibi.js`, `world.js`, `motion.js`, `motion.html`, `moti
    (head side to side), then the chest, then held out empty with the head down. Sets `p.face = 'lie'`
    (red ears; `anim.face()` still wins). For 1-10 before 「…ဟိုမှာ ချထားခဲ့တာ။」.
    Check the glb face shows `extra: 'redEar'` at all (not seen in the tuner screenshots).
+5zb. Nga Zwe's fist — new one-shot `fist` (2.4 s, STILL): head down, right fist up in front of the chest by IK
+   with a small shake, left arm stiff; at 1.05 s the chin comes up and the fist pumps once. Sets
+   `p.face = 'lie'`. For 1-10 line 10. (Line 5's "looks at the ground" is `anim.droop`.) No finger bones: the
+   "fist" is the arm pose only.
 6. Tuner (`motion.js`): bucket / empty-hands switch, 3 new sliders (gait, width, roll), slip in the HUD,
    the `floor` loop, the water, the thrown balloon (one big drop). `motion.html` loads `motion.js?v=5`.
 7. `motion/hero-glb.json`: walk = the creator's numbers; jog / run = proposed numbers.

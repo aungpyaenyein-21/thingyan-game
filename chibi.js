@@ -635,8 +635,8 @@ export function bucketPour(B, n, fwd, rnd = Math.random) {
 }
 const TUNE = [['leg', ['legLx', 'legRx', 'legLz', 'legRz']], ['knee', ['kneeL', 'kneeR', 'footL', 'footR']], ['arm', ['armLx', 'armRx', 'armLz', 'armRz']], ['elbow', ['elbowL', 'elbowR']],
   ['bounce', ['y', 'sy']], ['lean', ['spineRx']], ['sway', ['hipsRy', 'hipsRz', 'spineRy', 'spineRz']], ['head', ['headRx', 'headRz']]]; // T21: which pose channels each tuning slider scales
-export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3 };
-const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown']; // one-shots you can't walk through
+export const ONESHOT = { jump: .98, splash: .95, squirt: .85, shake: 1.0, wave: 1.5, kadaw: 2.6, kick: .55, laugh: 1.1, call: 1.2, sitdown: .5, standup: .6, pick: .55, bigthrow: .75, bowl: .85, offer: 1.5, handover: 1.15, glance: 1.4, hark: 1.7, leap: .98, shout: 1.6, handup: 1.3, cheer: 1.5, startle: 1.15, catch: 1.5, setdown: 1.3, handsplash: 1, patdown: 2.3, fist: 2.4 };
+const STILL = ['kadaw', 'shake', 'splash', 'squirt', 'wave', 'kick', 'laugh', 'call', 'sitdown', 'standup', 'pick', 'bigthrow', 'bowl', 'offer', 'handover', 'hark', 'shout', 'handup', 'cheer', 'startle', 'catch', 'setdown', 'handsplash', 'patdown', 'fist']; // one-shots you can't walk through
 const FLAP = ['open', 'smile', 'o'];
 const SEATED = ['sit', 'eat', 'vend', 'squat', 'floor', 'sleep', 'cycle', 'coast'];
 const GROUND = ['squat', 'floor', 'sleep']; /* T21: down on the ground itself (no stool): the pose sets the hips' height from the ground */
@@ -1174,6 +1174,15 @@ export class ChibiAnimator {
     for (const [sd, sg] of [['R', 1], ['L', -1]]) this._ikHand(sd, sg * (m(-.02, .07, .0) - .02 * pat * (1 - s1)), m(-.32, -.12, -.2), m(.07, .13, .3) + .03 * pat, w, false); /* pockets → chest → held out, empty */
     Object.assign(p, { spineRx: p.spineRx + (.1 + .06 * s2) * w, headRx: p.headRx + (.26 + .1 * s2) * w, headRy: p.headRy + .4 * Math.sin((t - .1) * Math.PI / .26) * hip * (t > .1 ? 1 : 0),
       sy: (p.sy ?? 1) - .012 * pat, handLz: .5 * s2 * w, handRz: -.5 * s2 * w, face: w > .2 ? 'lie' : p.face });
+    return p;
+  }
+  /* T21 Nga Zwe, eyes on the ground, makes a fist (1-10: 「ဘယ်သူမှ မပြောရ။ မနက်ဖြန် ငါတို့ ကိုယ်တိုင် ပြန်ယူမယ်။」). Head down first while the right fist comes up
+     tight in front of his chest, shaking a little, the other arm stiff at his side; then the chin comes up and the fist gives one short, hard pump. Face `lie` unless the scene sets another. */
+  _fist(p, t) {
+    const T = ONESHOT.fist, w = ease(clamp01(t / .35)) * (1 - ease(clamp01((t - (T - .4)) / .4))), up = ease(clamp01((t - 1.05) / .25)), pump = Math.exp(-Math.pow((t - 1.42) / .09, 2)), sh = (1 - up) * Math.sin(t * 46) * .004;
+    this._ikHand('R', .04 + sh, -.17 - .05 * pump, .19 + .02 * pump, w, false);
+    Object.assign(p, { headRx: p.headRx + (.42 * (1 - up) - .06 * up) * w, spineRx: p.spineRx + (.1 * (1 - up) - .04 * up) * w, sy: (p.sy ?? 1) - .015 * pump,
+      armLz: p.armLz + .12 * w, armLx: p.armLx + .1 * w, elbowL: p.elbowL - .35 * w, handRz: -.3 * w, face: w > .2 ? 'lie' : p.face });
     return p;
   }
   /* T21 a glance back over the shoulder (1-3: he looks once toward the lane grandma left by, before lending the bowl). anim.gaze only turns the head a little;
