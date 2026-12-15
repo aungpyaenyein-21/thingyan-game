@@ -1,0 +1,33 @@
+// yangon/acts.js — the activity driver (T23a): day 1's five fixed-order activities 1-4 … 1-8 (DAY1 correction 27). Between them the
+// player roams; the next activity's spot is the only live one. Reaching it plays:
+//   time card + sky → the four ring round the person → story.play(id)   the opening lines, up to [mission စ]
+//   → mission(ctx)   a stub (stubs.js) in T23a — T23b / T23c replace ONLY this (ACTS[id].mission), and plays its own beats / branch beats
+//   → story.play(id, done)   the [ပြီးရင်] variant the mission answers ({ done: 'done:ok' }) → story.play(id, 'tick')   May Thu's ✓ line
+//   → the item's pile at the lot + the list tick (cue 'pile', main.js) → the next step is armed.
+// ACTS (main.js): id → { who, at() → Vector3, r, label, focus() → Vector3, stage?() }  · story.js SCENES[id]: hour, item, lines, beats, stub, stubDone, then
+import { stubMission } from './stubs.js?v=2';
+
+export function createActs(c) {
+  const { S, hud, day, story, crew, ACTS, SCENES, PEOPLE, hero, wait, advance, arm } = c;
+  let armed = null, running = null, pressing = null;
+  const press = (label, at) => new Promise(resolve => { pressing = { label, at, resolve }; });
+  const ctx = id => ({ id, play: b => story.play(id, b), press: (label = '(mission — နောက်မှ)', at) => press(label, at ?? (() => PEOPLE[ACTS[id].who].g.position)), hero, PEOPLE, crew, S, hud, day, wait, SCENES, ACTS });
+  async function start(id) {
+    if (running || armed !== id) return; running = id; const A = ACTS[id], sc = SCENES[id];
+    crew.follow(false); hud.cinematic(true); day.goal('');
+    await day.timecard(day.hourName(sc.hour)); day.clock(sc.hour); A.stage?.();
+    await story.play(id); // the opening
+    hud.cinematic(false); day.goal(c.goalOf(id));
+    if (A.press !== false) { const r = await (A.mission ?? stubMission(id))(ctx(id)); var done = r?.done ?? sc.stubDone ?? 'done'; } // (T23b / c: A.mission plays beats like story.play(id, 'wrong') itself)
+    if (done && sc.beats?.[done]) await story.play(id, done);
+    await story.play(id, 'tick');
+    running = null; armed = null; advance(sc.then); arm(sc.then);
+  }
+  return {
+    start, arm: id => { armed = id; }, get armed() { return armed; }, get running() { return running; }, get pressing() { return pressing; },
+    spots: () => [
+      ...Object.keys(ACTS).map(id => { const A = ACTS[id]; return { auto: true, at: A.at, r: A.r ?? 3.4, label: () => armed === id && !running && !story.playing && !hud.busy() ? A.label : null, goal: () => armed === id && !running && !story.playing, run: () => start(id) }; }),
+      { at: () => pressing?.at() ?? { x: 0, z: -99, y: 0, distanceTo: () => 999 }, r: 1.7, label: () => pressing && !story.playing ? pressing.label : null, goal: () => !!pressing && !story.playing, run: () => { const p = pressing; pressing = null; p.resolve(); } },
+    ],
+  };
+}

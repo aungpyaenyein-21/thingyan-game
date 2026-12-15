@@ -1,4 +1,4 @@
-// world.js — the diorama engine shared by the story zones (docs/archive/STORY.md): renderer, light, sky, post, chibi people,
+// world.js — the diorama engine shared by the story zones: renderer, light, sky, post, chibi people,
 // street pets, water + petal particles, input, camera follow and the frame loop. A zone page builds its own set on top.
 // Lifted from diorama.html (which stays as the art prototype); same look, same numbers.
 import * as THREE from 'three';
@@ -11,11 +11,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID } from './chibi.js?v=39';
-import { setFaceRenderer } from './gltfchibi.js?v=3'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=15';
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=42';
+import { setFaceRenderer } from './gltfchibi.js?v=6'; // T20: the glb hero's face bake draws into a render target with this renderer
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=18';
 import { PAL as TONE } from './palette.js?v=1';
-import { createOrbit, TALK } from './camera.js?v=5';
+import { createOrbit, TALK } from './camera.js?v=6';
 import { createSky, createSurround } from './sky.js?v=4';
 
 export { THREE };
@@ -105,13 +105,13 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
   if (sky) { scene.background = null; scene.fog = new THREE.Fog(sky.horizon.clone(), 30, 115); }
   const town = ORBIT && surround ? createSurround(scene, B, surround) : null;
   const occluders = []; // see occluder() below
-  function setTime(t) { // 0 day .. 1 dusk; windows (PAL.window) glow as it gets dark
-    dusk = THREE.MathUtils.clamp(t, 0, 1); night = THREE.MathUtils.clamp(t - 1, 0, 1);
-    sun.color.set(mix(mix('#ffb46b', '#ff7a5a', dusk), '#8fa0e8', night)); sun.intensity = 2.4 - dusk * 1.5 - night * .6; // the sun goes, a cool moonlight stays
-    hemi.color.set(mix(mix('#ffe2c4', '#9a8ad0', dusk), '#5d68b0', night)); hemi.groundColor.set(mix(mix(TONE.shade, '#3f3368', dusk), '#221d3e', night)); hemi.intensity = 1.55 - dusk * .35 - night * .55;
+  function setTime(t) { // −1 early morning · 0 day .. 1 dusk (T23a: below 0 = morning: a paler sun, a cooler, bluer fill); windows (PAL.window) glow as it gets dark
+    dusk = THREE.MathUtils.clamp(t, 0, 1); night = THREE.MathUtils.clamp(t - 1, 0, 1); const dawn = THREE.MathUtils.clamp(-t, 0, 1);
+    sun.color.set(mix(mix(mix('#ffb46b', '#ffe3b8', dawn), '#ff7a5a', dusk), '#8fa0e8', night)); sun.intensity = 2.4 - dawn * .5 - dusk * 1.5 - night * .6; // the sun goes, a cool moonlight stays
+    hemi.color.set(mix(mix(mix('#ffe2c4', '#d4e6ff', dawn), '#9a8ad0', dusk), '#5d68b0', night)); hemi.groundColor.set(mix(mix(mix(TONE.shade, '#6f7fa8', dawn), '#3f3368', dusk), '#221d3e', night)); hemi.intensity = 1.55 + dawn * .1 - dusk * .35 - night * .55;
     M(PAL.window).emissive.set('#ffc46b').multiplyScalar(dusk * dusk * .9 + night * .4);
     for (const o of occluders) for (const c of o.mats) if (c.userData.base.emissive) c.emissive.copy(c.userData.base.emissive); // see-through buildings' windows light up too
-    document.body.style.background = mix(mix('#f9b8a0', '#7a4f92', dusk), '#1c2150', night);
+    document.body.style.background = mix(mix(mix('#f9b8a0', '#cfe0f5', dawn), '#7a4f92', dusk), '#1c2150', night);
     drawSky();
   }
 
@@ -251,7 +251,10 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   function emitFx(type, obj, root) { // root: whoever is splashing, so kids can splash too, not just the player
     const w = obj.getWorldPosition(new THREE.Vector3());
     const f = new THREE.Vector3(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y)), k = root.scale.x;
-    if (type === 'splash') { splash(w.addScaledVector(f, .2 * k).setY(w.y + .1), f, 64, root); W.onFx?.('splash', w); } // a bucket: a lot of water, it doesn't go far
+    const pour = n => { for (const d of bucketPour(obj, n, f, rnd)) spawn(d.p, d.v, { own: root, s: d.s }); }; /* T21: a tipped bucket (the glb hero) pours from its mouth */
+    if (type === 'pour') pour(obj.userData.pourN || 8);
+    if (type === 'splash') { if (obj.userData.pour) pour(obj.userData.pour0 ?? 16); else splash(w.addScaledVector(f, .2 * k).setY(w.y + .1), f, 64, root); W.onFx?.('splash', w); } // a bucket: a lot of water, it doesn't go far
+    if (type === 'flick') splash(w, f, 6, root); /* T21: a handful flicked from a bare hand (Nga Zwe, 1-9) */
     if (type === 'squirtStart') W.onFx?.('squirt', w);
     if (type === 'squirt') { // a water gun: a thin, fast stream that carries
       w.addScaledVector(f, .22 * k); const v = f.clone().multiplyScalar(8 + rnd() * .9); v.x += (rnd() - .5) * .25; v.z += (rnd() - .5) * .25; v.y = .9 + rnd() * .35;
@@ -551,7 +554,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     // T9: light push walks, the middle jogs (the default: keyboard alone too), far out / Shift runs; talking or carrying walks instead of jogging
     let loop = !moving ? 'idle' : keys.ShiftLeft || keys.ShiftRight ? 'run' : !push ? 'jog' : push < MOVE.walkBand ? 'walk' : push < MOVE.runBand ? 'jog' : 'run';
     if (loop === 'jog' && (W.talkWith || (MOVE.carryWalk && pa.load))) loop = 'walk';
-    if ((!['dance', 'sit'].includes(pa.loop) || moving) && loop !== pa.loop) pa.setLoop(loop); // dancing / sitting last until you move; setLoop() drops any one-shot, so only on a real change
+    if (!player.arrive && (!['dance', 'sit', 'huddle', 'floor', 'sleep', 'squat'].includes(pa.loop) || moving) && loop !== pa.loop) pa.setLoop(loop); // dancing / sitting (T23a: and the huddle, the floor, sleep) last until you move; a scripted walk (life.walk sets .arrive) sets its own loop; setLoop() drops any one-shot, so only on a real change
     // the speed eases (full in MOVE.accel s, a halt in MOVE.stop s); the position still takes one collide()d step a frame
     const top = moving ? pa.speed : 0, gear = ['walk', 'jog', 'run'].includes(pa.loop);
     if ((moving && !top) || (!moving && !gear && pa.loop !== 'idle') || W.frozen || Math.hypot(player.g.position.x - lastP.x, player.g.position.z - lastP.z) > 1) vMove = 0; // a one-shot that plants you, a seat, a cutscene, a teleport: no glide

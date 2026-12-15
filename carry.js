@@ -204,13 +204,14 @@ export function createCarry(scene, { onThrow = null, onMessage = () => {}, onBur
           if (b.done && o.item?.def.size === 'hand' && oa.reach.R) oa.reach.R.w = 1 - clamp01((b.t - .35) / .25); // the hand comes back down with it
           if (b.t >= GIVE_T) { this.busy = null; o.busy = null; if (o.item?.def.size === 'hand') oa.reach.R = null; }
         } else if (b.kind === 'throw') {
-          if (b.t >= THROW_REL && !b.out) {
+          const td = anim.ch.tuning?.oneshots?.bigthrow?.dur ?? 1; /* T21: a tuned bigthrow duration retimes the release too */
+          if (b.t >= THROW_REL * td && !b.out) {
             b.out = true; const it = b.it, p = ch.sockets.handR.getWorldPosition(new THREE.Vector3()), r = ch.root;
             this.release(true); toWorld(it); it.g.position.copy(p); it.state = 'flying'; it.by = null; it.spin = 6; it.thrower = this;
             it.vel.set(Math.sin(r.rotation.y) * 4.2, 3.4, Math.cos(r.rotation.y) * 4.2);
             if (onThrow?.(it, it.vel.clone())) it.state = 'external'; // physics hook (Rapier in T3); otherwise our own arc
           }
-          if (b.t >= THROW_T) this.busy = null;
+          if (b.t >= THROW_T * td) this.busy = null;
         } else if (b.kind === 'take') { /* the receiving side is driven by the giver */ }
       },
     };

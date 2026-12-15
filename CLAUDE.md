@@ -1,6 +1,6 @@
 # CLAUDE.md — thingyan-game
 
-A three.js (0.170, CDN importmap, **no build step**) game about kids at the Thingyan water festival in a Yangon township. The playable game is `yangon.html` (PWA, `sw.js`). The design docs that the creator reads are in Burmese: `DIRECTION.md`, `SCENARIO.md`, `CHARACTERS.md` and `docs/PALETTE.md`. The task board is `docs/TASKS.md`. Plans and results are in `docs/plans/T*.md`.
+A three.js (0.170, CDN importmap, **no build step**) game about kids at the Thingyan water festival in a Yangon township. The playable game is `yangon.html` (PWA, `sw.js`). The design docs that the creator reads are in Burmese: `DIRECTION.md`, `SCENARIO.md` (story, v7), `CHARACTERS.md` and `docs/PALETTE.md`. The dialogue lives in `docs/script/DAY<n>.md`, one file per day (`docs/script/DAY1.md` is the approved day 1, with the creator's numbered corrections at the top); it wins over `SCENARIO.md` where they differ. Claude writes the dialogue directly and the creator corrects it. Only the current story is kept in the repo; older versions are in git history. The task board is `docs/TASKS.md`. Plans and results are in `docs/plans/T*.md`.
 
 ## Talking to the creator
 - The creator writes in Japanese or Burmese. **Reply in Burmese.**
@@ -21,7 +21,7 @@ A three.js (0.170, CDN importmap, **no build step**) game about kids at the Thin
   - the creator's image-AI sheets (`maungmaung-expressions.jpg`, …).
 
   Never commit these files, embed them, or put them on the site. Screenshots of them don't go in the repo either. Code that uses them must fall back silently when they are absent: `?glb=art/private/...`, or the ⚙ 「🧍 မော်ဒယ်ဖိုင် ဖွင့်」 device picker (T19b, IndexedDB).
-- **Every mission and scene has water-splashing** (the creator's core rule).
+- **Water-splashing is the heart of the game, but it goes in only where it is natural** (relaxed by the creator on 2026-12-13, DAY1.md correction 10). Not every mission or scene needs a splash; don't force one in.
 
 ## Running it locally
 - `python3 -m http.server 8000` at the repo root, then open `http://localhost:8000/yangon.html`.

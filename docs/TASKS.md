@@ -1,10 +1,10 @@
 # သင်္ကြန်ပွဲ · Task စာရင်း
 
 > **အခန်းကဏ္ဍ** — ဒီဇိုင်း/အတည်ပြု/review = Fable (ဒီစာ ရေးသူ)။ **ဆောက်တာ = အခြား model session**။ Task တစ်ခု ပြီးရင် အခြေအနေ ပြောင်းပြီး Fable က review လုပ်။
-> ဒီဇိုင်းစာ: [DIRECTION.md](../DIRECTION.md) · [SCENARIO.md](../SCENARIO.md) (v6 ငွေဖလား — ပုံသေ) · [CHARACTERS.md](../CHARACTERS.md)
+> ဒီဇိုင်းစာ: [DIRECTION.md](../DIRECTION.md) · [SCENARIO.md](../SCENARIO.md) (v7 ငွေဖလား — ပုံသေ · စကား → [script/DAY1.md](script/DAY1.md)) · [CHARACTERS.md](../CHARACTERS.md)
 > အခြေအနေ: ⏳ မစသေး · 🔨 ဆောက်နေ · 👀 review စောင့် · ✅ ပြီး
 > **Language (creator, 2026-10-31):** model-to-model text — task specs here, `docs/plans/*`, PR descriptions, review comments — is written in **English** from now on (saves tokens). Specs already written in Burmese (T2/T3/T5) stay as they are. Docs the creator reads (DIRECTION, SCENARIO, CHARACTERS, PALETTE, CAMERA) stay Burmese; chat with the creator stays Burmese.
-> **ပင်မ မူ (ဖန်တီးသူ 2026-10-31): ဒီဂိမ်းရဲ့ အဓိကက ရေပက်တာ။** Mission တိုင်း၊ scene တိုင်း ရေပက်တာ ပါရမယ် — ရေ မပါတဲ့ mission မထည့်ရ (SCENARIO M1 ပုံးဆွဲ၊ M2 ကြောင်ချော့ ကို ရေပါအောင် ပြင်ရန် 💭)။ Library/feature ရွေးရင် 「ရေပက်ခံစားမှု ပိုကောင်းလား」 ကို အရင် မေး။
+> **ပင်မ မူ (ဖန်တီးသူ 2026-10-31): ဒီဂိမ်းရဲ့ အဓိကက ရေပက်တာ။** Library/feature ရွေးရင် 「ရေပက်ခံစားမှု ပိုကောင်းလား」 ကို အရင် မေး။ **ဖြေလျှော့ (2026-12-13):** mission တိုင်း၊ scene တိုင်း မဖြစ်မနေ မဟုတ်တော့ — သဘာဝကျရင်ပဲ ရေပက် ထည့် (script/DAY1.md ပြင်ချက် ၁၀)။
 > **Branch စည်းကမ်း** — `main` ကို တိုက်ရိုက် မရေး။ Task တစ်ခု = branch တစ်ခု `claude/<task>` (T1 = `claude/camlab`)၊ worktree သီးသန့်။ ပြီးရင် PR ဖွင့် → Fable review → ပြင်စရာ ရှိရင် အဲဒီ branch မှာပဲ ပြင် → OK မှ `main` ထဲ merge (squash) — **ပြဿနာ မရှိရင် Fable ကိုယ်တိုင် merge လုပ်လို့ရ** (ဖန်တီးသူ ခွင့်ပြုချက် 2026-10-31)။ Push: `gh auth switch --user aungpyaenyein-21` → push → `gh auth switch --user Aung-Pyae-Nyein`။ Pages က `main` ကနေ ထွက်လို့ merge မှ live ဖြစ်မယ်။
 
 | # | task | အခြေအနေ | ဘယ်သူ |
@@ -19,7 +19,11 @@
 | T20 | [glb hero face — expressions from the creator's sheet](#t20-glb-hero-face--expressions-from-the-creators-sheet-creator-2026-12-06) — the glb hero's baked face is replaced at runtime by patches cut from the creator's 12-cell expression sheet, driven by the existing face system (11 faces, blink, talk mouth, mood); the sheet travels inside the player's private .glb | ✅ 2026-12-06 (PR · plan + review · merged) — 12 faces match the sheet front-on (features within 0.8–4.7 px), blink + mood-aware talk flap, mood check 0 mismatches with the glb; ¾ view smears a little on the far side; seam step 13/255 vs 8.6 native | design Opus · build Sonnet · branch `claude/glb-face` |
 | T19b | [Load a model file from your device](#t19b-load-a-model-file-from-your-device-creator-2026-12-06) — ⚙ 「🧍 မော်ဒယ်ဖိုင် ဖွင့်」 picks a .glb on the phone/PC, keeps it in IndexedDB, the hero uses it after a reload; 「↩ မူလရုပ်」 clears it. The creator can play with the glb hero without the file ever being on the site | ✅ 2026-12-06 (PR · checks ALL PASS · merged) | design Opus · build Sonnet · branch `claude/glb-local` |
 | T20b | [Blank-face base + thanaka layer](#t20b-blank-face-base--thanaka-layer-creator-2026-12-06) — the hero rebuilt from a blank-face Tripo model (no sculpted eyes/brows/mouth/thanaka), T20 features pasted on it, thanaka as its own layer (washes off when wet) | ⏳ build on the creator's Mac (docs/LOCAL.md) — model in art/private | design Opus · build Sonnet · branch `claude/glb-blank` |
-| T21 | [Motion tuner for the glb hero](#t21-motion-tuner-for-the-glb-hero-creator-2026-12-06) — a page where the creator tunes Maung Maung's walk / run / idle / sit / jump / splash / kadaw / wave for the glb proportions (sliders + key poses), saves a JSON the game applies to the glb hero | ⏳ after T20b · build on the creator's Mac (docs/LOCAL.md) | design Opus · build Sonnet · branch `claude/motion` |
+| T21 | [Motion tuner for the glb hero](#t21-motion-tuner-for-the-glb-hero-creator-2026-12-06) — a page where the creator tunes Maung Maung's walk / run / idle / sit / jump / splash / kadaw / wave for the glb proportions (sliders + key poses), saves a JSON the game applies to the glb hero | ✅ 2026-12-13 (PR #72 · built on the Mac, verified in the cloud: motion/local/mood pass, no-glb game unchanged; Opus reviewed 41 filmstrips) — fixes to carry into T23: sneak with the bucket drags it on the ground; ladder feet not on the rungs | design Opus · build Sonnet · branch `claude/motion` |
+| T22 | [Remove the old story's leftovers from the game](#t22-remove-the-old-storys-leftovers-from-the-game-creator-2026-12-13) — delete `yangon/downtown.js` (⑤ downtown, v4) and the v4 save leftovers that only it used; boot always loads the ward | ✅ 2026-12-13 (PR · plan + results) — downtown.js and the v4 save bits gone; checks clean on the pre-T20b base, re-applied on top of T20b by Opus | design Opus · build Sonnet · branch `claude/cleanup` |
+| T23a | [Day 1 rebuilt to the script — flow, scenes, list, time of day](#t23a-day-1-rebuilt-to-the-script--flow-scenes-list-time-of-day-creator-2026-12-13) — every scene of `docs/script/DAY1.md` playable end to end with its lines and T21 motions; May Thu's list; time cards; free roaming in quarter ①; "next day?" at the lot; missions as stubs | ✅ #74 | design Opus · build Sonnet · branch `claude/day1-v7` |
+| T23b | [Day 1 missions M1 + M2](#t23b-day-1-missions-m1-shopping--m2-cat-search) — Auntie Sein's shopping (port of `0cc2f44` + pulley.js) and the Shwe Wa cat search (port of `ae52d14`/`fd5d5fa`, made readable) + the two-person speaker carry | ⏳ ready (T23a merged #74) | design Opus · build Sonnet · branch `claude/day1-m12` |
+| T23c | [Day 1 missions padauk + M3 + flags](#t23c-day-1-missions-padauk--m3-helping-ko-zaw--paper-flags) — the school padauk with Htoo Htoo / U Myint's ladder (port of `2964f55`) → Bwa Bwa at the monastery; helping Ko Zaw (new, two phases); the grocer's paper flags | ⏳ ready (T23a merged #74) | design Opus · build Sonnet · branch `claude/day1-m3` |
 | T19 | [glTF hero spike](#t19-gltf-hero-spike-creator-2026-12-06) — the hero drawn from a rigged .glb (Tripo, Mixamo bone names) and driven by the existing `ChibiAnimator`, behind `?glb=`; motion only (baked face for now); side-by-side lab + in-game Scene B + 40-character perf | ✅ 2026-12-06 spike (PR · plan + review · merged) — pose error ≤ 0.6 cm, 40 glb 3.5 ms vs 40 procedural 4.5 ms; skinning kinks in kadaw/pick/sitdown/arm-up; hero 29% faster with the glb's longer legs (`legK`) — decide in the next step | design Opus · build Sonnet · branch `claude/glb` |
 | T18 | [Longyi when seated + tucked shirt](#t18-longyi-when-seated--tucked-shirt-creator-2026-11-15) — a seated longyi / ပုဆိုး / ထဘီ drapes over the lap and down the shins (no knees through it); men's longyi has the shirt tucked in (the longyi's waist + knot over the shirt); no bottom ever pokes through a top in any pose | ✅ 2026-11-15 (PR · plan + 1 code review · merged) — htamein tucks with short tops, long blouses outside (creator to confirm) | design Opus · build Sonnet · branch `claude/cloth` |
 | T16 | [Mood + addressee + tap to advance](#t16-mood--addressee--tap-to-advance-issue-50) — issue #50: the sad face stays (Phoe Kyaw arrives `ok`, turns sad at line 24, all back to `ok` at 25), a speaker faces who they talk to (`to` on all 31 lines), listeners watch the speaker, lines wait for 「▸ ဆက်」 / E, talk director skips blocked shots, smaller ots foreground | ✅ 2026-11-15 (PR · plan + 1 code review · merged) | design Opus · build Sonnet · branch `claude/mood` |
@@ -592,6 +596,120 @@ Spec: [#40](https://github.com/aungpyaenyein-21/thingyan-game/issues/40) + its t
 Day 2+ (T6 — the pump stall, Bwa Bwa's 2-1 look) · `world.js` `camera.js` `chibi.js` `war.js` · the talk director itself (T10) · commit unless asked
 
 ---
+
+## T23a Day 1 rebuilt to the script — flow, scenes, list, time of day (creator, 2026-12-13)
+
+**Why.** The creator wants to see day 1 as written — the motions and the lines — before anything else ("まず動きとセリフを見てみたい"). Source of truth: `docs/script/DAY1.md` (12 scenes, 35 corrections at its top, and a "gameplay to fix" section) + `SCENARIO.md` v7 §3 (1-1 and 1-2 lines 1–30, the day's order and times). Where they differ, DAY1.md wins. Models: the glb hero (T19–T21) as he is; everyone else stays on today's procedural chibi / beans — new models come later. **Depends on T21** (`claude/motion`, the day-1 motions) being merged first; branch from main after that.
+
+**Scope of T23a: the whole day plays end to end; the five activities are stubs** (T23b/T23c build them). A stub = go to the right person/place → that scene's opening lines → one interaction 「(mission — နောက်မှ)」 that hands you the item → the scene's `[ပြီးရင်]` lines → May Thu's ✓ line. So the creator can walk the full day and judge every line and motion now.
+
+### 1. Steps, save, picker
+- Steps (day 1): `pro, 1-1, 1-2, 1-3, 1-4, 1-5, 1-6, 1-7, 1-8, 1-9, 1-10, 1-11, done`. 1-2 includes the huddle continuation (DAY1 scene ၃, lines 31–36) and May Thu's list. Update `day.js` `STEPS`, `STEP_LABELS`, `PHASE_OF`, `BEFORE`, `debugStart`, the ⚙ scene picker (T13), and the dispatcher in `main.js`. Replace every string compare on steps (e.g. `S.step >= '1-3'`, breaks at `1-10`) with an index compare on `STEPS[1]`.
+- New save version (`v: 70`): old saves start fresh. Keep `girl`/`name`/`look`.
+- Remove the old flow that no longer exists in the story: the five-o'clock "bowl from Bwa Bwa" cue, the bowl throw over the fence (`throwBowl`/`slip`/`afterThrow`, the `power` bar use), the `ding`/`kid4` voice, the `pinky` cue, the old M1 water-fill bucket, the M2 roof splash, the M3 `bulbs.js` + shield (`bulbs.js` can be deleted; keep `pulley.js` for T23b). Delete their story lines.
+
+### 2. Lines (`story.js`)
+- All lines verbatim from DAY1.md / SCENARIO v7 — never paraphrase. Columns map to the line options: `ဘယ်သူ` → who (ids from the table: hero, mom, bwabwa, ngazwe, maythu, phoekyaw, chocho, sayagyi, auntsein, ubatin, vendor, kozaw, grocer, htoohtoo, umyint, thura), `ဘယ်သူ့ကို` → `to`, `မျက်နှာ` → `face`, `သရုပ်ဆောင်ပုံ` → `act` (a T21 motion where one fits, table below), `(အသံ)` → `voice`. `—— … ——` rows → cues. `[A ရွေးရင်]` branches → menu choice. `[mission စ]`/`[ပြီးရင်]` etc. → beats.
+- Placeholders: `{နာမည်}` → `{name}`, `[သား/သမီး]` → `{son}` (exists), add `[ဗျ/ရှင်]` → `{polite}`, `[မင်း/နင်]` → `{you}`, `[မောင်/မ]` → `{mr}`, by `S.girl`. 1-1 line 5 (`…ဗျ`) becomes `{polite}`.
+- 1-1 line 8 is the v7 wording (「…ကိုယ့်ရပ်ကွက်ထဲမှာပဲ ဆော့…」). 1-2 ends at line 30 (old line 31 「ဘာလိုချင်လဲ လာ လိုက်ခဲ့」 is gone).
+
+### 3. Motions (T21 names → where)
+| DAY1 action | motion |
+|---|---|
+| huddle, heads together (1-2) | `huddle` loop; Bwa Bwa's line 31 → hero `anim.away` |
+| May Thu shields her book from the splash (1-2) | `shield` |
+| May Thu opens / shows / closes the list (1-2, ✓ lines) | `showbook` / `closebook` / `note` |
+| hero hands the bowl, head down (1-3) | `offer`; Nga Zwe gets tool `bowl` and keeps it in hand all day until 1-9 |
+| glance where Bwa Bwa went (1-3) | `glance` |
+| Nga Zwe splashes with the bowl (1-3, 1-4, 1-7) | `play('splash')` with tool `bowl` |
+| shout up to Auntie Sein (1-4) | `shout` |
+| Nga Zwe hand to the ear (1-4) | `hark` |
+| tiptoe (1-5) | `sneak` loop (wired to input in T23b) |
+| May Thu whispers (1-5) | `whisper` |
+| two-person carry (1-5) | `anim.share` + `carry` loop (object in T23b) |
+| Nga Zwe jump-reach (1-6) | `leap` |
+| hero gives the first sprig to Bwa Bwa (1-6) | `handover` |
+| hand the lights up (1-7) | `handup` |
+| fist in the air (1-9) | `cheer` |
+| Nga Zwe sets the bowl down by the lot (1-9) | `setdown` |
+| bare-hand splash (1-9) | `handsplash` |
+| the whistle — everyone stops (1-9) | `anim.hold` |
+| Nga Zwe pats himself down (1-10) | `patdown` |
+| startled (1-10, all five) | `startle` |
+| point 「ဟိုမှာ」 (1-10) | `point` |
+| Nga Zwe's fist (1-10 line 10) | `fist` |
+| walk home / head down (1-10, 1-11) | `anim.droop` / `anim.away` |
+| catch Mum's towel (1-11) | `catch` |
+| sit on the floor with Bwa Bwa (1-11) | `floor` loop |
+| sleep (1-11) | `sleep` loop on `home.mat` |
+Motions built for the glb only fall back on the chibi as T21 made them; don't build new ones here.
+
+### 4. Quarter ①, time of day, roaming
+- Day 1's range = the whole built map (correction 15). Remove the `R1` restriction for day 1 (keep the mechanism for later days).
+- Fixed order with times (correction 27): 1-4 「မနက် ၉ နာရီ」 → 1-5 「မနက် ၁၀ နာရီ」 → 1-6 「မနက် ၁၁ နာရီ」 → 1-7 「နေ့လယ် ၂ နာရီ」 → 1-8 「ညနေ ၄ နာရီ」 → 1-9 「ညနေ ၅ နာရီ」. Each activity starts with a time card (`day.title`-style, short) and moves the sky (`W.setTime`) to that hour; `#where` shows it.
+- Between activities the player roams freely (shops, tea shop, barber, tailor stay usable). The goal line = the next list item (「မေသူ့ စာရင်း — ပိတ်စ (အန်တီစိန်)」 …). Only the next activity's spot is live; the gold marker + minimap dot point at it.
+- The gang follows the hero loosely between activities (existing follow behaviour is fine); they gather at the activity's spot when it starts.
+
+### 5. May Thu's list (HUD)
+- After line 33 (「ကဲ ပြီးပြီ။ ဆယ့်တစ်ခု။ ဒီနေ့ ခြောက်ခု။」) a paper opens full-screen-ish: torn notebook page, handwritten-looking, the exact text from DAY1.md scene ၃ (today's six grouped မနက် / နေ့လယ် / ညနေ ၅ နာရီ; 「နောက်မှ」 five greyed; `?` entries), a water blot in one corner. Tap/E closes it → it shrinks to a small pinned paper at the screen side (not covering the goal line or the tool pad; check phone landscape, T17). Tap the pin → open again.
+- Each item gets ✓ when May Thu says 「… — ရပြီ။」. Tapping an item on the open paper flashes its place on the minimap.
+- Mobile + desktop; Myanmar font; no horizontal overflow at 375 px.
+
+### 6. Scene notes (beyond the lines)
+- **1-2 huddle**: five kids in a ring (`huddle`), murmur sound, May Thu writing; Bwa Bwa comes out with umbrella + beads, line 31/32, walks off toward the monastery (she is seated there in 1-6 and back home in 1-11). Card 「၁၅ မိနစ် အကြာ」, the passing kids' bucket on the ring (Phoe Kyaw soaked, keeps eating; May Thu `shield`), card 「နာရီဝက် အကြာ」, list.
+- **1-3**: bowl on the bench, E 「ဖလား ယူ」 → `offer` → Nga Zwe's bowl splash on the hero (from the water pot by the bench) → bench stays empty for the rest of the day.
+- **Stubs 1-4 … 1-8**: NPCs at their places — Auntie Sein (balcony), U Ba Tin + Shwe Wa (side lane), U Myint/Htoo Htoo are T23c (stub 1-6 at the school tree, then Bwa Bwa at the monastery for the handover lines 7–10 — those are real in T23a), Ko Zaw as a bean at `L.LIGHTS`, the grocer as a new bean at the grocery (13.6, 5.2). Each delivered item appears as a pile at the lot (`mandat.drop`; add piles/parts for `padauk` and `flags`).
+- **1-9**: back at the lot with all six → menu 「နောက်နေ့ ဆက်သွားမလား」 (ဟုတ် / ခဏ) — 「ခဏ」 = keep roaming, ask again next time at the lot. Then lines 1–2, Nga Zwe `setdown` at the lot's road edge with a 2 s camera hold on the bowl (no line), card 「တစ်နာရီ အကြာ」, all six parts up (`mandat.add`), lights on + a Thingyan song from the speaker (any track already in `audio/` that fits; if none, the crowd bed — note it), the five splash each other (Nga Zwe `handsplash`), **in the background** Thura (cast `thura`, with a veg basket and goggles) walks along the road past the bowl and it is gone after he passes (no line, no camera), whistle → everyone `anim.hold`, Cho Cho behind Nga Zwe, Saya Gyi's line, Phoe Kyaw's long bell, lines 4–5.
+- **1-10**: lines; the player walks to the spot → empty → five `startle`; at the lane's east end the far shot of Thura turning the corner with a glint in the basket (+ bystanders splashing him — the glint); Cho Cho `point`; the player may chase → Mum's voice 「{name}! ၅ နာရီ!」 at a short range edge (reuse `range`/`out` with a temporary polygon); lines 8–10; the five walk home (`droop`).
+- **1-11**: night; the empty bench on the way in; Mum's towel (`catch`); Bwa Bwa on the floor with beads, the padauk on the shrine shelf; the choice (ပျော်တယ် / …) → the hero's line for that choice; 「အင်း」; red ears (glb: `face('lie')`); `sleep`; card 「ရက် ၂ · အကျနေ့」 then the existing 「မကြာခင်」 end card (day 2 not built).
+
+### 7. Checks
+- Rewrite `docs/day1b/check.cjs` to parse the lines from `docs/script/DAY1.md` (+ SCENARIO v7 for 1-1/1-2 lines 1–30) and play pro → 1-11 with `zone.next()` (stubs included), asserting every line verbatim, in order, with the right speaker; girl variant for the placeholders; the list opens/pins/ticks; the time cards in order; the "next day?" menu; `?step=` for every step. Update `docs/mood`, `docs/restart` (picker list), `docs/landscape` (the list paper on a phone), and fix or retire the step references in `docs/day1`, `docs/talk`, `docs/ward`, `docs/speed` (retire = delete the script and say so in Results).
+- With `?glb=art/private/hero-rig.glb` and without: 0 console errors through the whole day.
+- Screenshots for review: one per scene at its key moment (+ the list open / pinned, phone and desktop). Without the glb in the repo screenshots (licence rule); glb screenshots go outside the repo.
+
+### 8. Process
+Plan first (`docs/plans/T23a.md`: files, the step/scene table, the list UI, how stubs plug into T23b/c) → Opus review → build → Results → review.
+
+## T23b Day 1 missions M1 shopping + M2 cat search
+
+Replace the T23a stubs for 1-4 and 1-5 with the real missions (DAY1.md scenes ၅ and ၆, corrections 9 and 13).
+- **From the T23a review (#74):** 1-4 line 1 frames the hero and Phoe Kyaw with Auntie Sein cut off on her balcony; frame the shouted exchange so the balcony is in shot (a low upward two-shot). The `docs/day1b` camera assert (speaker/listener rays + middle-80 %) must stay green.
+- **M1 (1-4)** — port the 2026-10-28 shopping errand (`git show 0cc2f44:yangon/main.js` ~lines 69-93 and 431-489; `pulley.js` is still in the repo, unimported): money in the rope bucket → Auntie Sein's shouted list with street noise (line 4 as written; add real noise SFX from `audio/` — horn, bike bell — under the gaps) → the vendor's cart: one pick from each sound-alike pair (ချဉ်ပေါင်ရွက်/ကန်စွန်းရွက်, ခရမ်းချဉ်သီး/ခရမ်းသီး, ကြက်ဥ/ဘဲဥ) via `hud.menu`; Cho Cho's line 6 mid-way; a wrong pick → line 7 from the balcony, swap it → the veg into the bucket → `pulley()` → eggs → line 8 variant by eggs (0 broken / some broken) → the cloth comes down → May Thu line 9. Nga Zwe's bowl splash at the vendor (the vendor sprinkling her greens). Today's state machine replaces `S.q.cloth`/`hud2`/`gotPart` with `MISSION` + the T23a list.
+- **M2 (1-5)** — port the cat search (`git show fd5d5fa:yangon/main.js` ~230-346, 546-566): wet paw prints, meows (+ the off-screen meow cue), three perches **re-measured for today's map** (T12 moved things), running scares her from further away, the last perch: dried fish from the vendor (line 7) → put it down (`pick` to ground) → back off (`anim.back`) → wait still outside the ring (trust meter; Phoe Kyaw's munching drains it — line 8) → she comes down, eats, shakes (drops on Cho Cho), follows → U Ba Tin lines 9–10 → **two-person carry** of the amplifier with Phoe Kyaw (`anim.share` both sides; Phoe Kyaw on the chibi) to the lot.
+- **Readability (DAY1 gameplay note, creator):** the cat search was hard to follow. Make it obvious *when* she will bolt and that you must go slowly: a visible alert ring around her that grows as you get close / fast; her ears and tail go up a beat before she runs; the hero switches to `sneak` automatically inside the ring (or a clear 「ဖြည်းဖြည်း」 prompt); a step hint at each stage. The creator will judge it by playing.
+- `sneak` (T21) with the bucket in hand crouches so low the bucket drags on the ground (Opus review of the T21 filmstrips): make the sneak a lighter crouch / tiptoe with the bucket clear of the ground.
+- Checks: extend `docs/day1b` (or a new `docs/day1m/check.cjs`) to play both missions through, including a wrong veg pick and a scared cat.
+
+## T23c Day 1 missions padauk + M3 helping Ko Zaw + paper flags
+
+Replace the T23a stubs for 1-6, 1-7 and 1-8 (DAY1.md scenes ၇, ၈, ၉; corrections 17, 19, 22, 28, 30).
+- **From the T23a review (#74):** two residual blocked talk shots: 1-6 line 1 (only a wall and the speaker box in frame) and 1-8 line 1 (the grocer's back fills the frame, May Thu tiny). Fix them with the real staging; the day1b camera assert's allowance of 2 blocked rays then drops to 0. Also 1-11 line 2: Mum's body hides Bwa Bwa (the speaker); fix it in this task (small).
+- **Padauk (1-6)** — port `git show 2964f55:yangon/main.js` ~392-427: the school tree (`L.SCHOOL_TREE`) is too high (Nga Zwe `leap`) → Cho Cho line 2 → Htoo Htoo (new bean: a small boy on the school swing) leads to his house behind the school → U Myint (bean on the porch step, `L.DAD`) lends the ladder (`L.LADDER_WALL`) → hero + Nga Zwe carry it (`anim.share`) → `raise` at the tree → `climb`/`onladder` (Phoe Kyaw holds the foot) → `hud.timing` ×3, each hit = `pluck`, a miss = branch sway + falling petals (Cho Cho chases them) → line 6 → the ladder stays at the tree → **to the monastery**: Bwa Bwa seated with beads (from T23a) → `handover` lines 7–9 → May Thu ✓.
+- **M3 (1-7)** — new: Ko Zaw's lights stall in the market back lane (`L.LIGHTS`). Phase 1: take a coil from the stall → walk to the ladder → `handup` (×3; Phoe Kyaw holds the ladder; Ko Zaw moves the ladder pole to pole). Phase 2 「ပလပ်ခုံ စောင့် — ၃၀ စက္ကန့်」: a red ring round the plug box on the ground; market splashers walk in with raised buckets and a 「!」 over them; splash them before they reach the ring (they laugh and run); one that gets in soaks the plug → 「ဗျိ ဗျိ!」 Ko Zaw is shocked (cartoon: hair up, sooty face, smoke puff; no injury) and loses one of ⚡⚡⚡ → line 5; three = line 6 and phase 2 restarts; 30 s = all three strings light along the lane, vendors clap, lines 7–8. Nga Zwe helps drive splashers off with the bowl. The HUD always shows what to do.
+- **Paper flags (1-8)** — the grocer (new bean at the grocery 13.6, 5.2), lines 1–6, sweets for all five (Phoe Kyaw eats at once). Just a short scene.
+- New NPCs follow the beans' look rules (CHARACTERS §10 looks are 💭: pick something plain and Yangon; the creator will adjust).
+- Ladder (T21 `climb`/`onladder`/`pluck`): the feet are not on the rungs and the body overlaps the rails from the front — put him on the rungs, in front of the rails, rung spacing matched to his steps.
+- Checks: play all three through; M3 with 0, 1 and 3 shocks.
+
+## T22 Remove the old story's leftovers from the game (creator, 2026-12-13)
+
+The creator wants only the current story in the repo ("今日やった最新のやつだけ残して、他を全部きれいにしたい"). The docs are being cleaned in a separate branch (`docs/archive/` and the Gemini handoff are deleted; SCENARIO v7 takes `docs/script/DAY1.md`'s 35 corrections). This task is the game-code side.
+
+**Remove**
+- `yangon/downtown.js` (⑤ downtown map, the bus ride, the 「ရေပန်းခေါင်း」 quest — the v4 story; unreachable since T5).
+- `yangon/boot.js`: always `import('./main.js?v=…')`; drop the `S.at === 'downtown'` branch and fix the header comment.
+- `yangon/save.js`: the "v4 leftovers" block (`ITEMS`, `NEED`, `ERRANDS`, `WHERE`, `party`, `finish`, `travel`) — grep first; remove only what nothing else imports. A stale `S.at` in someone's save must be harmless (ignored).
+- `sw.js`: drop `downtown` from the cached file list; bump `VERSION`.
+- Comments that point at `docs/archive/*` (grep `archive/` in `world.js`, `yangon/set.js`, `yangon/life.js`, `yangon/main.js` …): the folder is going away — drop the pointer or say what the code does without it. Comments only; don't change behaviour.
+
+**Keep** — everything the ward uses, including the ambient bus traffic in `life.js`, the shops/rooms, `brew.js`, `pulley.js`; `bulbs.js` stays for now (the new M3 replaces it in a later task).
+
+**Conventions** — `?v=` chain up to `yangon.html` → `boot.js`; `sw.js` VERSION; `/* */` inside one-line expressions.
+
+**Checks** — `docs/day1b/check.cjs` and `docs/mood/check.cjs` pass; `yangon.html?new` and `?debug&day=1&step=1-2` load with no console errors; `git grep -n downtown` shows nothing in game files. Restore any check screenshots that were only test runs.
+
+**Process** — this is a small removal: write a short `docs/plans/T22.md` (the files and what goes), then implement in the same branch and fill in Results; Opus reviews the PR.
 
 ## T20 glb hero face — expressions from the creator's sheet (creator, 2026-12-06)
 > 「終わったらそれを先にみたい… それがうまくいってから残りの4人をやる」 · 「ブランダー使わないでやってみて… あんまり良くなかったら、ブランダーでのを考える」 · 「画像通りできるの？」

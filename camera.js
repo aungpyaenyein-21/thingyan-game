@@ -175,8 +175,9 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
     // (a cut-away room: walls only at x0 and z0, the camera stays on the open side); side = the scene's side of the line of action
     // (a ground Vector3, kept for the whole scene — the 180° rule), null = pick the clearer one. t = glide seconds (0 = a cut).
     // Returns { kind, side, pull0 (the first choice's pull-in), pull, fallback, az, dist, elev, target }; dry = only measure.
-    talkShot(S, L, kind = 'ots', { group = [], room = null, side = null, face = null, others = [], t: gt = TALK.glide, dry = false } = {}) {
+    talkShot(S, L, kind = 'ots', { group = [], room = null, side = null, face = null, others = [], t: gt = TALK.glide, dry = false, free = null } = {}) {
       const r = talkPlan(S, L, kind, group, room, side, face, others);
+      if (free) Object.assign(r, free, { pull: 0, kind: free.kind ?? r.kind }); // T23a: the director's own framing search (talk.js refine): az / dist / elev it found, nothing pulled in
       if (dry) return r;
       if (!scene?.talk) talkFrom = { az: s.azGoal, scene, locked: s.locked }; // what the camera was doing (a story focus() too): back to it after the talk
       const goalAz = s.az + wrap(r.az - s.az);

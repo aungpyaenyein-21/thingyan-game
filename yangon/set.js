@@ -1,10 +1,10 @@
-// yangon/set.js — the day-1 Yangon neighbourhood as one walkable map (docs/archive/STORY.md §၄):
+// yangon/set.js — the day-1 Yangon neighbourhood as one walkable map:
 //   ① home lane (walk-up flats, timber home, the empty lot)   ② the main street: shops below, flats above (tea shop, barber, tailor …)
 //   ③ the ward market: vendors on mats along two lanes, sheds   ④ the ward monastery            + compounds, a chinlone lot, a condo going up
 // Everything here is scenery: it is baked into a few meshes at start (world.bake). People and what they do live in main.js / story.js.
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL } from '../world.js?v=25';
+import { PAL } from '../world.js?v=31';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 // T12 (issue #41 §2): ① lanes ×1.5. The lot side stays put (the back lane's south edge, the side lane's east edge, the east
@@ -44,16 +44,17 @@ const RECTS = [
   { x0: -9.5, x1: 9.9, z0: 25.6, z1: 28.8, h: .06, c: '#cfc8bc' },      // ③ …and shed 2
 ];
 export const ground = (x, z) => { for (const r of RECTS) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return r.h; return .01; };
+// T23a: no circled numbers in the names or on the minimap: ① is the creator's whole-map quarter, ②–④ are future quarters, so sub-area numbers would confuse
 export const AREAS = [ // for the minimap and the "you are here" toast
-  { id: 8, short: '', name: '③ ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', x0: 2.4, x1: 11.8, z0: 29.6, z1: 37, c: '#f4b8b0' },
-  { id: 7, short: '', name: '④ ရပ်ကွက် မူလတန်းကျောင်း', x0: 14.6, x1: 26, z0: 29.6, z1: 37, c: '#cfe6c4' },
-  { id: 1, short: '①', name: '① အိမ်နဲ့ လမ်းကြား', x0: BOUNDS.x0, x1: LANES.east.x1, z0: BOUNDS.z0, z1: 5.8, c: '#f4c9a8' },
-  { id: 2, short: '', name: '② ရပ်ကွက်လမ်းမ', x0: BOUNDS.x0, x1: 34, z0: 5.8, z1: 13.0, c: '#c9b6d6' },
-  { id: 2, short: '②', name: '② ရပ်ကွက်လမ်းမ', x0: 10.6, x1: 34, z0: 0, z1: 5.8, c: '#e9c8d8' },
+  { id: 8, short: '', name: 'ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', x0: 2.4, x1: 11.8, z0: 29.6, z1: 37, c: '#f4b8b0' },
+  { id: 7, short: '', name: 'ရပ်ကွက် မူလတန်းကျောင်း', x0: 14.6, x1: 26, z0: 29.6, z1: 37, c: '#cfe6c4' },
+  { id: 1, short: '', name: 'အိမ်နဲ့ လမ်းကြား', x0: BOUNDS.x0, x1: LANES.east.x1, z0: BOUNDS.z0, z1: 5.8, c: '#f4c9a8' },
+  { id: 2, short: '', name: 'ရပ်ကွက်လမ်းမ', x0: BOUNDS.x0, x1: 34, z0: 5.8, z1: 13.0, c: '#c9b6d6' },
+  { id: 2, short: '', name: 'ရပ်ကွက်လမ်းမ', x0: 10.6, x1: 34, z0: 0, z1: 5.8, c: '#e9c8d8' },
   { id: 6, short: '', name: 'ခြံဝင်းတွေ · ခြင်းလုံးကွင်း', x0: LANES.east.x1, x1: 34, z0: BOUNDS.z0, z1: 0, c: '#d8d0a0' },
-  { id: 3, short: '③', name: '③ ဈေး', x0: BOUNDS.x0, x1: 11.8, z0: 13.0, z1: 37, c: '#f2d39a' },
-  { id: 4, short: '④', name: '④ ဘုန်းကြီးကျောင်း', x0: 14.2, x1: 34, z0: 13.0, z1: 37, c: '#f6e7b8' },
-  { id: 3, short: '', name: '③ ဈေးလမ်း', x0: 11.8, x1: 14.2, z0: 13.0, z1: 37, c: '#b8a8c8' },
+  { id: 3, short: '', name: 'ဈေး', x0: BOUNDS.x0, x1: 11.8, z0: 13.0, z1: 37, c: '#f2d39a' },
+  { id: 4, short: '', name: 'ဘုန်းကြီးကျောင်း', x0: 14.2, x1: 34, z0: 13.0, z1: 37, c: '#f6e7b8' },
+  { id: 3, short: '', name: 'ဈေးလမ်း', x0: 11.8, x1: 14.2, z0: 13.0, z1: 37, c: '#b8a8c8' },
 ];
 export const areaAt = (x, z) => AREAS.find(a => x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1);
 
@@ -319,7 +320,7 @@ export function buildSet(W) {
   }
   // tea shop (လက်ဖက်ရည်ဆိုင်): you can go in (rooms.js); a few low tables spill out onto the apron
   // grocery (ကုန်စုံဆိုင်): crates of soft drinks, rice sacks and egg trays out on the apron (the tea shop moved to the big place by the market)
-  shopFlat(13.6, 5.2, 4, PAL.pink, 'ရွှေလမင်း ကုန်စုံဆိုင်', '#c8553d', '#ffe7a3');
+  L.GROCER = shopFlat(13.6, 5.2, 4, PAL.pink, 'ရွှေလမင်း ကုန်စုံဆိုင်', '#c8553d', '#ffe7a3'); // T23a: where you stand at the grocery (1-8)
   for (const [tx, tz] of [[11.6, 5.1], [15.6, 5.1]]) { for (let i = 0; i < 3; i++) box(.5, .3, .4, pick(['#e0574f', '#3f6fa8', '#f2c14e']), tx - .3 + (i % 2) * .55, .14 + (i >> 1) * .3, tz); cyl(.22, .26, .5, '#e9e1d2', tx + .65, .14, tz, 8); solid(tx + .15, tz, 1.4, .5); }
   box(.6, .06, .4, '#d9b98f', 13.6, .7, 5.0); for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(.05, 6, 4), '#fbf4e6', 13.4 + (i % 3) * .14, .78, 4.92 + (i >> 1 & 1) * .14); // eggs
   // betel stall (ကွမ်းယာဆိုင်) on the apron
@@ -367,7 +368,7 @@ export function buildSet(W) {
     for (let i = 0; i < n; i++) { const sh = mesh(new THREE.BoxGeometry(.04, 1.05, w + .04), zinc, X, 1.38, z0 + w * (i + .5)); sh.rotation.x = (i % 2 ? .03 : -.03); }
     for (let i = 0; i <= n; i += 3) cyl(.05, .05, 2.0, PAL.bamboo, X - .06, .02, z0 + w * i, 5);
     box(.06, .06, z1 - z0, PAL.bamboo, X - .06, 1.92, (z0 + z1) / 2);
-    mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshLambertMaterial({ map: textTex('④', '#c8553d', '#fff6ea', 128, 128, 90) }), X - .04, 1.45, -3.5, { cast: false }).rotation.y = -Math.PI / 2; // painted on, lane side
+    /* T23a: the painted ④ on the fence is gone (a quarter marker; quarter ④ is a future quarter) */
     L.FENCE4 = new THREE.Vector3(X, 1.95, -3.4); L.LAND4 = new THREE.Vector3(X + 1.36, 0, -3.35);
   }
   compound(22.8, 27.4, -9.6, -2.6, { c: PAL.teal, w: 2.6 });
