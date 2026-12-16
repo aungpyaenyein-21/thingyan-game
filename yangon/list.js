@@ -1,7 +1,7 @@
 // yangon/list.js — May Thu's paper (T23a · docs/script/DAY1.md §၃ 「မေသူ့ စာရွက်」): the day's list on a torn notebook page.
 // States: hidden (before 1-2's list) → open (the world stands still: hud.paper) → pinned (a small paper at the screen side, tap to open again).
 // Ticks are not stored: an item is ticked when it is in S.got or S.parts. Tapping an item on the open paper flashes its place on the minimap.
-import { MM } from './set.js?v=34';
+import { MM } from './set.js?v=35';
 
 // the sheet, word for word (DAY1 §၃). id = the part / item it ticks; at = where the minimap flash goes (main.js gives positions); q = 「?」: nobody knows yet
 export const SHEET = {

@@ -22,10 +22,29 @@ export function makeBike({ color = '#6b7a3a', rack = true } = {}) {
     for (const z of [-.1, .1]) { bar(V(-.45, .3, z), V(-.6, .65, z), '#5a5560', .012); bar(V(-.45, .3, z), V(-.26, .65, z), '#5a5560', .012); }
     socket = new THREE.Object3D(); socket.position.set(-.42, .68, 0); g.add(socket);
   }
-  return {
+  const spin = []; // the crank (glb only): turns with the wheels
+  const bike = {
     g, wheels, rack: socket, seat: V(-.12, .76),
-    roll(s) { for (const w of wheels) w.rotation.z -= s / .28; },
+    roll(s) { for (const w of wheels) w.rotation.z -= s / .28; for (const c of spin) c.rotation.z -= s / .28 * .5; },
   };
+  // the detailed Blender bike (art/bike.glb, source art/src/bike.blend): same size and +x facing; nodes wheel_front / wheel_rear / crankset spin.
+  // Until it loads (or if it is missing) the code-built bike above stays.
+  loadBikeGlb().then(src => {
+    if (!src) return;
+    const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    for (const o of [...g.children]) if (o.isMesh) o.visible = false;
+    g.add(m);
+    wheels.length = 0; for (const n of ['wheel_rear', 'wheel_front']) { const w = m.getObjectByName(n); if (w) wheels.push(w); }
+    const c = m.getObjectByName('crankset'); if (c) spin.push(c);
+  });
+  return bike;
+}
+
+let glbP = null;
+function loadBikeGlb() {
+  return glbP ??= import('three/addons/loaders/GLTFLoader.js')
+    .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('art/bike.glb', import.meta.url).href))
+    .then(gl => gl.scene, e => { console.warn('bike.glb not loaded; code-built bike', e?.message || e); return null; });
 }
 
 // a rider on the saddle (pedalling) or a passenger on the rack (feet still), facing the bike's +x — life.js rideOn()

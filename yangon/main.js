@@ -4,24 +4,24 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=6'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=30';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=34';
+import { createWorld, PAL, SKINS } from '../world.js?v=31';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=35';
 import { createHud, play } from './hud.js?v=9';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=16';
-import { buildRooms } from './rooms.js?v=23';
+import { buildRooms } from './rooms.js?v=24';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=32';
+import { startLife } from './life.js?v=33';
 import { createSound } from '../sound.js?v=3';
-import { makeCast, earBlush } from '../cast.js?v=25';
-import { createCarry, ITEMS } from '../carry.js?v=2';
-import { makeBike, seatOn } from '../bike.js?v=1';
+import { makeCast, earBlush } from '../cast.js?v=26';
+import { createCarry, ITEMS } from '../carry.js?v=3';
+import { makeBike, seatOn } from '../bike.js?v=3';
 import { load as loadSave, save as store, fresh } from './save.js?v=20';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=16';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=17';
 import { createStory, GOALS, NIGHT } from './story.js?v=7';
 import { createMandat } from './mandat.js?v=2';
 import { createDirector } from './talk.js?v=4';
 import { createCrew } from './crew.js?v=1';
-import { createList } from './list.js?v=1';
+import { createList } from './list.js?v=2';
 import { createActs } from './acts.js?v=2';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 27, z0: -5, z1: 30 }, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
