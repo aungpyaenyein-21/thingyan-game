@@ -20,7 +20,7 @@ import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day
 import { createStory, GOALS, NIGHT } from './story.js?v=7';
 import { createMandat } from './mandat.js?v=2';
 import { createDirector } from './talk.js?v=4';
-import { createCrew } from './crew.js?v=1';
+import { createCrew } from './crew.js?v=2';
 import { createList } from './list.js?v=2';
 import { createActs } from './acts.js?v=2';
 

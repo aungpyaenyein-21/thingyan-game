@@ -6,4 +6,4 @@ load(); /* the save is read in main.js; a stale S.at from an old save is ignored
 // (at most 1.5 s — offline it comes from the PWA cache at once; if it never does, the system font is used as before)
 await Promise.race([document.fonts?.load('700 40px "Noto Sans Myanmar"', 'က').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
 
-import('./main.js?v=48');
+import('./main.js?v=49');
