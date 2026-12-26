@@ -26,7 +26,8 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
   const { THREE } = W, orbit = W.orbit;
   let sc = null, open = false, closedAt = null, lineAt = 0;
   const turns = new Map(), log = [];
-  const head = c => c.ch?.head ? c.ch.head.getWorldPosition(new THREE.Vector3()) : c.g.position.clone().setY(c.g.position.y + 1.2);
+  const head = c => { if (!c.ch?.head) return c.g.position.clone().setY(c.g.position.y + 1.2);
+    const b = c.ch.body, a = b.matrixWorldAutoUpdate; b.matrixWorldAutoUpdate = true; const p = c.ch.head.getWorldPosition(new THREE.Vector3()); b.matrixWorldAutoUpdate = a; return p; }; // (off screen world.js stops the body's matrix: a speaker who walked there would be framed where they were)
   const here = c => c && c.g.visible && c.g.parent;
   const dist = (a, b) => Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z);
   const hero = () => W.player;
@@ -68,30 +69,43 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
   // T23a: the framing guarantee. Whatever shot the plan chose, the camera must see the speaker's head (and the listener's, when there is one) with nothing solid in
   // between — the strict test: no "near-lens" slack, only the see-through (faded) things are skipped — the speaker's head in the middle 80 % of the frame, and no listener
   // head over the speaker. If the plan's shot fails, try a ring of angles × distances × heights round the same target and take the best (the closest two-shots first).
-  const camAt = (r, o = {}) => { const az = o.az ?? r.az, e = o.elev ?? r.elev, d = o.dist ?? effD(r); return cp.copy(r.target).add(dir.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(d)); };
+  const camAt = (r, o = {}) => { const az = o.az ?? r.az, e = o.elev ?? r.elev, T = o.target ?? r.target; let d = o.dist ?? effD(r); dir.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e));
+    const hit = orbit?.collide?.(T, cp.copy(T).addScaledVector(dir, d)); if (hit != null && hit < d) d = Math.max(2.5, hit - .3); /* pulled in by a wall, as camera.js place() will */ return cp.copy(T).addScaledVector(dir, d); };
   function strictBlock(pos, to) {
     const D = pos.distanceTo(to); rc.set(pos, dir.copy(to).sub(pos).normalize()); rc.far = D;
     for (const m of solidsList()) { const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (mt?.userData?.near || m.isInstancedMesh) continue; /* (falling petals, spray …) */ const hit = rc.intersectObject(m, false)[0]; if (hit && hit.distance < D - .3) return m; } /* (a margin: the check asks for .6) */
     return null;
   }
-  const pv = new THREE.Vector3(), pw = new THREE.Vector3();
-  function score(r, o, hs, hl, fy = null) {
+  const pv = new THREE.Vector3(), pw = new THREE.Vector3(), ray = new THREE.Ray(), ball = new THREE.Sphere(), rd = new THREE.Vector3(), hv = new THREE.Vector3(), mid = new THREE.Vector3();
+  // T23b: the free part of the frame — above the dialogue box (NDC y), within the sides — and who stands in front of the speaker's head (head and body as balls)
+  const boxY = () => { const b = document.getElementById('dlg'), q = b && !b.hidden && b.getBoundingClientRect(); return (q && q.height ? -(q.top / innerHeight * 2 - 1) : -.62) + .14; };
+  const outside = (p, by) => p.z > 1 ? 9 : Math.max(0, Math.abs(p.x) - (W.cam.aspect < 1 ? .72 : .8), p.y - .85, by - p.y);
+  function inFront(pos, hs, S) {
+    const D = pos.distanceTo(hs); ray.set(pos, rd.copy(hs).sub(pos).normalize());
+    for (const c of W.chars) { if (c === S || !here(c)) continue; const h = head(c), g = c.g.position;
+      for (const [ctr, r] of [[h, .27], [mid.copy(g).lerp(h, .5), .26]]) if (ray.intersectSphere(ball.set(ctr, r), hv) && pos.distanceTo(hv) < D - .35) return c; }
+    return null;
+  }
+  function score(r, o, hs, hl, fy = null, S = null, cap = Infinity) {
     const pos = pw.copy(camAt(r, o)); let v = 0;
+    tc.fov = W.cam.fov; tc.aspect = W.cam.aspect; tc.near = .1; tc.far = 100; tc.updateProjectionMatrix(); tc.position.copy(pos); tc.lookAt(o.target ?? r.target); tc.updateMatrixWorld(true);
+    const out = outside(pv.copy(hs).project(tc), boxY()); if (out > 0) v += 30 + out; /* a frame without the speaker's head never beats one with it */
+    if (S && inFront(pos, hs, S)) v += 9; if (v >= cap) return v;
     if (strictBlock(pos, hs)) v += 10; if (hl && strictBlock(pos, hl)) v += 9;
-    tc.fov = W.cam.fov; tc.aspect = W.cam.aspect; tc.near = .1; tc.far = 100; tc.updateProjectionMatrix(); tc.position.copy(pos); tc.lookAt(r.target); tc.updateMatrixWorld(true);
-    const ps = pv.copy(hs).project(tc); if (Math.abs(ps.x) > .8 || Math.abs(ps.y) > .8 || ps.z > 1) v += 5 + Math.max(Math.abs(ps.x), Math.abs(ps.y)) - .8;
     if (fy !== null) v += Math.max(0, Math.abs(wrap((o.az ?? r.az) - fy)) - 1.5) * 3; /* not from behind the speaker */
     if (hl) { const pl = pv.copy(hl).project(tc); if (Math.abs(pl.x) > .95 || Math.abs(pl.y) > .95) v += 1.5; const rr = { ...r, ...o, pull: 0 }; const q = ots(rr, hl, hs); if (q.ov > 0) v += 4; if (q.cov > OTS_COV * 1.3) v += 2; }
     return v;
   }
-  function refine(r, hs, hl, S, rm, fy) {
+  function refine(r, hs, hl, S, rm, fy, force = false) { // force: the live frame is bad whatever the plan says (a wall pulled the camera in, someone walked in): take the best candidate
     solidsAt = -1; /* a fresh list: people and props moved since the last line (zone.fast puts lines at the same game time) */
-    const v0 = score(r, {}, hs, hl, fy); if (v0 === 0) return null;
+    const v0 = force ? Infinity : score(r, {}, hs, hl, fy, S); if (v0 === 0) return null;
     const span = rm ? THREE.MathUtils.degToRad(45) : Math.PI, azs = [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.2, -2.2, Math.PI].map(a => r.az + a).filter(a => !rm || Math.abs(wrap(a - rm.open)) <= span);
-    let best = { v: v0, o: {} };
-    for (const d of [Math.min(r.dist, 4.2), 3.2, 4.6, 6, 7.5]) for (const e of [Math.max(r.elev, .4), .25, .4, .55, .72]) for (const a of azs) {
-      const o = { az: wrap(a), dist: d, elev: e }, v = score(r, o, hs, hl, fy) + .15 * Math.abs(wrap(a - r.az)) + .05 * d + (rm && d > 5 ? 1 : 0);
-      if (v < best.v - 1e-6) best = { v, o }; if (best.v < .3) break;
+    let best = { v: v0, o: {} }; const tv = Math.tan(THREE.MathUtils.degToRad(W.cam.fov) / 2), yc = (boxY() + .85) / 2; /* the middle of the free part, in NDC */
+    find: for (const d of [Math.min(r.dist, 4.2), 3.2, 4.6, 6, 7.5]) for (const e of [Math.max(r.elev, .4), .25, .4, .55, .72]) for (const a of azs) for (const aim of [0, 1]) {
+      /* every candidate aims the speaker's head into the free part: the shot's own target, or one under the head that puts it at yc */
+      const o = { az: wrap(a), dist: d, elev: e }; if (aim) o.target = hs.clone().setY(hs.y - yc * d * tv / Math.cos(e));
+      const extra = .15 * Math.abs(wrap(a - r.az)) + .05 * d + (rm && d > 5 ? 1 : 0) + aim * .2, v = score(r, o, hs, hl, fy, S, best.v - extra) + extra;
+      if (v < best.v - 1e-6) best = { v, o }; if (best.v < .3) break find;
     }
     return best.v < v0 ? { moved: true, shot: { ...best.o, kind: 'free' } } : null;
   }
@@ -107,7 +121,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     return a + Math.sign(d) * Math.min(TALK.cheat, Math.abs(d) - TALK.face);
   };
 
-  function begin(explicit = true) { end(); sc = { explicit, side: null, camAz: null, last: null, prev: null, n: 0, afterCue: false, members: new Map(), started: new Set(), speaker: null, gesture: null }; }
+  function begin(explicit = true) { end(); sc = { again: null, tries: 0, checkAt: 0, lineMs: 0, explicit, side: null, camAz: null, last: null, prev: null, n: 0, afterCue: false, members: new Map(), started: new Set(), speaker: null, gesture: null }; }
   function cue(k) { if (sc && MOVES.includes(k)) sc.afterCue = true; }
   function line(name, text, o = {}) {
     if (!sc) begin(false);
@@ -121,7 +135,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     else if (!name) S = null; // a narrator's line: nobody talks
     else { S = name === playerName() ? me : W.talkWith ?? me; L = S === me ? W.talkWith : me; }
     sc.speaker = S && here(S) ? member(S) : null;
-    if (!S || o.voice || !here(S)) return; // off screen (or nobody): the camera stays where it is
+    if (!S || o.voice || !here(S)) { sc.again = null; return; } // off screen (or nobody): the camera stays where it is
     if (story) L = (o.to && who(o.to)) || (sc.last && sc.last !== S && here(sc.last) ? sc.last : null) || nearest(S);
     if (L === S) L = null; member(L);
     const addr = story && !!o.to && !!L && L === who(o.to); // T16: a line with `to` — the speaker faces the addressee (the camera moves, not them) and everyone present listens
@@ -140,7 +154,10 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
          whose line of sight to the speaker's head is not blocked by a tree / awning / stall (clear()) wins; a wide must also stay within WIDE_CAP m. None clear: the least bad. */
       const seen = x => Math.abs(wrap(x.az - fy)), fg = r => { if (r.kind !== 'ots' || !L) return 0; const q = ots(r, hl, hs); return (q.cov > OTS_COV ? 3 : 0) + (q.ov > 0 ? 3 : 0); },
         ev = r => (clear(r, hs) ? 0 : 10) + (addr && seen(r) > TALK.face ? seen(r) : 0) + (r.kind === 'wide' && r.dist > WIDE_CAP ? 5 : 0) + fg(r);
-      if (shots[o.shot]) { free = { ...shots[o.shot], kind: o.shot }; r = orbit.talkShot(hs, hl, 'wide', { ...base, free }); } else {
+      if (shots[o.shot]) { /* a fixed shot, kept when its frame holds the speaker (a phone's narrow frame may not): else framed round it, as any other */
+        const fix = { ...shots[o.shot], kind: o.shot }, q = refine(orbit.talkShot(hs, hl, 'wide', { ...base, free: fix, dry: true }), hs, L ? hl : null, S, room(), null);
+        free = q ? { ...q.shot, target: q.shot.target ?? fix.target, kind: o.shot } : fix; r = orbit.talkShot(hs, hl, 'wide', { ...base, free });
+        sc.again = () => { const hs = head(S), q = refine(orbit.talkShot(hs, hs, 'wide', { ...base, free: fix, dry: true }), hs, null, S, room(), null, true); orbit.talkShot(hs, hs, 'wide', { ...base, free: q ? { ...q.shot, target: q.shot.target ?? fix.target, kind: o.shot } : fix }); }; } else {
       const first = orbit.talkShot(hs, hl, kd, { ...base, dry: true }), sA = first.side, nA = sA?.clone().negate();
       const tries = sA ? (kd === 'wide' ? [['wide', nA], ['ots', sA], ['ots', nA], ['two', sA], ['two', nA]] : [[kd, nA], ['two', sA], ['two', nA]]) : [];
       let best = { k: kd, s: sd, v: ev(first) }; const v0 = best.v;
@@ -148,7 +165,10 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
       kd = best.k; sd = best.s; blocked0 = !clear(first, hs); replaced = kd !== (L ? kind : kind === 'ots' ? 'close' : kind) || (sd && sA && sd !== sA);
       r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, dry: true });
       { const q = refine(r, hs, L ? hl : null, S, room(), fy); if (q && q.moved) { free = q.shot; r = { ...r, ...free }; } }
-      r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, free }); }
+      r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, free });
+      const k2 = kd, s2 = sd; sc.again = () => { /* T23b: the live frame lost the speaker (people still walking in, a turn): the same kind of shot, framed again from where everyone is now */
+        const hs = head(S), hl = L ? head(L) : hs.clone().add(new THREE.Vector3(Math.sin(S.g.rotation.y) * 1.6, 0, Math.cos(S.g.rotation.y) * 1.6)), b = { ...base, group: g.filter(c => c !== S && c !== L).map(head), others: W.chars.filter(c => c !== S && c !== L && here(c) && dist(c, S) < 16).map(head) };
+        const r = orbit.talkShot(hs, hl, k2, { ...b, side: s2, dry: true }), q = refine(r, hs, L ? hl : null, S, room(), fy, true); orbit.talkShot(hs, hl, k2, { ...b, side: s2, free: q?.shot ?? null }); }; }
       sc.side = r.side; sc.camAz = r.az; if (log.length >= LOG) log.shift(); log.push({ eff: effD(r), az: r.az, tx: r.target.x, ty: r.target.y, tz: r.target.z, free: !!free, blocked0, blocked: !clear(r, hs), by, replaced, n: sc.n, who: o.who ?? name, to: L?.id ?? null, want: kind, kind: r.kind, pull0: +r.pull0.toFixed(2), pull: +r.pull.toFixed(2), why0: r.why0, fallback: r.fallback, dist: +r.dist.toFixed(2), elev: +r.elev.toFixed(2) });
     }
     // acting: the speaker faces the listener; the rest face the speaker and listen
@@ -162,7 +182,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
       S.anim.play(gn); sc.started.add(S); sc.gesture = { c: S, name: gn };
     }
     if (o.react) for (const c of g) if (c !== S) c.anim.emote(o.react, 1.6);
-    sc.prev = S; sc.last = S; sc.n++;
+    sc.prev = S; sc.last = S; sc.n++; sc.tries = 0; sc.checkAt = sc.lineMs = performance.now();
   }
   function closed() { open = false; closedAt = W.time(); if (sc?.speaker) sc.speaker.anim.talking = false; }
   function end() { // skip-safe: whatever was cut short, everyone back to themselves and the camera back to you
@@ -178,6 +198,8 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
       c.anim.gaze = Math.max(-1.1, Math.min(1.1, wrap(yawTo(c, t) - c.g.rotation.y - own))); }
     for (const [c, a] of turns) { const d = wrap(a - c.g.rotation.y); if (Math.abs(d) < .01 || !TURNS.includes(c.anim.loop)) { turns.delete(c); continue; } c.g.rotation.y += d * (1 - Math.exp(-dt * 12)); } // ≈ .25 s
     if (sc?.speaker) sc.speaker.anim.talking = open && (hud.typing() || W.time() - lineAt < FLAP);
+    if (sc?.again && sc.speaker && open && orbit?.talking && !fast() && performance.now() - sc.checkAt > 350 && performance.now() - sc.lineMs > (TALK.glide + .3) * 1000 && sc.tries < 8) { /* (wall-clock: the game clock stops while a line is up) */ // T23b: the live frame, every .35 s (a speaker still walking in is followed)
+      sc.checkAt = performance.now(); const hs = head(sc.speaker); if (outside(pv.copy(hs).project(W.cam), boxY()) > 0 || inFront(W.cam.position, hs, sc.speaker)) { sc.tries++; solidsAt = -1; sc.again(); } }
     if (sc && !open && closedAt !== null && W.time() > closedAt) { // the box has stayed shut a frame: a cue is playing, or the talk is over
       closedAt = null;
       if (sc.explicit) { if (orbit?.talking) orbit.releaseTalk({ t: fast() ? 0 : .5 }); sc.prev = null; } else end();

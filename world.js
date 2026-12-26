@@ -71,6 +71,7 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
   };
   const cRay = new THREE.Ray(), cHit = new THREE.Vector3(), oMove = new THREE.Vector3();
   const orbit = ORBIT ? createOrbit(cam, { base: innerWidth < innerHeight ? 12 : 11, storageKey: 'thingyan.zoom', collide: camCollide }) : null;
+  if (orbit) orbit.collide = camCollide; // (talk.js scores a shot where the camera will really stand)
   const ISO = new THREE.Vector3(1, 0.95, 1).normalize().multiplyScalar(60);
   const camTarget = new THREE.Vector3();
   scene.add(cam);
