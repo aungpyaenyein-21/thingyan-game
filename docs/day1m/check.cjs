@@ -122,6 +122,7 @@ const RIGHT = [1, 0, 1]; // the right button of each menu (m1.js VEG)
     await steer(p, SPOT, { r: 2.0, stop: () => p.evaluate(() => !!zone.acts.running) }); if (!await p.evaluate(() => zone.acts.running)) await press(p);
     await p.waitForFunction(() => zone.acts.running === '1-5', null, { timeout: 20000 });
     for (let k = 0; k < 600; k++) { if (!await lines(p) && (await m2(p)).phase === 'search') break; await p.waitForTimeout(90); }
+    await p.waitForTimeout(1200); /* the camera glides back from the last talk shot (.5 s) to following him */
   }
   async function tiptoe(p, i) { // up to her perch at a walk: inside the circle he sneaks by himself; she trots on
     const P = await perch(p, i); let sneak = 0, fast = 0, sum = 0;
