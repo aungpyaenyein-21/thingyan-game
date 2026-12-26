@@ -32,7 +32,7 @@ const fails = [], errs = [], log = (...a) => console.log(...a), ok = (c, m) => {
           for (const [ctr, r] of [[head(c), .24 * k], [g.clone().setY(g.y + .5 * k), .22 * k], [g.clone().setY(g.y + .85 * k), .22 * k]]) {
             sp.set(ctr, r); const hit = ray.intersectSphere(sp, v); if (hit && cam.position.distanceTo(hit) < D - .3) { by = Object.keys(z.people).find(k => z.people[k] === c) ?? 'extra'; break; } }
           if (by) break; }
-        const lg = z.director?.log.at(-1); const sc = z.director?.scene; return { dir: sc && { again: !!sc.again, tries: sc.tries, open: z.director.open, sp: !!sc.speaker, t: +(z.W.time() - sc.checkAt).toFixed(2) }, talking: z.W.orbit?.talking, shot: lg && [lg.want, lg.kind, lg.free, lg.dist, lg.elev, lg.who], who: l.o.who, step: l.step, text: l.text.slice(0, 24), x: +p.x.toFixed(2), y: +p.y.toFixed(2), headY: Math.round(px.y), boxTop: Math.round(box.top), inFrame, above, by, bad: !inFrame || !above || !!by, cam: [cam.position.toArray().map(v => +v.toFixed(2)), cam.getWorldDirection(new T.Vector3()).toArray().map(v => +v.toFixed(2))], head: hs.toArray().map(v => +v.toFixed(2)) };
+        const lg = z.director?.log.at(-1); return { talking: z.W.orbit?.talking, shot: lg && [lg.want, lg.kind, lg.free, lg.dist, lg.elev, lg.who], who: l.o.who, step: l.step, text: l.text.slice(0, 24), x: +p.x.toFixed(2), y: +p.y.toFixed(2), headY: Math.round(px.y), boxTop: Math.round(box.top), inFrame, above, by, bad: !inFrame || !above || !!by, cam: [cam.position.toArray().map(v => +v.toFixed(2)), cam.getWorldDirection(new T.Vector3()).toArray().map(v => +v.toFixed(2))], head: hs.toArray().map(v => +v.toFixed(2)) };
       }; });
     const seen = [], t0 = Date.now(); let measured = 0;
     while (Date.now() - t0 < 900000) {
