@@ -21,7 +21,7 @@ const FLAP = .6, LOG = 200, WIDE_CAP = 7, NEAR_M = 2.5, OTS_COV = .15; // a sing
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // who(k) → person { g, ch, anim } · cast() → the people who may be in a scene (incl. you) · room() → null | { open, x0, z0 }
-// shots: { name: { target (Vector3), dist, az, elev } } — a line whose `shot` is one of them takes that fixed framing (T23b: 1-4's balcony and cart)
+// shots: { name: { target (Vector3), dist, az, elev } } — a line whose `shot` is one of them takes that fixed framing (T23b: 1-4's balcony and cart · 1-5's uncle)
 export function createDirector({ W, hud, who, cast, room = () => null, fast = () => false, playerName = () => '', shots = {} }) {
   const { THREE } = W, orbit = W.orbit;
   let sc = null, open = false, closedAt = null, lineAt = 0;

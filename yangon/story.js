@@ -8,7 +8,7 @@
 //   voice — heard, not seen (off screen): the camera stays where it is
 // An activity scene (1-4 … 1-8): lines = the opening up to [mission စ]; beats = what the mission plays (mid*, branch beats wrong / bolt /
 // miss / shock / reset / done:broken), 'done' (or done:ok / done:broken) after it, 'tick' = May Thu's ✓ line; stub = the beats the T23a
-// stub plays after its press (default branch only), stubDone = the done variant it plays. T23b/c delete `stub` (1-4: M1, m1.js).
+// stub plays after its press (default branch only), stubDone = the done variant it plays. T23b/c delete `stub` (1-4: M1, m1.js · 1-5: M2, m2.js).
 // Each line waits for the player (E / tap) — T16. ?autotalk brings back the timer.
 
 import { clusters } from './hud.js?v=9';
@@ -157,14 +157,14 @@ export const SCENES = {
       ['maythu', 'ဖိုးကျော်၊ မုန့် မဝါးနဲ့။', { to: 'phoekyaw', face: 'mad', act: 'whisper' }],
     ],
     done: [
-      ['ubatin', 'ရွှေဝါ!! ဘယ်တွေ သွားနေတာလဲ သမီးရယ်။', { face: 'joy' }],
-      ['ubatin', 'ကျေးဇူးပဲ ကလေးတို့။ ယူသွား။ ဒါပေမဲ့ အကျယ်ကြီး မဖွင့်နဲ့နော်၊ ဘေးအိမ်တွေ အနှောင့်အယှက် ဖြစ်မယ်။', { face: 'joy' }],
+      ['ubatin', 'ရွှေဝါ!! ဘယ်တွေ သွားနေတာလဲ သမီးရယ်။', { face: 'joy', shot: 'uncle' }],
+      ['ubatin', 'ကျေးဇူးပဲ ကလေးတို့။ ယူသွား။ ဒါပေမဲ့ အကျယ်ကြီး မဖွင့်နဲ့နော်၊ ဘေးအိမ်တွေ အနှောင့်အယှက် ဖြစ်မယ်။', { face: 'joy', shot: 'uncle' }],
     ],
     tick: [
       ['maythu', 'အသံချဲ့စက် — ရပြီ။'],
       [null, null, { cue: 'pile' }],
     ],
-  }, stub: ['mid1', 'perch', 'fish', 'wait'], stubDone: 'done', then: '1-6' },
+  }, then: '1-6' },
   '1-6': { when: 'day', hour: 11, item: 'blossom', lines: [
     ['ngazwe', 'မြင့်လိုက်တာကွာ။', { to: 'hero', face: 'pout', act: 'leap' }],
     ['chocho', 'ချိုချို သိတယ်၊ ထူးထူးတို့အိမ်မှာ လှေကား ရှိတယ်။', { to: 'hero', face: 'sly', act: 'point' }],
