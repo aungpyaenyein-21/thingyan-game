@@ -1,39 +1,87 @@
-// T23b — the talk camera, as the player sees it: every spoken line of the whole of day 1, at 1280×800 and 390×780, held ~1.5 s, then read
-// from the LIVE camera (W.cam, not the director's log): the speaker's head is in frame, above the text box (#dlg), and no other character's
-// head or body is in front of it. Off-screen voices (o.voice, nobody visible) are exempt. Real time: no ?dt, no zone.fast (the camera glides,
-// friends walk in as in play); missions are played through by zone.next() (zone.mission.win(), the pulley's auto).
-// Parts (3 at a time, N=): desk:a desk:b desk:c phone:a phone:b phone:c — a = 1-1…1-3, b = 1-4…1-6, c = 1-7…the day-2 card.
-// run: serve the repo (PORT, default 8797), then  NODE_PATH=$(npm root -g) node docs/talkcam/check.cjs   (ONLY=desk,phone:b … · ANGLE=metal on a Mac)
+// T23b — the talk camera, as the player sees it: every spoken line held ~1.6 s, then read from the LIVE camera (W.cam) by this file's own
+// geometry — nothing of talk.js is used. A line is bad when
+//   face   the speaker's face: a 5 × 5 grid of points over the face part of the head's box (hat and hair included: from .35 under its centre to
+//          .2 over it, ± .4 of its width), facing the camera — the centre, or 3+ of
+//          the 25 points, are out of the free frame (4 % margins, 12 px above the text box #dlg) or behind something drawn: another character, a
+//          prop, a wall … (every visible mesh; skipped only: sprites, instanced spray / petals, see-through (opacity < .9, a faded building),
+//          depthWrite-off decals, and near-lens-faded furniture where it really is faded — under half its pixels drawn at that distance)
+//   fg     another character's head box (hat included) nearer than the speaker covers more than FG of the frame
+//   small  the speaker's head box is under MIN px tall (desk 56 · phone 44: a little under the 1-4 balcony wide, the farthest framing in the day)
+// Off-screen voices (o.voice, nobody visible) are exempt.
+// Parts (3 at a time, N=):
+//   desk:a desk:b desk:c phone:a phone:b phone:c   the whole day, missions jumped by zone.next() — a = 1-1…1-3, b = 1-4…1-6, c = 1-7…the day-2 card
+//   play:desk play:phone                           1-4 and 1-5 PLAYED (docs/day1m/play.cjs: walked by keys / the touch stick, E pressed, tiptoed) —
+//                                                  a picture of every line → docs/talkcam/sheet-desk.jpg / sheet-phone.jpg (contact sheets)
+// run: serve the repo (PORT, default 8797), then  NODE_PATH=$(npm root -g) node docs/talkcam/check.cjs   (ONLY=play,desk:b … · ANGLE=metal on a Mac)
 const { chromium } = require('playwright');
-const URL = `http://localhost:${process.env.PORT || 8797}/yangon.html`, HOLD = 1500;
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const URL = `http://localhost:${process.env.PORT || 8797}/yangon.html`, HOLD = 1600, FG = .2, MIN = { desk: 56, phone: 44 };
 const ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.some(o => k === o || k.startsWith(o + ':'));
 const ANGLE = process.env.ANGLE ? [`--use-angle=${process.env.ANGLE}`] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const RANGES = { a: ['1-1', '1-4'], b: ['1-4', '1-7'], c: ['1-7', null] }, SIZES = { desk: [1280, 800], phone: [390, 780] };
+const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'talkcam-shots'), SHEETS = process.env.SHEETS || __dirname;
 const fails = [], errs = [], log = (...a) => console.log(...a), ok = (c, m) => { log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };
+
+// in the page: __measure(line, minPx) → the live frame, by the rules above
+const MEASURE = (FG) => { if (window.__measure) return; const z = zone, T = z.W.THREE, rc = new T.Raycaster(), bx = new T.Box3(), v = new T.Vector3(), cr = new T.Vector3(), up = new T.Vector3();
+  const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  const headBox = c => { const b = c.ch.body, a = b.matrixWorldAutoUpdate; b.matrixWorldAutoUpdate = true; c.g.updateMatrixWorld(true); bx.setFromObject(c.ch.head); b.matrixWorldAutoUpdate = a; return bx.clone(); }; /* (off screen the body's matrix is stopped) */
+  const rect = (b, cam) => { let x0 = 9, x1 = -9, y0 = 9, y1 = -9, z = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z = Math.max(z, v.z); } return { x0, x1, y0, y1, z }; };
+  const name = o => { for (let q = o; q; q = q.parent) { const c = z.W.chars.find(c => c.g === q); if (c) return 'char:' + (Object.keys(z.people).find(k => z.people[k] === c) ?? `extra(${c.extra ? 'life ' : ''}${c.anim?.loop} ${c.g.position.x.toFixed(1)},${c.g.position.z.toFixed(1)})`); } return (o.name || o.parent?.name || o.geometry?.type) + ':' + (Array.isArray(o.material) ? o.material[0] : o.material)?.color?.getHexString?.(); };
+  window.__measure = (l, minPx) => {
+    const S = l.o?.who && z.people[l.o.who]; if (!S || l.o.voice || !S.g.visible || !S.g.parent) return { exempt: true };
+    const cam = z.W.cam, hb = headBox(S), c = hb.getCenter(new T.Vector3()), sz = hb.getSize(new T.Vector3()), box = document.getElementById('dlg'), q = box.hidden ? null : box.getBoundingClientRect(), top = q && q.height ? q.top : innerHeight;
+    cr.setFromMatrixColumn(cam.matrixWorld, 0); up.set(0, 1, 0);
+    const pts = [c.clone()]; for (const u of [-.4, -.2, 0, .2, .4]) for (const w of [-.35, -.2, -.07, .07, .2]) if (u || w) pts.push(c.clone().addScaledVector(cr, sz.x * u).addScaledVector(up, sz.y * w));
+    const nearIn = z.W.near.uNearIn.value, nearOut = z.W.near.uNearOut.value, ss = d => { const t = Math.min(1, Math.max(0, (d - nearIn) / (nearOut - nearIn))); return t * t * (3 - 2 * t); };
+    const meshes = []; z.W.scene.traverse(o => { if (!(o.isMesh || o.isSkinnedMesh) || o.isInstancedMesh || !shown(o)) return; for (let p = o; p; p = p.parent) if (p === S.g) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || (m.transparent && m.opacity < .9) || m.depthWrite === false) return; meshes.push(o); });
+    const res = pts.map(p => { const s = p.clone().project(cam), px = (s.x * .5 + .5) * innerWidth, py = (-s.y * .5 + .5) * innerHeight;
+      const inF = s.z < 1 && px > innerWidth * .04 && px < innerWidth * .96 && py > innerHeight * .04 && py < top - 12;
+      const D = cam.position.distanceTo(p); rc.set(cam.position, p.clone().sub(cam.position).normalize()); rc.near = .1; rc.far = D - .1;
+      let by = null; for (const h of rc.intersectObjects(meshes, false)) { const m = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material; if (m.userData?.near && ss(h.distance) < .5) continue; by = name(h.object) + '@' + h.distance.toFixed(1); break; }
+      return { inF, by }; });
+    const badPt = r => !r.inF || !!r.by, nBad = res.filter(badPt).length, face = badPt(res[0]) || nBad >= 3;
+    const R = rect(hb, cam), headPx = Math.round((Math.min(1, R.y1) - Math.max(-1, R.y0)) / 2 * innerHeight), small = headPx < minPx;
+    let fg = 0, fgBy = null; const dS = cam.position.distanceTo(c);
+    for (const o of z.W.chars) { if (o === S || !o.g.visible || !o.ch.body.visible || !shown(o.g)) continue; const b = headBox(o); if (cam.position.distanceTo(b.getCenter(v)) > dS || v.project(cam).z > 1) continue; /* (a head behind the camera covers nothing: its corners would project inside out) */
+      const r = rect(b, cam), cl = (a, b) => Math.max(0, Math.min(1, b) - Math.max(-1, a)), share = r.z > 1 ? 1 : cl(r.x0, r.x1) * cl(r.y0, r.y1) / 4; /* (a corner behind the lens: the head is at the lens and fills the frame) */ if (share > fg) { fg = share; fgBy = name(o.g); } }
+    const lg = z.director?.log.at(-1);
+    return { who: l.o.who, text: l.text.slice(0, 22), face, blockedBy: [...new Set(res.map(r => r.by).filter(Boolean))], out: res.filter(r => !r.inF).length, hid: res.filter(r => r.by).length, headPx, small, fg: +fg.toFixed(2), fgBy, bigFg: fg > FG, bad: face || small || fg > FG,
+      dist: +cam.position.distanceTo(c).toFixed(1), shot: lg && [lg.want, lg.kind, lg.free, lg.dist, lg.elev] };
+  };
+};
+// the contact sheet: python3 -c SHEET out cols file caption file caption … (PIL)
+const SHEET = `
+import sys
+from PIL import Image, ImageDraw
+out, cols, a = sys.argv[1], int(sys.argv[2]), sys.argv[3:]
+items = list(zip(a[0::2], a[1::2])); W = 1600 // cols
+ims = []
+for f, c in items:
+    im = Image.open(f); im = im.resize((W, int(im.height * W / im.width))); ims.append((im, c))
+H = max(i.height for i, _ in ims) + 18; rows = (len(ims) + cols - 1) // cols
+sheet = Image.new('RGB', (W * cols, H * rows), 'white'); d = ImageDraw.Draw(sheet)
+for k, (im, c) in enumerate(ims):
+    x, y = (k % cols) * W, (k // cols) * H; sheet.paste(im, (x, y + 18)); d.text((x + 4, y + 3), c, fill=(200, 0, 0) if 'BAD' in c else (0, 0, 0))
+sheet.save(out, quality=72)
+`;
 
 (async () => {
   const b = await chromium.launch({ args: ANGLE });
-  async function part(size, range) {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const measure = async (p, l, size) => { await p.evaluate(MEASURE, FG); return p.evaluate(([l, m]) => __measure(l, m), [l, MIN[size]]); };
+  const perf = (tag, q) => log(`   ${tag}: worst ms per call — score ${q?.score?.toFixed(2) ?? '?'} · refine ${q?.refine?.toFixed(1) ?? '?'} · live re-check ${q?.live?.toFixed(2) ?? '?'}`);
+  const report = (tag, seen) => { const M = seen.filter(m => !m.exempt), bad = M.filter(m => m.bad);
+    log(`== ${tag}: ${M.length} lines measured (${seen.length - M.length} exempt), ${bad.length} bad`); for (const m of bad) log('     ', JSON.stringify(m));
+    ok(bad.length === 0, `${tag}: every speaker's face seen whole, readable, no big head in front (${bad.length} of ${M.length} not)`); return { tag, n: M.length, bad: bad.length }; };
+
+  async function part(size, range) { // the whole day, missions jumped
     const [w, h] = SIZES[size], [from, to] = RANGES[range], tag = `${size}:${range}`;
     const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage();
     p.on('pageerror', e => errs.push(tag + ' pageerror ' + e.message)); p.on('console', m => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !t.includes("'map'") && !t.includes('GPU stall')) errs.push(tag + ' ' + t.slice(0, 160)); });
     await p.goto(`${URL}?new&day=1&step=${from}&debug&q=low`); await p.waitForFunction(() => window.zone, null, { timeout: 120000 });
-    await p.evaluate(() => { const z = zone; z.fast = false; window.__L = []; z.hud.onLine((n, t, o) => { if (!o?.closed) __L.push({ o: o ?? {}, text: t, step: z.S().step, at: performance.now() }); });
-      const T = z.W.THREE, ray = new T.Ray(), sp = new T.Sphere(), v = new T.Vector3();
-      const head = c => { if (!c.ch?.head) return c.g.position.clone().setY(c.g.position.y + 1.2); const b = c.ch.body, a = b.matrixWorldAutoUpdate; b.matrixWorldAutoUpdate = true; const p = c.ch.head.getWorldPosition(new T.Vector3()); b.matrixWorldAutoUpdate = a; return p; }; /* the true head, also off screen */
-            window.__measure = l => { // the live frame now
-        const S = l.o.who && z.people[l.o.who]; if (!S || l.o.voice || !S.g.visible || !S.g.parent) return { exempt: true };
-        const cam = z.W.cam, hs = head(S), p = hs.clone().project(cam), box = document.getElementById('dlg').getBoundingClientRect();
-        const px = { x: (p.x * .5 + .5) * innerWidth, y: (-p.y * .5 + .5) * innerHeight };
-        const inFrame = p.z < 1 && px.x > innerWidth * .04 && px.x < innerWidth * .96 && px.y > innerHeight * .04, above = px.y < box.top - 12;
-        const D = cam.position.distanceTo(hs); ray.set(cam.position, hs.clone().sub(cam.position).normalize()); let by = null;
-        for (const c of z.W.chars) { if (c === S || !c.g.visible || !c.g.parent) continue; let q = c.g; let vis = true; for (; q; q = q.parent) if (!q.visible) vis = false; if (!vis) continue;
-          const k = c.ch?.scale ?? 1, g = c.g.getWorldPosition(new T.Vector3());
-          for (const [ctr, r] of [[head(c), .24 * k], [g.clone().setY(g.y + .5 * k), .22 * k], [g.clone().setY(g.y + .85 * k), .22 * k]]) {
-            sp.set(ctr, r); const hit = ray.intersectSphere(sp, v); if (hit && cam.position.distanceTo(hit) < D - .3) { by = Object.keys(z.people).find(k => z.people[k] === c) ?? 'extra'; break; } }
-          if (by) break; }
-        const lg = z.director?.log.at(-1); return { talking: z.W.orbit?.talking, shot: lg && [lg.want, lg.kind, lg.free, lg.dist, lg.elev, lg.who], who: l.o.who, step: l.step, text: l.text.slice(0, 24), x: +p.x.toFixed(2), y: +p.y.toFixed(2), headY: Math.round(px.y), boxTop: Math.round(box.top), inFrame, above, by, bad: !inFrame || !above || !!by, cam: [cam.position.toArray().map(v => +v.toFixed(2)), cam.getWorldDirection(new T.Vector3()).toArray().map(v => +v.toFixed(2))], head: hs.toArray().map(v => +v.toFixed(2)) };
-      }; });
+    await p.evaluate(() => { const z = zone; z.fast = false; window.__L = []; z.hud.onLine((n, t, o) => { if (!o?.closed) __L.push({ o: o ?? {}, text: t, at: performance.now() }); }); });
     const seen = [], t0 = Date.now(); let measured = 0;
     while (Date.now() - t0 < 900000) {
       const s = await p.evaluate(() => ({ step: zone.S().step, playing: zone.story.playing, busy: zone.hud.busy(), talking: zone.hud.talking(), typing: zone.hud.typing(), menu: !document.getElementById('menu').hidden,
@@ -44,23 +92,42 @@ const fails = [], errs = [], log = (...a) => console.log(...a), ok = (c, m) => {
       else if (s.talking) {
         if (s.typing || s.n === 0) { await p.waitForTimeout(80); continue; }
         const wait = await p.evaluate(h => Math.max(0, __L.at(-1).at + h - performance.now()), HOLD); if (wait > 0) await p.waitForTimeout(wait);
-        if (s.n > measured) { measured = s.n; seen.push(await p.evaluate(() => __measure(__L.at(-1)))); }
+        if (s.n > measured) { measured = s.n; seen.push(await measure(p, await p.evaluate(() => __L.at(-1)), size)); }
         await p.keyboard.press('KeyE'); await p.waitForTimeout(120); continue;
       }
       else if (s.paper) await p.evaluate(() => zone.hud.action());
       else if (!s.busy && !s.playing) await p.evaluate(() => zone.next());
       await p.waitForTimeout(150);
     }
-    const end = await p.evaluate(() => zone.S().step), M = seen.filter(m => !m.exempt), bad = M.filter(m => m.bad);
-    log(`== ${tag}: ${M.length} lines measured (${seen.length - M.length} exempt), ${bad.length} bad, ended at ${end}`);
-    for (const m of bad) log('     ', JSON.stringify(m));
-    ok(M.length > 10 && (to ? end === to : end === 'done'), `${tag}: played ${from} → ${to ?? 'the day-2 card'} (${end})`);
-    ok(bad.length === 0, `${tag}: every speaker's head in frame, above the text box, nobody in front (${bad.length} of ${M.length} not)`);
-    await p.close(); return { tag, n: M.length, bad: bad.length };
+    const end = await p.evaluate(() => zone.S().step); perf(tag, await p.evaluate(() => zone.director?.perf));
+    ok(seen.length > 10 && (to ? end === to : end === 'done'), `${tag}: played ${from} → ${to ?? 'the day-2 card'} (${end})`);
+    await p.close(); return report(tag, seen);
   }
-  const todo = []; for (const s of Object.keys(SIZES)) for (const r of Object.keys(RANGES)) if (want(`${s}:${r}`)) todo.push([s, r]);
+
+  async function played(size) { // 1-4 and 1-5 as a player plays them; a picture of every line
+    const [w, h] = SIZES[size], tag = `play:${size}`, P = require('../day1m/play.cjs')({ b, URL, errs, log, ok }), seen = [], pics = [];
+    const hook = async (p, l) => { // a line is up: hold it, then measure the live frame and photograph it
+      await p.waitForFunction(() => !zone.hud.typing(), null, { timeout: 20000 }).catch(() => {});
+      const wait = await p.evaluate(([at, h]) => Math.max(0, at + h - performance.now()), [l.at, HOLD]); if (wait > 0) await p.waitForTimeout(wait);
+      const m = await measure(p, l, size), f = path.join(SHOTS, `${size}-${String(seen.length).padStart(2, '0')}.jpg`); seen.push(m);
+      await p.screenshot({ path: f, type: 'jpeg', quality: 60 });
+      pics.push([f, `${seen.length - 1} ${l.o?.who ?? '-'} ` + (m.exempt ? 'voice' : (m.bad ? 'BAD ' : 'ok ') + `${m.headPx}px fg${m.fg} ${m.dist}m` + (m.face ? ' face:' + (m.blockedBy.join(',') || 'out') : ''))]);
+    };
+    const p = await P.open('new&day=1&step=1-4', { viewport: { width: w, height: h }, fast: false });
+    await P.play(p, { lines: 'keys', max: 300000, onLine: hook, fast: false }); /* (fast: false — after the pulley too: zone.fast moves lines on by itself and cuts the camera) */ const s1 = await p.evaluate(() => zone.S().step); perf(tag + ' 1-4', await p.evaluate(() => zone.director?.perf)); await p.close();
+    ok(s1 === '1-5', `${tag}: 1-4 played to the end (${s1})`);
+    await P.catPlay(size, { width: w, height: h }, size === 'phone', async (p, l) => { await hook(p, l); if (l.o?.who === 'maythu') perf(tag + ' 1-5', await p.evaluate(() => zone.director?.perf)); });
+    const out = path.join(SHEETS, `sheet-${size}.jpg`);
+    execFileSync('python3', ['-c', SHEET, out, String(w > h ? 4 : 6), ...pics.flat()]);
+    log(`   contact sheet → ${out} (${pics.length} lines)`);
+    return report(tag, seen);
+  }
+
+  const todo = [];
+  for (const s of Object.keys(SIZES)) if (want(`play:${s}`)) todo.push(() => played(s));
+  for (const s of Object.keys(SIZES)) for (const r of Object.keys(RANGES)) if (want(`${s}:${r}`)) todo.push(() => part(s, r));
   const running = new Set(), N = +(process.env.N || 3), out = [];
-  for (const [s, r] of todo) { while (running.size >= N) await Promise.race(running); const t = part(s, r).then(x => out.push(x), e => ok(false, `${s}:${r} threw ${e.message.split('\n')[0]}`)); running.add(t); t.finally(() => running.delete(t)); }
+  for (const f of todo) { while (running.size >= N) await Promise.race(running); const t = f().then(x => out.push(x), e => ok(false, `threw ${e.message.split('\n')[0]}`)); running.add(t); t.finally(() => running.delete(t)); }
   await Promise.all(running);
   log('\nbad lines:', out.map(o => `${o.tag} ${o.bad}/${o.n}`).join(' · '), '· total', out.reduce((a, o) => a + o.bad, 0), '/', out.reduce((a, o) => a + o.n, 0));
   log('console errors/warnings:', errs.length ? '\n' + [...new Set(errs)].slice(0, 10).join('\n') : 'none'); ok(errs.length === 0, '0 console errors');
