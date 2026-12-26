@@ -61,7 +61,7 @@ export function createHud(W) {
   W.tick(() => { const f = later.shift(); if (f) f(); });
   function menu({ title, items, close = 'ပိတ်မယ်', onClose, side = false }) {
     later.length = 0; // side: dock to the right so you can see yourself (wardrobe)
-    menuOpen = { onClose, forced: close === null }; sync(); $('menu').classList.toggle('side', side);
+    menuOpen = { onClose, forced: close === null, at: performance.now() }; sync(); $('menu').classList.toggle('side', side);
     $('mtitle').textContent = title;
     const list = $('mlist'); list.innerHTML = '';
     for (const it of items) {
@@ -115,7 +115,12 @@ export function createHud(W) {
     if (scene) return true;
     return false;
   }
-  addEventListener('keydown', e => { if (e.code === 'Escape' && menuOpen) closeMenu(true); });
+  addEventListener('keydown', e => { // T23b: a menu by keyboard — arrows move the focus, Enter presses it (not the Enter that opened the menu: 250 ms)
+    if (!menuOpen) return; if (e.code === 'Escape') return closeMenu(true);
+    const bs = [...document.querySelectorAll('#menu button:not(:disabled):not([hidden])')], i = bs.indexOf(document.activeElement);
+    if (e.code === 'Enter' && !e.repeat && performance.now() - menuOpen.at > 250) bs[Math.max(0, i)]?.click();
+    else if (/^Arrow/.test(e.code)) { e.preventDefault(); bs[(i + (/Up|Left/.test(e.code) ? -1 : 1) + bs.length) % bs.length]?.focus({ preventScroll: true }); }
+  });
 
   // ---------- minimap: areas + roads painted once, then you and the gold goal dots on top ----------
   let mapBase = null, mapK = 1, B = null;

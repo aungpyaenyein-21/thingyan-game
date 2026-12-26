@@ -21,7 +21,8 @@ const FLAP = .6, LOG = 200, WIDE_CAP = 7, NEAR_M = 2.5, OTS_COV = .15; // a sing
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // who(k) → person { g, ch, anim } · cast() → the people who may be in a scene (incl. you) · room() → null | { open, x0, z0 }
-export function createDirector({ W, hud, who, cast, room = () => null, fast = () => false, playerName = () => '' }) {
+// shots: { name: { target (Vector3), dist, az, elev } } — a line whose `shot` is one of them takes that fixed framing (T23b: 1-4's balcony and cart)
+export function createDirector({ W, hud, who, cast, room = () => null, fast = () => false, playerName = () => '', shots = {} }) {
   const { THREE } = W, orbit = W.orbit;
   let sc = null, open = false, closedAt = null, lineAt = 0;
   const turns = new Map(), log = [];
@@ -132,21 +133,22 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     if (orbit && !same) {
       const fy = addr ? yawTo(S, L) : S.g.rotation.y; // (the yaw they will have, not the one they have)
       const hs = head(S), hl = L ? head(L) : hs.clone().add(new THREE.Vector3(Math.sin(S.g.rotation.y) * 1.6, 0, Math.cos(S.g.rotation.y) * 1.6)); // talking to nobody near: as if to someone in front
-      let kd = L ? kind : kind === 'ots' ? 'close' : kind, sd = sc.side, blocked0 = false, replaced = false;
+      let kd = L ? kind : kind === 'ots' ? 'close' : kind, sd = sc.side, blocked0 = false, replaced = false, r, free = null;
       const base = { group: g.filter(c => c !== S && c !== L).map(head), room: room(), side: sd, face: fy,
         others: W.chars.filter(c => c !== S && c !== L && here(c) && dist(c, S) < 16).map(head), t: fast() ? 0 : TALK.glide };
       /* T16: the shot's candidates in order of preference (the kept side, the other side, a two, …); the first whose camera sees the speaker's face (addressed lines) and
          whose line of sight to the speaker's head is not blocked by a tree / awning / stall (clear()) wins; a wide must also stay within WIDE_CAP m. None clear: the least bad. */
       const seen = x => Math.abs(wrap(x.az - fy)), fg = r => { if (r.kind !== 'ots' || !L) return 0; const q = ots(r, hl, hs); return (q.cov > OTS_COV ? 3 : 0) + (q.ov > 0 ? 3 : 0); },
         ev = r => (clear(r, hs) ? 0 : 10) + (addr && seen(r) > TALK.face ? seen(r) : 0) + (r.kind === 'wide' && r.dist > WIDE_CAP ? 5 : 0) + fg(r);
+      if (shots[o.shot]) { free = { ...shots[o.shot], kind: o.shot }; r = orbit.talkShot(hs, hl, 'wide', { ...base, free }); } else {
       const first = orbit.talkShot(hs, hl, kd, { ...base, dry: true }), sA = first.side, nA = sA?.clone().negate();
       const tries = sA ? (kd === 'wide' ? [['wide', nA], ['ots', sA], ['ots', nA], ['two', sA], ['two', nA]] : [[kd, nA], ['two', sA], ['two', nA]]) : [];
       let best = { k: kd, s: sd, v: ev(first) }; const v0 = best.v;
       for (const [k, s2] of tries) { if (best.v === 0) break; const x = orbit.talkShot(hs, hl, k, { ...base, side: s2, dry: true }), v = ev(x); if (v < best.v) best = { k, s: s2, v }; }
       kd = best.k; sd = best.s; blocked0 = !clear(first, hs); replaced = kd !== (L ? kind : kind === 'ots' ? 'close' : kind) || (sd && sA && sd !== sA);
-      let r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, dry: true }), free = null;
+      r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, dry: true });
       { const q = refine(r, hs, L ? hl : null, S, room(), fy); if (q && q.moved) { free = q.shot; r = { ...r, ...free }; } }
-      r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, free });
+      r = orbit.talkShot(hs, hl, kd, { ...base, side: sd, free }); }
       sc.side = r.side; sc.camAz = r.az; if (log.length >= LOG) log.shift(); log.push({ eff: effD(r), az: r.az, tx: r.target.x, ty: r.target.y, tz: r.target.z, free: !!free, blocked0, blocked: !clear(r, hs), by, replaced, n: sc.n, who: o.who ?? name, to: L?.id ?? null, want: kind, kind: r.kind, pull0: +r.pull0.toFixed(2), pull: +r.pull.toFixed(2), why0: r.why0, fallback: r.fallback, dist: +r.dist.toFixed(2), elev: +r.elev.toFixed(2) });
     }
     // acting: the speaker faces the listener; the rest face the speaker and listen
