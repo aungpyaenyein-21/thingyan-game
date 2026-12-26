@@ -48,9 +48,9 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j], pa = a.g.position, pb = b.g.position; let dx = pb.x - pa.x, dz = pb.z - pa.z, d = Math.hypot(dx, dz);
       if (d >= GAP) continue; if (d < 1e-3) { dx = Math.random() - .5; dz = Math.random() - .5; d = Math.hypot(dx, dz); }
-      const push = (GAP - d) / d, ka = b === hero ? 1 : a === hero ? 0 : .5, kb = 1 - ka;
-      if (a !== hero && !a.anim.one && !a.anim.hold) { pa.x -= dx * push * ka; pa.z -= dz * push * ka; W.collide(pa); pa.y = ground(pa.x, pa.z); }
-      if (b !== hero && !b.anim.one && !b.anim.hold) { pb.x += dx * push * kb; pb.z += dz * push * kb; W.collide(pb); pb.y = ground(pb.x, pb.z); }
+      const push = (GAP - d) / d, fix = m => m === hero || m.paired, ka = fix(b) ? 1 : fix(a) ? 0 : .5, kb = 1 - ka; /* (paired: carrying with the hero, pair.js) */
+      if (!fix(a) && !a.anim.one && !a.anim.hold) { pa.x -= dx * push * ka; pa.z -= dz * push * ka; W.collide(pa); pa.y = ground(pa.x, pa.z); }
+      if (!fix(b) && !b.anim.one && !b.anim.hold) { pb.x += dx * push * kb; pb.z += dz * push * kb; W.collide(pb); pb.y = ground(pb.x, pb.z); }
     }
   }
   W.tick(dt => {
@@ -63,7 +63,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
     if (moved > .3 * dt) { still = 0; head = hero.g.rotation.y; } else still += dt; // slots follow where the hero is heading, not where he glances
     for (const m of members) {
       const s = st.get(m), a = m.anim; if (!m.g.visible) m.g.visible = true;
-      if (a.one || a.hold) continue;
+      if (a.one || a.hold || m.paired) continue;
       const kind = goalOf(m, s, w), p = m.g.position, d = Math.hypot(w.x - p.x, w.z - p.z), behind = sHead() - (LAG[m.id] ?? 2) - s.s;
       if (Math.hypot(p.x - hp().x, p.z - hp().z) > 16 || s.stuck > 3) { at(Math.max(trail[0].s, sHead() - (LAG[m.id] ?? 2)), w); put(m, w.x, w.z); s.s = sHead() - (LAG[m.id] ?? 2); s.stuck = 0; continue; } // lost: back on the trail behind him
       if (d > .35) {

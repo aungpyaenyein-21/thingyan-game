@@ -11,9 +11,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=42';
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=43';
 import { setFaceRenderer } from './gltfchibi.js?v=6'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=18';
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=19';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK } from './camera.js?v=6';
 import { createSky, createSurround } from './sky.js?v=4';
@@ -383,7 +383,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   // ---------- input ----------
   // E / the round button: the zone's onAction() gets first go (talk, pick up …); if it doesn't take it, you splash.
   const keys = {};
-  const act = name => { const a = W.player.anim; if (a.one && a.one !== 'jump') return; if (name === 'dance') { a.setLoop(a.loop === 'dance' ? 'idle' : 'dance'); return; } a.play(name); };
+  const act = name => { const a = W.player.anim; if (W.handsFull || (a.one && a.one !== 'jump')) return; /* T23b handsFull: carrying with someone (pair.js): no jump, no splash */ if (name === 'dance') { a.setLoop(a.loop === 'dance' ? 'idle' : 'dance'); return; } a.play(name); };
   const action = () => { if (W.onAction?.()) return; if (!W.frozen) act('splash'); };
   const swapTool = () => { // bucket ⇄ water gun, for a hero who carries both
     const c = W.player, ts = c.ch.tools.filter(t => t !== 'none'); if (ts.length < 2 || c.anim.one === 'splash' || c.anim.one === 'squirt') return;
@@ -554,6 +554,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     // T9: light push walks, the middle jogs (the default: keyboard alone too), far out / Shift runs; talking or carrying walks instead of jogging
     let loop = !moving ? 'idle' : keys.ShiftLeft || keys.ShiftRight ? 'run' : !push ? 'jog' : push < MOVE.walkBand ? 'walk' : push < MOVE.runBand ? 'jog' : 'run';
     if (loop === 'jog' && (W.talkWith || (MOVE.carryWalk && pa.load))) loop = 'walk';
+    if (W.gait) loop = W.gait(loop) ?? loop; // T23b: a mission picks the loop (sneak near the cat, carry, onladder …); the speed follows the loop
     if (!player.arrive && (!['dance', 'sit', 'huddle', 'floor', 'sleep', 'squat'].includes(pa.loop) || moving) && loop !== pa.loop) pa.setLoop(loop); // dancing / sitting (T23a: and the huddle, the floor, sleep) last until you move; a scripted walk (life.walk sets .arrive) sets its own loop; setLoop() drops any one-shot, so only on a real change
     // the speed eases (full in MOVE.accel s, a halt in MOVE.stop s); the position still takes one collide()d step a frame
     const top = moving ? pa.speed : 0, gear = ['walk', 'jog', 'run'].includes(pa.loop);
@@ -814,7 +815,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
 
   const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
-    onAction: null, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam };
+    onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
   return W;
 }

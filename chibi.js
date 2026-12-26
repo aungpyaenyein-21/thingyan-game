@@ -582,7 +582,7 @@ const clamp01 = t => Math.min(1, Math.max(0, t));
 // anim.chat = 'speak' | 'listen' | null: an upper-body layer over idle / sit / eat / vend for people talking in a group
 // anim.talking = true: the mouth flaps (open / o / smile, ~7 Hz with a little jitter) over whatever the pose says (T10 talk director)
 export const LOOPS = { idle: { f: 0, A: 0, speed: 0 }, walk: { f: 1.7, A: .45, speed: 0 }, jog: { f: 2.0, A: .63, speed: 0 }, run: { f: 2.35, A: .78, speed: 0 }, dance: { f: 0, A: 0, speed: 0 }, sit: { f: 0, A: 0, speed: 0 },
-  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, huddle: { f: 0, A: 0, speed: 0 }, climb: { f: 0, A: 0, speed: 0 }, onladder: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: .87, A: .205, speed: 0 }, sleep: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
+  eat: { f: 0, A: 0, speed: 0 }, vend: { f: 0, A: 0, speed: 0 }, squat: { f: 0, A: 0, speed: 0 }, huddle: { f: 0, A: 0, speed: 0 }, climb: { f: 0, A: 0, speed: 0 }, onladder: { f: 0, A: 0, speed: 0 }, floor: { f: 0, A: 0, speed: 0 }, sneak: { f: 1.25, A: .36, speed: 0 } /* T23b: .3 → .67 m/s */, sleep: { f: 0, A: 0, speed: 0 }, ready: { f: 0, A: 0, speed: 0 },
   push: { f: 1.45, A: .36, speed: 0 }, carry: { f: 1.5, A: .38, speed: 0 }, cycle: { f: 1.1, A: 0, speed: 0 }, coast: { f: 0, A: 0, speed: 0 } };
 const LEG = UP + LO;
 for (const k of ['walk', 'jog', 'run', 'push', 'carry', 'sneak']) LOOPS[k].speed = LEG * LOOPS[k].A * LOOPS[k].f * Math.PI * 2 * .92; // ground speed that keeps the stance foot planted
@@ -602,7 +602,7 @@ const GAITS = { walk: { D: .56, zF: .5, Smax: 1.2, pOff: .62, pHs: .3, lift: .17
   run: { D: .36, zF: .32, Smax: 1, pOff: .95, pHs: .12, lift: .4, off: .45, hs: .2, pk: .72, m0: .6, sw: [.3, .65], dip: .05, tw: [.13, .26], x: .008 } };
 GAITS.push = GAITS.carry = GAITS.walk;
 /* sneak: on tiptoe the whole way (toe = the ankle's pitch while the foot is down), landing toes first (pHs < 0), each foot lifted high and put down with care, hips kept low (crouch) */
-GAITS.sneak = { D: .62, zF: .5, Smax: 1, pOff: .8, pHs: -.4, toe: .38, crouch: .09, lift: .3, off: .35, hs: .28, pk: .85, m0: .5, sw: [.15, .7], tw: [.05, .1], x: .03 };
+GAITS.sneak = { D: .62, zF: .5, Smax: 1, pOff: .8, pHs: -.4, toe: .38, crouch: .05, lift: .3, off: .35, hs: .28, pk: .85, m0: .5, sw: [.15, .7], tw: [.05, .1], x: .03 };
 const GAIT = Object.keys(GAITS);
 const SLEEP_FACE = { eyes: 'blink', brows: 0, mouth: 'smile', extra: null }; /* 'blink' is the closed eye */
 /* crossed legs: each thigh points forward and out (yaw), lies almost flat (pitch) and turns about its own length (twist) so the shin folds in across the front.
@@ -911,7 +911,7 @@ export class ChibiAnimator {
       }
       if (name === 'push') { p.armLx = p.armRx = -1.2; p.armLz = .14; p.armRz = -.14; p.elbowL = p.elbowR = -.4; p.spineRx = .28; p.headRx = -.12; } // both hands on the cart's handle
       if (name === 'sneak') { /* T21 creeping up on the cat (1-5): bent low, the hands up in front of the chest, the head pushed forward, every step placed (the feet: GAITS.sneak) */
-        p.spineRx = .3 + .03 * Math.cos(2 * f); p.headRx = -.2; p.headRy = .1 * Math.sin(f * .5); p.armLx = -.6 + .1 * s; p.armRx = -.6 - .1 * s; p.armLz = -.04; p.armRz = .04; p.elbowL = p.elbowR = -1.55; p.handLz = .2; p.handRz = -.2; p.sy = .985; }
+        p.spineRx = .2 + .03 * Math.cos(2 * f); p.headRx = -.14; p.headRy = .1 * Math.sin(f * .5); p.armLx = -.6 + .1 * s; p.armRx = -.6 - .1 * s; p.armLz = -.04; p.armRz = .04; p.elbowL = p.elbowR = -1.55; p.handLz = .2; p.handRz = -.2; p.sy = .985; }
       if (name === 'carry') { p.armLx = p.armRx = -.85; p.armLz = -.1; p.armRz = .1; p.elbowL = p.elbowR = -1.15; p.spineRx = -.02; p.headRx = .05; } // a tray held out in front
       const tg = this.ch.tuning?.loops?.[name]; if (tg?.gait > 0 && GAIT.includes(name)) this._gait(p, name, tg, f); else this.slip = 0; /* T21: the natural gait (planted feet, ankle roll, narrow track), only where a tuning asks for it */
       p.mouth = run ? 'open' : 'smile';

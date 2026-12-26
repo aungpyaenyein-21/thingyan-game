@@ -1,6 +1,6 @@
 // critters.js — Yangon street dogs and cats (ခွေး / ကြောင်) in the same chibi style: code-built rig + procedural gait. No model files.
 import * as THREE from 'three';
-import { outline, emoteTex, shade } from './chibi.js?v=42';
+import { outline, emoteTex, shade } from './chibi.js?v=43';
 
 // coats: main fur, belly / muzzle, mark (patches), pattern ('plain' | 'patch' | 'tabby' | 'calico')
 export const DOG_COATS = [
@@ -107,7 +107,7 @@ export function makeCritter(opts = {}) {
   return { root, torso, head, neck, eyes, ears: earList, legs, tail, blob, S, bodyY, dog, mats, wet: 0, bubble: null, opts: o };
 }
 
-// loops: idle | walk | run | sit | sleep ; one-shots: shake (wet-dog) | hop (startled)
+// loops: idle | walk | run | sit | sleep | alert (T23b) ; one-shots: shake (wet-dog) | hop (startled)
 export class CritterAnimator {
   constructor(c, emit = () => {}) {
     this.c = c; this.emit = emit; this.loop = 'idle'; this.one = null; this.t1 = 0;
@@ -134,6 +134,8 @@ export class CritterAnimator {
     const t = { y: 0, pitch: 0, headX: 0, headY: 0, eyes: 1, fF: 0, fB: 0, tailX: 0, tailZ: 0 };
     if (L === 'idle') { t.headY = Math.sin(T * .45) * .55 * (Math.sin(T * .17) > 0 ? 1 : .2); t.headX = Math.sin(T * .3) * .08; }
     if (L === 'sit') { t.pitch = -.5; t.y = -.03; t.fF = .5; t.fB = 1.25; t.headX = .42; t.tailX = c.dog ? .5 : .6; t.tailZ = c.dog ? 0 : .9; t.headY = Math.sin(T * .35) * .4; }
+    if (L === 'alert') { t.y = .02; t.pitch = .08; t.headX = -.25; t.tailX = -.9; } // T23b: up on all fours, head and tail up (the cat about to bolt)
+    t.headX -= .45 * (this.look || 0); // T23b look 0..1: the head comes up (she has heard something)
     if (L === 'sleep') { t.y = -(S.leg - .03); t.fF = -1.35; t.fB = 1.25; t.headX = .3; t.headY = .55; t.eyes = .12; t.tailX = .9; t.tailZ = 1.1; }
     const k = Math.min(1, dt * 8);
     for (const key in t) this.p[key] += (t[key] - this.p[key]) * k;
@@ -166,7 +168,7 @@ export class CritterAnimator {
       if (c.dog) s.rotation.set(i ? .55 + p.tailX * .2 : -.45 + p.tailX, 0, i ? 0 : wag * (1 - p.tailX * .8) + p.tailZ);
       else s.rotation.set(i ? .3 - p.tailX * .33 + (A ? .1 * Math.sin(ph + i) : 0) : -1.25 - p.tailX * .35, 0, i ? wag * .3 + p.tailZ * .55 : wag + p.tailZ * .9); // a J up the back; asleep it lies flat and wraps round
     });
-    c.ears.forEach((e, i) => { e.rotation.x = run ? -.35 : 0; });
+    c.ears.forEach((e, i) => { e.rotation.x = run ? -.35 : L === 'alert' ? .35 : .3 * (this.look || 0); });
     c.blob.scale.setScalar(1 - Math.min(.5, Math.max(0, y) * 2));
     // wet fur darkens, then dries
     if (c.wet > 0) { c.wet = Math.max(0, c.wet - dt / 8); for (const m of c.mats) m.color.copy(m.userData.base).multiplyScalar(1 - .3 * c.wet); }
