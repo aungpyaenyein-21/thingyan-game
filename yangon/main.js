@@ -5,24 +5,25 @@
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=6'; // T19b
 import { createWorld, PAL, SKINS } from '../world.js?v=31';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=35';
-import { createHud, play } from './hud.js?v=9';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=36';
+import { createHud, play } from './hud.js?v=10';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=16';
 import { buildRooms } from './rooms.js?v=24';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=33';
+import { startLife } from './life.js?v=34';
 import { createSound } from '../sound.js?v=3';
 import { makeCast, earBlush } from '../cast.js?v=26';
 import { createCarry, ITEMS } from '../carry.js?v=3';
 import { makeBike, seatOn } from '../bike.js?v=3';
 import { load as loadSave, save as store, fresh } from './save.js?v=20';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=17';
-import { createStory, GOALS, NIGHT } from './story.js?v=7';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=18';
+import { createStory, GOALS, NIGHT } from './story.js?v=8';
 import { createMandat } from './mandat.js?v=2';
-import { createDirector } from './talk.js?v=4';
+import { createDirector } from './talk.js?v=5';
 import { createCrew } from './crew.js?v=2';
-import { createList } from './list.js?v=2';
-import { createActs } from './acts.js?v=2';
+import { createList } from './list.js?v=3';
+import { createActs } from './acts.js?v=3';
+import { createM1 } from './m1.js?v=1';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 27, z0: -5, z1: 30 }, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
   { x0: -150, x1: BOUNDS.x0, z0: 6.6, z1: 12.2, c: PAL.road }, { x0: 34, x1: 150, z0: 6.6, z1: 12.2, c: PAL.road },
@@ -83,8 +84,8 @@ function bowlOnBench() {
 }
 
 // ---------- the ward's grown-ups (beans) ----------
-// Auntie Sein up on her 3rd-floor balcony with the rope bucket (M1); U Ba Tin by his door on the side lane (M2)
-const AB = L.flatsA.bal(3, 2), BTOP = AB.at(.55, .2, .38), BBOT = BTOP.clone().setY(.06), STUCK = 1.95; // STUCK: where the empty bucket hangs, too light to come down
+// Auntie Sein up on her 3rd-floor balcony with the rope bucket (M1, m1.js); U Ba Tin by his door on the side lane (M2)
+const AB = L.flatsA.bal(3, 2);
 const auntie = npc({ hair: 'bun', flower: true, age: 'adult', skin: SKINS[1], shirt: '#e9a0b4', topStyle: 'yinphone', bottom: 'htamein', bottomColor: ['#7a4a9a', '#c79be0'], hat: 'none', build: 'round' });
 auntie.g.position.copy(AB.at(-.3, .08, -.08)); auntie.dry = true;
 const UNCLE = L.UNCLE; // by his door (set.js: it moved west with flats B, T12)
@@ -225,11 +226,13 @@ function onThrowFx(c, t, hand) { // a 'lob' (May Thu) or a 'throw' (you, with a 
 S.tool = 'bucket'; hud.tool('bucket'); $('tool').querySelector('small')?.remove(); $('hintr').hidden = true;
 
 // ---------- the story runner + the day's beats ----------
+// M1 (1-4, m1.js): Auntie Sein's shopping — its bucket, its cues, its fixed shots for the director
+const m1 = createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart: CORNER, put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo() });
 const story = createStory({ W, hud, who: k => PEOPLE[k] ?? null, name: () => S.name, girl: () => !!S.girl, fast: () => !!window.zone?.fast, autotalk: () => new URLSearchParams(location.search).has('autotalk'), cue: (k, id) => { director?.cue(k); return runCue(k, id); } });
 // T10: the talk director — a shot per line, mouths, gestures, listeners (yangon/talk.js); ?talk=0 = the old two-shot talk context
 const director = new URLSearchParams(location.search).get('talk') === '0' || !W.orbit ? null : createDirector({ W, hud, who: k => PEOPLE[k] ?? null, cast: () => Object.values(PEOPLE),
   room: () => inside ? { open: Math.PI / 4, x0: ROOMS[inside].bounds.x0, z0: ROOMS[inside].bounds.z0 } : null, // rooms.js: the back (−z) and left (−x) walls, open towards +x +z
-  fast: () => !!window.zone?.fast, playerName: () => S.name });
+  fast: () => !!window.zone?.fast, playerName: () => S.name, shots: m1.shots });
 W.talkDirector = !!director;
 { // T12: a scene clears the stage — extras within 10 m walk off and stay off till a little after it (life.clearFor); story.js untouched
   const play0 = story.play; let on = 0; // T10: a scene is also one take for the director (begin … end, skip-safe)
@@ -246,7 +249,7 @@ const HOME_OUT = V(4.4, -3.3 + OZ), MUM_DAY = V(6.9, -3.5 + OZ);
 const ring = (deg, r) => [+(HOME_OUT.x - r * Math.cos(deg * Math.PI / 180)).toFixed(2), +(HOME_OUT.z + r * Math.sin(deg * Math.PI / 180)).toFixed(2)]; // a point r m from the hero's spot, deg° round from west (0) through south (90)
 const ARC = { ngazwe: ring(5, 2.3), maythu: ring(35, 2.1), chocho: ring(62, 2.2), phoekyaw: ring(105, 2.4) };
 const LANE_IN = { ngazwe: [-5.0, -2.4], maythu: [-5.1, -2.0], chocho: [-4.7, -2.7] };
-const BIKE_PARK = V(-2.95, -1.7), BUCKET_SPOT = V(BTOP.x, BTOP.z + .55);
+const BIKE_PARK = V(-2.95, -1.7), BUCKET_SPOT = m1.spot;
 const HUDDLE = V(HOME_OUT.x - 2.3, HOME_OUT.z + 1.0);        // the ring of five (1-2)
 const LOT_FRONT = V(L.STAGE.x, L.STAGE.z + 1.9);              // you come back to the lot here (1-9)
 const BOWL_AT = V(5.9, -1.0);                                   // the lot's north-east corner, on the road edge: where Nga Zwe sets the bowl down (1-9) and it is gone (1-10)
@@ -351,7 +354,6 @@ const CUES = {
   },
   // 1-4 … 1-8: the staging a script row names (stubs; the missions are T23b / T23c)
   bell: () => { phoekyaw.act('ring'); W.onFx?.('bike', phoekyaw.g.position); },
-  vendorSplash: async () => { face(ngazwe, vendor); ngazwe.anim.play('splash'); await wait(.6); vendor.anim.play('laugh'); await wait(.8); }, // 💦 the vendor sprinkles her greens over the kids; he splashes back with the bowl
   cutHouse: () => cut(() => { for (const c of [htoohtoo]) { c.g.position.set(L.DAD.x + 1.2, ground(L.DAD.x + 1.2, L.DAD.z + .8), L.DAD.z + .8); c.anim.setLoop('idle'); }
     put(hero, L.DAD.x - 1.2, L.DAD.z + 2.4, Math.PI); face(hero, umyint); face(umyint, hero); crew.ring(V(L.DAD.x, L.DAD.z), { r: 2.5 }); }),
   cutTree: () => cut(() => { const t = L.SCHOOL_TREE; htoohtoo.g.position.set(t.x - 1.4, ground(t.x - 1.4, t.z), t.z); htoohtoo.anim.setLoop('idle'); put(hero, t.x + 1.0, t.z - 2.6, 0); crew.ring(V(t.x, t.z), { r: 2.8 }); face(htoohtoo, hero); }),
@@ -444,6 +446,7 @@ async function thuraPass() { // 1-9, in the background: ④'s boy with his baske
   thura.anim.play('pick'); await wait(.7); ngazwe.ch.tool = 'none'; ngazwe.ch.bowlAt = null; // the bowl is gone
   await walk(thura, [[10.2, -2.3], [10.2, -6]], 'walk', 12); hide(thura);
 }
+Object.assign(CUES, m1.cues); // 1-4: bucketDown, clothDown, vendorSplash
 const runCue = (k, id) => { if (k.startsWith('goal:')) { day.goal(GOALS[k.slice(5)]); return; } return CUES[k]?.(id); };
 // story bubbles (「ဟာ」 at the slip, 「ဒင်း」 over ④'s yard): our own HTML, because world.js hides its speech layer while a scene
 // is busy (body.busy #bubbles) — and these two only ever happen inside one. Timed in game time, so a slow frame can't eat them.
@@ -608,10 +611,10 @@ async function scene111in() {
   await story.play('1-11'); hud.cinematic(true);
 } // (the night ends on a black screen and the card: no control back)
 
-// ---------- the five activities (acts.js): where each starts. T23b / T23c set ACTS[id].mission; until then a stub (stubs.js) stands in ----------
+// ---------- the five activities (acts.js): where each starts. ACTS[id].mission: 1-4 is M1 (m1.js, T23b); the rest a stub (stubs.js) until T23b / T23c ----------
 const gp = c => V(c.g.position.x, c.g.position.z);
 const ACTS = {
-  '1-4': { who: 'auntsein', label: 'ပိတ်စ — အန်တီစိန်', at: () => BUCKET_SPOT, r: 3.6, stage: () => crew.ring(gp(auntie), { r: 2.5 }) },
+  '1-4': { who: 'auntsein', label: 'ပိတ်စ — အန်တီစိန်', at: () => BUCKET_SPOT, r: 3.6, stage: () => m1.stage('bucket'), mission: m1.mission },
   '1-5': { who: 'ubatin', label: 'အသံချဲ့စက် — ဦးဘတင်', at: () => V(UNCLE.x, UNCLE.z), r: 3.6, stage: () => crew.ring(gp(uncle), { r: 2.2 }) },
   '1-6': { who: 'umyint', label: 'ပိတောက်ပန်း — မူလတန်းကျောင်း', at: () => L.SCHOOL_TREE, r: 4.6, stage: () => { const t = L.SCHOOL_TREE; htoohtoo.g.position.set(L.SWING.position.x, .22, L.SWING.position.z); crew.ring(V(t.x, t.z), { r: 3.0 }); } },
   '1-7': { who: 'kozaw', label: 'မီးကြိုး — ကိုဇော်', at: () => V(L.LIGHTS.x, L.LIGHTS.z), r: 3.6, stage: () => crew.ring(gp(kozaw), { r: 2.2 }) },
@@ -729,7 +732,7 @@ $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden 
 // ---------- go ----------
 stage(S.step); save();
 W.start();
-if (DEBUG) window.zone = { W, S: () => S, day, story, director, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES,
+if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES,
   talking: () => hud.talking(), mini: () => hud.mini(), stage, bench, bowlOnBench, ARC, pails, bike, BOWL_AT, MONK, HUDDLE, fast: false,
   // tests: do what the goal points at — go there and press E (an auto spot just needs you there)
   next() {
@@ -738,7 +741,7 @@ if (DEBUG) window.zone = { W, S: () => S, day, story, director, rooms: ROOMS, in
     const at = s.stand?.() ?? s.at().clone().add(V(s.auto ? .4 : .25, s.auto ? .4 : .25)), lab = s.label(); hero.g.position.set(at.x, W.ground(at.x, at.z), at.z); W.snapCam();
     if (!s.auto) s.run(); return lab ?? 'auto';
   },
-  choose(k) { const b = k === 'later' ? $('mclose') : $('mlist').querySelector('button'); if (k === 'dots') $('mlist').querySelectorAll('button')[1]?.click(); else b?.click(); } }; // the menus: 'later' = 「ခဏ」 · 'now' / 'yes' = the first button · 'dots' = the second
+  choose(k) { const b = k === 'later' ? $('mclose') : $('mlist').querySelectorAll('button')[m1.debug.right ?? 0]; if (k === 'dots') $('mlist').querySelectorAll('button')[1]?.click(); else b?.click(); } }; // the menus: 'later' = 「ခဏ」 · 'now' / 'yes' = the first button (1-4's cart: the right one) · 'dots' = the second
 if (S.step !== 'pro') $('title').classList.add('gone'); // pro keeps the page's 「သင်္ကြန်ပွဲ」 title; scene11 shows the day's card itself
 ({ pro: scenePro, '1-1': scene11, '1-2': scene12, '1-3': scene13, '1-4': () => arm('1-4'), '1-5': () => arm('1-5'), '1-6': () => arm('1-6'), '1-7': () => arm('1-7'), '1-8': () => arm('1-8'), '1-9': () => arm('1-9'),
   '1-10': scene110, '1-11': scene111, done: () => day.card('ရက် ၂ — မကြာခင်') })[S.step]?.();

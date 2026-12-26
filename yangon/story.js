@@ -8,7 +8,7 @@
 //   voice — heard, not seen (off screen): the camera stays where it is
 // An activity scene (1-4 … 1-8): lines = the opening up to [mission စ]; beats = what the mission plays (mid*, branch beats wrong / bolt /
 // miss / shock / reset / done:broken), 'done' (or done:ok / done:broken) after it, 'tick' = May Thu's ✓ line; stub = the beats the T23a
-// stub plays after its press (default branch only), stubDone = the done variant it plays. T23b/c delete `stub`.
+// stub plays after its press (default branch only), stubDone = the done variant it plays. T23b/c delete `stub` (1-4: M1, m1.js).
 // Each line waits for the player (E / tap) — T16. ?autotalk brings back the timer.
 
 import { clusters } from './hud.js?v=9';
@@ -100,32 +100,42 @@ export const SCENES = {
   }, then: '1-4' },
   '1-4': { when: 'day', hour: 9, item: 'cloth', lines: [
     [null, null, { cue: 'bell' }],
-    ['hero', 'အန်တီစိန်! ပိတ်စ တစ်ချပ်လောက် ရနိုင်မလား{polite}။', { to: 'auntsein', act: 'shout' }],
-    ['auntsein', 'ဟယ် ကလေးတို့။ ရှိတယ်… ဒါဆို အန်တီ့ ဈေးလေး အရင် ဝယ်ပေးကြဦး။', { face: 'joy' }],
+    ['hero', 'အန်တီစိန်! ပိတ်စ တစ်ချပ်လောက် ရနိုင်မလား{polite}။', { to: 'auntsein', act: 'shout', shot: 'balcony' }],
+    ['auntsein', 'ဟယ် ကလေးတို့။ ရှိတယ်… ဒါဆို အန်တီ့ ဈေးလေး အရင် ဝယ်ပေးကြဦး။', { face: 'joy', shot: 'balcony' }],
+    [null, null, { cue: 'bucketDown' }], // (not awaited: it comes down while row 3 plays)
     ['phoekyaw', 'ကိစ္စမရှိဘူး။', { to: 'auntsein' }],
   ], beats: {
     mid1: [
-      ['auntsein', 'ချဉ်… (🚗ပီ ပီ!)… ရွက် တစ်စည်း! ခရမ်း… (🚗ပီ ပီ!)… သီး လေးလုံး! ပြီးတော့… (🛺ကလင် ကလင်!)… ဥ ဆယ်လုံး!', { act: 'call' }],
+      ['auntsein', 'ချဉ်… (🚗ပီ ပီ!)… ရွက် တစ်စည်း! ခရမ်း… (🚗ပီ ပီ!)… သီး လေးလုံး! ပြီးတော့… (🛺ကလင် ကလင်!)… ဥ ဆယ်လုံး!', { act: 'call', shot: 'balcony' }],
       ['ngazwe', 'ဘာတဲ့… ဘာရွက်တဲ့လဲကွ။', { to: 'hero', face: 'pout', act: 'hark' }],
     ],
     mid2: [
-      ['chocho', 'ချိုချို သိတယ်၊ အန်တီစိန် ဘဲဥ မကြိုက်ဘူးနော်။', { to: 'hero', face: 'sly', act: 'whisper' }],
+      ['chocho', 'ချိုချို သိတယ်၊ အန်တီစိန် ဘဲဥ မကြိုက်ဘူးနော်။', { to: 'hero', face: 'sly', act: 'whisper', shot: 'cart' }],
       [null, null, { cue: 'vendorSplash' }],
     ],
     wrong: [
-      ['auntsein', 'ဟဲ့ ဒါ ကန်စွန်းရွက်လေ! ပြန်လဲခဲ့။', { to: 'hero', face: 'joy' }],
+      ['auntsein', 'ဟဲ့ ဒါ ကန်စွန်းရွက်လေ! ပြန်လဲခဲ့။', { to: 'hero', face: 'joy', shot: 'balcony' }],
+    ],
+    // row 7 for the other two mistakes: only the noun swapped (docs/plans/T23b-m1.md §3 — for the creator to correct)
+    'wrong:fruit': [
+      ['auntsein', 'ဟဲ့ ဒါ ခရမ်းသီးလေ! ပြန်လဲခဲ့။', { to: 'hero', face: 'joy', shot: 'balcony' }],
+    ],
+    'wrong:egg': [
+      ['auntsein', 'ဟဲ့ ဒါ ဘဲဥလေ! ပြန်လဲခဲ့။', { to: 'hero', face: 'joy', shot: 'balcony' }],
     ],
     'done:ok': [
-      ['auntsein', 'တစ်လုံးမှ မကွဲဘူး! ကလေးတို့ တော်လိုက်ကြတာ။', { face: 'joy' }],
+      ['auntsein', 'တစ်လုံးမှ မကွဲဘူး! ကလေးတို့ တော်လိုက်ကြတာ။', { face: 'joy', shot: 'balcony' }],
+      [null, null, { cue: 'clothDown' }],
     ],
     'done:broken': [
-      ['auntsein', 'ကွဲတာတွေ ကြက်ဥကြော် လုပ်စားမယ်။ ဟိ', { face: 'joy' }],
+      ['auntsein', 'ကွဲတာတွေ ကြက်ဥကြော် လုပ်စားမယ်။ ဟိ', { face: 'joy', shot: 'balcony' }],
+      [null, null, { cue: 'clothDown' }],
     ],
     tick: [
       ['maythu', 'ပိတ်စ — ရပြီ။'],
       [null, null, { cue: 'pile' }],
     ],
-  }, stub: ['mid1', 'mid2'], stubDone: 'done:ok', then: '1-5' },
+  }, then: '1-5' },
   '1-5': { when: 'day', hour: 10, item: 'speaker', lines: [
     ['hero', 'ဦးဘတင်! မဏ္ဍပ်အတွက် အသံချဲ့စက် ငှားလို့ ရမလား{polite}။', { to: 'ubatin' }],
     ['ubatin', 'ရတာပေါ့! ဒါပေမဲ့ ဦးလေးရဲ့ ရွှေဝါ မနက်ကတည်းက ဘယ်ရောက်သွားမှန်း မသိဘူး။', { face: 'worry' }],
