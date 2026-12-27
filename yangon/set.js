@@ -4,7 +4,7 @@
 // Everything here is scenery: it is baked into a few meshes at start (world.bake). People and what they do live in main.js / story.js.
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL } from '../world.js?v=31';
+import { PAL } from '../world.js?v=33';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 // T12 (issue #41 §2): ① lanes ×1.5. The lot side stays put (the back lane's south edge, the side lane's east edge, the east
@@ -180,17 +180,18 @@ export function buildSet(W) {
         box(.62, .95, .06, '#6b5a7a', ux - .5, y + .05, D / 2, o);
         box(.5, .55, .06, PAL.frame, ux + .55, y + .38, D / 2, o); box(.4, .45, .08, PAL.window, ux + .55, y + .43, D / 2, o);
         const awning = ['#3f7fc0', '#3f8a6a', '#9a3a3a'][(u + f * 2 + no) % 3]; // the iron-cage balcony and its awning (blue, green or red), else the plain one
-        if (!part(W, 'flat-balcony', g, ux, y + .04, D / 2, { recolour: (c, n) => n === 'flat_awning' ? awning : n === 'flat_concrete' ? wall : c })) {
+        const open = (no === 32 && u === 3 && f === 2) || (no === 18 && u === 1 && f === 1); // T23b: the plain balcony, no washing — Auntie Sein's (M1), Shwe Wa's rail (M2): both are seen from the lane
+        if (open || !part(W, 'flat-balcony', g, ux, y + .04, D / 2, { recolour: (c, n) => n === 'flat_awning' ? awning : n === 'flat_concrete' ? wall : c })) {
           box(UW - .3, .08, .55, PAL.frame, ux, y, D / 2 + .27, o); box(UW - .3, .36, .06, wall, ux, y + .08, D / 2 + .52, o); box(UW - .26, .05, .1, PAL.frame, ux, y + .44, D / 2 + .52, o);
         }
         if (u > 0) part(W, 'flat-lattice', g, ux - UW / 2, y, D / 2, { sx: .6 }); // breeze-block strip between the units
         mesh(new THREE.PlaneGeometry(.5, .9), stain, ux + (rnd() - .5) * 1.4, y - .45, D / 2 + .005, { ...o, cast: false });
         const r = rnd();
         if (r < .45) { // laundry line: longyi, a shirt, a towel
-          box(UW - .4, .015, .015, '#efe3c8', ux, y + .92, D / 2 + .4, o);
+          if (!open) box(UW - .4, .015, .015, '#efe3c8', ux, y + .92, D / 2 + .4, o);
           let x = ux - .95;
           for (let k = 0; k < 3 + (rnd() * 2 | 0); k++) { const w = .2 + rnd() * .22, h = .3 + rnd() * .35, cl = pick(['#a8434a', '#4a5aa8', '#f2c14e', '#fff6ea', '#3f7a5a', '#e9a0b4', '#7a4a9a']);
-            box(w, h, .02, cl, x + w / 2, y + .92 - h, D / 2 + .4, { ...o, cast: false }); x += w + .07; }
+            if (!open) box(w, h, .02, cl, x + w / 2, y + .92 - h, D / 2 + .4, { ...o, cast: false }); x += w + .07; } /* (open: every rnd() still drawn, or the town re-rolls) */
         } else if (r < .7) for (const px of [-.8, -.45, .7]) { cyl(.09, .07, .14, '#c0683f', ux + px, y + .44, D / 2 + .52, 8, o); mesh(new THREE.IcosahedronGeometry(.15, 0), PAL.leafLight, ux + px, y + .68, D / 2 + .52, o); }
         if (rnd() < .3) { const d = mesh(new THREE.SphereGeometry(.22, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#e9e6ea', ux + 1.05, y + 1.05, D / 2 + .25, o); d.rotation.x = 1.2; } // satellite dish
         else if (rnd() < .35) box(.45, .3, .25, '#e9e6ea', ux + 1.0, y + .8, D / 2 + .15, o); // aircon box

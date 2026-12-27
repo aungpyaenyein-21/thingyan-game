@@ -5,8 +5,8 @@
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL } from '../world.js?v=31';
-import { ROAD, glbTrishaw } from './set.js?v=35';
+import { PAL } from '../world.js?v=33';
+import { ROAD, glbTrishaw } from './set.js?v=38';
 
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const { THREE, scene, bean, mesh, box, cyl, textTex, bubbleTex, rnd, pick } = W;
@@ -52,6 +52,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   function stepDriver(v, dt) {
     const p = v.g.position, t = v.path[v.pi], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
     if (d < .15 || inQuiet(t.x, t.z)) { if (++v.pi >= v.path.length) { drivers.delete(v); v.moving = false; const r = v.arrive; v.arrive = null; r(); } return; }
+    if (clear && W.time() < clear.until) { const c = clear.at, dn = Math.hypot(p.x - c.x, p.z - c.z); if (dn > 5 && dn < 16 && Math.hypot(p.x + dx / d * .3 - c.x, p.z + dz / d * .3 - c.z) < dn) { v.moving = false; return; } } // T23b: a story scene on — nothing rides in on it: one coming in waits 5–16 m out (one within 5 m goes on its way; the talk camera frames round it)
     const sx = Math.sin(v.g.rotation.y) * (v.side || 0), sz = Math.cos(v.g.rotation.y) * (v.side || 0); // a sidecar sweeps its own strip
     const what = blockedAhead(v, p.x, p.z, dx / d, dz / d, 1.4, .15) || (v.side ? blockedAhead(v, p.x + sx, p.z + sz, dx / d, dz / d, 1.2, .2) : null);
     v.blockT = what ? (v.blockT || 0) + dt : 0; v.moving = !what || (what !== 'you' && v.blockT > (v.giveUp ?? 1e9)); // never through you
@@ -296,6 +297,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
         scene.add(fare.g); fare.g.position.set(12.0, ground(12, 15.5), 15.5); fare.anim.setLoop('idle'); fare.anim.play('standup'); await wait(.6);
         shopper(fare, 0);
       }
+      await until(() => !clear); /* T23b: home is by the side lane, where scenes play: it waits at the market till the scene is over */
       await drive(trike, TRIKE_BACK);
     }
   }
