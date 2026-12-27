@@ -40,6 +40,30 @@ const FONT = '"Myanmar Sangam MN","Noto Sans Myanmar",Padauk,sans-serif';
 // camBounds = { x0, x1, z0, z1 }: on a big map the camera centres on you, kept inside this rect; view = default zoom
 // camera: 'iso' (the original fixed orthographic view — war.html until T3) | 'orbit' (T2: perspective, turns in 45° steps, camera.js)
 // surround: { rects } — orbit only: ground, streets running on and a low town outside the island (sky.js createSurround)
+// T24: a loaded model as one mesh per material (and shadow flags), in the model's own space: fewer draw calls. Nodes keep() names
+// stay as they are, with what hangs under them (they move: wheel_*); skinned, morphing or multi-material meshes stay too.
+// A mirrored piece has its triangles turned back. Clones of the result share its geometry.
+export function lump(root, keep = () => false) {
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), groups = new Map(), m = new THREE.Matrix4();
+  const walk = o => { if (o !== root && keep(o)) return; for (const c of [...o.children]) walk(c);
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || o.geometry.morphAttributes.position) return;
+    const g = o.geometry.clone().applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld));
+    if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+    if (m.determinant() < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; }
+    const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
+    if (!groups.has(key)) groups.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, geos: [], src: [] });
+    groups.get(key).geos.push(g); groups.get(key).src.push(o); };
+  walk(root);
+  for (const { mat, cast, recv, geos, src } of groups.values()) {
+    if (geos.length < 2) continue; // one piece: leave it
+    const names = Object.keys(geos[0].attributes).filter(k => geos.every(g => g.attributes[k]));
+    for (const g of geos) { for (const k of Object.keys(g.attributes)) if (!names.includes(k)) g.deleteAttribute(k); g.morphAttributes = {}; g.clearGroups(); }
+    const one = new THREE.Mesh(mergeGeometries(geos), mat); one.castShadow = cast; one.receiveShadow = recv; root.add(one);
+    for (const o of src) o.removeFromParent();
+  }
+  return root;
+}
+
 export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, camClamp = 4, camBounds, view = 15, seed = 20270413, camera = 'iso', surround = null } = {}) {
   const ORBIT = camera === 'orbit';
   let B = bounds ?? { x0: -half, x1: half, z0: -half, z1: half };
@@ -515,7 +539,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
 
   // ---------- loop ----------
   const RIGHT = new THREE.Vector3(1, 0, -1).normalize(), UP = new THREE.Vector3(-1, 0, -1).normalize(), oR = new THREE.Vector3(), oF = new THREE.Vector3();
-  const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v3 = new THREE.Vector3(), fv = new THREE.Vector3(), fv2 = new THREE.Vector2();
+  const tmp = new THREE.Matrix4(), eu = new THREE.Euler(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v3 = new THREE.Vector3(), fv = new THREE.Vector3(), fv2 = new THREE.Vector2();
   const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   const clock = new THREE.Clock(); let T = 0;
   const ndc = new THREE.Vector3();
@@ -660,7 +684,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         const p = pet[i]; p.s += dt;
         p.p.y -= dt * .45; p.p.x += Math.sin(p.s * 1.7) * dt * .35; p.p.z += Math.cos(p.s * 1.3) * dt * .25;
         if (p.p.y < .08) { p.p.y = .08; if (p.s > 30) { p.p.copy(flowerSpots[(rnd() * flowerSpots.length) | 0]); p.s = 0; } }
-        q.setFromEuler(new THREE.Euler(p.p.y > .1 ? p.s * 2 : -Math.PI / 2, p.s, 0));
+        q.setFromEuler(eu.set(p.p.y > .1 ? p.s * 2 : -Math.PI / 2, p.s, 0)); // (T24: one scratch Euler, not one per petal a frame)
         petals.setMatrixAt(i, tmp.compose(p.p, q, sc.setScalar(1)));
       }
       petals.instanceMatrix.needsUpdate = true; q.identity();
@@ -810,7 +834,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       for (const c of added) c.removeFromParent();
       scene.add(s); s.updateMatrixWorld(true); occ.box.setFromObject(s); occ.mats = [...mats.values()];
       for (const k of occ.mats) { if (k.userData.base.emissive) k.emissive.copy(k.userData.base.emissive); fadeTo(k, occ.a); }
-      prewarm(occ.mats, s); W.onHero?.(url, s);
+      lump(s); prewarm(occ.mats, s); W.onHero?.(url, s);
     }).catch(e => console.warn('hero: keeping the stand-in for', url, e.message));
     return r;
   }

@@ -4,7 +4,7 @@
 // Everything here is scenery: it is baked into a few meshes at start (world.bake). People and what they do live in main.js / story.js.
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL } from '../world.js?v=34';
+import { PAL, lump } from '../world.js?v=34';
 import { has, hang, parts, place, dice } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
@@ -761,7 +761,7 @@ let trishawP = null;
 export function glbTrishaw(g) {
   const old = g.children.filter(o => o.isMesh), wheels = [];
   trishawP ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('../art/trishaw.glb', import.meta.url).href))
-    .then(gl => gl.scene, e => { console.warn('trishaw.glb not loaded; code-built trishaw', e?.message || e); return null; });
+    .then(gl => lump(gl.scene, o => o.name.startsWith('wheel_')), e => { console.warn('trishaw.glb not loaded; code-built trishaw', e?.message || e); return null; }); // T24: one mesh per material but the wheels
   trishawP.then(src => {
     if (!src) return;
     const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; if (o.name.startsWith('wheel_')) wheels.push(o); });
