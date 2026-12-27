@@ -44,8 +44,8 @@
   @media (prefers-reduced-motion:reduce){#dlg.ready small{animation:none;opacity:.9}}
   #dlg.say #dtext{font-style:italic;opacity:.85}
   #toast{left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 18px;font-size:16px;background:var(--gold);z-index:4}
-  #area{left:50%;top:32%;transform:translate(-50%,-50%);padding:10px 26px;font-size:22px;opacity:0;transition:opacity .5s;pointer-events:none;background:rgba(90,53,80,.82);color:#fff6ea}
-  #area.on{opacity:1}
+  #area{left:14px;top:calc(var(--goalb,6px) + 8px);padding:2px 12px;font-size:13px;line-height:1.7;opacity:0;transition:opacity .25s;pointer-events:none;border-radius:10px} /* T26 B7: a strip under the goal line (hud.js area() places it) */
+  #area.on{opacity:1} body:is(.busy,.cine) #area{opacity:0} body.busy #hint{visibility:hidden}
   #title{left:50%;top:38%;transform:translate(-50%,-50%);padding:14px 28px;text-align:center;font-size:24px;line-height:1.6;pointer-events:none;transition:opacity 1.2s}
   #title.gone{opacity:0}
   #title small{display:block;font-size:14px;opacity:.7}
@@ -71,6 +71,10 @@
   @media (max-width:640px){#menu.side{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));right:16px;max-height:52%}}
   #mlist button:disabled{cursor:default;opacity:.55}
   #mlist button:focus-visible,#mclose:focus-visible,#end button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+  #menu.low{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(560px,calc(100% - 32px));padding:10px 14px} /* T26 B7: a story's question, in the lower third */
+  #menu.low:not([hidden]){display:flex;flex-wrap:wrap;gap:8px} #menu.low #mtitle{flex-basis:100%;margin:0} #menu.low #mlist{flex:1 1 60%;flex-wrap:nowrap} #menu.low #mlist button{flex:1 1 0;justify-content:center;min-height:44px}
+  #menu.low #mclose{flex:0 1 28%;margin-top:0;min-height:44px}
+  #where.big #map{width:320px;height:263px} /* T26 B6: a click opens it on a desktop too */ #where{cursor:pointer} body:has(#where.big) #goal{max-width:calc(100% - 340px)}
   #mclose{margin-top:10px;justify-content:center;background:var(--ink);color:#fff6ea;border-color:var(--ink)}
   #mini{left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:10px 16px 12px;cursor:pointer;text-align:center;font-size:15px;z-index:4}
   #mini small{display:block;font-size:12px;opacity:.65;margin-top:6px}
@@ -137,7 +141,7 @@
     #where{right:calc(60px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));padding:4px 6px 6px;font-size:10px;line-height:1.4;border-radius:12px;cursor:pointer}
     #map,#where #map{width:96px;height:79px;margin-top:3px}
     #where:not(.big) :is(#bag,#stage){display:none}
-    #where.big{z-index:6} #where.big #map{width:200px;height:164px}
+    #where.big{z-index:6} #where.big #map{width:240px;height:197px}
     #opt{display:block;position:fixed;z-index:4;right:max(10px,env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--paper);color:var(--ink);font-size:22px;line-height:42px;box-shadow:0 3px 0 rgba(90,53,80,.18)}
     #opts{display:none}
     body.opts #opts{display:flex;flex-direction:column;gap:8px;position:fixed;z-index:6;right:max(10px,env(safe-area-inset-right,0px));top:calc(60px + env(safe-area-inset-top,0px));width:190px;padding:10px;border-radius:14px;background:var(--paper);box-shadow:0 3px 0 rgba(90,53,80,.18)}
@@ -179,6 +183,7 @@
     #end h2{font-size:18px} #end p{font-size:14px} #end button,#confirm button,#pick button{margin-top:6px;min-height:40px;padding:6px}
     #mini{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
     #menu{max-height:calc(100% - 20px)}
+    #mini{left:16px;right:auto;transform:none;width:min(300px,36vw);padding:8px 12px 10px;font-size:14px} /* T26 B7: beside the climber (1-6), not over him */
     #credits{max-height:calc(100vh - 20px)}
     #turn{bottom:calc(190px + env(safe-area-inset-bottom,0px))} /* under the map, above the tool button */
     body.opts :is(#where,#turn){display:none!important} /* the ⚙ list takes the right column; any tap closes it */
@@ -204,13 +209,13 @@
   #paper .blot{position:absolute;right:-18px;top:-12px;width:120px;height:104px;pointer-events:none;mix-blend-mode:multiply;border-radius:46% 54% 50% 50%;
     background:radial-gradient(ellipse at 50% 50%,rgba(110,160,210,.35) 0 38%,rgba(110,160,210,.18) 39% 62%,transparent 64%)}
   #paper .x{display:block;position:sticky;bottom:12px;box-shadow:0 2px 10px rgba(90,53,80,.35);margin:10px 0 0 auto;min-height:44px;padding:6px 18px;border:0;border-radius:10px;background:var(--ink);color:#fff6ea;font:inherit;font-size:15px;cursor:pointer}
-  #pin{left:max(10px,env(safe-area-inset-left,0px));top:calc(86px + env(safe-area-inset-top,0px));z-index:3;width:52px;height:64px;padding:6px 4px;border:0;border-radius:3px 3px 3px 14px;box-sizing:border-box;cursor:pointer;color:#3d3a63;font:inherit;font-size:13px;
+  #pin{left:max(10px,env(safe-area-inset-left,0px));top:max(86px,calc(var(--goalb,0px) + 8px));z-index:3;width:52px;height:64px;padding:6px 4px;border:0;border-radius:3px 3px 3px 14px;box-sizing:border-box;cursor:pointer;color:#3d3a63;font:inherit;font-size:13px;
     background:#fbf6ea repeating-linear-gradient(transparent 0 11px,rgba(122,143,208,.35) 11px 12px);transform:rotate(-3deg);display:flex;align-items:flex-end;justify-content:center}
   #pin b{font-weight:normal;background:var(--gold);border-radius:8px;padding:0 5px}
   #pin.drop{animation:pdrop .45s ease-out} @keyframes pdrop{from{transform:translate(160px,120px) scale(5) rotate(0)}}
   #pin.wiggle{animation:pwig 1s} @keyframes pwig{10%,50%,90%{transform:rotate(-12deg)}30%,70%{transform:rotate(8deg)}}
   @media (prefers-reduced-motion:reduce){#pin.drop,#pin.wiggle,#paper li .tick.new{animation:none}}
-  @media (pointer:coarse){#pin{top:calc(56px + env(safe-area-inset-top,0px))}}
+  @media (pointer:coarse){#pin{top:max(56px,calc(var(--goalb,0px) + 8px))}}
   @media (max-width:640px){#paper{top:calc(112px + env(safe-area-inset-top,0px));transform:translate(-50%,0) rotate(-.4deg);max-height:calc(100% - 128px)} #paper .sheet{font-size:15px;padding-right:12px}}
   @media (orientation:landscape) and (max-height:500px){#paper{left:10px;top:10px;transform:rotate(-.3deg);width:calc(100% - 215px);max-height:calc(100% - 20px)} #paper .sheet{padding:14px 12px 8px 38px;font-size:14px;line-height:24px}}
 </style>
