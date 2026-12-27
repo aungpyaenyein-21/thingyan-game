@@ -40,7 +40,9 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
   const lit = (g, on) => { for (const b of g.userData.bulbs) b.material.color.copy(on ? b.userData.glow : DIM); };
 
   // ---------- signs: 「!」 over a kid, 「ဗျိ ဗျိ!」 over the plug, the puff of smoke, the soot; the edge arrows on a narrow screen ----------
-  const bang = kids.map(k => { const s = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex('❗'), depthWrite: false }))); s.scale.set(.6, .42, 1); s.position.y = 1.55; s.visible = false; k.g.add(s); return s; });
+  const BANG = bubbleTex('❗'), TEACH = bubbleTex('💦 ပက်လိုက်!'); // T26 A4c: over the first kid, who waits to be splashed
+  const bang = kids.map(k => { const s = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: BANG, depthWrite: false }))); s.scale.set(.6, .42, 1); s.position.y = 1.55; s.visible = false; k.g.add(s); return s; });
+  const sign = (i, teach) => { const b = bang[i]; b.material.map = teach ? TEACH : BANG; b.scale.set(teach ? 1.5 : .6, .42, 1); };
   const zap = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex('ဗျိ ဗျိ!'), depthWrite: false }))); zap.scale.set(1.5, .47, 1); zap.position.set(PLUG.x, 1.25, PLUG.z); zap.visible = false; scene.add(W.keep(zap));
   const soot = mesh(new THREE.SphereGeometry(.33, 14, 10), new THREE.MeshBasicMaterial({ color: '#2b2730', transparent: true, opacity: .6, depthWrite: false }), 0, -.26, .02, { parent: kozaw.ch.head, cast: false }); soot.visible = false;
   const smokeM = new THREE.MeshBasicMaterial({ color: '#8f8794', transparent: true, opacity: .7, depthWrite: false });
@@ -60,6 +62,7 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
   function away(s) { s.st = null; s.k.g.visible = false; bang[K.indexOf(s)].visible = false; s.k.anim.setLoop('idle'); }
   function spawn(s) { // in from one end of the lane, 6 m from the plug, bucket up and a 「!」 from the first step
     s.side = M.side; M.side = -M.side; s.st = 'in'; s.t = 0; s.k.cool = 0; s.k.dry = false;
+    s.teach = !M.taught; M.taught = true; s.wait = 0; sign(K.indexOf(s), s.teach); // T26 A4c: the mission's first kid teaches: half speed, stops 1 m outside the ring under 「💦 ပက်လိုက်!」 until splashed (≤ 6 s)
     put(s.k, PLUG.x + s.side * SPAWN, LANE.z + .05, s.side > 0 ? -Math.PI / 2 : Math.PI / 2); s.k.anim.setLoop('walk'); bang[K.indexOf(s)].visible = true; M.spawned++;
   }
   function hit(s) { if (s.st !== 'in' && s.st !== 'swing') return; s.st = 'hit'; s.t = 0; M.hits++; bang[K.indexOf(s)].visible = false; s.k.anim.soak?.(); s.k.anim.play('laugh'); }
@@ -88,8 +91,11 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
       if (s.st === 'hit') { if ((s.t += dt) > .7) { s.st = 'off'; s.k.anim.setLoop('run'); s.k.g.rotation.y = s.side > 0 ? Math.PI / 2 : -Math.PI / 2; } continue; }
       if (s.st === 'off') { p.x += s.side * 2.6 * dt; if (Math.abs(p.x - PLUG.x) > SPAWN + .5) away(s); continue; }
       if (!go) continue;
-      if (s.st === 'in') { const d = dist(p, PLUG); if (d <= RING_R + .05) { s.st = 'swing'; s.t = 0; s.k.anim.play('splash'); face(s.k, PLUG); continue; }
-        const st = Math.min(d - RING_R, WALK * dt); p.x += (PLUG.x - p.x) / d * st; p.z += (PLUG.z - p.z) / d * st; face(s.k, PLUG); }
+      if (s.st === 'in') { const d = dist(p, PLUG), stop = s.teach && s.wait < 6 ? RING_R + 1 : RING_R;
+        if (stop > RING_R && d <= stop + .02) { s.wait += dt; if (s.k.anim.loop !== 'idle') s.k.anim.setLoop('idle'); face(s.k, PLUG); if (s.wait >= 6) sign(K.indexOf(s), false); continue; }
+        if (s.k.anim.loop !== 'walk') s.k.anim.setLoop('walk');
+        if (d <= RING_R + .05) { s.st = 'swing'; s.t = 0; s.k.anim.play('splash'); face(s.k, PLUG); continue; }
+        const st = Math.min(d - stop, WALK * (s.teach ? .5 : 1) * dt); p.x += (PLUG.x - p.x) / d * st; p.z += (PLUG.z - p.z) / d * st; face(s.k, PLUG); }
       else if (s.st === 'swing' && (s.t += dt) > SWING) { jet(V(p.x, p.z, 1.0), V(PLUG.x, PLUG.z, .6), { n: 18, t: .4, own: s.k.g }); s.st = 'off'; s.k.anim.setLoop('run'); s.k.g.rotation.y = s.side > 0 ? Math.PI / 2 : -Math.PI / 2; M.ev = M.ev ?? 'shock'; }
     }
     if (!go) return;
@@ -99,7 +105,7 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
       M.nzT = NZ_EVERY; face(ngazwe, s.k); ngazwe.anim.play('handsplash'); const k = s; setTimeout(() => hit(k), 350); jet(V(ngazwe.g.position.x, ngazwe.g.position.z, 1.0), V(s.k.g.position.x, s.k.g.position.z, 1.0), { n: 10, t: .35, own: ngazwe.g }); break; }
     // the clock and who comes next: first alone after 2 s, then every 4.5 s, from 12 s on every 3.5 s, sides in turn, never more than 2, none in the last 4 s
     M.clock = Math.max(0, M.clock - dt); M.elapsed += dt; showGoal();
-    if (M.clock > 4 && M.spawned < maxKids() && (M.nextT -= dt) <= 0) { const s = K.find(s => !s.st); if (s) { spawn(s); M.nextT = gapNow(); } }
+    if (M.clock > 4 && M.spawned < maxKids() && !K.some(s => s.teach && s.st === 'in') && (M.nextT -= dt) <= 0) { /* (nobody new while the first one waits to be splashed) */ const s = K.find(s => !s.st); if (s) { spawn(s); M.nextT = gapNow(); } }
     if (M.clock <= 0 && !M.ev) M.ev = 'win';
     // the edge arrows: a kid off screen (an upright phone sees less of the lane)
     K.forEach((s, i) => { const e = edges[i]; if (s.st !== 'in' && s.st !== 'swing') { e.style.display = 'none'; return; }
@@ -150,12 +156,13 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
   }
 
   async function mission(ctx) {
-    Object.assign(M, { on: true, phase: 'p1', hung: 0, lift: 0, restarts: 0, told: false, shocks: 0, hits: 0, ev: null, side: 1 });
+    Object.assign(M, { on: true, phase: 'p1', hung: 0, lift: 0, restarts: 0, told: false, shocks: 0, hits: 0, ev: null, side: 1, taught: false });
     strings.forEach(g => { g.visible = false; lit(g, false); });
     life.clearFor(600, LANE); // the knot of people and the squatting shoppers off the lane for the whole mission (main.js's story.play would let them back 8 s after each line)
     const keep = setInterval(() => { if (M.on) life.clearFor(600, LANE); else clearInterval(keep); }, 3000);
     onAction0 = W.onAction; const own = onAction0; W.onAction = () => performance.now() < M.lockUntil ? true : own(); // rows 5 and 6: E is also the splash button, so their first .6 s ignore it
     phoekyaw.paired = true; holdFoot(0); await climb(0);
+    if (debug.skip) { strings.forEach(g => { g.visible = true; }); M.hung = 3; } else /* (checks: debug.skip = straight to the plug box) */
     for (let i = 0; i < 3; i++) {
       roam(GOAL.coil(i + 1)); await ctx.press('မီးကြိုးခွေ ယူ', () => STALL);
       held = true; take(holdable('basket', 'မီးကြိုးခွေ', look)); hud.toast('+ မီးကြိုးခွေ');
@@ -205,7 +212,7 @@ W.orbit?.focus(V(PLUG.x, LANE.z, .4), portrait ? { dist: 16, az: -Math.PI / 2, e
     },
   };
   const shots = { zaw: { target: V(LADX[0] + 1.3, LAD_Z + .58, .96), dist: 2.6, az: .98, elev: .65 }, zawHero: { target: V(LADX[0] + 1.3, LAD_Z + .58, .96), dist: 3.2, az: -1.18, elev: .65 }, /* rows 0-2, the two face to face across the lane's north side: his lines from the lane's south-east, yours from its south-west, each face three-quarter (free framing on a phone went 8 m out, a stall's post down the middle) */ tick: { get target() { const p = maythu.g.position; return V(p.x - .4, p.z + .25, .8); }, dist: 3.2, az: -1.571, elev: .65 }, /* May Thu's ✓, to you at the west end: from the lane's west, like `thanks`, not over the counter */ plug: { target: V(PLUG.x + .4, PLUG.z - .2, 1.0), dist: 3.2, az: -1.72, elev: .3 }, thanks: { get target() { const p = kozaw.g.position; return V(p.x, p.z, 1.0); }, dist: 2.8, az: -1.25, elev: .25 } }; // row 4: Ko Zaw by the plug box, from the lane's west (the free framing, from above, had a shed's edge over his face on a phone) · row 7: by his stall, from the lane's west (the south shed's edge hid him from the free framing)
-  const debug = { M, K, ring, strings, ladder, LADX, PLUG, STALL, win() { if (M.phase !== 'guard') return false; M.clock = 0; return true; }, shock() { if (M.phase !== 'guard') return false; M.ev = M.ev ?? 'shock'; return true; },
+  const debug = { skip: false, M, K, ring, strings, ladder, LADX, PLUG, STALL, win() { if (M.phase !== 'guard') return false; M.clock = 0; return true; }, shock() { if (M.phase !== 'guard') return false; M.ev = M.ev ?? 'shock'; return true; },
     state: () => ({ phase: M.phase, at: M.at, up: M.up, hung: M.hung, lift: +M.lift.toFixed(2), clock: +M.clock.toFixed(1), zaps: M.zaps, restarts: M.restarts, shocks: M.shocks, hits: M.hits, spawned: M.spawned, ring: ring.visible,
       kids: K.map(s => s.st && { st: s.st, x: +s.k.g.position.x.toFixed(2), z: +s.k.g.position.z.toFixed(2), d: +dist(s.k.g.position, PLUG).toFixed(2) }), lit: strings.map(g => g.visible && g.userData.bulbs[0].material.color.r > 1), shocking: M.shocking, ladder: ladder.visible }) };
   return { mission, cleanup, stage, marks, cues, shots, debug };

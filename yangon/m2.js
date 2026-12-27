@@ -15,11 +15,12 @@ const GOAL = { find: 'ရွှေဝါကို ရှာ — ခြေရာ 
 const R = 3.4, RW = 2.6, NEAR = 1.4, SHOW = 9, FILL = .8; // the circle round her · round the fish · tiptoed this close she trots on · drawn from · seconds of running that make her bolt
 const COL = { ok: '#5fe08a', warn: '#f2c14e', bad: '#e0574f' };
 
-// deps: W, hud, day, crew, PEOPLE, L (set.js), cart (the customers' side of the vegetable cart), put, face, wait, jet, holdable, take, letGo, stray (the ward's other cat), playing() (a story line is on)
-export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, jet, holdable, take, letGo, stray, playing }) {
+// deps: W, hud, day, crew, PEOPLE, L (set.js), cart (the customers' side of the vegetable cart), put, face, wait, jet, holdable, take, letGo, stray (the ward's other cat), playing() (a story line is on), bubble(text, at, secs) (main.js cueBubble: a line that needs no tap)
+export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, jet, holdable, take, letGo, stray, playing, bubble = () => {} }) {
   const { THREE, scene, mesh, cyl, bubbleTex } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
   const { hero, ubatin: uncle, phoekyaw, chocho } = PEOPLE;
   const flat = p => V(p.x, p.z), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const near = (p, h = hero.g.position) => Math.min(dist(h, p.base), dist(h, p.at)); // T26 A4a: how near you are to her — to the circle's centre or, on the ground, right under her: she hears you from any side you can reach
   // ---------- where she goes (today's map) ----------
   const B = L.flatsB.bal(1, 1), C0 = L.CAR;
   const PERCH = [
@@ -106,7 +107,7 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     const moved = dist(hp, M.last) > .02; M.last.copy(hp); M.still = moved ? 0 : M.still + dt;
     // up on a perch: the circle, the alarm, her look
     if (['search', 'stand'].includes(M.phase) && perched()) {
-      const p = P(), d = dist(hp, p.base), run = hero.anim.loop === 'run';
+      const p = P(), d = near(p, hp), run = hero.anim.loop === 'run';
       M.inC = d < R;
       M.alarm = Math.min(1, Math.max(0, M.alarm + (M.inC && (run || (d < NEAR && M.alarm >= .4)) ? dt / FILL : -dt * .8))); // (ran right up to her: stopping there doesn't calm her)
       if (splash && dist(hp, cp) < 5) M.alarm = 1;
@@ -170,7 +171,7 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     stage(found);
   }
   const AMP_SOLID = { ...L.AMP.solid };
-  const debug = { win() { if (!M.on || M.auto) return false; M.auto = true; return true; }, cat, ring, tag, sign, paws: PAWS, M, PERCH,
+  const debug = { skip: false, win() { if (!M.on || M.auto) return false; M.auto = true; return true; }, cat, ring, tag, sign, paws: PAWS, M, PERCH,
     state: () => ({ phase: M.phase, at: M.at, alarm: +M.alarm.toFixed(2), out: M.out, moving: M.moving, perched: perched(), inC: M.inC, hearts: +M.hearts.toFixed(2), hint: M.hint, ring: ring.visible, prints: PAWS.count,
       cat: cat.g.visible ? cat.g.position.toArray().map(v => +v.toFixed(2)) : null, loop: cat.anim.loop, look: cat.anim.look, gait: hero.anim.loop, carry: !!carry, fish: fish && [fish.position.x, fish.position.z] }) };
 
@@ -178,16 +179,19 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     Object.assign(M, { on: true, phase: 'search', at: 0, alarm: 0, out: null, moving: false, hint: false, hintT: 0, best: 99, hearts: 0, shown: -1, mid: false, back: null });
     cat.g.visible = true; cat.g.position.copy(PERCH[0].at); cat.anim.setLoop('sit'); PAWS.count = 0; prints(TRAIL0);
     stray.g.visible = false; stray.held = true; crew.ambient(false);
-    W.gait = l => (l === 'walk' || l === 'jog') && ['search', 'stand'].includes(M.phase) && perched() && dist(hero.g.position, P().base) < R + .15 ? 'sneak' : l; // inside her circle he tiptoes by himself (keyboard and touch alike); running stays running · (+ .15: the loop is picked before this frame's step, the circle after it — without it the frame he steps in still walks)
+    W.gait = l => (l === 'walk' || l === 'jog') && ['search', 'stand'].includes(M.phase) && perched() && near(P()) < R + .15 ? 'sneak' : l; // inside her circle he tiptoes by himself (keyboard and touch alike); running stays running · (+ .15: the loop is picked before this frame's step, the circle after it — without it the frame he steps in still walks)
     roam(GOAL.find);
-    await until(() => perched() && dist(hero.g.position, PERCH[0].base) < R); day.goal(GOAL.slow); await ctx.play('mid1');
-    let told = false;
-    for (let i = 0; i < 2; i++) {
-      const how = await until(() => M.out).then(() => M.out); move(i + 1, how);
-      if (how === 'bolt') { if (!told) { told = true; await ctx.play('bolt'); } else hud.toast('ရွှေဝါ ထပ်ပြေးသွားပြီ — ခြေရာ 🐾 လိုက်'); }
-      roam(GOAL.find);
+    if (debug.skip) { M.at = 2; cat.g.position.copy(PERCH[2].at); put(hero, PERCH[2].base.x - 3, PERCH[2].base.z); } /* (checks: debug.skip = straight to the stand) */
+    else {
+      await until(() => perched() && near(PERCH[0]) < R); day.goal(GOAL.slow); await ctx.play('mid1');
+      let told = false;
+      for (let i = 0; i < 2; i++) {
+        const how = await until(() => M.out).then(() => M.out); move(i + 1, how);
+        if (how === 'bolt') { if (!told) { told = true; await ctx.play('bolt'); } else hud.toast('ရွှေဝါ ထပ်ပြေးသွားပြီ — ခြေရာ 🐾 လိုက်'); }
+        roam(GOAL.find);
+      }
     }
-    M.phase = 'stand'; await until(() => perched() && dist(hero.g.position, PERCH[2].base) < R + 1); await ctx.play('perch'); roam(GOAL.fish);
+    M.phase = 'stand'; await until(() => perched() && near(PERCH[2]) < R + 1); await ctx.play('perch'); roam(GOAL.fish);
     await ctx.press('ငါးခြောက် တောင်း', () => cart); await ctx.play('fish');
     held = true; take(holdable('basket', 'ငါးခြောက်', b => { if (hang(b, 'dried_fish', 0, .06, 0, { s: 1.15 })) return; const f = mesh(new THREE.ConeGeometry(.06, .26, 6), '#c9a46b', 0, .08, 0, { parent: b }); f.rotation.z = Math.PI / 2; }));
     hud.toast('+ ငါးခြောက်'); roam(GOAL.put);
@@ -198,8 +202,12 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     { const marks = [-1.1, -.45, .45, 1.1].map(a => { const r = Math.atan2(dir.x, dir.z) + a; return [at.x + Math.sin(r) * 3.5, at.z + Math.cos(r) * 3.5]; }); // the friends outside the circle, on his side
       crew.follow(false); [PEOPLE.ngazwe, PEOPLE.maythu, phoekyaw, chocho].forEach((m, i) => { crew.put(m, ...marks[i]); m.anim.setLoop('idle'); face(m, at); }); }
     W.camFocus = cat.g.position; await backOff(dir); M.phase = 'wait'; M.shown = -1; hud.cinematic(false);
-    await until(() => M.hearts >= .4); // two of five: Phoe Kyaw munches, she freezes, May Thu hushes him
-    phoekyaw.act('loop:munch'); cat.anim.setLoop('alert'); cat.anim.emote('bang', 1.2); await wait(.8); await ctx.play('wait'); phoekyaw.anim.setLoop('idle'); cat.anim.setLoop('sit'); hud.cinematic(false);
+    await until(() => M.hearts >= .4); // two of five: Phoe Kyaw munches, she looks round, May Thu hushes him
+    { /* T26 A4b: row 8 as a bubble over May Thu (~2.5 s): no tap while the goal says keep still, and the hearts go on filling */
+      const [, text] = ctx.SCENES['1-5'].beats.wait[0], mt = PEOPLE.maythu;
+      phoekyaw.act('loop:munch'); cat.anim.emote('bang', 1.2); await wait(.6);
+      bubble(text, () => V(mt.g.position.x, mt.g.position.z, 1.45), 2.6); face(mt, phoekyaw); mt.anim.play?.('whisper');
+      await wait(2.6); phoekyaw.anim.setLoop('idle'); }
     await until(() => M.hearts >= 1);
     hud.cinematic(true); M.phase = 'eat'; tag.visible = false; ring.visible = false;
     if (!M.mid) await hopTo(PERCH[2].mid, .5); await hopTo(V(fish.position.x + .25, fish.position.z - .2), .5);
@@ -224,5 +232,5 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
   const VD = PEOPLE.vendor.g.position, shots = { uncle: { target: V(L.UNCLE.x + .55, L.UNCLE.z + .1, 1.05), dist: 4.0, az: .55, elev: .2 },
     stall: { target: V(VD.x, VD.z, 1.05), dist: 2.6, az: -2.97, elev: .3 },
     slow: { get target() { const c = PEOPLE.chocho.g.position; return V(c.x, c.z, .75); }, dist: 3.0, az: 1.3, elev: .35 } }; // T23c: Cho Cho's 「ပြေးမလိုက်နဲ့နော်…」 at the car: from the lane's east side (free framing could end behind the bike rack); she follows, so the target is wherever she stands (a getter: talk.js copies the shot at the line) // T23c: row 8, the vendor's 「ဦးဘတင့် ရွှေဝါအတွက်လား…」: three-quarter on from the lane's south side (the free framing had her umbrella pole and the vegetables over her face) // rows 9-10, Shwe Wa in his arms: from the lane, under his awning (talk.js fixed framing)
-  return { mission, cleanup, stage, shots, spot: { auto: true, at: () => cat.g.position, r: 0, label: () => null, goal: () => M.on && M.hint, run() {} }, debug };
+  return { mission, cleanup, stage, shots, spot: { auto: true, at: () => cat.g.position, mark: () => V(cat.g.position.x, cat.g.position.z, cat.g.position.y - 1.35) /* T26 A4a: the marker just over her head (hud.js adds 2.2) */, r: 0, label: () => null, goal: () => M.on && M.hint, run() {} }, debug };
 }
