@@ -11,9 +11,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=43';
-import { setFaceRenderer } from './gltfchibi.js?v=6'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=19';
+import { has, parts } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=44';
+import { setFaceRenderer } from './gltfchibi.js?v=7'; // T20: the glb hero's face bake draws into a render target with this renderer
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=20';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK } from './camera.js?v=6';
 import { createSky, createSurround } from './sky.js?v=4';
@@ -230,6 +231,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   // padauk trees: their blossom spots feed the instanced flowers + falling petals (built in start())
   const flowerSpots = [];
   function padauk(x, z, s = 1, bloom = true) { // bloom: false for a tree that hasn't flowered yet
+    const n0 = statics.length;
     cyl(.12 * s, .18 * s, 1.4 * s, nearM(PAL.trunk), x, 0, z, 6); // T12: trunk and canopy fade near the lens, like the poles
     for (const [ox, oy, oz, r, c] of [[0, 1.9, 0, .95, PAL.leaf], [.55, 1.6, .3, .6, PAL.leafLight], [-.5, 1.65, -.25, .65, PAL.leafLight], [.1, 2.5, -.1, .6, PAL.leaf]]) {
       mesh(new THREE.IcosahedronGeometry(r * s, 0), nearM(c), x + ox * s, oy * s, z + oz * s);
@@ -238,6 +240,8 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         flowerSpots.push(new THREE.Vector3(x + ox * s + v.x, oy * s + v.y, z + oz * s + v.z));
       }
     }
+    const T = typeof bloom === 'number' ? 'tree_big' : 'tree_plain'; // the Blender tree takes the balls' place (the flowers' spots above stay: same crown)
+    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : (x * 7 + z * 3) % 6.28; } }
     solid(x, z, .6, .6);
   }
   const cableM = nearM('#3b3040');
@@ -280,6 +284,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     const bottomColor = bottom === 'longyi' && longyi ? longyi : age === 'kid' && (bottom === 'shorts' || bottom === 'pants') ? pick(KID_BOTTOMS) : pick(BOTTOMS[bottom]);
     const hairColor = age === 'elder' ? HAIR_GREY : rnd() < (hair === 'mohawk' ? .7 : .2) ? pick(HAIRS_DYED) : pick(HAIRS);
     hat ??= hair === 'mohawk' ? 'none' : age === 'elder' ? pick(['none', 'bucket']) : pick(['none', 'none', 'band', 'goggles', 'bucket']);
+    if (hat === 'bucket' && age !== 'kid') hat = fem ? 'market' : 'kamauk'; // PROPS 8: what grown-ups wear in the sun (chibi.js falls back to the bucket hat)
     prop ??= age === 'elder' ? 'none' : rnd() < .25 ? 'gun' : rnd() < .2 ? 'bucket' : 'none';
     const ch = makeChibi({ skin, top: shirt, topStyle, hair, hairColor, flower, bottom, bottomColor, print: print ?? pick(['သင်္ကြန်', '', '']),
       shoes: rnd() < .7 ? 'slipper' : 'sneaker', shoeColor: pick(['#c8553d', '#3f6fa8', '#5a4a3a', '#e9b44c']), accent: pick(ACCENTS), hat, prop, tool: rest.tool ?? (prop === 'none' ? 'none' : prop), garland: rnd() < .2,
@@ -288,14 +293,14 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       marks: age === 'kid' ? pick(['blush', 'blush', 'none']) : pick(['none', 'none', 'blush', 'freckles', 'mole']), head: pick(['wide', 'round', 'tall', 'soft']), ...rest });
     ch.root.traverse(m => { if (m.isMesh) m.castShadow = false; }); // the soft blob under their feet is their shadow: half the draw calls for a crowd
     ch.root.position.set(x, ground(x, z), z); ch.root.rotation.y = ry; scene.add(ch.root);
-    const c = { g: ch.root, ch, anim: null, cool: rnd() * 2, idleT: 2 + rnd() * 6 };
+    const c = { g: keep(ch.root), ch, anim: null, cool: rnd() * 2, idleT: 2 + rnd() * 6 }; // keep: what hangs on a person (a tray, a basket) is never baked into the town
     c.anim = new ChibiAnimator(ch, (t, o) => emitFx(t, o, ch.root)); c.anim.T = rnd() * 3; // desync idle breathing/blinks
     chars.push(c); return c;
   }
   // T5: someone built outside bean() — cast.js makeCast(), { g: ch.root, ch, anim } — joins the crowd: animated, culled off screen,
   // splashable, and their buckets and squirters throw real water, like everyone else's
   function adopt(c) {
-    if (!c.g.parent) scene.add(c.g); c.cool ??= rnd() * 2; c.idleT ??= 2 + rnd() * 6;
+    if (!c.g.parent) scene.add(c.g); keep(c.g); c.cool ??= rnd() * 2; c.idleT ??= 2 + rnd() * 6;
     const own = c.anim.emit; c.anim.emit = (t, o) => { if (o) emitFx(t, o, c.g); own?.(t, o); };
     chars.push(c); return c;
   }
@@ -677,11 +682,13 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       mf.add({ JSON: () => { const j = JSON.stringify({ MOVE, KID }); console.log('move tune', j); navigator.clipboard?.writeText(j).catch(() => {}); } }, 'JSON');
     } catch (e) { console.warn('?tune: lil-gui did not load', e.message); }
   }
+  const bloomLook = () => { // one ပိတောက် cluster (its petals; the leaf stays the tree's), or the old ball
+    const p = parts('padauk_cluster').filter(p => /^#ff/.test(p.color)); return p.length ? [mergeGeometries(p.map(p => p.geo)).scale(1.5, 1.5, 1.5), nearM(PAL.padauk, { flatShading: false })] : [new THREE.IcosahedronGeometry(.09, 0), nearM(PAL.padauk)]; };
   function start() { // call once the zone has built its set: flowers + petals need the trees
     bake();
     if (flowerSpots.length) {
-      const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.09, 0), nearM(PAL.padauk), flowerSpots.length); // in the canopy: they fade with it
-      flowerSpots.forEach((p, i) => fl.setMatrixAt(i, new THREE.Matrix4().setPosition(p)));
+      const fl = new THREE.InstancedMesh(...bloomLook(), flowerSpots.length); // in the canopy: they fade with it
+      flowerSpots.forEach((p, i) => fl.setMatrixAt(i, new THREE.Matrix4().makeRotationY(i * 2.4).setPosition(p)));
       fl.castShadow = false; scene.add(fl);
       petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(.11, .07), new THREE.MeshLambertMaterial({ color: PAL.padauk, side: THREE.DoubleSide }), 70);
       pet = Array.from({ length: 70 }, () => ({ p: flowerSpots[(rnd() * flowerSpots.length) | 0].clone().add(new THREE.Vector3(0, -rnd() * 2, 0)), s: rnd() * 6 }));
@@ -697,6 +704,8 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   // bake: merge every static mesh into one mesh per material, so a big map is a few dozen draw calls instead of thousands.
   // Static = made with mesh()/box()/cyl() and not under anything marked keep(); call keep(obj) on what moves or changes later.
   const keep = o => { o.userData.keep = true; return o; };
+  // build() runs the code-built version (its dice are part of the town's, and it is the fallback); if alt() then puts a Blender one there, the old meshes go
+  function swap(build, alt) { const n0 = statics.length, r = build(), n1 = statics.length; if (alt()) for (const m of statics.splice(n0, n1 - n0)) m.removeFromParent(); return r; }
   // tall things you can walk behind (flats, shop-houses, the kyaung …): build() makes one; its meshes get their own materials,
   // so it can fade to see-through whenever it stands between the camera and you. Still baked like everything else.
   const RAY = new THREE.Ray(), ISOdir = ISO.clone().normalize(), rayHit = new THREE.Vector3();
@@ -816,7 +825,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
 
   const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
-    onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam };
+    onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
   return W;
 }

@@ -2,7 +2,8 @@
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attachModel } from './gltfchibi.js?v=6'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
+import { has, parts, model } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
+import { attachModel } from './gltfchibi.js?v=7'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
 const UP = .2, LO = .19, ANKLE = .075;         // thigh, shin, ankle→sole (longer legs than v1)
@@ -270,6 +271,7 @@ export function makeChibi(opts = {}) {
     if (ol) mesh.add(new THREE.Mesh(geo, outline));
     return mesh;
   };
+  const made = (name, parent, { ol = o.outline, ...opt } = {}) => { for (const p of parts(name, opt)) part(p.geo, p.color, parent, 0, 0, 0, ol); return has(name); }; // a Blender prop worn on the body: skin() merges it
   const pivot = (parent, x, y, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   // clothes hang off the body rather than being painted on it: tops drape straight from the chest to an untucked hem,
   // sleeves and trouser legs are open tubes wider than the limb inside, shorts/skirts flare
@@ -396,7 +398,7 @@ export function makeChibi(opts = {}) {
   }
 
   // hair: one smooth shell (see HAIR_STYLES) + bun / ponytail / pigtails on top
-  const hm = cloth(o.hairColor), bucket = o.hat === 'bucket';
+  const hm = cloth(o.hairColor), bucket = ['bucket', 'kamauk', 'market'].includes(o.hat);
   hm.userData.spec = .1; hm.specular.setScalar(.1); hm.shininess = 30; // a little sheen even when dry
   const hv = pivot(skull, 0, 0); hv.userData.flat = .04; vol.push(hv); // wet hair sits a touch flatter (its own bone, so it can merge)
   part(hairGeo(o.hair, o.age === 'kid'), hm, hv);
@@ -416,8 +418,8 @@ export function makeChibi(opts = {}) {
   }
   if (o.flower) { // ပိတောက်ပန်း: a sprig of florets tucked into the bun (or behind the ear) with a leaf
     const [fx, fy, fz] = o.hair === 'bun' ? [.12, .33, -.05] : [.25, .17, -.1];
-    part(new THREE.SphereGeometry(.05, 8, 6), '#5d9a4a', skull, fx + .02, fy - .025, fz - .03, false).scale.set(1.4, .35, .8);
-    for (let i = 0; i < 6; i++) part(new THREE.IcosahedronGeometry(.032, 0), PADAUK, skull, fx + Math.cos(i * 1.05) * .045, fy + .01 + Math.sin(i * 1.05) * .04, fz + Math.sin(i * 2.1) * .02, false);
+    if (has('padauk_cluster')) { const g = pivot(skull, fx, fy + .01, fz); g.rotation.set(.3, 0, -.5); g.scale.setScalar(.95); made('padauk_cluster', g, { ol: false }); }
+    else for (let i = 0; i < 6; i++) part(new THREE.IcosahedronGeometry(.032, 0), PADAUK, skull, fx + Math.cos(i * 1.05) * .045, fy + .01 + Math.sin(i * 1.05) * .04, fz + Math.sin(i * 2.1) * .02, false);
   }
 
   // hats / headgear
@@ -435,9 +437,11 @@ export function makeChibi(opts = {}) {
   }
   if (bucket) {
     const h = pivot(skull, 0, .2, 0); h.rotation.x = .1;
-    part(new THREE.CylinderGeometry(.3, .335, .2, 26), o.accent, h, 0, .02);
-    part(new THREE.CylinderGeometry(.46, .4, .035, 26), o.accent, h, 0, -.08);
-    part(new THREE.TorusGeometry(.33, .015, 6, 26), lighten(o.accent, .4), h, 0, -.04).rotation.x = Math.PI / 2;
+    if (o.hat === 'bucket' || !made('hat_' + o.hat, h, { tint: o.accent })) { // ခမောက် / ဈေးသည် ဦးထုပ်, or the festival bucket hat
+      part(new THREE.CylinderGeometry(.3, .335, .2, 26), o.accent, h, 0, .02);
+      part(new THREE.CylinderGeometry(.46, .4, .035, 26), o.accent, h, 0, -.08);
+      part(new THREE.TorusGeometry(.33, .015, 6, 26), lighten(o.accent, .4), h, 0, -.04).rotation.x = Math.PI / 2;
+    }
   }
 
   // water: o.tools = which to build ('gun' in the right hand, 'bucket' hanging from the left), o.tool = which one is out
@@ -462,15 +466,20 @@ export function makeChibi(opts = {}) {
   if (tools.includes('bowl')) {
     bowlG = new THREE.Group(); bowlG.visible = false; root.add(bowlG);
     const prof = [[0, 0], [.1, 0], [.135, .025], [.15, .085], [.155, .09], [.14, .09], [.125, .04], [0, .025]].map(([x, y]) => new THREE.Vector2(x * .92, y * .92));
-    const bm = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), new THREE.MeshPhongMaterial({ color: '#dfe5ea', specular: '#ffffff', shininess: 110, side: THREE.DoubleSide })); bm.castShadow = true; bowlG.add(bm);
-    const wm = new THREE.Mesh(new THREE.CircleGeometry(.125, 16), new THREE.MeshBasicMaterial({ color: '#8fd3f0' })); wm.rotation.x = -Math.PI / 2; wm.position.y = .068; bowlG.add(wm);
-    bowlG.userData = { pour: true, pour0: 8, mouthY: .083, mouthR: .12, water: wm }; /* its water leaves over the rim (bucketPour) */
+    const bm = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), new THREE.MeshPhongMaterial({ color: '#dfe5ea', specular: '#ffffff', shininess: 110, side: THREE.DoubleSide })); bm.castShadow = true; const silver = model('bowl', { s: .92 }); silver?.scale.setY(.68); bowlG.add(silver ?? bm); // (a little shallower: his forearm comes over the rim)
+    /* the same ဖလား as on the bench (carry.js) */
+    const wm = new THREE.Mesh(new THREE.CircleGeometry(.125, 16), new THREE.MeshBasicMaterial({ color: '#8fd3f0' })); wm.rotation.x = -Math.PI / 2; wm.position.y = has('bowl') ? .07 : .068; bowlG.add(wm);
+    bowlG.userData = { pour: true, pour0: 8, mouthY: has('bowl') ? .094 : .083, mouthR: .12, water: wm }; /* its water leaves over the rim (bucketPour) */
   }
   // the water bucket: origin at the top of its handle, so it hangs from the left hand; both hands swing it to throw
   const bucketG = new THREE.Group(); bucketG.visible = false; root.add(bucketG);
-  part(new THREE.CylinderGeometry(.15, .11, .22, 16), o.accent, bucketG, 0, -.25);
-  part(new THREE.CircleGeometry(.14, 16), '#8fd3f0', bucketG, 0, -.15, 0, false).rotation.x = -Math.PI / 2;
-  part(new THREE.TorusGeometry(.145, .012, 4, 16, Math.PI), '#5a4a52', bucketG, 0, -.14, 0, false);
+  const pail = model('bucket', { s: .889, tint: o.accent }); // .405 high with its handle up → the .36 every throw is built on
+  if (pail) { pail.position.y = -.36; pail.name = 'pail'; if (o.outline) pail.add(new THREE.Mesh(pail.children[0].geometry, outline)); bucketG.add(pail); part(new THREE.CircleGeometry(.126, 16), '#8fd3f0', bucketG, 0, -.18, 0, false).rotation.x = -Math.PI / 2; }
+  else {
+    part(new THREE.CylinderGeometry(.15, .11, .22, 16), o.accent, bucketG, 0, -.25);
+    part(new THREE.CircleGeometry(.14, 16), '#8fd3f0', bucketG, 0, -.15, 0, false).rotation.x = -Math.PI / 2;
+    part(new THREE.TorusGeometry(.145, .012, 4, 16, Math.PI), '#5a4a52', bucketG, 0, -.14, 0, false);
+  }
   const blob = new THREE.Mesh(new THREE.CircleGeometry(.34, 20), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = .005; root.add(blob);
   for (const m of vol) m.userData.sy = m.scale.y;
