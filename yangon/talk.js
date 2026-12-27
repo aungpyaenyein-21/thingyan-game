@@ -145,7 +145,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     let v = 0, hid = 0, centre = false;
     const lo = boxY() - .14 + 28 / innerHeight; /* the box's top, 14 px above it */
     for (let i = 0; i < 26 && v < cap; i++) { const q = pv.copy(fpt[i]).project(cam), off = q.z > 1 || Math.abs(q.x) > .92 || q.y > .92 || q.y < lo; /* in the free part of the frame */
-      if (off || strictBlock(pos, fpt[i], .12) || inFront(pos, fpt[i], F.S, F.bodies)) { hid++; v += i ? 2 : 10; if (!i) centre = true; } } /* (5 × 5 + the centre: a spoke or a tyre slips between 9) */
+      if (off || strictBlock(pos, fpt[i], .03) || /* (.03: a box an inch off his face hides it too — the check counts it) */ inFront(pos, fpt[i], F.S, F.bodies)) { hid++; v += i ? 2 : 10; if (!i) centre = true; } } /* (5 × 5 + the centre: a spoke or a tyre slips between 9) */
     const R = rect(F.box, cam, c), px = (Math.min(1, R.y1) - Math.max(-1, R.y0)) / 2 * innerHeight, mp = minPx(); /* the head's box on screen, as tall as it shows */
     if (px < mp) v += 8 + (mp - px) / mp * 10;
     let fg = 0; const dS = pos.distanceTo(c);

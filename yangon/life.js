@@ -52,7 +52,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   function stepDriver(v, dt) {
     const p = v.g.position, t = v.path[v.pi], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
     if (d < .15 || inQuiet(t.x, t.z)) { if (++v.pi >= v.path.length) { drivers.delete(v); v.moving = false; const r = v.arrive; v.arrive = null; r(); } return; }
-    if (clear && W.time() < clear.until) { const c = clear.at, dn = Math.hypot(p.x - c.x, p.z - c.z); if (dn > 12 && dn < 16 && Math.hypot(p.x + dx / d * .3 - c.x, p.z + dz / d * .3 - c.z) < dn) { v.moving = false; return; } } // T23b: a story scene on — nothing rides in on it: one coming in waits at the edge, 12–16 m out (one already inside goes on its way; the talk camera frames round it)
+    if (clear && W.time() < clear.until) { const c = clear.at, dn = Math.hypot(p.x - c.x, p.z - c.z); if (dn > 5 && dn < 16 && Math.hypot(p.x + dx / d * .3 - c.x, p.z + dz / d * .3 - c.z) < dn) { v.moving = false; return; } } // T23b: a story scene on — nothing rides in on it: one coming in waits 5–16 m out (one within 5 m goes on its way; the talk camera frames round it)
     const sx = Math.sin(v.g.rotation.y) * (v.side || 0), sz = Math.cos(v.g.rotation.y) * (v.side || 0); // a sidecar sweeps its own strip
     const what = blockedAhead(v, p.x, p.z, dx / d, dz / d, 1.4, .15) || (v.side ? blockedAhead(v, p.x + sx, p.z + sz, dx / d, dz / d, 1.2, .2) : null);
     v.blockT = what ? (v.blockT || 0) + dt : 0; v.moving = !what || (what !== 'you' && v.blockT > (v.giveUp ?? 1e9)); // never through you
