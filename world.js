@@ -13,7 +13,7 @@ import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, 
 import { setFaceRenderer } from './gltfchibi.js?v=7'; // T20: the glb hero's face bake draws into a render target with this renderer
 import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=20';
 import { PAL as TONE } from './palette.js?v=1';
-import { createOrbit, TALK } from './camera.js?v=6';
+import { createOrbit, TALK, STEP } from './camera.js?v=6';
 import { createSky, createSurround } from './sky.js?v=4';
 
 export { THREE };
@@ -637,6 +637,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     for (const c of pets) if (near(c)) updatePet(c, dt);
     for (const f of ticks) f(dt, T);
     if (occluders.length) fadeOccluders(dt);
+    if (ORBIT && occluders.length) unhide(dt);
     // people off screen: no animation, and their whole body is skipped by the renderer and the matrix update (a big crowd stays cheap)
     for (const c of chars) {
       c.cool -= dt;
@@ -787,6 +788,15 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       o.a += (want - o.a) * Math.min(1, dt * 7); if (Math.abs(o.a - want) < .01) o.a = want;
       for (const c of o.mats) fadeTo(c, o.a);
     }
+  }
+  // T26 B1: a building between the camera and you for over HID s while you have the control (no story shot, no room, the view not being turned): the camera swings
+  // to the nearest 45° from which you are clear, at most once in SWING s. (See-through or not: a faded house still fills the picture.)
+  const HID = 1, SWING = 4; let hidT = 0, swingAt = -99; const eyeP = new THREE.Vector3(), eyeD = new THREE.Vector3();
+  const hidden = eye => { const p = W.player.g.position; for (const y of [.25, 1.1]) { RAY.origin.set(p.x, p.y + y, p.z); eyeD.copy(eye).sub(RAY.origin); const d = eyeD.length(); RAY.direction.copy(eyeD.divideScalar(d)); for (const o of occluders) if (RAY.intersectBox(o.box, rayHit) && rayHit.distanceTo(RAY.origin) < d) return true; } return false; };
+  function unhide(dt) {
+    if (W.frozen || !orbit.free || turn || W.player.arrive || W.camFocus || !hidden(cam.position)) { hidT = 0; return; }
+    if ((hidT += dt) < HID || T - swingAt < SWING) return; hidT = 0; swingAt = T;
+    for (const k of [1, -1, 2, -2, 3, -3, 4]) if (!hidden(orbit.eye(orbit.state.azGoal + k * STEP, eyeP))) { orbit.swing(k); W.onSwing?.(k); return; }
   }
   // T24: a fading material is see-through only while it is below 1 (an opaque one is drawn once, front to back, and early-z
   // skips what it hides). The see-through switch changes its shader (three's OPAQUE define), so it is set only when it changes.
