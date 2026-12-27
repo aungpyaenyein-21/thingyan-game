@@ -36,11 +36,12 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   function walk(c, list, loop = 'walk') { return new Promise(r => { const w = { path: pts(list), pi: 0, walkLoop: loop, arrive: r }, a = away.get(c);
     if (a) { a.own = w; return; } // sent off: their own walk waits till they're back
     Object.assign(c, w); walkers.add(c); }); }
+  const halt = c => { if (c.off || !walkers.delete(c)) return; c.arrive = null; c.anim.setLoop('idle'); }; // drop a walk that timed out: a left-over .arrive keeps the player's own input off
   const back = list => [...list].reverse();
   function stepWalker(c, dt) {
     const p = c.g.position, t = c.path[c.pi], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
     if (d < .12 || (c.extra && !c.off && inQuiet(t.x, t.z))) { if (++c.pi >= c.path.length) { walkers.delete(c); c.anim.setLoop('idle'); const r = c.arrive; c.arrive = null; r(); } return; } // (a point in a quiet zone is skipped)
-    const pp = W.player.g.position, blocked = !c.off && Math.hypot(pp.x - (p.x + dx / d * .45), pp.z - (p.z + dz / d * .45)) < .5; // give way to you
+    const pp = W.player.g.position, blocked = c !== W.player && !c.off && Math.hypot(pp.x - (p.x + dx / d * .45), pp.z - (p.z + dz / d * .45)) < .5; // give way to you (not yourself: a scripted walk of the hero's never moved)
     const held = c.extra && !c.off && clear && W.time() < clear.until && Math.hypot(t.x - clear.at.x, t.z - clear.at.z) < 11 && Math.hypot(p.x - clear.at.x, p.z - clear.at.z) > 10; // a scene on: no walking in on it
     if (blocked || held) { if (c.anim.loop !== 'idle' && !c.anim.one) c.anim.setLoop('idle'); return; }
     if (c.anim.loop !== c.walkLoop) c.anim.setLoop(c.walkLoop);
@@ -499,5 +500,5 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   });
   people.push(...ring, ...roadKids, alighter);
   const vehicles = () => [...(BUS.away <= 0 ? [bus.position] : []), ...CARS.filter(v => v.on).map(v => v.g.position)]; // for the engine sound
-  return { bus, BUS, knot, people, say, vehicles, walk, wait, clearFor, inQuiet, cleared: () => clear && { ...clear, away: away.size } };
+  return { bus, BUS, knot, people, say, vehicles, walk, halt, wait, clearFor, inQuiet, cleared: () => clear && { ...clear, away: away.size } };
 }

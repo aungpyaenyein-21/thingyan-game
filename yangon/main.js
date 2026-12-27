@@ -10,7 +10,7 @@ import { createHud, play } from './hud.js?v=10';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=17';
 import { buildRooms } from './rooms.js?v=26';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=38';
+import { startLife } from './life.js?v=39';
 import { createSound } from '../sound.js?v=3';
 import { makeCast, earBlush } from '../cast.js?v=27';
 import { createCarry, ITEMS } from '../carry.js?v=3';
@@ -243,7 +243,7 @@ W.talkDirector = !!director;
 }
 const wait = s => life.wait(window.zone?.fast ? Math.min(s, .2) : s);
 const walk = (c, pts, loop = 'walk', max = 9) => { const gen = c.walkGen = (c.walkGen ?? 0) + 1; // a newer walk cancels this one's "arrive anyway"
-  return Promise.race([life.walk(c, pts, loop), life.wait(max)]).then(() => { if (c.walkGen !== gen) return; const e = pts[pts.length - 1], [x, z] = e.isVector3 ? [e.x, e.z] : e; if (Math.hypot(c.g.position.x - x, c.g.position.z - z) > .3) put(c, x, z); }); }; // never stuck: arrive anyway
+  return Promise.race([life.walk(c, pts, loop), life.wait(max)]).then(() => { if (c.walkGen !== gen) return; life.halt(c); const e = pts[pts.length - 1], [x, z] = e.isVector3 ? [e.x, e.z] : e; if (Math.hypot(c.g.position.x - x, c.g.position.z - z) > .3) put(c, x, z); }); }; // never stuck: arrive anyway
 const advance = next => { S.step = next; save(); };
 // ---------- fixed spots ----------
 // T12: the home row moved 1 m away from the lot (OZ, set.js) — the door and Mum's spot with it; everything on the lot side stays
