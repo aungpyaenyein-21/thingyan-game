@@ -145,7 +145,7 @@ export function attachModel(ch, model, o = {}) {
     }
     if (n > 8) {
       ch.grip = V().set((lo.x + hi.x) / 2, lo.y * .68, (lo.z + hi.z) / 2); /* 68 % of the way down the hand, in the middle of the fist */
-      const handle = ch.bucket?.children.find(m => m.geometry?.type === 'TorusGeometry'); if (handle) handle.rotation.y = Math.PI / 2;
+      const handle = ch.bucket?.children.find(m => m.name === 'pail' || m.geometry?.type === 'TorusGeometry'); if (handle) handle.rotation.y = Math.PI / 2;
       if (ch.bucket) ch.bucket.userData.pour = true; /* its water leaves the mouth as it tips (chibi.js bucketPour) */
       /* the glb's hand hangs lower than the chibi's: the bucket (.36 from the top of its handle to its base) is sized to clear the ground under the hanging hand, walk bob included */
       const hang = P.LeftArm.y - (ch.armUp + ch.armLo) + ch.grip.y; if (ch.bucket) ch.bucket.scale.setScalar(Math.min(1, Math.max(.5, (hang - .085) / .36)));

@@ -5,9 +5,11 @@
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL } from '../world.js?v=33';
-import { ROAD, glbTrishaw } from './set.js?v=38';
+import { PAL } from '../world.js?v=34';
+import { has, hang, place } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
+import { ROAD, glbTrishaw } from './set.js?v=39';
 
+const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const { THREE, scene, bean, mesh, box, cyl, textTex, bubbleTex, rnd, pick } = W;
   const V = (x, z) => new THREE.Vector3(x, 0, z);
@@ -36,11 +38,12 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   function walk(c, list, loop = 'walk') { return new Promise(r => { const w = { path: pts(list), pi: 0, walkLoop: loop, arrive: r }, a = away.get(c);
     if (a) { a.own = w; return; } // sent off: their own walk waits till they're back
     Object.assign(c, w); walkers.add(c); }); }
+  const halt = c => { if (c.off || !walkers.delete(c)) return; c.arrive = null; c.anim.setLoop('idle'); }; // drop a walk that timed out: a left-over .arrive keeps the player's own input off
   const back = list => [...list].reverse();
   function stepWalker(c, dt) {
     const p = c.g.position, t = c.path[c.pi], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
     if (d < .12 || (c.extra && !c.off && inQuiet(t.x, t.z))) { if (++c.pi >= c.path.length) { walkers.delete(c); c.anim.setLoop('idle'); const r = c.arrive; c.arrive = null; r(); } return; } // (a point in a quiet zone is skipped)
-    const pp = W.player.g.position, blocked = c !== W.player && !c.off && Math.hypot(pp.x - (p.x + dx / d * .45), pp.z - (p.z + dz / d * .45)) < .5; // give way to you (not to yourself: a scripted walk of the hero — 1-3's run-off — stood still, ended by walk()'s 9 s 'arrive anyway', and left hero.arrive set, so the keys and the stick never moved him again)
+    const pp = W.player.g.position, blocked = c !== W.player && !c.off && Math.hypot(pp.x - (p.x + dx / d * .45), pp.z - (p.z + dz / d * .45)) < .5; // give way to you (not yourself: a scripted walk of the hero's never moved)
     const held = c.extra && !c.off && clear && W.time() < clear.until && Math.hypot(t.x - clear.at.x, t.z - clear.at.z) < 11 && Math.hypot(p.x - clear.at.x, p.z - clear.at.z) > 10; // a scene on: no walking in on it
     if (blocked || held) { if (c.anim.loop !== 'idle' && !c.anim.one) c.anim.setLoop('idle'); return; }
     if (c.anim.loop !== c.walkLoop) c.anim.setLoop(c.walkLoop);
@@ -111,8 +114,8 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const dayOnly = []; // market folk: gone home after dark
   for (const tx of [8.0, 10.8]) {
     for (const [sx, ry] of [[.45, -Math.PI / 2], [-.45, Math.PI / 2]]) { const c = npc({ age: pick(['adult', 'adult', 'elder', 'kid']), x: tx + sx, z: 14.4, ry }); c.anim.setLoop('eat'); c.g.position.y = -.08; dayOnly.push(c); }
-    cyl(.1, .1, .16, '#e0574f', tx - .45, .02, 14.4, 8);
-    for (const s of [-1, 1]) { cyl(.1, .07, .07, '#fff6ea', tx + s * .14, .32, 14.4, 10); cyl(.085, .085, .01, '#d9a04a', tx + s * .14, .39, 14.4, 10); } // bowls of mohinga
+    W.swap(() => { cyl(.1, .1, .16, '#e0574f', tx - .45, .02, 14.4, 8);
+    for (const s of [-1, 1]) { cyl(.1, .07, .07, '#fff6ea', tx + s * .14, .32, 14.4, 10); cyl(.085, .085, .01, '#d9a04a', tx + s * .14, .39, 14.4, 10); } }, () => has('noodle_table') && place(W, 'tea_stool', tx - .45, .02, 14.4, { s: .45 })); // bowls of mohinga (the Blender table has its own)
   }
   // browsers squatting over the trays
   for (const [x, z, ry] of [[-5.6, 16.45, Math.PI], [2.2, 17.35, 0], [-.4, 23.05, Math.PI], [7.2, 23.95, 0]]) { const c = npc({ age: pick(['adult', 'elder']), hair: pick(['bun', 'long', 'short']), x, z, ry }); c.anim.setLoop('squat'); dayOnly.push(c); }
@@ -133,8 +136,8 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   knot(washers, true); dayOnly.push(cook, ...washers);
   const puffM = new THREE.MeshBasicMaterial({ color: '#d9d2c4', transparent: true, opacity: .45, depthWrite: false });
   const puffs = L.STOVES.flatMap(p0 => [0, 1, 2].map(k => { const m = W.keep(mesh(new THREE.SphereGeometry(.14, 8, 6), puffM, p0.x, p0.y, p0.z, { cast: false })); m.userData = { p0, t: k / 3 }; return m; }));
-  const headBasket = c => { const g = new THREE.Group(); c.g.add(g); g.position.set(0, 1.32, 0); cyl(.26, .2, .16, '#b8925a', 0, 0, 0, 10, { parent: g });
-    for (let k = 0; k < 5; k++) mesh(new THREE.IcosahedronGeometry(.08, 0), pick([PAL.leaf, PAL.leafLight, '#e0574f']), -.12 + (k % 3) * .12, .17, k > 2 ? .07 : -.05, { parent: g }); return g; };
+  const headBasket = c => { const g = new THREE.Group(); c.g.add(g); g.position.set(0, 1.32, 0); W.swap(() => { cyl(.26, .2, .16, '#b8925a', 0, 0, 0, 10, { parent: g });
+    for (let k = 0; k < 5; k++) mesh(new THREE.IcosahedronGeometry(.08, 0), pick([PAL.leaf, PAL.leafLight, '#e0574f']), -.12 + (k % 3) * .12, .17, k > 2 ? .07 : -.05, { parent: g }); }, () => hang(g, 'basket', 0, 0, 0, { s: 1.05, cast: false }) && hang(g, 'cabbages', 0, .19, 0, { cast: false })); return g; };
   const driver = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#9aa3ad', bottom: 'longyi', hat: 'bucket', x: L.UNLOAD.x + 3.6, z: L.UNLOAD.z + 1.0, ry: -2.6 }); dayOnly.push(driver);
   async function porter(c, delay) {
     const load = headBasket(c); c.lean = true; await wait(delay);
@@ -322,16 +325,16 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   // ---------- morning: shoppers with baskets, old people taking food to the monks ----------
   function basket(c) { // a woven basket hanging from the left hand
     const g = new THREE.Group(); c.g.add(g); const o = { parent: g };
-    cyl(.15, .12, .18, '#b8925a', 0, -.28, 0, 10, o); mesh(new THREE.TorusGeometry(.13, .012, 4, 12, Math.PI), '#8a6a3a', 0, -.1, 0, o);
-    for (let i = 0; i < 3; i++) mesh(new THREE.IcosahedronGeometry(.06, 0), pick([PAL.leaf, '#e0574f', '#f2c14e']), -.06 + i * .06, -.1, 0, o);
+    W.swap(() => { cyl(.15, .12, .18, '#b8925a', 0, -.28, 0, 10, o); mesh(new THREE.TorusGeometry(.13, .012, 4, 12, Math.PI), '#8a6a3a', 0, -.1, 0, o);
+    for (let i = 0; i < 3; i++) mesh(new THREE.IcosahedronGeometry(.06, 0), pick([PAL.leaf, '#e0574f', '#f2c14e']), -.06 + i * .06, -.1, 0, o); }, () => hang(g, 'basket_plastic', 0, 0, 0, { s: .9, cast: false, tint: WEAVE[people.length % 3] })); // ပလတ်စတစ်ကြိုးခြင်း
     return g;
   }
   function shopBag(c) { const g = new THREE.Group(); c.g.add(g); box(.24, .26, .1, '#e9e1d2', 0, -.32, 0, { parent: g }); mesh(new THREE.TorusGeometry(.08, .01, 4, 10, Math.PI), '#e9e1d2', 0, -.16, 0, { parent: g }); return g; }
   function tray(c) { // a lacquer tray: rice bowl, curry pots, a bunch of flowers — food for the monks
-    const g = new THREE.Group(); c.g.add(g); g.position.set(0, .86, .34); const o = { parent: g };
-    cyl(.24, .2, .04, '#8a3a2a', 0, 0, 0, 14, o); cyl(.09, .07, .1, '#fff6ea', -.08, .04, 0, 10, o); mesh(new THREE.SphereGeometry(.075, 8, 6, 0, 6.3, 0, 1.5), '#fffaf0', -.08, .14, 0, o);
+    const g = new THREE.Group(); c.g.add(g); g.position.set(0, .7, .38); const o = { parent: g };
+    W.swap(() => { cyl(.24, .2, .04, '#8a3a2a', 0, 0, 0, 14, o); cyl(.09, .07, .1, '#fff6ea', -.08, .04, 0, 10, o); mesh(new THREE.SphereGeometry(.075, 8, 6, 0, 6.3, 0, 1.5), '#fffaf0', -.08, .14, 0, o);
     cyl(.05, .05, .07, '#c99a4a', .1, .04, -.07, 8, o); cyl(.05, .05, .07, '#c99a4a', .1, .04, .08, 8, o);
-    for (let i = 0; i < 4; i++) mesh(new THREE.IcosahedronGeometry(.04, 0), PAL.padauk, .02 + (i % 2) * .05, .1 + (i >> 1) * .04, .02, o); return g;
+    for (let i = 0; i < 4; i++) mesh(new THREE.IcosahedronGeometry(.04, 0), PAL.padauk, .02 + (i % 2) * .05, .1 + (i >> 1) * .04, .02, o); }, () => hang(g, 'offering', 0, 0, 0, { ry: Math.PI / 2, cast: false })); return g;
   }
   const SIDEWALK = [[-3.2, 12.18], [.2, 12.18], [.6, 12.65], [5.0, 12.65], [5.6, 12.3], [6.2, 12.65], [12.2, 12.65]]; // the south pavement: past the kids' drum on the road edge, round the padauk tree
   // people come into the ward along the main street from either end (off the map), and leave the same way
@@ -373,8 +376,8 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   // ---------- ② push cart on the market street: ice lollies, the little bell ----------
   const lolly = npc({ age: 'adult', topStyle: 'tank', bottom: 'longyi', hat: 'bucket', x: 12.9, z: 13.6 }); people.push(lolly);
   const icecart = group(); {
-    const o = { parent: icecart }; box(.9, .55, .6, '#4fb3d9', 0, .3, 0, o); box(.95, .06, .65, '#fff6ea', 0, .86, 0, o); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.18, .03, 6, 12), '#2b2730', 0, .2, s * .32, o);
-    mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshLambertMaterial({ map: textTex('ရေခဲချောင်း', '#4fb3d9', '#fff6ea', 256, 96, 48) }), 0, .6, .31, { ...o, cast: false });
+    const o = { parent: icecart }; box(.9, .55, .6, '#f4e6c8', 0, .3, 0, o); box(.95, .06, .65, '#c8553d', 0, .86, 0, o); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.18, .03, 6, 12), '#2b2730', 0, .2, s * .32, o);
+    mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshLambertMaterial({ map: textTex('ရေခဲချောင်း', '#c8553d', '#fff6ea', 256, 96, 48) }), 0, .6, .31, { ...o, cast: false });
     cyl(.015, .015, 1.1, '#8f8794', -.35, .86, 0, 4, o); mesh(new THREE.CylinderGeometry(.02, .6, .25, 8, 1, true), new THREE.MeshLambertMaterial({ color: '#f48fb1', side: THREE.DoubleSide }), -.35, 2.0, 0, o);
   }
   async function lollyRun() {
@@ -500,5 +503,5 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   });
   people.push(...ring, ...roadKids, alighter);
   const vehicles = () => [...(BUS.away <= 0 ? [bus.position] : []), ...CARS.filter(v => v.on).map(v => v.g.position)]; // for the engine sound
-  return { bus, BUS, knot, people, say, vehicles, walk, wait, clearFor, inQuiet, cleared: () => clear && { ...clear, away: away.size } };
+  return { bus, BUS, knot, people, say, vehicles, walk, halt, wait, clearFor, inQuiet, cleared: () => clear && { ...clear, away: away.size } };
 }

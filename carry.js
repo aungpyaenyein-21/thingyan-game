@@ -3,6 +3,7 @@
 // API: const cw = createCarry(scene, { onThrow, onMessage }) · cw.item(kind, x, z) · cw.carrier(person) · cw.target(socket, name) · cw.update(dt)
 //      carrier.actions() → ['pick' | 'drop' | 'place' | 'give' | 'throw'] · pick() drop() place() give() throw() hit()
 import * as THREE from 'three';
+import { model } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
 
 // size: hand (လက်ထဲ) · front (လက် ၂ ဖက် ရင်ဘတ်ရှေ့) · head (ခေါင်းရွက်) — bike rack ကို target အဖြစ် တင်
 // weight 0..1 → ခြေလှမ်း ×(1 − .4·weight)၊ weight > .5 ခုန် မရ · melt: စက္ကန့် · wet: ရေထိရင် စို (ရင့်)
@@ -24,10 +25,6 @@ const lam = (c, o = {}) => mats[c + JSON.stringify(o)] ??= new THREE.MeshLambert
 function part(geo, color, parent, x = 0, y = 0, z = 0, o) { const m = new THREE.Mesh(geo, o?.own ? new THREE.MeshLambertMaterial({ color, ...o.mat }) : lam(color, o?.mat)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
 // the silver bowl: camlab.js's lathe profile (rim up), scaled from metres
 const BOWL = [[0, -.045], [.1, -.045], [.135, -.02], [.15, .04], [.155, .045], [.14, .045], [.125, -.005], [0, -.02]];
-let bowlP = null;
-const loadBowlGlb = () => bowlP ??= import('three/addons/loaders/GLTFLoader.js')
-  .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('art/bowl.glb', import.meta.url).href))
-  .then(gl => gl.scene, e => { console.warn('bowl.glb not loaded; code-built bowl', e?.message || e); return null; });
 function build(kind, body) {
   let w = .2, h = .2; // grip half-width (x) and height, for the hands
   if (kind === 'purse') {
@@ -36,18 +33,16 @@ function build(kind, body) {
     w = .07; h = .12;
   } else if (kind === 'bowl') {
     const m = new THREE.Mesh(new THREE.LatheGeometry(BOWL.map(([x, y]) => new THREE.Vector2(x * 1.15, (y + .045) * 1.15)), 24), new THREE.MeshPhongMaterial({ color: '#dfe5ea', specular: '#ffffff', shininess: 110, side: THREE.DoubleSide }));
-    m.castShadow = true; body.add(m); w = .18; h = .1;
-    /* the detailed Blender bowl (art/bowl.glb, source art/src/props.blend): round belly, short neck, embossed petals; same origin (bottom centre). Until it loads (or if missing) the lathe stays */
-    loadBowlGlb().then(src => { if (!src) return; const g = src.clone(true); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); m.visible = false; body.add(g); });
+    m.castShadow = true; body.add(model('bowl', { s: 1.1 }) ?? m); w = .18; h = .1; // one ဖလား everywhere: the same one Nga Zwe holds (chibi.js)
   } else if (kind === 'basket') { // a woven basket heaped with washing
     part(new THREE.CylinderGeometry(.22, .17, .2, 14, 1, true), '#c99a5b', body, 0, .1).material.side = THREE.DoubleSide;
     part(new THREE.CircleGeometry(.17, 14), '#a87a45', body, 0, .005).rotation.x = -Math.PI / 2;
     for (const [x, z, c] of [[-.07, .03, '#f06292'], [.06, -.04, PAL.water], [.0, .07, PAL.padauk], [.08, .06, '#fff6ea']]) part(new THREE.SphereGeometry(.09, 10, 8), c, body, x, .2, z).scale.set(1.2, .55, 1);
     w = .23; h = .26;
   } else if (kind === 'bucket') { // a water bucket, full, carried on the head
-    part(new THREE.CylinderGeometry(.16, .12, .24, 16), PAL.brick, body, 0, .12);
-    part(new THREE.CircleGeometry(.15, 16), PAL.water, body, 0, .225).rotation.x = -Math.PI / 2;
-    part(new THREE.TorusGeometry(.155, .012, 4, 16, Math.PI), '#5a4a52', body, 0, .24);
+    const pail = model('bucket', { tint: PAL.brick }); if (pail) body.add(pail);
+    else { part(new THREE.CylinderGeometry(.16, .12, .24, 16), PAL.brick, body, 0, .12); part(new THREE.TorusGeometry(.155, .012, 4, 16, Math.PI), '#5a4a52', body, 0, .24); }
+    part(new THREE.CircleGeometry(.146, 16), PAL.water, body, 0, .205).rotation.x = -Math.PI / 2;
     w = .17; h = .24;
   } else if (kind === 'ice') { // a block of ice on a sack, pale and see-through
     part(new THREE.BoxGeometry(.3, .02, .24), '#c9a57e', body, 0, .01);

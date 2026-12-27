@@ -8,6 +8,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./fonts/fonts.css"><!-- Noto Sans Myanmar, self-hosted (T2): offline + every device the same -->
 <link rel="preload" href="./fonts/NotoSansMyanmar-myanmar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./art/props.glb?v=1" as="fetch" crossorigin><!-- props.js waits for it -->
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -202,7 +203,7 @@
   #paper li:focus-visible,#paper .x:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
   #paper .blot{position:absolute;right:-18px;top:-12px;width:120px;height:104px;pointer-events:none;mix-blend-mode:multiply;border-radius:46% 54% 50% 50%;
     background:radial-gradient(ellipse at 50% 50%,rgba(110,160,210,.35) 0 38%,rgba(110,160,210,.18) 39% 62%,transparent 64%)}
-  #paper .x{display:block;margin:10px 0 0 auto;min-height:44px;padding:6px 18px;border:0;border-radius:10px;background:var(--ink);color:#fff6ea;font:inherit;font-size:15px;cursor:pointer}
+  #paper .x{display:block;position:sticky;bottom:12px;box-shadow:0 2px 10px rgba(90,53,80,.35);margin:10px 0 0 auto;min-height:44px;padding:6px 18px;border:0;border-radius:10px;background:var(--ink);color:#fff6ea;font:inherit;font-size:15px;cursor:pointer}
   #pin{left:max(10px,env(safe-area-inset-left,0px));top:calc(86px + env(safe-area-inset-top,0px));z-index:3;width:52px;height:64px;padding:6px 4px;border:0;border-radius:3px 3px 3px 14px;box-sizing:border-box;cursor:pointer;color:#3d3a63;font:inherit;font-size:13px;
     background:#fbf6ea repeating-linear-gradient(transparent 0 11px,rgba(122,143,208,.35) 11px 12px);transform:rotate(-3deg);display:flex;align-items:flex-end;justify-content:center}
   #pin b{font-weight:normal;background:var(--gold);border-radius:8px;padding:0 5px}
@@ -255,7 +256,7 @@
   <p>ဖုန်းကို စောင်းပြီး ကစားရင် ပိုကြည့်ကောင်းတယ်</p><button id="rotx" type="button">ရပြီ</button></div></div>
 <button id="upd" type="button" hidden>✨ ဗားရှင်းအသစ် ရပြီ · ပြန်ဖွင့်မယ်</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./yangon/boot.js?v=60"></script>
+<script type="module" src="./yangon/boot.js?v=61"></script>
 <script type="module" src="./pwa.js?v=3"></script>
 </body>
 </html>
