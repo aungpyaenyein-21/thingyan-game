@@ -131,3 +131,8 @@ This last run had the GPU to itself. Most earlier runs shared it with another ag
 - matrix.cjs does not go into a room and back out. Its 1-11 moments are in the lane at night.
 - The controller's 2-minute climb back to its start. The glb hero (`art/private/` is absent here). war.html beyond look.cjs.
 - `sky.js` still has a comment about the composer's OutputPass; the meaning holds (the dome is linear into the scene target). I left it, since changing it would bump camlab.
+
+## Review (Opus 5.6, 2026-12-28)
+Bench run again, alone on the GPU, with the same result: 1-4 lane 30.4 → 12.7 ms, market 36.0 → 18.8, tea shop 37.5 → 17.3, auto 24.0 → 8.1; phone-like render 8.4 → 4.4 (home), 13.8 → 7.0 (tea shop). look.cjs and matrix.cjs: ALL PASS. Old and new build side by side at the lane, the market, the tea shop and the lot: the same picture. The talk camera at 1-7 picks one of several shots from run to run in both builds. The room: every matrix right. The offline start works from the new list (97 files). The 🎨 modes, `?q=` and war.html: no errors.
+
+Later: a real phone, a real 120 Hz screen.
