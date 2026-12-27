@@ -1,11 +1,10 @@
 // yangon/acts.js — the activity driver (T23a): day 1's five fixed-order activities 1-4 … 1-8 (DAY1 correction 27). Between them the
 // player roams; the next activity's spot is the only live one. Reaching it plays:
 //   time card + sky → the four ring round the person → story.play(id)   the opening lines, up to [mission စ]
-//   → mission(ctx)   a stub (stubs.js) in T23a — T23b / T23c replace ONLY this (ACTS[id].mission), and plays its own beats / branch beats
+//   → mission(ctx)   ACTS[id].mission (m1.js, m2.js, padauk.js, m3.js; 1-8 has none: press false), and plays its own beats / branch beats
 //   → story.play(id, done)   the [ပြီးရင်] variant the mission answers ({ done: 'done:ok' }) → story.play(id, 'tick')   May Thu's ✓ line
 //   → the item's pile at the lot + the list tick (cue 'pile', main.js) → the next step is armed.
-// ACTS (main.js): id → { who, at() → Vector3, r, label, focus() → Vector3, stage?(), mission?(ctx), cleanup?() }  · story.js SCENES[id]: hour, item, lines, beats, stub, stubDone, then
-import { stubMission } from './stubs.js?v=4';
+// ACTS (main.js): id → { who, at() → Vector3, r, label, focus() → Vector3, stage?(), mission?(ctx), cleanup?() }  · story.js SCENES[id]: hour, item, lines, beats, then
 
 export function createActs(c) {
   const { S, hud, day, story, crew, ACTS, SCENES, PEOPLE, hero, wait, advance, arm } = c;
@@ -18,8 +17,8 @@ export function createActs(c) {
     await day.timecard(day.hourName(sc.hour)); day.clock(sc.hour); A.stage?.();
     await story.play(id); // the opening
     hud.cinematic(false); day.goal(c.goalOf(id));
-    let done = A.press !== false && (sc.stubDone ?? 'done'); // (1-8: no press, no done beat)
-    if (A.press !== false) try { const r = await (A.mission ?? stubMission(id))(ctx(id)); done = r?.done ?? done; } // (T23b / c: A.mission plays beats like story.play(id, 'wrong') itself · { done: false }: it played them all, straight on to 'tick')
+    let done = A.press !== false && 'done'; // (1-8: no press, no done beat)
+    if (A.press !== false) try { const r = await A.mission?.(ctx(id)); done = r?.done ?? done; } // (T23b / c: A.mission plays beats like story.play(id, 'wrong') itself · { done: false }: it played them all, straight on to 'tick')
       catch (e) { console.error(e); } // a mission that throws must not leave the day stuck: on to its end
       finally { pressing = null; A.cleanup?.(); hud.cinematic(false); } // the one way out of every mission: its props, W.gait, tools, camera
     if (done && sc.beats?.[done]) await story.play(id, done);

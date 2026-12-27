@@ -83,14 +83,16 @@ export function createHud(W) {
   $('mclose').addEventListener('click', e => { e.stopPropagation(); closeMenu(true); });
 
   // ---------- timing mini-game: tap when the cursor is in the gold band; the band narrows each hit ----------
-  function timing({ title, need = 3, band = .26, speed = 1.6, onHit, onMiss, onDone }) {
-    mini = { need, hits: 0, band, speed, T: 0, onHit, onMiss, onDone }; sync();
+  function timing({ title, need = 3, band = .26, speed = 1.6, tighten = .75, faster = 1.25, widen = 1, onHit, onMiss, onDone }) { // T23c: tighten / faster: what a hit does to the band and the speed · widen: what a miss does to the band
+    mini = { need, hits: 0, band, speed, tighten, faster, widen, T: 0, onHit, onMiss, onDone }; sync();
     $('mtitle2').textContent = title; $('mini').hidden = false; drawMini();
   }
   function drawMini() { $('mcount').textContent = `${mm(mini.hits)}/${mm(mini.need)}`; $('mband').style.width = `${mini.band * 100}%`; $('mband').style.left = `${(1 - mini.band) / 2 * 100}%`; }
+  const cur = () => (Math.sin(mini.T * mini.speed - Math.PI / 2) + 1) / 2; // T23c: the cursor starts at the left edge, so the press that opened the game can't score
   function snap() {
-    const x = (Math.sin(mini.T * mini.speed) + 1) / 2;
-    if (Math.abs(x - .5) < mini.band / 2) { mini.hits++; mini.band *= .75; mini.speed *= 1.25; mini.onHit?.(); } else mini.onMiss?.();
+    if (mini.T < .3) return; // T23c: that press (or a double tap) is not a try
+    const x = cur();
+    if (Math.abs(x - .5) < mini.band / 2) { mini.hits++; mini.band *= mini.tighten; mini.speed *= mini.faster; mini.onHit?.(); } else { mini.band = Math.min(.8, mini.band * mini.widen); mini.onMiss?.(); }
     drawMini();
     if (mini.hits >= mini.need) { const f = mini.onDone; mini = null; $('mini').hidden = true; sync(); f?.(); }
   }
@@ -150,7 +152,7 @@ export function createHud(W) {
 
   W.tick((dt, T) => {
     for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i].t -= dt) <= 0) flashes.splice(i, 1);
-    if (mini) { mini.T += dt; $('mcur').style.left = `${(Math.sin(mini.T * mini.speed) + 1) / 2 * 100}%`; }
+    if (mini) { mini.T += dt; $('mcur').style.left = `${cur() * 100}%`; }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').hidden = true;
     if (areaT > 0 && (areaT -= dt) <= 0) $('area').classList.remove('on');
   });

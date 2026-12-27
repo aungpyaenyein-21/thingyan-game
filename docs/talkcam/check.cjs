@@ -10,6 +10,8 @@
 // Off-screen voices (o.voice, nobody visible) are exempt.
 // Parts (3 at a time, N=):
 //   desk:a desk:b desk:c phone:a phone:b phone:c   the whole day, missions jumped by zone.next() — a = 1-1…1-3, b = 1-4…1-6, c = 1-7…the day-2 card
+//   play6:desk play6:phone                         1-6 played the same way (T23c)
+//   play7:desk play7:phone                         1-7 played (the bot that splashes) and 1-8 walked to and talked through (T23c)
 //   play:desk play:phone                           1-4 and 1-5 PLAYED (docs/day1m/play.cjs: walked by keys / the touch stick, E pressed, tiptoed) —
 //                                                  a picture of every line → docs/talkcam/sheet-desk.jpg / sheet-phone.jpg (contact sheets)
 // run: serve the repo (PORT, default 8797), then  NODE_PATH=$(npm root -g) node docs/talkcam/check.cjs   (ONLY=play,desk:b … · ANGLE=metal on a Mac)
@@ -39,7 +41,7 @@ const MEASURE = (FG) => { if (window.__measure) return; const z = zone, T = z.W.
     const res = pts.map(p => { const s = p.clone().project(cam), px = (s.x * .5 + .5) * innerWidth, py = (-s.y * .5 + .5) * innerHeight;
       const inF = s.z < 1 && px > innerWidth * .04 && px < innerWidth * .96 && py > innerHeight * .04 && py < top - 12;
       const D = cam.position.distanceTo(p); rc.set(cam.position, p.clone().sub(cam.position).normalize()); rc.near = .1; rc.far = D - .1;
-      let by = null; for (const h of rc.intersectObjects(meshes, false)) { const m = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material; if (m.userData?.near && ss(h.distance) < .5) continue; by = name(h.object) + '@' + h.distance.toFixed(1); break; }
+      let by = null; for (const h of rc.intersectObjects(meshes, false)) { const m = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material; if (m.userData?.near && ss(h.distance) < .5) continue; by = name(h.object) + '@' + h.distance.toFixed(1); if (!name(h.object).startsWith('char:') && (window.__why ||= []).length < 40) { const o = h.object, bb = new T.Box3().setFromObject(o); window.__why.push(({ by, pt: h.point.toArray().map(x => +x.toFixed(2)), cam: cam.position.toArray().map(x => +x.toFixed(2)), n: o.geometry.attributes.position.count, side: m.side, det: +o.matrixWorld.determinant().toFixed(2), bb: [bb.min.toArray().map(x => +x.toFixed(1)), bb.max.toArray().map(x => +x.toFixed(1))], face: h.face && h.face.normal.toArray().map(x => +x.toFixed(2)) })); } break; }
       return { inF, by }; });
     const badPt = r => !r.inF || !!r.by, nBad = res.filter(badPt).length, face = badPt(res[0]) || nBad >= 3;
     const R = rect(hb, cam), headPx = Math.round((Math.min(1, R.y1) - Math.max(-1, R.y0)) / 2 * innerHeight), small = headPx < minPx;
@@ -85,10 +87,13 @@ sheet.save(out, quality=72)
     const seen = [], t0 = Date.now(); let measured = 0;
     while (Date.now() - t0 < 900000) {
       const s = await p.evaluate(() => ({ step: zone.S().step, playing: zone.story.playing, busy: zone.hud.busy(), talking: zone.hud.talking(), typing: zone.hud.typing(), menu: !document.getElementById('menu').hidden,
-        pulley: !!document.getElementById('pulley'), paper: zone.list.isOpen, end: !document.getElementById('end').hidden, n: __L.length }));
+        pulley: !!document.getElementById('pulley'), paper: zone.list.isOpen, end: !document.getElementById('end').hidden, n: __L.length, mini: !!zone.hud.mini() }));
       if ((to && s.step === to) || (s.end && s.step === 'done')) break;
       if (s.pulley) await p.evaluate(() => zone.m1.pulley?.auto());
       else if (s.menu) await p.evaluate(() => zone.choose('yes'));
+      else if (s.mini) { /* 1-6's timing presses (T23c): E when the marker is in the middle (zone.fast is off for the lines, so the mission plays them) */
+        const m = await p.evaluate(() => { const m = zone.hud.mini(); return m && { x: (Math.sin(m.T * m.speed - Math.PI / 2) + 1) / 2, band: m.band, T: m.T }; });
+        if (m && m.T > .35 && Math.abs(m.x - .5) < m.band * .2) await p.keyboard.press('KeyE'); await p.waitForTimeout(15); continue; }
       else if (s.talking) {
         if (s.typing || s.n === 0) { await p.waitForTimeout(80); continue; }
         const wait = await p.evaluate(h => Math.max(0, __L.at(-1).at + h - performance.now()), HOLD); if (wait > 0) await p.waitForTimeout(wait);
@@ -104,15 +109,23 @@ sheet.save(out, quality=72)
     await p.close(); return report(tag, seen);
   }
 
-  async function played(size) { // 1-4 and 1-5 as a player plays them; a picture of every line
-    const [w, h] = SIZES[size], tag = `play:${size}`, P = require('../day1m/play.cjs')({ b, URL, errs, log, ok }), seen = [], pics = [];
+  async function played(size, six = false, seven = false) { // 1-4 and 1-5 as a player plays them (six: 1-6, T23c); a picture of every line
+    const [w, h] = SIZES[size], tag = `${seven ? 'play7' : six ? 'play6' : 'play'}:${size}`, P = require('../day1m/play.cjs')({ b, URL, errs, log, ok }), seen = [], pics = [];
     const hook = async (p, l) => { // a line is up: hold it, then measure the live frame and photograph it
       await p.waitForFunction(() => !zone.hud.typing(), null, { timeout: 20000 }).catch(() => {});
       const wait = await p.evaluate(([at, h]) => Math.max(0, at + h - performance.now()), [l.at, HOLD]); if (wait > 0) await p.waitForTimeout(wait);
-      const m = await measure(p, l, size), f = path.join(SHOTS, `${size}-${String(seen.length).padStart(2, '0')}.jpg`); seen.push(m);
+      await p.evaluate(() => { window.__why = []; }); const m = await measure(p, l, size); if (m.bad && m.blockedBy?.length) log('   why', JSON.stringify(await p.evaluate(() => ({ hits: (window.__why || []).slice(0, 2), tries: zone.director.debug.tries, again: !!zone.director.scene?.again, talking: !!zone.W.orbit?.talking, log: zone.director.log.slice(-3), cam: zone.W.cam.position.toArray().map(x => +x.toFixed(2)) })))); const f = path.join(SHOTS, `${six ? '6-' : ''}${size}-${String(seen.length).padStart(2, '0')}.jpg`); seen.push(m);
       await p.screenshot({ path: f, type: 'jpeg', quality: 60 });
       pics.push([f, `${seen.length - 1} ${l.o?.who ?? '-'} ` + (m.exempt ? 'voice' : (m.bad ? 'BAD ' : 'ok ') + `${m.headPx}px fg${m.fg} ${m.dist}m` + (m.face ? ' face:' + (m.blockedBy.join(',') || 'out') : ''))]);
     };
+    if (seven) { const r = await P.lightsPlay(size, { width: w, height: h }, size === 'phone', async (p, l) => { await hook(p, l); if (l.o?.who === 'maythu') perf(tag + ' 1-7', await p.evaluate(() => zone.director?.perf)); }, { how: 'bot' });
+      ok(r.st.step === '1-8', `${tag}: 1-7 played to the end (${r.st.step})`);
+      const p = await P.open('new&day=1&step=1-8', { viewport: { width: w, height: h }, touch: size === 'phone' }); p.__touch = size === 'phone'; p.__onLine = hook; await p.evaluate(() => document.querySelector('#rot:not([hidden]) button')?.click()); await p.evaluate(() => { zone.fast = false; zone.hero.g.position.set(13.6, 0, 7.5); zone.crew.snap?.(); zone.W.snapCam?.(); }); /* (in front of the grocer's: the walk there is not 1-8) */
+      for (let k = 0; k < 600 && (await P.lines(p) || (await p.evaluate(() => zone.S().step)) === '1-8'); k++) { if (!await p.evaluate(() => zone.acts.running)) await P.steer(p, P.SPOT, { r: 1.5, max: 800, stop: () => p.evaluate(() => !!zone.acts.running) }); await p.waitForTimeout(90); }
+      const s8 = await p.evaluate(() => zone.S().step); await p.close(); ok(s8 === '1-9', `${tag}: 1-8 talked through (${s8})`);
+      const out = path.join(SHEETS, `sheet7-${size}.jpg`); execFileSync('python3', ['-c', SHEET, out, String(w > h ? 4 : 6), ...pics.flat()]); log(`   contact sheet → ${out} (${pics.length} lines)`); return report(tag, seen); }
+    if (six) { await P.padaukPlay(size, { width: w, height: h }, size === 'phone', async (p, l) => { await hook(p, l); if (l.o?.who === 'maythu') perf(tag + ' 1-6', await p.evaluate(() => zone.director?.perf)); }, { misses: 1 });
+      const out = path.join(SHEETS, `sheet6-${size}.jpg`); execFileSync('python3', ['-c', SHEET, out, String(w > h ? 4 : 6), ...pics.flat()]); log(`   contact sheet → ${out} (${pics.length} lines)`); return report(tag, seen); }
     const p = await P.open('new&day=1&step=1-4', { viewport: { width: w, height: h }, fast: false });
     await P.play(p, { lines: 'keys', max: 300000, onLine: hook, fast: false }); /* (fast: false — after the pulley too: zone.fast moves lines on by itself and cuts the camera) */ const s1 = await p.evaluate(() => zone.S().step); perf(tag + ' 1-4', await p.evaluate(() => zone.director?.perf)); await p.close();
     ok(s1 === '1-5', `${tag}: 1-4 played to the end (${s1})`);
@@ -125,6 +138,8 @@ sheet.save(out, quality=72)
 
   const todo = [];
   for (const s of Object.keys(SIZES)) if (want(`play:${s}`)) todo.push(() => played(s));
+  for (const s of Object.keys(SIZES)) if (want(`play6:${s}`)) todo.push(() => played(s, true)); // T23c: 1-6
+  for (const s of Object.keys(SIZES)) if (want(`play7:${s}`)) todo.push(() => played(s, false, true)); // T23c: 1-7 and 1-8
   for (const s of Object.keys(SIZES)) for (const r of Object.keys(RANGES)) if (want(`${s}:${r}`)) todo.push(() => part(s, r));
   const running = new Set(), N = +(process.env.N || 3), out = [];
   for (const f of todo) { while (running.size >= N) await Promise.race(running); const t = f().then(x => out.push(x), e => ok(false, `threw ${e.message.split('\n')[0]}`)); running.add(t); t.finally(() => running.delete(t)); }
