@@ -566,6 +566,9 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     else if (avg < 1 / 52 && AQ.lvl > AQ.start && AQ.up > 120) { AQ.up = 0; setLevel(AQ.lvl - 1); AQ.t = -3; } // towards the start again, every 2 minutes at most
   }
   const SKIP = !P.has('noskip'); let drawn = 0; // T24: screens over 100 Hz draw every other frame (120 → 60, 144 → 72; 90 Hz as it is) · ?noskip (docs/perf/bench.cjs)
+  // T24: three still walks an off body's whole subtree when its parent forces an update (the flag spares only the body's own matrix):
+  // an off-screen body skips it all. talk.js turns the flag on before it measures one, so its numbers are fresh.
+  const O3 = THREE.Object3D.prototype.updateMatrixWorld; function skipOff(force) { if (this.matrixWorldAutoUpdate) O3.call(this, force); }
   function frame(now) {
     if (SKIP && now - drawn < 10) return; drawn = now;
     if (W.paused) { clock.getDelta(); return; } // a full-screen view (the tea brewing) covers the town: don't draw it underneath
@@ -614,7 +617,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       c.cool -= dt;
       let on = c === player;
       if (!on && c.g.visible) { ndc.copy(c.g.parent === scene ? c.g.position : c.g.getWorldPosition(v3)).project(cam); on = ndc.x > -1.2 && ndc.x < 1.2 && ndc.y > -1.3 && ndc.y < 1.5; }
-      if (on !== c.on) { c.on = on; c.ch.body.visible = c.ch.blob.visible = on; c.ch.body.matrixWorldAutoUpdate = on; if (!on) { c.ch.bucket.visible = false; if (c.ch.hang) c.ch.hang.visible = false; } }
+      if (on !== c.on) { c.on = on; c.ch.body.visible = c.ch.blob.visible = on; c.ch.body.matrixWorldAutoUpdate = on; c.ch.body.updateMatrixWorld = skipOff; if (!on) { c.ch.bucket.visible = false; if (c.ch.hang) c.ch.hang.visible = false; } }
       if (on) c.anim.update(dt); else c.anim.skip(dt);
     }
 
@@ -852,6 +855,6 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
-  W.post = { look, rt, bloom, draw }; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
+  W.post = { look, rt, bloom, draw }; W.occluders = occluders; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
   return W;
 }
