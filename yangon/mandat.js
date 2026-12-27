@@ -44,8 +44,13 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
       () => { for (const px of [-1.5, 1.5]) for (let i = 0; i < 4; i++) hang(o.parent, 'padauk_sprig', SX + px + (i % 2 ? .07 : -.07), 1.25 + i * .4, SZ + 1.02, { rz: i % 2 ? -.55 : .55, ry: i * .7, cast: false });
         for (let i = 0; i < 7; i++) hang(o.parent, 'padauk_sprig', SX - 1.2 + i * .4, 2.92, SZ - .84, { rx: 1.9, rz: i % 2 ? .5 : -.5, cast: false }); return hang(o.parent, 'padauk_sprig', SX, 2.9, SZ + 1.0, { rx: 1.7 }); });
   }
-  { const o = part('flags'); // T23a: a string of paper flags across the back beam
-    for (let i = 0; i < 16; i++) mesh(new THREE.PlaneGeometry(.17, .2), new THREE.MeshLambertMaterial({ color: ['#e0574f', '#ffc83d', '#4fb3d9', '#6fbf73'][i % 4], side: THREE.DoubleSide }), SX - 1.45 + i * .19, 2.62 - Math.sin(i / 15 * Math.PI) * .1, SZ + .02, { ...o, cast: false });
+  const FLAG = ['#e0574f', '#ffc83d', '#2f6fb0', '#6fbf73'].map(color => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })); // paper flags (blue, not turquoise: that is water)
+  { const o = part('flags'); // T23a: a string of paper flags, tied to the two side beams, stirring in the wind
+    const cv = new THREE.QuadraticBezierCurve3(new THREE.Vector3(SX - 1.54, 2.92, SZ + .02), new THREE.Vector3(SX, 2.5, SZ + .02), new THREE.Vector3(SX + 1.54, 2.92, SZ + .02));
+    mesh(new THREE.TubeGeometry(cv, 16, .009, 4), '#8a6a3a', 0, 0, 0, { ...o, cast: false });
+    const paper = new THREE.PlaneGeometry(.17, .2).translate(0, -.1, 0), fl = [];
+    for (let i = 0; i < 16; i++) { const p = cv.getPoint((i + .5) / 16); fl.push(mesh(paper, FLAG[i % 4], p.x, p.y, p.z, { ...o, cast: false })); }
+    W.tick((dt, T) => { if (o.parent.visible) fl.forEach((f, i) => { f.rotation.x = Math.sin(T * 2.1 + i * .7) * .22 + Math.sin(T * 5.3 + i) * .06; }); });
   }
   { const o = part('sign'); // day 2 (T6 paints it): a blank board on the front beam
     mesh(new THREE.PlaneGeometry(2.4, .5), new THREE.MeshLambertMaterial({ color: '#ffe7a3' }), SX, 2.55, SZ + .95, { ...o, cast: false });
@@ -59,7 +64,7 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
   { const o = pile('cloth'); mesh(new THREE.BoxGeometry(.5, .2, .36), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6) }), PX, .1, PZ, o); }
   { const o = pile('speaker'); for (const dx of [-.22, .22]) W.swap(() => box(.36, .55, .32, '#26222b', PX + .9 + dx, .02, PZ, o), () => hang(o.parent, 'amp', PX + .9 + dx, .02, PZ, { s: .85 })); }
   { const o = pile('blossom'); W.swap(() => { for (let i = 0; i < 12; i++) mesh(new THREE.SphereGeometry(.06, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', PX + 3.1 + Math.cos(i * .9) * .16, .1 + (i % 4) * .09, PZ + Math.sin(i * .9) * .12, { ...o, cast: false }); }, () => [0, 1, 2, 3, 4].map(i => hang(o.parent, 'padauk_sprig', PX + 2.95 + i * .07, .08 + (i % 3) * .05, PZ + .1 - i * .05, { rz: -1.45, ry: i * .35 - .7 }))[0]); }
-  { const o = pile('flags'); for (let i = 0; i < 7; i++) mesh(new THREE.PlaneGeometry(.17, .2), new THREE.MeshLambertMaterial({ color: ['#e0574f', '#ffc83d', '#4fb3d9'][i % 3], side: THREE.DoubleSide }), PX + 4.2 + i * .06, .12 + i * .01, PZ, { ...o, cast: false }).rotation.x = -1.3; }
+  { const o = pile('flags'); for (let i = 0; i < 7; i++) mesh(new THREE.PlaneGeometry(.17, .2), FLAG[i % 3], PX + 4.2 + i * .06, .12 + i * .01, PZ, { ...o, cast: false }).rotation.x = -1.3; }
   { const o = pile('lights'); W.swap(() => { for (let i = 0; i < 10; i++) mesh(new THREE.SphereGeometry(.05, 6, 5), i % 2 ? '#ffd23f' : '#ff8ad8', PX + 1.9 + Math.cos(i * .63) * .22, .07, PZ + Math.sin(i * .63) * .22, { ...o, cast: false }); }, () => hang(o.parent, 'coil', PX + 1.9, .02, PZ, { s: 1.35 })); }
 
   // ---------- the bowl's seat: a carry target on the stand ----------

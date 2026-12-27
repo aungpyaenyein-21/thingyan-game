@@ -1239,6 +1239,100 @@ def soda_crate():
 
 
 # =========================================================================================================================== build
+# ------------------------------------------------------------------------------------------------------------- ၂၇ ကြံရည်လှည်း · ၂၉ ကွမ်းယာ
+@prop
+def sugarcane():
+    """the press on its cart, facing +z: canes go in on the left, the big wheel turns the rollers; juice in glasses on the right"""
+    GREEN, IRON, IRON_D = "#3f7a4a", "#3f6fa8", "#2c5080"
+    box(1.12, .4, .56, GREEN, 0, .32, 0, .02)
+    for i in range(4):
+        box(.006, .34, .01, "#2f5f3a", -.33 + i * .22, .35, .281, 0)
+    box(1.24, .04, .66, PLANK, 0, .72, 0, .01)
+    for sx in (-1, 1):                                        # two cart wheels at the sides, two legs at the back
+        ring(.2, .028, INK, sx * .6, .22, .08, seg=14, tseg=5, rz=PI / 2)
+        for k in range(3):
+            tube([(sx * .6, .22 + .19 * math.cos(k * PI / 3), .08 + .19 * math.sin(k * PI / 3)), (sx * .6, .22 - .19 * math.cos(k * PI / 3), .08 - .19 * math.sin(k * PI / 3))], .011, ALU_D, 4, cap=False)
+        box(.05, .32, .05, WOOD_D, sx * .5, 0, -.22, .006)
+    # the press: two iron cheeks, three rollers between them, a spout
+    for z in (-.17, .1):
+        box(.4, .5, .05, IRON, -.02, .76, z, .02, taper=(.72, 1))
+    box(.46, .05, .4, IRON_D, -.02, .755, -.035, .01)
+    box(.26, .05, .34, IRON_D, -.02, 1.25, -.035, .012)
+    for x, y in ((-.02, 1.13), (-.095, .985), (.055, .985)):
+        tube([(x, y, -.15), (x, y, .08)], .066, "metalroll" + ALU, 10)
+    box(.3, .02, .2, ALU, .2, .87, -.035, .004, rz=-.35)
+    # the flywheel, on the street side
+    ring(.29, .028, RED, -.02, 1.1, .2, seg=20, tseg=5, rx=PI / 2)
+    for k in range(3):
+        a = k * PI / 3 + .3
+        tube([(-.02 - .28 * math.cos(a), 1.1 - .28 * math.sin(a), .2), (-.02 + .28 * math.cos(a), 1.1 + .28 * math.sin(a), .2)], .016, RED, 5, cap=False)
+    tube([(-.02, 1.1, .08), (-.02, 1.1, .235)], .04, INK, 8)
+    tube([(.17, 1.31, .2), (.17, 1.31, .33)], .018, WOOD_D, 6)     # its handle
+    for i in range(11):                                       # a flower garland over the top
+        t = i / 10 * 2 - 1
+        ball(.024, PADAUK if i % 2 else WHITE, -.02 + t * .17, 1.31 - .1 * t * t, .15, sub=0)
+    # the canes: one going through, a tub of them waiting
+    CANE, CANE_D = "#a8a24e", "#7d4a5a"
+    bamboo((-.62, 1.1, -.03), (-.12, 1.055, -.03), .024, 3, 6, CANE)
+    lathe([(0, .76), (.13, .76), (.155, 1.0), (.135, 1.0), (.12, .8), (0, .8)], WOOD, 12, -.43, 0, -.1)
+    for i in range(8):
+        a = i * 2.4
+        x, z = -.43 + .07 * math.cos(a), -.1 + .07 * math.sin(a)
+        bamboo((x, .8, z), (x + .12 * math.cos(a), 1.62 + .16 * math.sin(i * 1.7), z + .1 * math.sin(a)), .023, 4, 5, CANE if i % 3 else CANE_D)
+    # the juice: a steel jug under the spout, three glasses
+    lathe([(0, .76), (.07, .76), (.085, .8), (.07, .9), (.08, .92), (.07, .92), (.06, .88), (0, .88)], "metaljug" + STEEL, 12, .3, 0, -.03)
+    for i in range(3):
+        x, z = .33 + i * .1, .2 - (i % 2) * .07
+        lathe([(0, .76), (.028, .76), (.037, .865), (0, .865)], "#d6cf6a", 9, x, 0, z)
+        lathe([(.0375, .865), (.039, .885), (.034, .885), (.034, .866)], "#eef3e6", 9, x, 0, z, close=False)
+
+
+@prop
+def sugarcane_shade():
+    """the press's big umbrella, red, blue, yellow, cream; apart, because it fades when the camera gets close (same origin as the press)"""
+    n, cx, cz = 12, .46, -.24
+    tube([(cx, .4, cz), (cx, 2.32, cz)], .02, ALU_D, 6)
+    for k, c in enumerate(("#c8553d", "#3f6fa8", "#f2c14e", "#f4e6c8")):
+        bm = bmesh.new()
+        for i in range(k, n, 4):
+            a = [(i + j / 2) / n * 2 * PI for j in range(3)]
+            p = lambda r, y, t: bm.verts.new(V(r * math.cos(t), y, r * math.sin(t)))
+            top, mid, low = p(0, .34, 0), [p(.52, .22, t) for t in (a[0], a[2])], [p(1.0, -.01, a[0]), p(.95, .02, a[1]), p(1.0, -.01, a[2])]
+            for f in ((top, mid[1], mid[0]), (mid[0], mid[1], low[2], low[1], low[0])):
+                bm.faces.new(f)
+        with put(cx, 1.98, cz):
+            emit(bm, "leafshade" + c, True, 30)
+    ball(.03, INK, cx, 2.34, cz)
+
+
+@prop
+def betel():
+    """ကွမ်းယာ: what stands on the counter (.94 × .54, y 0 = its top): stacks of leaves in a round tray, lime, tins, areca nuts, rolled quids"""
+    box(.95, .035, .55, "#a8744a", 0, 0, 0, .008)
+    with put(-.2, .035, .03):
+        tray_dish(.2, .035, ALU, ALU_D, 16)
+        for k, (x, z) in enumerate(((-.075, .02), (.085, -.02))):
+            for h in range(5):                                # each layer: a ring of heart leaves, tips out
+                for i in range(5):
+                    a = i / 5 * 2 * PI + h * .63 + k
+                    leaf(.112 - h * .006, .1, (LEAF, LEAF_D, LEAF_L)[(i + h) % 3], x, .03 + h * .026, z, ry=a, droop=.1, fold=.1, broad=.35)
+    with put(.12, .035, -.13):                                # the lime pot and its stick
+        lathe([(0, 0), (.04, 0), (.055, .035), (.045, .08), (.05, .09), (.035, .09), (.03, .075), (0, .075)], WHITE, 10)
+        tube([(.01, .07, 0), (.05, .19, .02)], .007, WOOD_D, 4)
+    for i, (c, h) in enumerate((("#c8553d", .1), ("#3f6fa8", .13), ("#f2c14e", .09), ("#4f8f5a", .12))):
+        x, z = .22 + (i % 2) * .1 + (i // 2) * .05, -.17 + (i // 2) * .11
+        lathe([(0, 0), (.042, 0), (.042, h), (0, h)], c, 10, x, .035, z)
+        lathe([(0, h), (.045, h), (.045, h + .018), (0, h + .018)], STEEL, 10, x, .035, z)
+    with put(.12, .035, .13):                                 # areca nuts
+        lathe([(0, 0), (.055, 0), (.075, .05), (.066, .05), (.05, .03), (0, .03)], "#b8924a", 12)
+        for i in range(7):
+            ball(.02, ("#a8643a", "#c08a4a")[i % 2], (0 if i == 6 else .038 * math.cos(i * 1.05)), .045 + (.022 if i == 6 else 0), (0 if i == 6 else .038 * math.sin(i * 1.05)), sub=1)
+    with put(.33, .035, .14):                                 # a plate of finished ones
+        lathe([(0, 0), (.06, 0), (.085, .016), (.08, .016), (0, .008)], WHITE, 12)
+        for i in range(4):
+            box(.042, .026, .034, (LEAF, LEAF_D)[i % 2], (i % 2 - .5) * .05, .012, (i // 2 - .5) * .045, .008, ry=i * .5)
+
+
 def count(o):
     o.data.calc_loop_triangles()
     return len(o.data.loop_triangles)

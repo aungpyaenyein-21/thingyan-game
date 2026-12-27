@@ -334,7 +334,7 @@ export function buildSet(W) {
   W.swap(() => { box(.6, .06, .4, '#d9b98f', 13.6, .7, 5.0); for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(.05, 6, 4), '#fbf4e6', 13.4 + (i % 3) * .14, .78, 4.92 + (i >> 1 & 1) * .14); }, // eggs
     () => place(W, 'grocer_counter', 14.4, .14, 4.74) && place(W, 'eggs', 14.68, .86, 4.74, { s: .95 }) && solid(14.4, 4.74, 1.16, .42)); // the counter by the door: jars, snack strips, paper flags, the egg tray
   // betel stall (ကွမ်းယာဆိုင်) on the apron
-  box(.9, .8, .5, '#6b4a32', 16.7, .14, 5.0); box(.95, .05, .55, '#86b96d', 16.7, .94, 5.0); mesh(new THREE.SphereGeometry(.06, 8, 6), '#e0574f', 16.5, 1.0, 5.0);
+  box(.9, .8, .5, '#6b4a32', 16.7, .14, 5.0); W.swap(() => { box(.95, .05, .55, '#86b96d', 16.7, .94, 5.0); mesh(new THREE.SphereGeometry(.06, 8, 6), '#e0574f', 16.5, 1.0, 5.0); }, () => place(W, 'betel', 16.7, .94, 5.0)); // stacks of leaves, lime, tins, areca nuts
   for (const s of [-1, 1]) cyl(.025, .025, 1.3, F('#8a5a3a'), 16.7 + s * .42, .14, 4.8, 5); box(1.1, .04, .7, F('#c8553d'), 16.7, 1.44, 4.95); // its sunshade
   solid(16.7, 5.0, .9, .5); L.BETEL = new THREE.Vector3(16.7, 0, 5.6);
   // barber (ဆံပင်ညှပ်ဆိုင်) with its spinning pole; clothes shop (အထည်ဆိုင်) with shirts on a rail outside
@@ -350,8 +350,9 @@ export function buildSet(W) {
   shopFlat(29.1, 2.6, 4, PAL.pink, 'ဆေးဆိုင်', '#3f7a5a');
   shopFlat(32.1, 3.0, 5, PAL.cream, 'စာအုပ် · စာရေးကိရိယာ', '#c8553d');
   // sugarcane press cart (ကြံရည်)
-  box(1.1, .55, .6, '#86b96d', 27.4, .3, 5.2); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.2, .04, 6, 12), '#2b2730', 27.4 + s * .35, .3, 5.52, {});
-  for (let i = 0; i < 5; i++) { const c = cyl(.03, .03, 1, '#b8a060', 27.0 + i * .08, .85, 5.0, 5); c.rotation.z = .25; }
+  W.swap(() => { box(1.1, .55, .6, '#86b96d', 27.4, .3, 5.2); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.2, .04, 6, 12), '#2b2730', 27.4 + s * .35, .3, 5.52, {});
+    for (let i = 0; i < 5; i++) { const c = cyl(.03, .03, 1, '#b8a060', 27.0 + i * .08, .85, 5.0, 5); c.rotation.z = .25; } },
+    () => place(W, 'sugarcane', 27.4, .14, 5.2) && place(W, 'sugarcane_shade', 27.4, .14, 5.2, { near: true })); // the press with its big wheel, canes, glasses, umbrella
   solid(27.4, 5.2, 1.1, .6);
 
 
@@ -411,7 +412,11 @@ export function buildSet(W) {
     for (let i = 0; i < p.count; i++) p.setZ(i, -.18 * (1 - (2 * p.getX(i) / (w + .2)) ** 2) * (1 - (2 * p.getY(i) / (d + .2)) ** 2)); g.computeVertexNormals();
     const m = mesh(g, fade(M(c, { side: THREE.DoubleSide })), x, h + .02, z); m.rotation.x = -Math.PI / 2;
   };
-  const umbrella = (x, z, cA, cB) => { cyl(.03, .03, 1.9, '#8f8794', x, .02, z, 5); mesh(new THREE.CylinderGeometry(.02, 1.05, .35, 8, 1, true), fade(new THREE.MeshLambertMaterial({ map: stripeTex(cA, cB, 8), side: THREE.DoubleSide })), x, 1.92, z); };
+  const SHADE = ['#e0574f', '#3f6fa8', '#f2c14e', '#4f8f5a'], shadeM = {}; // the market umbrellas: eight panels, three colours and cream, starting from its own
+  const shade = cA => shadeM[cA] ??= (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d'), i = SHADE.indexOf(cA);
+    [0, 1, 2, 3, 4, 5, 6, 7].forEach(k => { g.fillStyle = k % 4 === 3 ? '#fff6ea' : SHADE[(i + k % 4) % 4]; g.fillRect(k * 8, 0, 8, 4); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); })();
+  const umbrella = (x, z, cA) => { cyl(.03, .03, 1.9, '#8f8794', x, .02, z, 5); mesh(new THREE.CylinderGeometry(.02, 1.05, .35, 8, 1, true), fade(shade(cA)), x, 1.92, z); };
   const GOODS = { veg: [PAL.leaf, PAL.leafLight, '#e0574f', '#7a4a9a'], fruit: ['#f2c14e', '#e8954a', '#86b96d'], flower: ['#ffc83d', '#fff6ea', '#f48fb1'], fish: ['#9aa3ad', '#c9d2dc'], dry: ['#c8553d', '#e8954a', '#d9b98f'], guns: ['#ff7f3f', '#4fb3d9', '#8bd17c', '#f06292'] };
   // what lies in the trays (flat, bunches) and the baskets (round things); what goes where is a dice of its own (props.js), so the town's stays as it was
   const TRAY = { veg: ['chinpaung', 'kanzun', 'eggplants'], fruit: ['bananas', 'watermelon', 'mangoes'], dry: ['dried_heap', 'eggs'] }, HEAP = { veg: ['tomatoes', 'cabbages', 'chillies'], fruit: ['oranges', 'mangoes'], dry: ['chillies', 'dried_heap'] };
@@ -436,7 +441,7 @@ export function buildSet(W) {
       return kind === 'veg' || kind === 'fruit' ? place(W, 'scale', x + .5, .03, z - fz * .32, { ry: fz > 0 ? 0 : Math.PI, s: .9 }) : true; });
     cyl(.14, .12, .22, pick(['#4fb3d9', '#e0574f', '#8bd17c']), x + .9, .03, z - fz * .35, 8);  // the vendor's low stool
     L.SEATS.push({ x: x + .9, z: z - fz * .35, ry: fz > 0 ? 0 : Math.PI });
-    if (cover === 'tarp') tarp(x, z, 2.2, 1.6, pick(TARP)); else umbrella(x + .2, z, pick(['#e0574f', '#3f6fa8', '#f2c14e', '#4f8f5a']), '#fff6ea');
+    if (cover === 'tarp') tarp(x, z, 2.2, 1.6, pick(TARP)); else umbrella(x + .2, z, pick(SHADE));
     solid(x - .1, z, 1.7, .9);
   }
   const MLANES = [[16.0, 17.8], [22.6, 24.4]]; // the market lanes

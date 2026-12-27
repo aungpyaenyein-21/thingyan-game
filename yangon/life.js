@@ -374,8 +374,8 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   // ---------- ② push cart on the market street: ice lollies, the little bell ----------
   const lolly = npc({ age: 'adult', topStyle: 'tank', bottom: 'longyi', hat: 'bucket', x: 12.9, z: 13.6 }); people.push(lolly);
   const icecart = group(); {
-    const o = { parent: icecart }; box(.9, .55, .6, '#4fb3d9', 0, .3, 0, o); box(.95, .06, .65, '#fff6ea', 0, .86, 0, o); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.18, .03, 6, 12), '#2b2730', 0, .2, s * .32, o);
-    mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshLambertMaterial({ map: textTex('ရေခဲချောင်း', '#4fb3d9', '#fff6ea', 256, 96, 48) }), 0, .6, .31, { ...o, cast: false });
+    const o = { parent: icecart }; box(.9, .55, .6, '#f4e6c8', 0, .3, 0, o); box(.95, .06, .65, '#c8553d', 0, .86, 0, o); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.18, .03, 6, 12), '#2b2730', 0, .2, s * .32, o);
+    mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshLambertMaterial({ map: textTex('ရေခဲချောင်း', '#c8553d', '#fff6ea', 256, 96, 48) }), 0, .6, .31, { ...o, cast: false });
     cyl(.015, .015, 1.1, '#8f8794', -.35, .86, 0, 4, o); mesh(new THREE.CylinderGeometry(.02, .6, .25, 8, 1, true), new THREE.MeshLambertMaterial({ color: '#f48fb1', side: THREE.DoubleSide }), -.35, 2.0, 0, o);
   }
   async function lollyRun() {

@@ -1,9 +1,9 @@
-# Day-1 props: the high- and medium-priority things, modelled in Blender and put in the game
+# Day-1 props: 32 things of the props list, modelled in Blender or fixed in code, in the game
 
-The creator asked for the 16 high and 11 medium items of the props list (`docs/PROPS.md`) to be built and put into the game. The 10 low items are not in here.
+The creator asked for the 16 high and 11 medium items of the props list (`docs/PROPS.md`) to be built and put into the game. Then 5 of the 10 low ones: 15, 27, 28, 29, 30. The other five (32, 34, 35, 36, 37) are not in here.
 
 ## How it works
-- `art/props_day1.py` builds everything headless (`blender -b -P art/props_day1.py`; `-- --preview DIR` renders one picture per prop) → `art/props.glb` (55 props, one named root each, ~50k triangles in all, 1.1 MB) and `art/src/props_day1.blend`.
+- `art/props_day1.py` builds everything headless (`blender -b -P art/props_day1.py`; `-- --preview DIR` renders one picture per prop) → `art/props.glb` (58 props, one named root each, ~54k triangles in all, 1.2 MB) and `art/src/props_day1.blend`.
 - `props.js` loads that one file once, before the town is built, and hands out: `place()` (still things: go through `W.mesh`, so `bake()` merges them into the town), `hang()` / `model()` (things that move: one mesh), `parts()` (raw geometry, for `chibi.js` and the trees). If the file is missing, `has()` is false and every old code-built thing stays.
 - `W.swap(build, alt)` (`world.js`) runs the old code first (its `W.rnd()` draws keep the rest of the town as it was) and drops those meshes only if the Blender version went in.
 
@@ -24,11 +24,15 @@ The creator asked for the 16 high and 11 medium items of the props list (`docs/P
 | 23 Pathein umbrella over her head, not at her neck | `cast.js` |
 | 24 shrine, mat, pillows, blanket | `yangon/rooms.js` |
 | 31 water in the fish tank and wash basins was inside the solid | `yangon/set.js` |
+| 27 sugarcane press (wheel, rollers, canes, glasses; its umbrella is a prop of its own because it fades by the lens), 29 betel counter | `yangon/set.js` |
+| 15 mandat flags: a string to hang from, they stir, blue instead of turquoise | `yangon/mandat.js` |
+| 28 ice-lolly cart: cream and brick instead of turquoise (code only) | `yangon/life.js` |
+| 30 market umbrellas: three colours and cream (code only) | `yangon/set.js` |
 
 **Bug fixed on the way (21, 22):** `bake()` took trays and baskets hung on people and merged them into the town, so they stood still in one place while the person walked off empty-handed. People are now `keep()`.
 
 ## For whoever merges second
-- Every changed module's `?v=` is one above main and `sw.js` is `y48`. A branch merged after this one takes numbers above both.
+- Every changed module's `?v=` is one above main and `sw.js` is `y52`. A branch merged after this one takes numbers above both.
 - 1-6 / 1-7 build their own ladder rungs, blossoms and cables. `hang(parent, 'ladder' | 'padauk_sprig' | 'coil')` can replace them. `L.LADDER_WALL` moved: x +.33, lean .25 → .15.
 
 ## Results
