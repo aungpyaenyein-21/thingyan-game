@@ -192,6 +192,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   function stepBus(dt) {
     if (BUS.away > 0) { BUS.away -= dt; return; }
     if (BUS.wait > 0 || BUS.boarding > 0) { BUS.wait -= dt; conductor.visible = BUS.wait > .8; if (BUS.wait < -8) BUS.boarding = 0; return; }
+    if (clear && W.time() < clear.until) { const fx = bus.position.x - BUS.len / 2, dn = Math.hypot(fx - clear.at.x, BUS.lane - clear.at.z); if (fx > clear.at.x && dn > 5 && dn < 16) return; } // a story scene: the bus waits upstream like the cars (stepDriver) — it rode through 1-8's shop shot
     const toStop = bus.position.x - STOPX, slow = BUS.stopped || toStop < 0 ? 1 : THREE.MathUtils.clamp(toStop / 2.5, .15, 1);
     if (!clearAhead(bus, -1, BUS.lane, BUS.len / 2 + .6)) return;
     bus.position.x -= BUS.speed * slow * dt;

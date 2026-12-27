@@ -170,7 +170,7 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
     crew.follow(false); phoekyaw.paired = false;
     put(kozaw, PLUG.x + .55, PLUG.z - .15, -Math.PI / 2); kozaw.anim.setLoop('idle'); face(kozaw, PLUG); // by the plug box, his hand on the switch
     for (const [m, x, z] of [[maythu, -.8, 22.85], [chocho, 0, 22.85], [phoekyaw, .8, 22.85]]) { crew.put(m, PLUG.x + x, z); m.anim.setLoop('idle'); face(m, PLUG); } // off the line, in front of the stall
-    crew.put(ngazwe, PLUG.x + 1.3, PLUG.z - .35); ngazwe.anim.setLoop('idle'); face(ngazwe, LANE); put(hero, PLUG.x - .6, LANE.z - .2, Math.PI / 2);
+    crew.put(ngazwe, PLUG.x + 1.3, PLUG.z - .35); ngazwe.anim.setLoop('idle'); face(ngazwe, LANE); put(hero, PLUG.x - .3, 23.1); face(hero, kozaw); /* south of the plug shot's line, not a big head in front of Ko Zaw */
     dried = [...[maythu, chocho, phoekyaw, ngazwe, kozaw], ...W.chars.filter(c => c.anim?.loop === 'vend' && dist(c.g.position, PLUG) < 9)].map(c => [c, c.dry]); for (const [c] of dried) c.dry = true; // water stops at the first body it meets: theirs don't count
     W.snapCam();
     await ctx.play('p2'); // row 4 · the ring (cue plugRing)

@@ -219,9 +219,9 @@ export const SCENES = {
   }, then: '1-8' },
   '1-8': { when: 'day', hour: 16, item: 'flags', lines: [
     ['maythu', 'ဦးလေး၊ စက္ကူအလံ ရှိလားရှင်။', { to: 'grocer', shot: 'shop' }],
-    ['grocer', 'ရှိတယ်။ ကလေးတို့ မဏ္ဍပ်အတွက်လား။', { to: 'maythu', face: 'joy' }],
+    ['grocer', 'ရှိတယ်။ ကလေးတို့ မဏ္ဍပ်အတွက်လား။', { to: 'maythu', face: 'joy', shot: 'shop' }],
     ['hero', 'ဟုတ်ကဲ့{polite}။ {son}တို့ ဘာသာ ဆောက်နေတာ။', { to: 'grocer' }],
-    ['grocer', 'ဒါဆို ယူသွား။ ပိုက်ဆံ မလိုဘူး။', { face: 'joy' }],
+    ['grocer', 'ဒါဆို ယူသွား။ ပိုက်ဆံ မလိုဘူး။', { face: 'joy', shot: 'shop' }],
     ['chocho', 'ဦးလေး… ချိုချိုကို သကြားလုံးလည်း…', { to: 'grocer', face: 'sly' }],
     [null, null, { cue: 'sweets' }],
   ], beats: {
