@@ -20,7 +20,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const URL = `http://localhost:${process.env.PORT || 8797}/yangon.html`, HOLD = 1600, FG = .2, MIN = { desk: 56, phone: 44 };
 const ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.some(o => k === o || k.startsWith(o + ':'));
 const ANGLE = process.env.ANGLE ? [`--use-angle=${process.env.ANGLE}`] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const RANGES = { a: ['1-1', '1-4'], b: ['1-4', '1-7'], c: ['1-7', null] }, SIZES = { desk: [1280, 800], phone: [390, 780] };
+const RANGES = { a: ['1-1', '1-4'], b: ['1-4', '1-7'], c: ['1-7', null] }, SIZES = { desk: [1280, 800], phone: [844, 390] };
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'talkcam-shots'), SHEETS = process.env.SHEETS || __dirname;
 const fails = [], errs = [], log = (...a) => console.log(...a), ok = (c, m) => { log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };
 

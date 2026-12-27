@@ -14,7 +14,7 @@ async function open(b, port, kind) {
   const phone = kind === 'phone', ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
   const q = phone ? 'new&day=1&step=1-1&noskip' : 'new&day=1&step=1-4&q=high&noskip';
-  await p.goto(`http://127.0.0.1:${port}/yangon.html?${q}&debug`); await p.waitForFunction(() => window.zone && zone.story && zone.W, null, { timeout: 120000 });
+  await p.goto(`http://127.0.0.1:${port}/yangon.html?${q}&debug&upright`); await p.waitForFunction(() => window.zone && zone.story && zone.W, null, { timeout: 120000 });
   await p.evaluate(() => document.querySelector('#rot:not([hidden]) button')?.click());
   await p.evaluate(() => { const R = zone.W.renderer, r0 = R.render.bind(R); window.__acc = 0; R.render = (...a) => { const t = performance.now(); r0(...a); __acc += performance.now() - t; }; });
   if (phone) { const s = await ctx.newCDPSession(p); await s.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }

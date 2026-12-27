@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const OUT = process.env.OUT || path.join(__dirname, 'shots'), ROOT = path.join(__dirname, '../..'), URL = `http://localhost:${process.env.PORT || 8797}/yangon.html`;
 const GLB = process.env.GLB && fs.existsSync(path.join(ROOT, 'art/private/hero-rig.glb')) ? '&glb=art/private/hero-rig.glb' : '';
-const Q = '&debug&dt=' + (process.env.DT || '0.2') + '&q=low' + GLB;
+const Q = '&debug&upright&dt=' + (process.env.DT || '0.2') + '&q=low' + GLB;
 const ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
 const errs = [], fails = [], log = (...a) => console.log(...a), ok = (c, m) => { log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };
 fs.mkdirSync(OUT, { recursive: true });

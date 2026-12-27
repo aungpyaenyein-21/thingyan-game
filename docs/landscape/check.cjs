@@ -1,5 +1,5 @@
 // T17 — landscape on phones, headless Chromium (swiftshader, ?dt=.2)
-//   card     portrait phone → #rot visible; 「ရပြီ」 closes; rotate to landscape → gone, and doesn't return rotating back
+//   card     portrait phone → #rot over everything, taps do not close it, the game waits; turned to landscape → gone, the game goes on; upright again → back
 //            landscape at launch → no card · desktop → no card · lock attempt (stubbed, rejecting) logs nothing
 //   layout   667×375 + 844×390: Scene A line, Scene B line, ⚙ menu, the day-2 card, ⚙ restart picker, May Thu's list (pinned: no overlap · open: inside the screen, clear of the right-hand controls) — every visible HUD control inside the viewport, no two overlap
 //   manifest orientation 'landscape'
@@ -54,20 +54,12 @@ const LOCK = () => { window.__lock = 0; try { Object.defineProperty(navigator, '
   ok(await rotVis(p), 'portrait phone: card visible'); await shot(p, 'card-portrait');
   await p.mouse.click(30, 30); /* first gesture: the lock attempt */
   ok(await p.evaluate(() => window.__lock) >= 1, 'first gesture tried the lock (stub, standalone)');
-  await click(p, 'rotx'); ok(!(await rotVis(p)), '「ရပြီ」 closes');
-  await p.setViewportSize({ width: 667, height: 375 }); await p.setViewportSize({ width: 375, height: 667 });
-  ok(!(await rotVis(p)), 'closed card does not return');
-  await p.context().close();
-  p = await open('day=1&step=1-1', { width: 375, height: 667 }, true);
-  ok(await rotVis(p), 'new portrait launch: card visible');
-  ok(await p.evaluate(() => { const r = document.getElementById('rot'), b = r.getBoundingClientRect(); return b.width === innerWidth && b.height === innerHeight && getComputedStyle(r).zIndex >= 10 && document.elementFromPoint(5, 5) === r; }), 'card is a full-screen modal backdrop on top');
-  await p.mouse.click(5, 5); ok(!(await rotVis(p)), 'tapping the backdrop closes it');
-  await p.context().close();
-  p = await open('day=1&step=1-1', { width: 375, height: 667 }, true); await p.waitForTimeout(300);
-  await p.setViewportSize({ width: 667, height: 375 }); await p.waitForFunction(() => document.getElementById('rot').hidden, null, { timeout: 20000 });
-  ok(!(await rotVis(p)), 'rotate to landscape: card gone');
-  await p.setViewportSize({ width: 375, height: 667 }); await p.waitForTimeout(500);
-  ok(!(await rotVis(p)), 'rotate back: not shown again');
+  const time = () => p.evaluate(() => zone.W.time()), turned = (width, height, up) => p.setViewportSize({ width, height }).then(() => p.waitForFunction(u => document.getElementById('rot').hidden !== u, up, { timeout: 20000 }));
+  ok(await p.evaluate(() => { const r = document.getElementById('rot'), b = r.getBoundingClientRect(); return b.width === innerWidth && b.height === innerHeight && document.elementFromPoint(5, 5) === r && document.elementFromPoint(innerWidth - 40, innerHeight - 40) === r; }), 'the card covers the whole screen, over every button');
+  const t0 = await time(); for (const [x, y] of [[5, 5], [187, 333], [187, 400], [340, 630]]) await p.mouse.click(x, y); await p.waitForTimeout(1500);
+  ok(await rotVis(p) && await time() === t0, 'taps do not close it, and the game waits behind it');
+  await turned(667, 375, false); await p.waitForFunction(t => zone.W.time() > t, t0, { timeout: 60000 }); ok(true, 'turned to landscape: the card is gone and the game goes on');
+  await turned(375, 667, true); ok(true, 'turned back upright: the card is there again');
   await p.context().close();
   p = await open('day=1&step=1-1', { width: 667, height: 375 }, true, true);
   ok(!(await rotVis(p)), 'landscape at launch: no card');
