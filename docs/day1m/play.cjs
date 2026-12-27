@@ -5,8 +5,8 @@ const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '.
 const MMN = s => +s.replace(/[၀-၉]/g, d => '၀၁၂၃၄၅၆၇၈၉'.indexOf(d));
 const rowsOf = sec => { const L = fs.readFileSync(path.join(ROOT, 'docs/script/DAY1.md'), 'utf8').split('\n'), a = L.findIndex(l => l.startsWith(`### ${sec}။`)), z = L.findIndex((l, i) => i > a && l.startsWith('### '));
   return L.slice(a, z).filter(l => /^\| [၀-၉]/.test(l)).map(l => { const c = l.split('|').slice(1, -1).map(s => s.trim()); return [MMN(c[0]), c[2], c[4].replace('{နာမည်}', 'မောင်မောင်').replace('[ဗျ/ရှင်]', 'ဗျ')]; }); };
-const ROWS = rowsOf('၅'), ROWS6 = rowsOf('၆');
-const row = (n, occ = 1) => ROWS.filter(r => r[0] === n)[occ - 1], row6 = n => ROWS6.find(r => r[0] === n);
+const ROWS = rowsOf('၅'), ROWS6 = rowsOf('၆'), ROWS7 = rowsOf('၇');
+const row = (n, occ = 1) => ROWS.filter(r => r[0] === n)[occ - 1], row6 = n => ROWS6.find(r => r[0] === n), row7 = n => ROWS7.find(r => r[0] === n);
 const W7 = { fruit: 'ဟဲ့ ဒါ ခရမ်းသီးလေ! ပြန်လဲခဲ့။', egg: 'ဟဲ့ ဒါ ဘဲဥလေ! ပြန်လဲခဲ့။' }; // the two row-7 variants (design §3)
 const RIGHT = [1, 0, 1]; // the right button of each menu (m1.js VEG)
 
@@ -174,6 +174,52 @@ function helpers({ b, URL, errs, log, ok }) {
     await snap('14-done');
     await p.close();
   }
-  return { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay };
+  const pk = p => p.evaluate(() => zone.padauk.state());
+  const HTOO = "() => { const s = zone.padauk.state(), a = s.follow === 'htoo' ? zone.people.htoohtoo.g.position : zone.padauk.DAD; return [a.x, a.z]; }";
+  async function timingPress(p, hit) { // wait till the cursor is (hit) well inside the golden band, or (miss) well out of it, and press
+    for (const t = Date.now(); Date.now() - t < 15000; await p.waitForTimeout(15)) {
+      const m = await p.evaluate(() => { const m = zone.hud.mini(); return m && { x: (Math.sin(m.T * m.speed - Math.PI / 2) + 1) / 2, band: m.band, T: m.T, hits: m.hits }; }); if (!m) return null;
+      if (m.T < .35) continue; const d = Math.abs(m.x - .5);
+      if (hit ? d < m.band * .2 : d > m.band / 2 + .15) { if (p.__touch) { const b = await p.evaluate(() => { const r = document.getElementById('mini').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await p.touchscreen.tap(...b); } else await p.keyboard.press('KeyE'); await p.waitForTimeout(120); return m; }
+    }
+    throw new Error('timing: no press');
+  }
+  async function padaukPlay(tag, viewport, touch, onLine = null, { misses = 0 } = {}) { // the whole of 1-6 by keys (or the touch stick): after Htoo Htoo on foot, the carry, the climb, the presses (onLine: every line to the caller, no padauk-*.jpg)
+    const p = await open('new&day=1&step=1-6', { viewport, touch }); p.__touch = !!touch;
+    await p.evaluate(() => document.querySelector('#rot:not([hidden]) button')?.click());
+    const snap = n => onLine ? null : p.screenshot({ path: path.join(__dirname, `padauk-${tag}-${n}.jpg`), type: 'jpeg', quality: 70 });
+    p.__onLine = onLine ?? (async (q, l) => { const n = { [row7(1)[2]]: 'row1', [row7(5)[2]]: 'row5' }[l.text]; if (n) { await p.waitForTimeout(700); await snap(n); log(`   padauk ${tag} ${n}`, JSON.stringify(await p.evaluate(() => { const r = v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)], P = zone.people; return { cam: r(zone.W.cam.position), um: r(P.umyint.g.position), umRy: +P.umyint.g.rotation.y.toFixed(2), umLoop: P.umyint.anim.loop, htoo: r(P.htoohtoo.g.position), log: zone.director.log.at(-1) }; }))); } });
+    await p.evaluate(() => { zone.fast = false; }); /* (lines wait for E / a tap) */
+    await p.evaluate(() => { zone.hero.g.position.set(16.4, 0, 34.6); zone.crew.snap?.(); zone.W.snapCam?.(); }); /* (inside the school gate: the walk there from home is not 1-6) */
+    await steer(p, SPOT, { r: 2.0, stop: () => p.evaluate(() => !!zone.acts.running), max: 60000 }); if (!await p.evaluate(() => zone.acts.running)) await press(p);
+    await p.waitForFunction(() => zone.acts.running === '1-6', null, { timeout: 30000 });
+    await until(p, () => zone.padauk.state().follow === 'htoo' && !zone.hud.busy(), null, 60000);
+    const t0 = Date.now(), following = () => p.evaluate(() => !!zone.padauk.state().follow);
+    const WAY = await p.evaluate(() => zone.padauk.HOME_WAY); let k = 0; /* along his way (a straight line at him cuts across the yard into its corner) */
+    const PTS = []; WAY.forEach((w, i) => { const a = i ? WAY[i - 1] : w, n = Math.max(1, Math.ceil(Math.hypot(w[0] - a[0], w[1] - a[1]) / 2)); for (let j = 1; j <= n; j++) PTS.push([a[0] + (w[0] - a[0]) * j / n, a[1] + (w[1] - a[1]) * j / n, j === n]); }); /* every 2 m: with keys (8 ways, camera-relative) a long leg drifts off his line into a corner */
+    for (const w of PTS) { if (!await following()) break; await steer(p, w.slice(0, 2), { r: w[2] ? .7 : .9, run: true, max: 8000, stop: async () => !await following() }); if (!w[2]) continue; if (++k === 2) await snap('run'); log(`   padauk ${tag} follow`, JSON.stringify(await p.evaluate(() => { const r = v => [+v.x.toFixed(1), +v.z.toFixed(1)]; return { hero: r(zone.hero.g.position), htoo: r(zone.people.htoohtoo.g.position) }; }))); }
+    while (Date.now() - t0 < 50000 && await following()) await steer(p, HTOO, { r: 1.6, run: true, max: 1500, stop: async () => !await following() });
+    const walked = (Date.now() - t0) / 1000, faded = await p.evaluate(() => zone.padauk.M.faded);
+    await toSpot(p, 'မ'); await p.waitForFunction(() => zone.padauk.state().carry && !zone.hud.busy(), null, { timeout: 20000 }); await p.waitForTimeout(500); await snap('carry');
+    await p.evaluate(() => { const z = zone, w = window.__pair = { n: 0, inside: 0, lo: 9, hi: 0 }, S = z.W.solids, inS = q => S.some(s => q.x > s.x0 + 1e-3 && q.x < s.x1 - 1e-3 && q.z > s.z0 + 1e-3 && q.z < s.z1 - 1e-3);
+      (function f() { if (!z.padauk.state().carry) return; const a = z.hero.g.position, b = z.people.ngazwe.g.position, g = Math.hypot(a.x - b.x, a.z - b.z); w.n++; if (inS(a) || inS(b)) w.inside++; w.lo = Math.min(w.lo, g); w.hi = Math.max(w.hi, g); requestAnimationFrame(f); })(); });
+    await steer(p, [16.6, 33.8], { r: .5, max: 6000 }); log(`   padauk ${tag} carried into the yard`, JSON.stringify(await p.evaluate(() => { const h = zone.hero.g.position; return [+h.x.toFixed(1), +h.z.toFixed(1)]; })));
+    if (!touch) { await steer(p, [17.4, 35.2], { r: .2, max: 2500 }); // straight at the swing (keys only: with the stick, backing off it again can stay stuck — pair.js won't turn the ladder where Nga Zwe would swing into its frame)
+      /* then away from it as a player would: towards the tree his arc hits the swing and pair.js holds them, so try another way out till one gets them moving */
+      const gap = () => p.evaluate(() => { const h = zone.hero.g.position; return Math.hypot(h.x - 19.7, h.z - 33.4); });
+      for (const q of [[16.6, 33.8], [16.0, 34.5], [17.6, 33.3], [15.8, 33.6], [16.6, 33.8]]) { await steer(p, q, { r: .3, max: 2500 }); const g0 = await gap(); await steer(p, [19.7, 33.4], { r: 1.3, max: 2500 }); if (await gap() < Math.min(1.6, g0 - .8)) break; } }
+    await toSpot(p, 'ထောင်'); const w = await p.evaluate(() => __pair);
+    await toSpot(p, 'တက်');
+    await p.waitForFunction(() => !!zone.hud.mini(), null, { timeout: 20000 }); await p.waitForTimeout(300); await snap('ladder'); log(`   padauk ${tag} on the ladder: camera`, JSON.stringify(await p.evaluate(() => { const r = v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)], P = zone.people; return { cam: r(zone.W.cam.position), az: +zone.W.orbit.az.toFixed(2), hero: r(P.hero.g.position), ry: +P.hero.g.rotation.y.toFixed(2), maythu: r(P.maythu.g.position), chocho: r(P.chocho.g.position), phoekyaw: r(P.phoekyaw.g.position), ngazwe: r(P.ngazwe.g.position), htoo: r(P.htoohtoo.g.position), screen: Object.fromEntries(Object.entries(P).filter(([, c]) => c?.g?.visible).map(([k, c]) => { const v = c.g.position.clone(); v.y += .9; const d = v.distanceTo(zone.W.cam.position); v.project(zone.W.cam); return [k, [+v.x.toFixed(2), +v.y.toFixed(2), +d.toFixed(1)]]; }).filter(([, a]) => Math.abs(a[0]) < 1.1 && Math.abs(a[1]) < 1.1)) }; })));
+    const bands = [];
+    for (let i = 0; i < misses; i++) { const m = await timingPress(p, false); bands.push(+m.band.toFixed(3)); if (!i) { await p.waitForTimeout(700); await snap('miss'); } }
+    if (misses) bands.push(+(await p.evaluate(() => zone.hud.mini().band)).toFixed(3));
+    for (let i = 0; i < 3; i++) await timingPress(p, true);
+    for (let k = 0; k < 600 && (await lines(p) || (await p.evaluate(() => zone.S().step)) === '1-6'); k++) await p.waitForTimeout(90);
+    const L = await p.evaluate(() => __L), st = await p.evaluate(() => ({ step: zone.S().step, got: zone.S().got, s: zone.padauk.state(), lift: zone.W.lift, gait: !!zone.W.gait }));
+    await p.close();
+    return { L, st, w, bands, walked, faded };
+  }
+  return { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay, padaukPlay, timingPress };
 }
-module.exports = Object.assign(helpers, { ROWS, ROWS6, row, row6, W7, RIGHT });
+module.exports = Object.assign(helpers, { ROWS, ROWS6, ROWS7, row, row6, row7, W7, RIGHT });

@@ -11,7 +11,7 @@
 // stub plays after its press (default branch only), stubDone = the done variant it plays. T23b/c delete `stub` (1-4: M1, m1.js · 1-5: M2, m2.js).
 // Each line waits for the player (E / tap) — T16. ?autotalk brings back the timer.
 
-import { clusters } from './hud.js?v=9';
+import { clusters } from './hud.js?v=11';
 
 export const NAMES = { hero: '{name}', mom: 'အမေ', bwabwa: 'ဘွားဘွား', ngazwe: 'ငဇွဲ', maythu: 'မေသူ', phoekyaw: 'ဖိုးကျော်', chocho: 'ချိုချို',
   sayagyi: 'ဆရာကြီး', kozaw: 'ကိုဇော်', auntsein: 'အန်တီစိန်', ubatin: 'ဦးဘတင်', vendor: 'ဟင်းသီးဟင်းရွက်သည်', htoohtoo: 'ထူးထူး', umyint: 'ဦးမြင့်', grocer: 'ကုန်စုံဆိုင် ဦးလေး' };
@@ -166,12 +166,12 @@ export const SCENES = {
     ],
   }, then: '1-6' },
   '1-6': { when: 'day', hour: 11, item: 'blossom', lines: [
-    ['ngazwe', 'မြင့်လိုက်တာကွာ။', { to: 'hero', face: 'pout', act: 'leap' }],
+    ['ngazwe', 'မြင့်လိုက်တာကွာ။', { to: 'hero', face: 'pout', act: 'leap', shot: 'tree' }],
     ['chocho', 'ချိုချို သိတယ်၊ ထူးထူးတို့အိမ်မှာ လှေကား ရှိတယ်။', { to: 'hero', face: 'sly', act: 'point' }],
-    ['htoohtoo', 'ဟုတ်တယ်! အဖေ့ဟာ။ လာ၊ လိုက်ခဲ့!', { to: 'chocho', face: 'joy' }],
-    [null, null, { cue: 'cutHouse' }],
-    ['htoohtoo', 'အဖေ! ဒီကလေးတွေ လှေကား ငှားချင်လို့တဲ့!', { to: 'umyint', face: 'joy' }],
-    ['umyint', 'ရော့၊ ဟောင်းပေမဲ့ ခိုင်တယ်။ အကိုင်းငယ်တွေ ကျိုးတတ်တယ်၊ သတိထား တက်နော်။'],
+    ['htoohtoo', 'ဟုတ်တယ်! အဖေ့ဟာ။ လာ၊ လိုက်ခဲ့!', { to: 'chocho', face: 'joy', shot: 'swing' }],
+    [null, null, { cue: 'followHtoo' }],
+    ['htoohtoo', 'အဖေ! ဒီကလေးတွေ လှေကား ငှားချင်လို့တဲ့!', { to: 'umyint', face: 'joy', shot: 'house' }],
+    ['umyint', 'ရော့၊ ဟောင်းပေမဲ့ ခိုင်တယ်။ အကိုင်းငယ်တွေ ကျိုးတတ်တယ်၊ သတိထား တက်နော်။', { shot: 'house' }],
   ], beats: {
     miss: [
       [null, null, { cue: 'sway' }],
@@ -291,7 +291,7 @@ export const NIGHT = [['yes', 'ပျော်တယ်'], ['dots', '…']];
 export const hold = text => { const n = clusters(text).length; return Math.min(8, n / 28 + Math.max(1.6, n * .06)); };
 export const budget = (id, beat) => { const sc = SCENES[id], ls = (beat ? sc.beats[beat] : sc.lines) ?? []; return ls.reduce((s, [, t]) => s + (t ? hold(t) : 0), 0); }; // reading time only (cues add their own)
 
-const FREE = new Set(['checkBowl', 'chase']); // cues that hand the player the controls until they finish (a mission stub / the 1-10 walk to the spot and the chase)
+const FREE = new Set(['checkBowl', 'chase', 'followHtoo']); // cues that hand the player the controls until they finish (a mission stub / the 1-10 walk to the spot and the chase)
 const ALL = ['hero', 'mom', 'bwabwa', 'ngazwe', 'maythu', 'chocho', 'phoekyaw']; // mood: { all: … }
 const EMOTE = { shock: 'bang', joy: 'heart', worry: 'drop', lie: 'dots', sly: 'dots', mad: 'bang', pout: 'dots', wet: 'drop', cry: 'drop' };
 

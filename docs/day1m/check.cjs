@@ -20,12 +20,21 @@ const ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.some(o => k
 const ANGLE = process.env.ANGLE ? [`--use-angle=${process.env.ANGLE}`] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const fails = [], errs = [], log = (...a) => console.log(...a), ok = (c, m) => { log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };
 
-const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, W7, RIGHT } = P;
+const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P;
 
 (async () => {
   const b = await chromium.launch({ args: ANGLE });
-  const { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay } = P({ b, URL, errs, log, ok });
+  const { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay, padaukPlay } = P({ b, URL, errs, log, ok });
 
+  function padaukOk(tag, r, misses) { // T23c §4: every row in order, the blossom, 1-7; nobody in a solid on the carry; three misses widen the band and it still ends
+    const exp = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => row7(n)[2]), L = r.L.map(l => l.text).filter(t => exp.includes(t));
+    ok(JSON.stringify(L) === JSON.stringify(exp), `padauk ${tag}: rows 1-10 in order (${L.length} of 10${L.length < 10 ? '; missing ' + exp.filter(t => !L.includes(t)).map(t => exp.indexOf(t) + 1) : ''})`);
+    ok(r.st.step === '1-7' && (r.st.got || []).includes('blossom'), `padauk ${tag}: step ${r.st.step}, got ${JSON.stringify(r.st.got)}`);
+    ok(!r.st.lift && !r.st.gait && r.st.s.atTree && !r.st.s.wall, `padauk ${tag}: down off the ladder (lift ${r.st.lift}, gait ${r.st.gait}), it stays at the tree (${JSON.stringify(r.st.s)})`);
+    ok(r.walked > 4 && !r.faded, `padauk ${tag}: ran after Htoo Htoo to the house by hand (${r.walked.toFixed(1)} s, faded ${r.faded})`);
+    ok(r.w.n > 20 && r.w.inside === 0 && r.w.lo > .45 && r.w.hi < 1.0, `padauk ${tag}: the carry${tag === "desk" ? ", also straight at the swing" : ""}: ${r.w.inside} of ${r.w.n} frames inside a solid, gap ${r.w.lo.toFixed(2)}–${r.w.hi.toFixed(2)} m`);
+    if (misses) ok(r.bands.length === misses + 1 && r.bands.every((b, i) => !i || b > r.bands[i - 1]), `padauk ${tag}: ${misses} misses first, the band wider each time (${r.bands.join(' → ')}), still 3 hits to finish`);
+  }
   const parts = {
     async right() {
       const p = await open('new&day=1&step=1-4'); let gap = 9;
@@ -158,6 +167,23 @@ const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, W7, RIGHT } = P;
       ok(s.step === '1-5' && s.armed === '1-5' && !s.running && !s.m.cat && !s.m.ring && !s.m.prints && s.m.phase === 'off', 'cat:run reload: 1-5 armed, no cat, circle or prints: ' + JSON.stringify(s));
       await startM2(p); const t = await m2(p);
       ok(t.phase === 'search' && t.at === 0 && t.prints > 5 && texts(await p.evaluate(() => __L))[0] === row6(1)[2], 'cat:run reload: and it starts again from row 1, her on the car');
+      await p.close();
+    },
+    // ---------- T23c: 1-6, the padauk blossom (docs/plans/T23c-padauk.md §4) ----------
+    async padauk() { padaukOk('desk', await padaukPlay('desk', { width: 1280, height: 800 }, false, null, { misses: 3 }), 3); },
+    async 'padauk:phone'() { padaukOk('phone', await padaukPlay('phone', { width: 390, height: 780 }, true, null, { misses: 1 }), 1); },
+    async 'padauk:away'() { // walk the other way while Htoo Htoo runs home: the fade brings you there · a reload mid-carry: the ladder back at the house, the tree bare
+      const p = await open('new&day=1&step=1-6', { viewport: { width: 1000, height: 600 } }); await p.evaluate(() => { zone.fast = false; });
+      await p.evaluate(() => { zone.hero.g.position.set(16.4, 0, 34.6); zone.crew.snap?.(); zone.W.snapCam?.(); });
+      await steer(p, SPOT, { r: 2.0, stop: () => p.evaluate(() => !!zone.acts.running) }); if (!await p.evaluate(() => zone.acts.running)) await press(p);
+      await until(p, () => zone.padauk.state().follow === 'htoo' && !zone.hud.busy(), null, 60000);
+      const t0 = Date.now(); await steer(p, [5, 36], { run: true, r: .5, max: 50000, stop: () => p.evaluate(() => !zone.padauk.state().follow) });
+      await until(p, () => zone.acts.pressing?.label === 'မ', null, 150000).catch(async e => { log('   away:', JSON.stringify(await p.evaluate(() => ({ s: zone.padauk.state(), M: zone.padauk.M, h: zone.hero.g.position, run: zone.acts.running, pl: zone.story.playing, busy: zone.hud.busy(), goal: document.getElementById('gtext').textContent, n: __L.length, last: __L.at(-1)?.text })))); throw e; }); const a = await p.evaluate(() => ({ faded: zone.padauk.M.faded, h: zone.hero.g.position, d: zone.padauk.DAD }));
+      ok(a.faded && Math.hypot(a.h.x - a.d.x, a.h.z - a.d.z) < 4, `padauk:away: walked off the other way → a fade to the house after ${((Date.now() - t0) / 1000).toFixed(0)} s (hero ${Math.hypot(a.h.x - a.d.x, a.h.z - a.d.z).toFixed(1)} m from the porch)`);
+      await toSpot(p, 'မ'); await p.waitForFunction(() => zone.padauk.state().carry, null, { timeout: 20000 });
+      await p.goto(URL + '?debug&q=low'); await p.waitForFunction(() => window.zone, null, { timeout: 120000 }); await p.waitForTimeout(1500);
+      const r = await p.evaluate(() => ({ step: zone.S().step, s: zone.padauk.state(), got: zone.S().got }));
+      ok(r.step === '1-6' && r.s.wall && !r.s.atTree && !r.s.carry && !(r.got || []).includes('blossom'), `padauk:away reload mid-carry: the ladder back at the house, the tree bare (${JSON.stringify(r)})`);
       await p.close();
     },
   };
