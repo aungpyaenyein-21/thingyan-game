@@ -1,7 +1,8 @@
 // yangon/rooms.js — the interiors you can walk into: tea shop, clothes shop (a tailor's), barber off the main street, and home
 // on the lane (T5). Each is a cut-away room built far off the island (only two walls, so the camera sees in), switched in with
 // world.setRoom(). People and what you do inside live in main.js; this is the set and where things are.
-import { PAL } from '../world.js?v=33';
+import { PAL } from '../world.js?v=34';
+import { has, parts, place } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { icon, TEA_MENU } from './icons.js?v=1';
 
 export function buildRooms(W) {
@@ -71,7 +72,7 @@ export function buildRooms(W) {
       const seats = [-1, 1].map(s => { const x = tx + s * .62; // low wooden stools, no backs
         box(.32, .05, .42, '#d9944a', x, .36, tz); for (const lx of [-.12, .12]) for (const lz of [-.16, .16]) box(.04, .31, .04, '#a8683a', x + lx, .05, tz + lz);
         return { x, z: tz, ry: s < 0 ? Math.PI / 2 : -Math.PI / 2, lift: .12 }; });
-      const jug = pick(['#e86aa6', '#4f7fd0', '#d9dde3']); cyl(.08, .09, .26, jug, tx + .25, .67, tz - .18, 10); cyl(.05, .07, .06, jug, tx + .25, .93, tz - .18, 10); // the green tea jug: pink, blue or steel
+      const jug = pick(['#e86aa6', '#4f7fd0', '#d9dde3']); W.swap(() => { cyl(.08, .09, .26, jug, tx + .25, .67, tz - .18, 10); cyl(.05, .07, .06, jug, tx + .25, .93, tz - .18, 10); }, () => { for (const p of parts('tea_set')) if (p.name === 'tintteapot') mesh(p.geo, M(jug, { flatShading: false }), tx + .33, .67, tz - .28); return has('tea_set'); }); // the green tea jug: pink, blue or steel
       box(.16, .09, .11, '#e0302f', tx - .22, .67, tz - .2);                                                                          // red tissue box
       if (rnd() < .6) cyl(.11, .1, .24, pick(['#c9d2dc', '#c9d2dc', '#f48fb1']), tx + .3, .05, tz + .48, 10);                           // the little bin (mostly steel)
       if (rnd() < .2) { box(.3, .26, .16, pick(['#e0574f', '#4f8f5a', '#7a8fd0']), tx - .55, .05, tz + .45); box(.31, .05, .17, '#f2c14e', tx - .55, .15, tz + .45); } // somebody's woven shopping bag
@@ -123,9 +124,11 @@ export function buildRooms(W) {
     for (let i = 0; i < 9; i++) box(.03, 2.9, .02, '#b8946a', x0 + .35 + i * .66, .05, z0 + .01, { cast: false }); // plank seams on the back wall
     box(1.3, .9, .06, '#3b2a24', cx + .6, 1.2, z0 + .02, { cast: false }); for (const s of [-1, 1]) box(.6, .86, .04, '#9fc3dc', cx + .6 + s * .32, 1.22, z0 + .05, { cast: false }); // window onto the lane
     // the sleeping mat (ဖျာ) along the left wall: two pillows, a folded blanket — where you wake and where you sleep
+    W.swap(() => {
     mesh(new THREE.BoxGeometry(1.5, .03, 2.1), new THREE.MeshLambertMaterial({ map: stripeTex('#e6cf8f', '#cdb06a', 10) }), x0 + 1.0, .06, cz - .4, { cast: false });
     for (const px of [-.35, .35]) box(.42, .1, .28, '#fff6ea', x0 + 1.0 + px, .08, cz - 1.25, { cast: false });
     box(1.2, .08, .5, '#c86a6a', x0 + 1.0, .08, cz + .35, { cast: false });
+    }, () => place(W, 'bedding', x0 + 1.0, .05, cz - .4, { cast: false }));
     r.mat = { x: x0 + 1.0, z: cz - .7, ry: Math.PI };
     // Bwa Bwa's low chair (ခုံပု) by the window, a betel box beside it
     const CX = cx + 1.6, CZ = cz - 1.3;
@@ -137,8 +140,10 @@ export function buildRooms(W) {
     const SX = cx - .9; box(1.2, .05, .32, '#8a5a3a', SX, 1.05, z0 + .18); for (const s of [-1, 1]) box(.04, .2, .3, '#6b4a32', SX + s * .5, .85, z0 + .18);
     box(.22, .3, .18, '#e8d8a8', SX + .4, 1.1, z0 + .16); box(.16, .2, .14, '#c8553d', SX - .42, 1.1, z0 + .16); // a tin of tea leaf, a jar
     r.shelf = new THREE.Vector3(SX, 1.1, z0 + .2);
+    W.swap(() => {
     box(.8, .05, .4, '#6b3a2a', x0 + .45, 2.3, z0 + .45, { cast: false }); box(.18, .26, .14, '#d9a84a', x0 + .45, 2.35, z0 + .4); // shrine shelf + a little Buddha
     for (const px of [-.25, .25]) { cyl(.04, .03, .14, '#fff6ea', x0 + .45 + px, 2.35, z0 + .5, 8); mesh(new THREE.SphereGeometry(.06, 8, 6), '#ffc83d', x0 + .45 + px, 2.52, z0 + .5); } // padauk in two vases
+    }, () => [-1, 1].map(s => place(W, 'padauk_cluster', x0 + .42 + s * .23, 2.34, z0 + .26, { cast: false, ry: s }))[0] && place(W, 'shrine', x0 + .42, 2.2, z0 + .24, { s: .85, cast: false }));
     r.mom = { x: cx + .2, z: cz + .9, ry: Math.PI * .85 }; // where Mum stands in the morning, between you and the door
   }
   return R;

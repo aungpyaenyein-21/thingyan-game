@@ -5,6 +5,7 @@
 // and the cloth comes down. No losing; nothing is saved mid-mission (a reload starts 1-4 again).
 // createM1(deps) → { mission(ctx) (acts.js), cues (story.js), stage(k), spot (the bucket's press point, on the ground), shots (talk.js), debug }
 import { pulley } from './pulley.js?v=2';
+import { hang, model } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 
 const VEG = [ // choices in this order; right = the index of the right one
   { title: 'ချဉ်… 🚗ပီ ပီ! …ရွက်', items: ['🥬 ကန်စွန်းရွက်', '🌿 ချဉ်ပေါင်ရွက်'], right: 1 },
@@ -27,11 +28,13 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face
   const TOP = AB.at(.55, .2, .6), BOT = .06, WHEEL = TOP.y + 1.0; // (.6 out: clear of the rail) · the wheel on its bracket, under the balcony above
   const BUCKET = V(TOP.x, TOP.z + .33), CART = V(-1.7, -2.0); // press points on the ground (r 1.7): up on the balcony nobody reaches (BUCKET: where T23a's BUCKET_SPOT was, to the cm) · the customers' side of the cart
   const bucket = W.keep(new THREE.Group()); scene.add(bucket);
-  cyl(.27, .2, .42, '#3f8fd0', 0, 0, 0, 12, { parent: bucket });
-  mesh(new THREE.TorusGeometry(.26, .02, 4, 16, Math.PI), '#2b2730', 0, .42, 0, { parent: bucket });
+  const NEW = hang(bucket, 'bucket', 0, 0, 0, { s: 1.65, tint: '#2f6fb0' }), RIM = NEW ? .665 : .42; // where the rope is tied: the top of its handle
+  if (!NEW) cyl(.27, .2, .42, '#3f8fd0', 0, 0, 0, 12, { parent: bucket });
+  if (!NEW) mesh(new THREE.TorusGeometry(.26, .02, 4, 16, Math.PI), '#2b2730', 0, .42, 0, { parent: bucket });
+  const lay = (n, x, y, z, s, ry = 0) => { const m = model(n, { s }); m.position.set(x, y, z); m.rotation.y = ry; bucket.add(m); return m; };
   const load = {
     money: [box(.28, .04, .16, '#6fae7a', 0, .4, 0, { parent: bucket })],
-    veg: [mesh(new THREE.IcosahedronGeometry(.15, 0), '#5fa04a', -.06, .46, 0, { parent: bucket }), mesh(new THREE.SphereGeometry(.08, 8, 6), '#e8463a', .1, .46, .05, { parent: bucket }), mesh(new THREE.SphereGeometry(.07, 8, 6), '#fff6ea', .08, .47, -.08, { parent: bucket })],
+    veg: NEW ? [lay('chinpaung', -.04, .3, .06, 1.1, .5), lay('tomatoes', .08, .28, -.07, .8)] : [mesh(new THREE.IcosahedronGeometry(.15, 0), '#5fa04a', -.06, .46, 0, { parent: bucket }), mesh(new THREE.SphereGeometry(.08, 8, 6), '#e8463a', .1, .46, .05, { parent: bucket }), mesh(new THREE.SphereGeometry(.07, 8, 6), '#fff6ea', .08, .47, -.08, { parent: bucket })],
     cloth: [mesh(new THREE.BoxGeometry(.38, .18, .28), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6) }), 0, .48, 0, { parent: bucket })],
   };
   const wall = AB.at(.55, 0, -.27).z; box(.05, .05, TOP.z - wall, '#5a4a52', TOP.x, WHEEL + .02, (TOP.z + wall) / 2); // the bracket out of the wall
@@ -43,9 +46,9 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face
   W.tick((dt, T) => {
     const d = BK.to - BK.y; BK.y += Math.sign(d) * Math.min(Math.abs(d), dt * 1.3);
     if (Math.abs(BK.y - BK.to) <= .01 && BK.done) { const f = BK.done; BK.done = null; f(); }
-    const sw = Math.abs(BK.y - BK.to) > .01 ? Math.sin(T * 5) * .05 : Math.sin(T * 1.3) * .01, len = WHEEL - (BK.y + .42);
+    const sw = Math.abs(BK.y - BK.to) > .01 ? Math.sin(T * 5) * .05 : Math.sin(T * 1.3) * .01, len = WHEEL - (BK.y + RIM);
     bucket.position.set(TOP.x + sw, BK.y, TOP.z); bucket.rotation.z = sw * .5;
-    rope.position.set(TOP.x + sw * .5, BK.y + .42 + len / 2, TOP.z); rope.scale.y = Math.max(.01, len); rope.rotation.z = -sw * .3 / Math.max(len, .5);
+    rope.position.set(TOP.x + sw * .5, BK.y + RIM + len / 2, TOP.z); rope.scale.y = Math.max(.01, len); rope.rotation.z = -sw * .3 / Math.max(len, .5);
   });
   fill(null);
 
@@ -63,7 +66,7 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face
   }
   let held = false; // the basket in his hands (main.js holdable / take / letGo)
   const basket = on => { if (on === held) return; held = on; if (!on) return letGo();
-    take(holdable('basket', 'ဟင်းသီးဟင်းရွက်', b => { cyl(.2, .15, .16, '#c99a5b', 0, 0, 0, 12, { parent: b }); mesh(new THREE.IcosahedronGeometry(.11, 0), '#5fa04a', -.06, .2, 0, { parent: b });
+    take(holdable('basket', 'ဟင်းသီးဟင်းရွက်', b => { if (hang(b, 'basket_bamboo', 0, .42, 0, { s: 1.05 })) return; cyl(.2, .15, .16, '#c99a5b', 0, 0, 0, 12, { parent: b }); mesh(new THREE.IcosahedronGeometry(.11, 0), '#5fa04a', -.06, .2, 0, { parent: b });
       for (const [x, z, c] of [[.07, .05, '#e8463a'], [.09, -.05, '#e8463a'], [-.02, -.08, '#fff6ea'], [.0, .09, '#fff6ea']]) mesh(new THREE.SphereGeometry(.05, 8, 6), c, x, .18, z, { parent: b }); })); };
 
   // ---------- the cart: one menu per word ----------
