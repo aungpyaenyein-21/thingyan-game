@@ -4,24 +4,24 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=7'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=34';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=39';
+import { createWorld, PAL, SKINS } from '../world.js?v=35';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=40';
 import { createHud, play } from './hud.js?v=11';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=18';
-import { buildRooms } from './rooms.js?v=27';
+import { buildRooms } from './rooms.js?v=28';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=41';
+import { startLife } from './life.js?v=42';
 import { createSound } from '../sound.js?v=3';
 import { makeCast, earBlush } from '../cast.js?v=28';
 import { createCarry, ITEMS } from '../carry.js?v=4';
 import { makeBike, seatOn } from '../bike.js?v=3';
 import { load as loadSave, save as store, fresh } from './save.js?v=22';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=21';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=22';
 import { createStory, GOALS, NIGHT } from './story.js?v=15';
 import { createMandat } from './mandat.js?v=3';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
-import { createList } from './list.js?v=6';
+import { createList } from './list.js?v=7';
 import { createActs } from './acts.js?v=7';
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=2';

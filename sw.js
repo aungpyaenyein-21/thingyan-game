@@ -1,7 +1,7 @@
 // sw.js — keeps the Yangon day on the phone so it opens without a connection. Everything the game loads is fetched once
 // when this installs, then served from the cache. Bump VERSION with every push that changes a game file: the new
 // worker downloads the new set, waits, and pwa.js offers a reload (never mid-play on its own).
-const VERSION = 'y56';
+const VERSION = 'y57';
 const CACHE = 'thingyan-' + VERSION;
 const THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
 const CORE = [
@@ -17,9 +17,8 @@ const CORE = [
   ...['bell', 'bike', 'crow1', 'crow2', 'crow3', 'crow4', 'crowd', 'dog', 'gecko', 'handbell', 'hit', 'horn', 'night', 'pagoda',
     'sparrow1', 'sparrow2', 'sparrow3', 'sparrow4', 'splash', 'squirt', 'stadium', 'traffic'].map(f => `audio/${f}.mp3`),
   THREE + 'build/three.module.js',
-  ...['environments/RoomEnvironment', 'geometries/RoundedBoxGeometry', 'postprocessing/EffectComposer', 'postprocessing/MaskPass',
-    'postprocessing/OutputPass', 'postprocessing/Pass', 'postprocessing/RenderPass', 'postprocessing/ShaderPass',
-    'postprocessing/UnrealBloomPass', 'shaders/CopyShader', 'shaders/LuminosityHighPassShader', 'shaders/OutputShader',
+  ...['environments/RoomEnvironment', 'geometries/RoundedBoxGeometry', 'postprocessing/Pass', // T24: no composer (world.js draws the final picture itself)
+    'postprocessing/UnrealBloomPass', 'shaders/CopyShader', 'shaders/LuminosityHighPassShader',
     'utils/BufferGeometryUtils', 'loaders/GLTFLoader'].map(f => `${THREE}examples/jsm/${f}.js`),
 ].map(p => new URL(p, self.registration.scope).href);
 // same-origin files are known by path (the ?v= busters and ?new/&debug don't matter here), the CDN by full URL
