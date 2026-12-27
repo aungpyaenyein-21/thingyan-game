@@ -39,7 +39,8 @@ export async function showCredits() {
   }
   const c = await fetch(new URL('./audio/credits.json?v=3', import.meta.url)).then(r => r.json()).catch(() => ({}));
   const seen = new Map(); for (const v of Object.values(c)) { const k = v.page; if (!seen.has(k)) seen.set(k, { ...v, whats: new Set() }); seen.get(k).whats.add(v.what); }
-  box.innerHTML = '<b>အသံ — ကျေးဇူးတင်ပါတယ်</b><p>Wikimedia Commons နဲ့ radio aporee (Internet Archive — မြန်မာပြည်မှာ ဖမ်းထားတဲ့ အသံ) ပေါ်က အခမဲ့ အသံဖိုင်တွေကို ဖြတ်ညှိပြီး သုံးထားပါတယ်။</p><ul></ul><button type="button" data-close>ပိတ်မယ်</button>';
+  box.innerHTML = '<b>💐 ကျေးဇူးတင်ပါတယ်</b><p>🔊 အသံ — Wikimedia Commons နဲ့ radio aporee (Internet Archive — မြန်မာပြည်မှာ ဖမ်းထားတဲ့ အသံ) ပေါ်က အခမဲ့ အသံဖိုင်တွေကို ဖြတ်ညှိပြီး သုံးထားပါတယ်။</p><ul></ul>'
+    + '<p>🔤 စာလုံး — Noto Sans Myanmar (Google · SIL Open Font License)</p><p>🧊 3D — three.js (MIT License)</p><button type="button" data-close>ပိတ်မယ်</button>'; /* T26 A7: the credits in Burmese */
   const ul = box.querySelector('ul');
   for (const v of seen.values()) { const li = document.createElement('li'); const a = document.createElement('a'); a.href = v.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = v.title;
     li.append([...v.whats].join(' · ') + ' — ', a, ` · ${v.author} · ${v.license}`); ul.appendChild(li); }
@@ -48,17 +49,18 @@ export async function showCredits() {
 
 export function createSound(W, { manual = false } = {}) {
   const AC = window.AudioContext || window.webkitAudioContext;
-  const none = { env() {}, fx() {}, play() {}, setLoop() {}, tick() {}, start() {}, toggle() {}, muted: () => true, level: () => 0 };
-  if (!AC || (!ENABLED && !manual)) { const b = document.getElementById('snd'); if (b) b.hidden = true; return none; }
+  const none = { env() {}, fx() {}, play() {}, setLoop() {}, tick() {}, start() {}, toggle() {}, setVolume() {}, volume: () => 0, muted: () => true, level: () => 0 };
+  if (!AC || (!ENABLED && !manual)) { const r = document.getElementById('volrow'); if (r) r.hidden = true; return none; }
   let ctx = null, master, fxBus, meter = null, started = false;
   const buf = {}, beds = {};
-  let muted = false; try { muted = !manual && localStorage.getItem('thingyan.mute') === '1'; } catch {}
+  // T26 A7: one volume (0–1, ⚙'s slider) on the master gain, kept; an old 「♪ အသံပိတ်」 (thingyan.mute) starts at 0
+  let vol = 1; try { const v = localStorage.getItem('thingyan.vol'); vol = manual ? 1 : v !== null ? Math.min(1, Math.max(0, +v || 0)) : localStorage.getItem('thingyan.mute') === '1' ? 0 : 1; } catch {}
   const R = Math.random, rr = (a, b) => a + R() * (b - a), pickOne = a => a[(R() * a.length) | 0];
 
   function start() {
     if (started) return; started = true;
     ctx = new AC();
-    master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
+    master = ctx.createGain(); master.gain.value = vol * vol; /* (squared: the slider's middle sounds like the middle) */
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; master.connect(comp); comp.connect(ctx.destination);
     meter = ctx.createAnalyser(); meter.fftSize = 1024; master.connect(meter);
     fxBus = ctx.createGain(); fxBus.connect(master);
@@ -72,8 +74,8 @@ export function createSound(W, { manual = false } = {}) {
     removeEventListener('pointerdown', start, true); removeEventListener('keydown', start, true);
   }
   if (!manual) { addEventListener('pointerdown', start, true); addEventListener('keydown', start, true); }
-  const btn = !manual && document.getElementById('snd'), label = () => { if (btn) { btn.textContent = muted ? '♪ အသံပိတ်' : '♪ အသံ'; btn.classList.toggle('off', muted); } };
-  label(); if (btn) btn.addEventListener('click', e => { e.stopPropagation(); toggle(); label(); });
+  const slider = !manual && document.getElementById('vol');
+  if (slider) { slider.value = Math.round(vol * 100); slider.addEventListener('input', () => setVolume(slider.value / 100)); slider.addEventListener('pointerdown', e => e.stopPropagation()); }
   document.getElementById('cred')?.addEventListener('click', e => { e.stopPropagation(); showCredits(); });
 
   function setBed(k, v) { const b = beds[k]; if (!b) { beds[k] = { want: v }; return; } b.want = v; if (b.g && Math.abs(b.v - v) > .003) { b.v = v; b.g.gain.setTargetAtTime(v, ctx.currentTime, .6); } }
@@ -91,7 +93,7 @@ export function createSound(W, { manual = false } = {}) {
     const s = ctx.createBufferSource(); s.buffer = pickOne(buf[k]); s.playbackRate.value = rate * rr(.96, 1.04); s.connect(o); s.start();
   }
   const FX = { splash: [1], squirt: [.7], hit: [.6], horn: [.8], bike: [.8], bell: [.9], handbell: [.6], icebell: [.6, 'handbell', 1.6] }; // name: [volume, sample?, rate]
-  function fx(name, pos) { if (muted) return; const f = FX[name]; if (f) shot(f[1] || name, pos, f[0], f[2] || 1); }
+  function fx(name, pos) { if (!vol) return; const f = FX[name]; if (f) shot(f[1] || name, pos, f[0], f[2] || 1); }
   function play(key) { start(); if (ctx.state === 'suspended') ctx.resume(); shot(key, null, 1); } // test page
 
   // e: { phase, night 0..1, inside, market 0..1, crowd 0..1, water 0..1, kyaung 0..1, engine 0..1 }
@@ -115,10 +117,12 @@ export function createSound(W, { manual = false } = {}) {
     if ((SCH.bell -= dt) < 0) { SCH.bell = rr(45, 90); if ((e.kyaung || 0) > .1 && (morning || R() < .3)) shot('bell', null, .5 * e.kyaung); }
   }
   function setLoop(key, v) { start(); if (ctx.state === 'suspended') ctx.resume(); setBed(key, v); } // test page
-  function toggle() {
-    muted = !muted; try { localStorage.setItem('thingyan.mute', muted ? '1' : '0'); } catch {}
-    if (!started) start(); master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, .1); return muted;
+  function setVolume(v) {
+    vol = Math.min(1, Math.max(0, v)); if (!manual) try { localStorage.setItem('thingyan.vol', String(vol)); localStorage.removeItem('thingyan.mute'); } catch {}
+    if (slider && +slider.value !== Math.round(vol * 100)) slider.value = Math.round(vol * 100);
+    if (!started) start(); master.gain.setTargetAtTime(vol * vol, ctx.currentTime, .1);
   }
+  const toggle = () => { setVolume(vol ? 0 : 1); return !vol; };
   const level = () => { if (!meter) return 0; const a = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(a); return Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length); };
-  return { env: update, fx, play, setLoop, tick() {}, start, toggle, muted: () => muted, level };
+  return { env: update, fx, play, setLoop, tick() {}, start, toggle, setVolume, volume: () => vol, muted: () => !vol, level };
 }

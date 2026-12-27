@@ -2,6 +2,7 @@
 //   card     portrait phone → #rot over everything, taps do not close it, the game waits; turned to landscape → gone, the game goes on; upright again → back
 //            landscape at launch → no card · desktop → no card · lock attempt (stubbed, rejecting) logs nothing
 //   layout   667×375 + 844×390: Scene A line, Scene B line, ⚙ menu, the day-2 card, ⚙ restart picker, May Thu's list (pinned: no overlap · open: inside the screen, clear of the right-hand controls) — every visible HUD control inside the viewport, no two overlap
+//            (T26 A7: ⚙ is one card over a still game; the game's own controls step aside while it is open)
 //   manifest orientation 'landscape'
 // run: (cd the repo) python3 -m http.server 8805 &  node docs/landscape/check.cjs   (PORT=)
 const { chromium } = require('playwright');
@@ -23,21 +24,19 @@ const LOCK = () => { window.__lock = 0; try { Object.defineProperty(navigator, '
   const click = (p, id) => p.evaluate(id => document.getElementById(id).click(), id);
 
   // every visible HUD control: inside the viewport, no two overlapping
-  const IDS = ['pin', 'goal', 'where', 'opt', 'opts', 'splash', 'jump', 'tool', 'rotl', 'rotr', 'stick', 'prompt', 'dlg', 'toast', 'end', 'confirm', 'pick', 'mini', 'menu', 'upd', 'inst'];
+  const IDS = ['pin', 'goal', 'where', 'opt', 'cfg', 'ctls', 'splash', 'jump', 'tool', 'rotl', 'rotr', 'stick', 'prompt', 'dlg', 'toast', 'end', 'confirm', 'pick', 'mini', 'menu', 'upd', 'inst'];
   const hud = (p, tag, extra = []) => p.evaluate(([ids, tag]) => {
     const vw = innerWidth, vh = innerHeight, boxes = [];
     for (const id of ids) {
       const e = document.getElementById(id); if (!e) continue;
       const cs = getComputedStyle(e); if (e.hidden || cs.display === 'none' || cs.visibility === 'hidden') continue;
-      if (id === 'opts' && cs.display === 'contents') continue;
       const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
       boxes.push({ id, l: r.left, t: r.top, r: r.right, b: r.bottom });
     }
-    if (document.body.classList.contains('opts')) for (const e of document.querySelectorAll('#opts>button')) { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); if (cs.display !== 'none' && !e.hidden && r.width > 1) boxes.push({ id: '#' + e.id, l: r.left, t: r.top, r: r.right, b: r.bottom, child: 1 }); }
     const out = boxes.filter(x => x.l < -0.5 || x.t < -0.5 || x.r > vw + 0.5 || x.b > vh + 0.5).map(x => `${x.id} outside (${x.l | 0},${x.t | 0},${x.r | 0},${x.b | 0}) of ${vw}x${vh}`);
     const hit = [];
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i], c = boxes[j]; if (a.id === '#opts' || c.id === 'opts' || (a.id === 'opts' && c.child) || (c.id === 'opts' && a.child)) continue;
+      const a = boxes[i], c = boxes[j];
       if (a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1) hit.push(`${a.id} x ${c.id}`);
     }
     return { n: boxes.map(x => x.id).join(','), out, hit };
@@ -91,11 +90,11 @@ const LOCK = () => { window.__lock = 0; try { Object.defineProperty(navigator, '
     await p.waitForFunction(() => !document.getElementById('end').hidden, null, { timeout: 180000 });
     await layout(p, tag + ' day-2 card'); await shot(p, `card-${tag}`); await p.waitForTimeout(300);
     await p.evaluate(() => { document.getElementById('end').hidden = true; });
-    await p.evaluate(() => document.getElementById('opt').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+    await click(p, 'opt'); /* T26 A7: the ⚙ card */
     await layout(p, tag + ' ⚙ menu'); await shot(p, `menu-${tag}`);
     await click(p, 'scn'); await layout(p, tag + ' scene picker'); await shot(p, `picker-${tag}`);
     await click(p, 'pno');
-    await p.evaluate(() => document.getElementById('opt').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+    await click(p, 'opt'); /* T26 A7: the ⚙ card */
     await click(p, 'redo'); await layout(p, tag + ' restart confirm'); await shot(p, `confirm-${tag}`);
     await p.context().close();
   }

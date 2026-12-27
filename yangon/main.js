@@ -718,10 +718,23 @@ $('goal').addEventListener('click', () => $('goal').classList.toggle('open'));
 const keep = () => { const P = new URLSearchParams(location.search); for (const k of ['new', 'day', 'step']) P.delete(k); return P; };
 function restart() {
   const F = fresh();
-  for (const k of ['name', 'look', 'girl', 'goggles']) if (S[k] !== undefined) F[k] = S[k];
+  for (const k of ['name', 'look', 'girl', 'goggles', 'mode', 'asked']) if (S[k] !== undefined) F[k] = S[k]; // (T26: the level and the card that asked for it survive a restart)
   store(F); const P = keep(); location.search = P.size ? '?' + P : '?';
 }
-const closeOpts = () => document.body.classList.remove('opts');
+/* T26 A7: ⚙ — one card over a still game (W.paused): volume (sound.js), picture (world.js #gfx), the level, controls, credits, restart; the scene / model pickers only with ?debug */
+let cfgOpen = false, pausedWas = false;
+const lvShow = () => { for (const b of $('cfg').querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.mode === (S.mode ?? 'normal')); };
+function openCfg() { if (cfgOpen) return; cfgOpen = true; pausedWas = !!W.paused; W.paused = true; lvShow(); $('lvnote').hidden = true; $('cfgdbg').hidden = !DEBUG; $('cfg').hidden = false; document.body.classList.add('cfg'); $('cfgx').focus({ preventScroll: true }); }
+function closeOpts() { if (!cfgOpen) return; cfgOpen = false; W.paused = pausedWas; $('cfg').hidden = true; $('ctls').hidden = true; document.body.classList.remove('cfg'); }
+$('opt').addEventListener('click', e => { e.stopPropagation(); openCfg(); });
+$('cfgx').addEventListener('click', e => { e.stopPropagation(); closeOpts(); });
+$('cfg').addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('pointerdown', e => { if (cfgOpen && !e.target.closest?.('#cfg,#ctls,#credits,#opt')) closeOpts(); }); // a tap beside the card: back to the game
+for (const b of $('cfg').querySelectorAll('.seg button')) b.addEventListener('click', e => { e.stopPropagation(); if (S.mode === b.dataset.mode) return; S.mode = b.dataset.mode; S.asked = true; save(); lvShow(); $('lvnote').hidden = !acts.running; }); // applied from the next mission (missions read S.mode when they start)
+$('ctl').addEventListener('click', e => { e.stopPropagation(); $('cfg').hidden = true; $('ctls').hidden = false; $('ctlx').focus({ preventScroll: true }); });
+$('ctlx').addEventListener('click', e => { e.stopPropagation(); $('ctls').hidden = true; if (cfgOpen) $('cfg').hidden = false; });
+$('ctls').addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('keydown', e => { if (!cfgOpen) return; if (e.code === 'Escape') { if (!$('ctls').hidden) $('ctlx').click(); else closeOpts(); } if (!e.target.closest?.('#cfg,#ctls,#confirm,#pick,#credits')) e.stopImmediatePropagation(); }, true); // (the game's keys wait)
 for (const id of ['confirm', 'pick']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('eagain').addEventListener('click', e => { e.stopPropagation(); restart(); });
 $('redo').addEventListener('click', e => { e.stopPropagation(); closeOpts(); $('pick').hidden = true; $('confirm').hidden = false; });

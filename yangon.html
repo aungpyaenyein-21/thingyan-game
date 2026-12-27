@@ -97,20 +97,31 @@
   #turn{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));display:flex;gap:8px} /* T2: turn the view 45° (also Z / C, a sideways drag on the right half, right mouse drag) */
   #turn button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,246,232,.92);color:#5a3550;font:inherit;font-size:22px;line-height:1;box-shadow:0 3px 0 #e9c9a8;cursor:pointer;touch-action:manipulation}
   #tool{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));min-width:84px;padding:6px 10px;border:0;border-radius:14px;background:#4fb3d9;color:#fff;font:inherit;font-size:13px;line-height:1.3;box-shadow:0 3px 0 #2f8ab0;cursor:pointer}
-  #snd{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));min-width:84px;padding:5px 10px;border:0;border-radius:14px;background:#b39bd1;color:#fff;font:inherit;font-size:12px;box-shadow:0 3px 0 #8a74a8;cursor:pointer} #snd.off{background:#8f8794;box-shadow:0 3px 0 #6b6470}
-  @media (pointer:coarse){#snd{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
-  #cred{position:fixed;z-index:3;right:calc(108px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));padding:5px 9px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:11px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer}
   #inst,#upd{position:fixed;z-index:5;max-width:calc(100vw - 200px);text-align:left;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(62px + env(safe-area-inset-bottom,0px));padding:6px 12px;border:0;border-radius:14px;background:#fff6ea;color:#5a3550;font:inherit;font-size:13px;box-shadow:0 3px 0 #d9c9b8;cursor:pointer}
   #upd{bottom:calc(106px + env(safe-area-inset-bottom,0px));background:#f2c14e;box-shadow:0 3px 0 #c99a2e}
   @media (pointer:coarse){#inst{bottom:calc(18px + env(safe-area-inset-bottom,0px))}#upd{bottom:calc(62px + env(safe-area-inset-bottom,0px))}}
-  :is(#dlg,#menu,#mini,#end):not([hidden])~:is(#upd,#opts>#inst){display:none}
-  #opt{display:none} #opts{display:contents}
-  #redo,#scn{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));min-width:84px;min-height:32px;padding:5px 10px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:12px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap}
-  #mdl,#mdr{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));min-height:40px;padding:5px 12px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:12px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap} #mdr{right:calc(190px + env(safe-area-inset-right,0px))} #mdr[hidden]{display:none}
-  #redo,#scn{bottom:calc(156px + env(safe-area-inset-bottom,0px))} #redo{right:calc(122px + env(safe-area-inset-right,0px))} /* desktop: one row between the sound/credit row and the turn buttons */
-  #gfx{position:fixed;z-index:3;right:calc(164px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));padding:5px 9px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:11px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap}
-  @media (pointer:coarse){#gfx{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
-  @media (pointer:coarse){#cred{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
+  :is(#dlg,#menu,#mini,#end):not([hidden])~#upd{display:none}
+  /* T26 A7: ⚙ opens one card (the game stands still under it): sound, picture, level, controls, credits, restart; the scene and model pickers only with ?debug */
+  #opt{position:fixed;z-index:4;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--paper);color:var(--ink);font-size:22px;line-height:42px;box-shadow:0 3px 0 rgba(90,53,80,.18);cursor:pointer}
+  #cfg,#ctls{left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(400px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:14px 18px 16px;line-height:1.6;box-shadow:0 3px 0 rgba(90,53,80,.18),0 0 0 100vmax rgba(58,33,64,.32)}
+  #cfg h3,#ctls h3{margin:0 0 6px;font-size:18px;font-weight:normal;text-align:center}
+  #cfg .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border-top:1px dashed var(--line)}
+  #cfg .row>span{font-size:15px;white-space:nowrap}
+  #cfg input[type=range]{flex:1;max-width:190px;height:28px;accent-color:var(--accent);cursor:pointer}
+  #cfg button,#ctls button{font:inherit;font-size:14px;min-height:38px;padding:5px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+  #cfg .seg{display:flex;gap:6px} #cfg .seg button{padding:5px 9px}
+  #cfg .seg button.on{border-color:var(--accent);background:#fff1e6;box-shadow:0 0 0 2px var(--accent)}
+  #cfg .two{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px;border-top:1px dashed var(--line)}
+  #cfg .two button{width:100%}
+  #cfg .go,#ctls .go{display:block;width:100%;margin-top:10px;border:0;background:var(--ink);color:#fff6ea}
+  #cfg .dbg{margin-top:8px;padding:6px 8px;border-radius:10px;background:rgba(90,53,80,.07);font-size:12px} #cfg .dbg>b{display:block;font-weight:normal;opacity:.6}
+  #cfg .dbg button{font-size:12px;min-height:32px;margin:2px 2px 0 0}
+  #cfg small{display:block;font-size:11px;opacity:.6;text-align:right;margin-top:-4px}
+  #ctls dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:4px 0 0;font-size:14px} #ctls dt{white-space:nowrap} #ctls dd{margin:0;opacity:.85}
+  #ctls .sym{font-family:system-ui,sans-serif}
+  #ctls .k{display:inline-block;min-width:16px;padding:0 6px;border-radius:6px;background:var(--ink);color:#fff6ea;font:bold 12px/20px monospace;text-align:center}
+  @media (pointer:coarse){#ctls .kb{display:none}} @media not (pointer:coarse){#ctls .tp{display:none}}
+  body.cfg :is(#goal,#where,#splash,#jump,#tool,#turn,#stick,#prompt,#pin,#opt,#hint,#toast){display:none!important}
   #credits{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 32px));max-height:80vh;overflow:auto;padding:16px 18px;font-size:13px;line-height:1.7}
   #credits ul{padding-left:18px;margin:8px 0} #credits a{color:#7a4a9a;word-break:break-word} #credits p{margin:4px 0;color:#7a6f86}
   #credits button{font:inherit;border:0;border-radius:10px;padding:6px 14px;background:#5a3550;color:#fff;cursor:pointer}
@@ -138,11 +149,7 @@
     #map,#where #map{width:96px;height:79px;margin-top:3px}
     #where:not(.big) :is(#bag,#stage){display:none}
     #where.big{z-index:6} #where.big #map{width:200px;height:164px}
-    #opt{display:block;position:fixed;z-index:4;right:max(10px,env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--paper);color:var(--ink);font-size:22px;line-height:42px;box-shadow:0 3px 0 rgba(90,53,80,.18)}
-    #opts{display:none}
-    body.opts #opts{display:flex;flex-direction:column;gap:8px;position:fixed;z-index:6;right:max(10px,env(safe-area-inset-right,0px));top:calc(60px + env(safe-area-inset-top,0px));width:190px;padding:10px;border-radius:14px;background:var(--paper);box-shadow:0 3px 0 rgba(90,53,80,.18)}
-    body.opts #opts>button{position:static;width:100%;max-width:none;min-width:0;padding:9px 12px;font-size:14px;text-align:left;border-radius:10px}
-    body.opts #opts>:is(#mdl,#mdr){min-height:40px;white-space:normal} body.opts #opts>#mdr[hidden]{display:none}
+    #opt{right:max(10px,env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
     #splash{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:86px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:12px;line-height:1.25}
     #splash b,#jump b,#tool i{display:block;font-weight:normal;font-style:normal;font-size:28px;line-height:1.1}
     #jump{right:calc(116px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:60px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.2}
@@ -173,15 +180,15 @@
     #dlg{left:50%;right:auto;width:min(560px,calc(100% - 300px));margin:0;transform:translateX(-50%);padding:6px 14px 4px;font-size:14px;line-height:1.6}
     #dname{font-size:13px}
     #toast{top:calc(10px + env(safe-area-inset-top,0px))}
-    body.opts #opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(380px,calc(100vw - 100px));max-height:calc(100% - 70px);overflow:auto;box-sizing:border-box}
-    body.opts #opts>button{padding:6px 10px;font-size:13px;min-height:36px}
+    #cfg{width:min(640px,calc(100% - 24px));padding:8px 16px 10px} #cfg h3{margin:0 0 2px;font-size:16px}
+    #cfg .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:18px} #cfg .row{min-height:40px} #cfg .go{margin-top:6px}
+    #ctls{width:min(560px,calc(100% - 24px));padding:8px 16px 10px} #ctls dl{grid-template-columns:auto 1fr auto 1fr;font-size:13px;gap:2px 10px} #ctls .go{margin-top:6px}
     #end,#confirm,#pick{padding:10px 18px;line-height:1.6;max-height:calc(100% - 20px);overflow:auto}
     #end h2{font-size:18px} #end p{font-size:14px} #end button,#confirm button,#pick button{margin-top:6px;min-height:40px;padding:6px}
     #mini{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
     #menu{max-height:calc(100% - 20px)}
     #credits{max-height:calc(100vh - 20px)}
     #turn{bottom:calc(190px + env(safe-area-inset-bottom,0px))} /* under the map, above the tool button */
-    body.opts :is(#where,#turn){display:none!important} /* the ⚙ list takes the right column; any tap closes it */
     body:has(:is(#end,#pick,#confirm):not([hidden])) :is(#goal,#where,#opt,#opts,#splash,#jump,#tool,#turn,#stick,#prompt,#pin){display:none!important} /* a card (end / scene picker / restart confirm) owns the screen */
   }
   /* T23a May Thu's list (yangon/list.js): a torn notebook page, open = the world stands still, pinned = a small paper at the left under the goal line */
@@ -241,17 +248,28 @@
 <button id="opt" type="button" aria-label="ဆက်တင်">⚙️</button>
 <div id="confirm" class="panel" hidden><p>save ဖျက်ပြီး အစက ပြန်စမလား</p><button id="cyes" type="button">ပြန်စမယ်</button><button id="cno" type="button" class="alt">မလုပ်တော့ဘူး</button></div>
 <div id="pick" class="panel" hidden><h3 id="phead"></h3><div id="plist"></div><button id="pno" type="button" class="alt">ပိတ်မယ်</button></div>
-<div id="opts">
-<button id="redo" type="button">🔄 အစက ပြန်စ</button>
-<button id="scn" type="button">🎬 အခန်း ရွေး</button>
-<button id="mdl" type="button">🧍 မော်ဒယ်ဖိုင် ဖွင့်</button>
-<button id="mdr" type="button" hidden>↩ မူလရုပ်</button>
-<input id="mdf" type="file" accept=".glb,model/gltf-binary" hidden>
-<button id="snd" type="button" aria-label="အသံ ဖွင့် / ပိတ်"></button>
-<button id="cred" type="button" aria-label="အသံ credit">credit</button>
-<button id="gfx" type="button" aria-label="ရုပ်ထွက် ပြောင်း"></button>
-<button id="inst" type="button" hidden>📲 ဖုန်းထဲ ထည့်မယ်</button>
-</div>
+<div id="cfg" class="panel" hidden role="dialog" aria-label="ဆက်တင်"><h3>⚙️ ဆက်တင်</h3>
+  <div class="rows">
+    <label class="row" id="volrow"><span>🔊 အသံ</span><input id="vol" type="range" min="0" max="100" step="5" aria-label="အသံ အကျယ်"></label>
+    <div class="row"><span>🎨 ရုပ်ထွက်</span><button id="gfx" type="button" aria-label="ရုပ်ထွက် ပြောင်း"></button></div>
+    <div class="row"><span>🧒 ကစားပုံ</span><div class="seg"><button id="lvE" type="button" data-mode="easy">ကလေး — လွယ်လွယ်</button><button id="lvN" type="button" data-mode="normal">ပုံမှန်</button></div></div>
+    <div class="two"><button id="ctl" type="button">🎮 ကစားနည်း</button><button id="cred" type="button">💐 ကျေးဇူးတင်စကား</button></div>
+  </div>
+  <small id="lvnote" hidden>နောက် အလုပ် ကစပြီး ပြောင်းမယ်</small>
+  <div class="two"><button id="redo" type="button">🔄 အစက ပြန်စ</button><button id="inst" type="button" hidden>📲 ဖုန်းထဲ ထည့်မယ်</button></div>
+  <div class="dbg" id="cfgdbg" hidden><b>debug</b><button id="scn" type="button">🎬 အခန်း ရွေး</button><button id="mdl" type="button">🧍 မော်ဒယ်ဖိုင် ဖွင့်</button><button id="mdr" type="button" hidden>↩ မူလရုပ်</button><input id="mdf" type="file" accept=".glb,model/gltf-binary" hidden></div>
+  <button id="cfgx" type="button" class="go">▶ ဆက်ကစားမယ်</button></div>
+<div id="ctls" class="panel" hidden role="dialog" aria-label="ကစားနည်း"><h3>🎮 ကစားနည်း</h3>
+  <dl>
+    <dt>🚶 လမ်းလျှောက်</dt><dd><span class="tp">ဘယ်ဘက်အောက်ကို လက်နဲ့ ဖိဆွဲ</span><span class="kb"><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> / မြှား</span></dd>
+    <dt>🏃 ပြေး</dt><dd><span class="tp">အဝေးကြီး ဆွဲ (လိမ္မော်ရောင်)</span><span class="kb"><span class="k">Shift</span> ဖိထား</span></dd>
+    <dt>⏫ ခုန်</dt><dd><span class="tp">⏫ ခလုတ်</span><span class="kb"><span class="k">Space</span></span></dd>
+    <dt>💦 ရေပက်</dt><dd><span class="tp">💦 ခလုတ်</span><span class="kb"><span class="k">E</span></span></dd>
+    <dt>👋 လုပ်</dt><dd><span class="tp">ခလုတ်က 👋 ဖြစ်နေရင် နှိပ် (စကားပြော၊ ယူ)</span><span class="kb">စာတန်းပေါ်လာရင် <span class="k">E</span> (စကားပြော၊ ယူ)</span></dd>
+    <dt>💬 စကား ဆက်</dt><dd><span class="tp">စာကွက်ကို တို့</span><span class="kb"><span class="k">E</span> / ကလစ်</span></dd>
+    <dt>🔄 ဘေးလှည့်ကြည့်</dt><dd><span class="tp"><span class="sym">⟲ ⟳</span> / ညာဘက်ကို ဘေးတိုက် ဆွဲ</span><span class="kb"><span class="k">Z</span> <span class="k">C</span> / ညာကလစ် ဆွဲ</span></dd>
+  </dl>
+  <button id="ctlx" type="button" class="go">နားလည်ပြီ</button></div>
 <div id="rot" hidden role="dialog" aria-label="ဖုန်း စောင်း"><div id="rotc" class="panel"><svg id="rotico" viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="6" width="26" height="52" rx="5" fill="none" stroke="#5a3550" stroke-width="4"/><circle cx="32" cy="50" r="2.5" fill="#5a3550"/><path d="M26 11h12" stroke="#c8553d" stroke-width="3" stroke-linecap="round"/></svg>
   <p>ဖုန်းကို အလျားလိုက် လှည့်ပြီး ကစားပါ</p><p class="sm">လှည့်လို့ မရရင် ဖုန်းရဲ့ မျက်နှာပြင်လှည့်သော့ 🔒 ကို ဖြုတ်ပါ</p></div></div>
 <button id="upd" type="button" hidden>✨ ဗားရှင်းအသစ် ရပြီ · ပြန်ဖွင့်မယ်</button>

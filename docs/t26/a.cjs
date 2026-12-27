@@ -1,6 +1,7 @@
 // T26 part A (docs/plans/T26-day1-better.md): missions, marks, end of day, menu. Parts run alone (ONLY=cat8) or side by side (two shells, two ONLY lists), each about a minute.
 //   cat8     1-5: she hears you from 8 sides of her first perch (running → the alarm rises; walking → he tiptoes by himself inside her circle)
 //   wait     1-5's wait, 10 times: the fish down, step out, keep still → she comes in under 6 s; May Thu's row 8 is a bubble (no tap, no line box)
+//   menu     ⚙: the game stands still under it (debug: W.paused, the clock); without ?debug no scene / model picker; the level kept; Escape closes
 //   teach    1-7: the first kid comes at half speed, stops ~1 m outside the ring under 「💦 ပက်လိုက်!」 until splashed (or 6 s)
 // run: serve the repo (PORT, default 8871), then  NODE_PATH=$(npm root -g) node docs/t26/a.cjs   (ONLY=cat8,wait …)
 const { chromium } = require('playwright');
@@ -64,6 +65,26 @@ const P = require('../day1m/play.cjs');
       log('   ' + R.map(r => r.t.toFixed(1) + ' s').join(' · '));
       ok(R.filter(r => r.t < 6).length === 10, `wait: she came down in under 6 s ${R.filter(r => r.t < 6).length}/10`);
       ok(R.every(r => r.bub && !r.box), `wait: row 8 a bubble every time (${R.filter(r => r.bub).length}/10), no line box (${R.filter(r => r.box).length} with one)`);
+    },
+    async menu() {
+      const p = await open('new&day=1&step=1-4');
+      await p.click('#opt'); await p.waitForTimeout(300);
+      const t0 = await p.evaluate(() => [zone.W.paused, zone.W.time(), !document.getElementById('cfg').hidden, getComputedStyle(document.getElementById('cfgdbg')).display !== 'none']);
+      await p.waitForTimeout(800); const t1 = await p.evaluate(() => zone.W.time());
+      ok(t0[0] && t0[2] && t1 === t0[1], `menu: ⚙ opens the card and the game stands still (paused ${t0[0]}, clock ${t0[1].toFixed(2)} → ${t1.toFixed(2)})`);
+      ok(t0[3], 'menu: with ?debug the scene / model pickers are in it');
+      await p.click('#lvE'); const m = await p.evaluate(() => zone.S().mode); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      const after = await p.evaluate(() => [zone.W.paused, document.getElementById('cfg').hidden]);
+      ok(m === 'easy' && !after[0] && after[1], `menu: easy picked (${m}); Escape closes it and the game goes on (paused ${after[0]})`);
+      await p.reload(); await p.waitForFunction(() => window.zone, null, { timeout: 60000 }); ok(await p.evaluate(() => zone.S().mode) === 'easy', 'menu: the level is kept over a reload');
+      const q = await (await b.newContext({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true })).newPage();
+      await q.goto(URL + '?new&day=1&step=1-4'); await q.waitForFunction(() => document.getElementById('opt') && document.querySelector('canvas'), null, { timeout: 60000 }); await q.waitForTimeout(3000);
+      await q.tap('#opt'); await q.waitForTimeout(300);
+      const r = await q.evaluate(() => { const vis = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
+        const c = document.getElementById('cfg').getBoundingClientRect(); return { scn: vis('scn'), mdl: vis('mdl'), cfg: vis('cfg'), inside: c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight, ctrls: ['splash', 'jump', 'tool', 'opt', 'where', 'goal'].filter(vis) }; });
+      ok(r.cfg && !r.scn && !r.mdl, `menu: without ?debug no scene / model picker (${r.scn}, ${r.mdl})`);
+      ok(r.inside && r.ctrls.length === 0, `menu: 667×375 the card inside the screen (${r.inside}), nothing of the game's controls beside it (${r.ctrls.join(' ') || 'none'})`);
+      await p.context().close(); await q.context().close();
     },
     async teach() { // 1-7's first kid
       const p = await open('new&day=1&step=1-7'); await startAct(p, '1-7', () => { zone.m3.skip = true; });
