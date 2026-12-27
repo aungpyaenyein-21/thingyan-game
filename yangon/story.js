@@ -7,8 +7,8 @@
 //   cue   — something main.js does before the line (awaited); a cue may answer { beat: 'name' } and that beat plays in its place
 //   voice — heard, not seen (off screen): the camera stays where it is
 // An activity scene (1-4 … 1-8): lines = the opening up to [mission စ]; beats = what the mission plays (mid*, branch beats wrong / bolt /
-// miss / shock / reset / done:broken), 'done' (or done:ok / done:broken) after it, 'tick' = May Thu's ✓ line; stub = the beats the T23a
-// stub plays after its press (default branch only), stubDone = the done variant it plays. T23b/c delete `stub` (1-4: M1, m1.js · 1-5: M2, m2.js).
+// miss / shock / reset / done:broken), 'done' (or done:ok / done:broken) after it, 'tick' = May Thu's ✓ line. Each mission is
+// its own file (1-4 m1.js · 1-5 m2.js · 1-6 padauk.js · 1-7 m3.js); T23c removed T23a's stand-ins (stubs.js).
 // Each line waits for the player (E / tap) — T16. ?autotalk brings back the timer.
 
 import { clusters } from './hud.js?v=11';
@@ -190,7 +190,7 @@ export const SCENES = {
       ['maythu', 'ပိတောက်ပန်း — ရပြီ။'],
       [null, null, { cue: 'pile' }],
     ],
-  }, stub: [], stubDone: 'done', then: '1-7' },
+  }, then: '1-7' },
   '1-7': { when: 'day', hour: 14, item: 'lights', lines: [
     ['hero', 'ကိုဇော်! မီးကြိုး ရှိလား{polite}။ မဏ္ဍပ်မှာ ချိတ်ချင်လို့။', { to: 'kozaw' }],
     ['kozaw', 'ရှိတယ်… ဒါပေမဲ့ အစ်ကို အခု လက်မလည်ဘူး။ မမှောင်ခင် ဒီလမ်းမှာ မီးကြိုး ချိတ်ရမယ်။', { to: 'hero', face: 'worry' }],
@@ -198,7 +198,7 @@ export const SCENES = {
     [null, null, { cue: 'bell' }],
   ], beats: {
     p2: [
-      ['kozaw', 'ချိတ်ပြီးပြီ။ မီး စမ်းဖွင့်မယ်… ပလပ်ကို ရေ မထိစေနဲ့နော်။', { face: 'worry' }],
+      ['kozaw', 'ချိတ်ပြီးပြီ။ မီး စမ်းဖွင့်မယ်… ပလပ်ကို ရေ မထိစေနဲ့နော်။', { face: 'worry', shot: 'plug' }],
       [null, null, { cue: 'plugRing' }],
     ],
     shock: [
@@ -210,15 +210,15 @@ export const SCENES = {
     ],
     done: [
       [null, null, { cue: 'lightsOn' }],
-      ['kozaw', 'ကျေးဇူးပဲ ကလေးတို့။ ရော့၊ အပို တစ်ကြိုး။', { face: 'joy' }],
+      ['kozaw', 'ကျေးဇူးပဲ ကလေးတို့။ ရော့၊ အပို တစ်ကြိုး။', { face: 'joy', shot: 'thanks' }],
     ],
     tick: [
       ['maythu', 'မီးကြိုး — ရပြီ။'],
       [null, null, { cue: 'pile' }],
     ],
-  }, stub: ['p2'], stubDone: 'done', then: '1-8' },
+  }, then: '1-8' },
   '1-8': { when: 'day', hour: 16, item: 'flags', lines: [
-    ['maythu', 'ဦးလေး၊ စက္ကူအလံ ရှိလားရှင်။', { to: 'grocer' }],
+    ['maythu', 'ဦးလေး၊ စက္ကူအလံ ရှိလားရှင်။', { to: 'grocer', shot: 'shop' }],
     ['grocer', 'ရှိတယ်။ ကလေးတို့ မဏ္ဍပ်အတွက်လား။', { to: 'maythu', face: 'joy' }],
     ['hero', 'ဟုတ်ကဲ့{polite}။ {son}တို့ ဘာသာ ဆောက်နေတာ။', { to: 'grocer' }],
     ['grocer', 'ဒါဆို ယူသွား။ ပိုက်ဆံ မလိုဘူး။', { face: 'joy' }],
@@ -226,10 +226,10 @@ export const SCENES = {
     [null, null, { cue: 'sweets' }],
   ], beats: {
     tick: [
-      ['maythu', 'စက္ကူအလံ — ရပြီ။'],
+      ['maythu', 'စက္ကူအလံ — ရပြီ။', { shot: 'shop' }],
       [null, null, { cue: 'pile' }],
     ],
-  }, stub: [], then: '1-9' },
+  }, then: '1-9' },
   '1-9': { when: 'day', hour: 16, lines: [
     ['maythu', 'ခြောက်ခု — ပြည့်ပြီ။ ဆောက်ရမယ်။', { act: 'closebook' }],
     ['hero', 'ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်!', { face: 'joy', act: 'cheer' }],
@@ -291,7 +291,7 @@ export const NIGHT = [['yes', 'ပျော်တယ်'], ['dots', '…']];
 export const hold = text => { const n = clusters(text).length; return Math.min(8, n / 28 + Math.max(1.6, n * .06)); };
 export const budget = (id, beat) => { const sc = SCENES[id], ls = (beat ? sc.beats[beat] : sc.lines) ?? []; return ls.reduce((s, [, t]) => s + (t ? hold(t) : 0), 0); }; // reading time only (cues add their own)
 
-const FREE = new Set(['checkBowl', 'chase', 'followHtoo']); // cues that hand the player the controls until they finish (a mission stub / the 1-10 walk to the spot and the chase)
+const FREE = new Set(['checkBowl', 'chase', 'followHtoo']); // cues that hand the player the controls until they finish (the 1-10 walk to the spot and the chase)
 const ALL = ['hero', 'mom', 'bwabwa', 'ngazwe', 'maythu', 'chocho', 'phoekyaw']; // mood: { all: … }
 const EMOTE = { shock: 'bang', joy: 'heart', worry: 'drop', lie: 'dots', sly: 'dots', mad: 'bang', pout: 'dots', wet: 'drop', cry: 'drop' };
 

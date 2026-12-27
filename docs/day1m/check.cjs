@@ -11,6 +11,10 @@
 //              the carry: straight at the cart, the bike and a wall (neither inside a solid, apart by gap ± .15) · step 1-6, S.got has speaker · cat-*.jpg (1280×800)
 //   cat:run    run at her: her warning on screen ≥ .4 s before she bolts, row 5 once · a reload in the middle: 1-5 again, no cat, circle or prints left
 //   cat:phone  touch (the stick) at 375×667 and 390×780: prints, circle, hearts and goal line on screen · cat-phone*-*.jpg
+//   lights        1-7 at 1280×800: a bot that jogs to the nearest splasher and presses E → 0 shocks · rows 1-4, 7, 8 · all three strings lit · got lights · step 1-8 · lights-desk-*.jpg
+//   lights:phone  390×780 touch: one kid let through → row 5 once, ⚡⚡ left, the clock still during the shock; then the bot wins
+//   lights:away   1000×600: walk off and do nothing → 3 shocks, row 6, the 30 s again (phase 1 not), the gaps longer; then the bot wins
+//   lights:reload a reload in phase 2 → 1-7 from the top: no splasher or ring left · lights:touch  375×667 and 667×375: both lane ends in frame or announced
 //   (no ?dt=.2 anywhere: real time, real keys; ONLY=cat runs the three cat parts)
 // run: serve the repo (PORT, default 8797), then  NODE_PATH=$(npm root -g) node docs/day1m/check.cjs   (ONLY=right,shots … · ANGLE=metal on a Mac)
 const { chromium } = require('playwright');
@@ -24,7 +28,7 @@ const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P
 
 (async () => {
   const b = await chromium.launch({ args: ANGLE });
-  const { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay, padaukPlay } = P({ b, URL, errs, log, ok });
+  const { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay, padaukPlay, lightsPlay, rowsOf } = P({ b, URL, errs, log, ok });
 
   function padaukOk(tag, r, misses) { // T23c §4: every row in order, the blossom, 1-7; nobody in a solid on the carry; three misses widen the band and it still ends
     const exp = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => row7(n)[2]), L = r.L.map(l => l.text).filter(t => exp.includes(t));
@@ -186,7 +190,37 @@ const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P
       ok(r.step === '1-6' && r.s.wall && !r.s.atTree && !r.s.carry && !(r.got || []).includes('blossom'), `padauk:away reload mid-carry: the ladder back at the house, the tree bare (${JSON.stringify(r)})`);
       await p.close();
     },
+    // ---------- T23c: 1-7, the lights (docs/plans/T23c-m3.md §8) ----------
+    async lights() { lightsOk('desk', await lightsPlay('desk', { width: 1280, height: 800 }, false, null, { how: 'bot' }), 'bot'); },
+    async 'lights:phone'() { lightsOk('phone', await lightsPlay('phone', { width: 390, height: 780 }, true, null, { how: 'one' }), 'one'); },
+    async 'lights:away'() { lightsOk('away', await lightsPlay('away', { width: 1000, height: 600 }, false, null, { how: 'idle' }), 'idle'); },
+    async 'lights:reload'() {
+      const { p } = await lightsPlay('reload', { width: 1000, height: 600 }, false, async () => {}, { stop: 'guard' });
+      await p.goto(URL + '?debug&q=low'); await p.waitForFunction(() => window.zone?.m3, null, { timeout: 120000 }); await p.waitForTimeout(1500);
+      const r = await p.evaluate(() => ({ step: zone.S().step, s: zone.m3.state(), kids: zone.m3.K.some(k => k.k.g.visible), got: zone.S().got }));
+      ok(r.step === '1-7' && r.s.phase === 'off' && !r.s.ring && !r.kids && !r.s.hung && !(r.got || []).includes('lights'), `lights:reload in phase 2: 1-7 from the top, no splasher or ring (${JSON.stringify(r)})`);
+      await p.close();
+    },
+    async 'lights:touch'() {
+      for (const vp of [{ width: 375, height: 667 }, { width: 667, height: 375 }]) {
+        const { p, view } = await lightsPlay('touch', vp, true, async () => {}, { stop: 'guard' }); let told = view.west && view.east;
+        if (!told) told = await until(p, () => [...document.body.children].some(e => e.textContent === '❗' && e.style.display === 'block'), null, 20000).then(() => 'arrow', () => false);
+        ok(!!told && view.plug, `lights:touch ${vp.width}×${vp.height}: the plug in frame, both lane ends in frame or a kid off screen announced (${JSON.stringify(view)} → ${told})`);
+        await p.close();
+      }
+    },
   };
+  function lightsOk(tag, r, how) { // §8: the rows for what happened, in order · the end · how the round went
+    const R = rowsOf('၈'), t = n => R.find(x => x[0] === n)[2], L = r.L.map(l => l.text).filter(x => R.some(y => y[2] === x)), ns = L.map(x => R.find(y => y[2] === x)[0]);
+    const exp = { bot: [1, 2, 3, 4, 7, 8], one: [1, 2, 3, 4, 5, 7, 8], idle: [1, 2, 3, 4, 5, 6, 7, 8] }[how];
+    ok(JSON.stringify(ns) === JSON.stringify(exp), `lights ${tag}: rows ${ns.join(',')} (want ${exp.join(',')}; row 5 ${L.filter(x => x === t(5)).length}×, row 6 ${L.filter(x => x === t(6)).length}×)`);
+    ok(r.st.step === '1-8' && (r.st.got || []).includes('lights') && r.st.s.lit.every(Boolean) && !r.st.kids && !r.st.s.ring && !r.st.gait, `lights ${tag}: all three strings lit, got lights, step ${r.st.step}, no splasher or ring left (${JSON.stringify({ lit: r.st.s.lit, got: r.st.got, kids: r.st.kids, ring: r.st.s.ring })})`);
+    ok(r.rec.maxKids <= 2 && r.view.west && r.view.east && r.view.plug, `lights ${tag}: never more than 2 at a time (${r.rec.maxKids}); both lane ends and the plug in frame (${JSON.stringify(r.view)}); part 1 ${r.part1.toFixed(1)} s, walks ${r.moved.map(x => x.toFixed(1)).join(' / ')} s`);
+    const at = k => r.rec.spawnedAt.filter(x => x[0] === k).map(x => x[1]), gaps = a => a.slice(1).map((x, i) => +(x - a[i]).toFixed(1));
+    if (how === 'bot') ok(r.rec.shocks === 0, `lights ${tag}: the bot let none through (${r.rec.shocks} shocks; came at ${at(0).join(', ')} s)`);
+    if (how === 'one') ok(r.rec.shocks === 1 && r.rec.zapsAfter === 2 && r.rec.clockInShock.length > 2 && new Set(r.rec.clockInShock).size === 1, `lights ${tag}: one through → ⚡⚡ left (${r.rec.zapsAfter}), the clock still during the shock (${[...new Set(r.rec.clockInShock)].join(', ')} over ${r.rec.clockInShock.length} reads)`);
+    if (how === 'idle') ok(r.rec.restarted && !r.rec.part1again && r.rec.shocks === 3 && Math.min(...gaps(at(1)).slice(0, 2)) > Math.max(...gaps(at(0)).slice(0, 2)), `lights ${tag}: 3 shocks → the 30 s again, phase 1 not (part1again ${r.rec.part1again}); gaps ${gaps(at(0)).join('/')} → ${gaps(at(1)).join('/')} s`);
+  }
   const todo = Object.keys(parts).filter(want), running = new Set(), N = +(process.env.N || 3);
   for (const k of todo) { // N at a time (default 3)
     while (running.size >= N) await Promise.race(running);

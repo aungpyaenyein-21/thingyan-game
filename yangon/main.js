@@ -1,5 +1,5 @@
 // yangon/main.js — the ward and day 1 of the story (SCENARIO v7 §3 · docs/script/DAY1.md · T23a): wake at home, the gang's huddle and
-// May Thu's list, the bowl lent to Nga Zwe, five activities in a fixed order (stubs until T23b / T23c) with the whole ① quarter to roam
+// May Thu's list, the bowl lent to Nga Zwe, five activities in a fixed order (their missions: m1.js, m2.js, padauk.js, m3.js) with the whole ① quarter to roam
 // in between, the mandat at five o'clock, the bowl that is gone, the night at home. day.js runs the clock, the sky and the goal line;
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
@@ -17,15 +17,16 @@ import { createCarry, ITEMS } from '../carry.js?v=3';
 import { makeBike, seatOn } from '../bike.js?v=3';
 import { load as loadSave, save as store, fresh } from './save.js?v=21';
 import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=20';
-import { createStory, GOALS, NIGHT } from './story.js?v=11';
+import { createStory, GOALS, NIGHT } from './story.js?v=12';
 import { createMandat } from './mandat.js?v=2';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
 import { createList } from './list.js?v=5';
-import { createActs } from './acts.js?v=6';
+import { createActs } from './acts.js?v=7';
 import { createM1 } from './m1.js?v=1';
 import { createM2 } from './m2.js?v=3';
 import { createPadauk } from './padauk.js?v=2';
+import { createM3 } from './m3.js?v=1';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 31, z0: -5, z1: 35.5 } /* T23c: out to the school tree and Htoo Htoo's house */, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
   { x0: -150, x1: BOUNDS.x0, z0: 6.6, z1: 12.2, c: PAL.road }, { x0: 34, x1: 150, z0: 6.6, z1: 12.2, c: PAL.road },
@@ -234,11 +235,19 @@ const m1 = createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart: CORNER, put, f
 const m2 = createM2({ W, hud, day, crew, PEOPLE, L, cart: V(-1.7, -2.0), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo(), stray, playing: () => !!story?.playing });
 // 1-6 (padauk.js, T23c): after Htoo Htoo, the ladder carried with Nga Zwe, the climb, the timing presses
 const padauk = createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait: s => wait(s), walk: (...a) => walk(...a), cut: f => cut(f), fast: () => !!window.zone?.fast });
+// 1-7 (m3.js, T23c): three coils handed up to Ko Zaw, then 30 s guarding the plug box from splashers
+const m3 = createM3({ W, hud, day, crew, life, PEOPLE, L, kids: passers.kids, put, face, wait: s => wait(s), walk: (...a) => walk(...a), jet: (...a) => jet(...a), holdable, take: it => takeNow(it), letGo: () => letGo(), look: b => lightsLook(b), playing: () => !!story?.playing, fast: () => !!window.zone?.fast });
+// 1-8 (T23c): the grocer out of his doorway onto the pavement, side-on to the street, the five to his east, and a fixed shot for May Thu's row 1
+// (in the doorway he had the five facing into his shop: the free framing could only show his back, or theirs)
+const SHOP = {
+  marks() { put(grocer, 13.0, 5.65, Math.PI / 2); grocer.anim.setLoop('idle');
+    for (const [m, x, z] of [[maythu, 14.1, 5.75], [hero, 14.7, 5.4], [chocho, 14.5, 6.35], [ngazwe, 15.05, 6.45], [phoekyaw, 15.5, 6.0]]) { put(m, x, z); m.anim.setLoop('idle'); face(m, grocer); } },
+  shots: { shop: { target: V(13.85, 5.72, .45), dist: 3.4, az: -.79, elev: .3 } } }; // from the street, south-west: May Thu three-quarter on, him side-on
 const story = createStory({ W, hud, who: k => PEOPLE[k] ?? null, name: () => S.name, girl: () => !!S.girl, fast: () => !!window.zone?.fast, autotalk: () => new URLSearchParams(location.search).has('autotalk'), cue: (k, id) => { director?.cue(k); return runCue(k, id); } });
 // T10: the talk director — a shot per line, mouths, gestures, listeners (yangon/talk.js); ?talk=0 = the old two-shot talk context
 const director = new URLSearchParams(location.search).get('talk') === '0' || !W.orbit ? null : createDirector({ W, hud, who: k => PEOPLE[k] ?? null, cast: () => Object.values(PEOPLE),
   room: () => inside ? { open: Math.PI / 4, x0: ROOMS[inside].bounds.x0, z0: ROOMS[inside].bounds.z0 } : null, // rooms.js: the back (−z) and left (−x) walls, open towards +x +z
-  fast: () => !!window.zone?.fast, playerName: () => S.name, shots: { ...m1.shots, ...m2.shots, ...padauk.shots } });
+  fast: () => !!window.zone?.fast, playerName: () => S.name, shots: { ...m1.shots, ...m2.shots, ...padauk.shots, ...m3.shots, ...SHOP.shots } });
 W.talkDirector = !!director;
 { // T12: a scene clears the stage — extras within 10 m walk off and stay off till a little after it (life.clearFor); story.js untouched
   const play0 = story.play; let on = 0; // T10: a scene is also one take for the director (begin … end, skip-safe)
@@ -358,7 +367,7 @@ const CUES = {
     crew.follow(false);
     await Promise.all([ngazwe, maythu, phoekyaw, chocho, hero].map((k, i) => walk(k, [[-1.2 - i * .3, -2.5 + (i % 2 ? .6 : -.6)], [-4.4 - i * .15, -2.6 + (i % 2 ? .5 : -.5)]], 'run', 7)));
   },
-  // 1-4 … 1-8: the staging a script row names (stubs; the missions are T23b / T23c)
+  // 1-4 … 1-8: the staging a script row names (the missions' own cues are in their files)
   bell: () => { phoekyaw.act('ring'); W.onFx?.('bike', phoekyaw.g.position); },
   ladderStays: () => {},
   cutMonastery: () => cut(() => { hero.ch.blossom && (hero.ch.blossom.visible = true); toMonastery(); put(hero, MONK.x + 1.4, MONK.z + 1.3, -2.2); face(hero, bwabwa); face(bwabwa, hero); crew.ring(V(MONK.x, MONK.z), { r: 2.7 }); }),
@@ -431,7 +440,7 @@ const CUES = {
     await wait(1.2);
   },
   toRoom: async () => { // after the wash: the floor beside Bwa Bwa, the padauk on the shrine shelf
-    await hud.fade(true, 500); const m = ROOMS.home.mat; put(bwabwa, m.x + .9, m.z + .8, 0, .05); bwabwa.anim.setLoop('floor'); bwabwa.dry = false; /* the two sit across a line that is side-on to the room's camera */
+    await hud.fade(true, 500); const m = ROOMS.home.mat; hide(mom); /* T23c: she has gone back in (at the door she stood in front of Bwa Bwa in row 2's picture) */ put(bwabwa, m.x + .9, m.z + .8, 0, .05); bwabwa.anim.setLoop('floor'); bwabwa.dry = false; /* the two sit across a line that is side-on to the room's camera */
     hero.g.position.set(m.x + 2.3, .05, m.z - .6); face(bwabwa, hero); face(hero, bwabwa); hero.anim.setLoop('floor'); W.snapCam(); await hud.fade(false, 500);
   },
   choice: () => new Promise(r => hud.menu({ title: 'မြေး၊ ဒီနေ့ သင်္ကြန် ဘယ်လို လည်ခဲ့လဲ။', close: null, items: NIGHT.map(([k, label]) => ({ label, on: () => { S.night[S.day - 1] = k; save(); r({ beat: k }); } })) })),
@@ -449,8 +458,8 @@ async function thuraPass() { // 1-9, in the background: ④'s boy with his baske
   thura.anim.play('pick'); await wait(.7); ngazwe.ch.tool = 'none'; ngazwe.ch.bowlAt = null; // the bowl is gone
   await walk(thura, [[10.2, -2.3], [10.2, -6]], 'walk', 12); hide(thura);
 }
-Object.assign(CUES, m1.cues, padauk.cues); // 1-6: followHtoo, sway, cutTree // 1-4: bucketDown, clothDown, vendorSplash
-const runCue = (k, id) => { if (k.startsWith('goal:')) { day.goal(GOALS[k.slice(5)]); return; } if (!CUES[k] && DEBUG) console.info('unknown cue', k); /* (info, not warn: 1-7's three cues come with T23c, and the checks fail on any warning) */ return CUES[k]?.(id); };
+Object.assign(CUES, m1.cues, padauk.cues, m3.cues); // 1-7: plugRing, plugShock, lightsOn // 1-6: followHtoo, sway, cutTree // 1-4: bucketDown, clothDown, vendorSplash
+const runCue = (k, id) => { if (k.startsWith('goal:')) { day.goal(GOALS[k.slice(5)]); return; } if (!CUES[k]) console.warn('unknown cue', k); /* (T23c: every cue in story.js exists now: a new one without its function shows in every check) */ return CUES[k]?.(id); };
 // story bubbles (「ဟာ」 at the slip, 「ဒင်း」 over ④'s yard): our own HTML, because world.js hides its speech layer while a scene
 // is busy (body.busy #bubbles) — and these two only ever happen inside one. Timed in game time, so a slow frame can't eat them.
 const cueCss = document.createElement('style'); cueCss.textContent = `.cuebub{position:fixed;z-index:6;left:0;top:0;padding:3px 12px 4px;border:2px solid #5a3550;border-radius:14px;background:#fff6ea;color:#5a3550;font:16px/1.5 "Noto Sans Myanmar",sans-serif;white-space:nowrap;pointer-events:none;transform:translate(-50%,-100%)}`; document.head.appendChild(cueCss);
@@ -528,6 +537,7 @@ function stage(step) {
   // the mandat as far as it has got; today's hauls (the piles) by the lot
   for (const k of S.parts) mandat.add(k, { instant: true }); for (const k of ALL6) mandat.drop(k, S.got.includes(k));
   padauk.stage(ge('1-7')); // the ladder: at the house till 1-6 is done, then left at the tree
+  m3.stage(ge('1-8')); // the three strings along the back lane: up and lit once 1-7 is done
   m2.stage(ge('1-6')); // Shwe Wa: nowhere till 1-5's mission finds her, then on her cushion by U Ba Tin
   const ampHere = !S.got.includes('speaker') && !S.parts.includes('speaker'); L.AMP.g.visible = ampHere; L.AMP.g.position.copy(L.AMP.at).setY(.02); L.AMP.g.rotation.y = 0; L.AMP.solid.x0 = ampHere ? L.AMP.at.x - .2 : 1e9; L.AMP.solid.x1 = ampHere ? L.AMP.at.x + .2 : 1e9;
   letGo(); huddling = false; murmur = 0; music = ge('1-10'); checking = null; benchReady = false; day.range.set(null);
@@ -616,14 +626,14 @@ async function scene111in() {
   await story.play('1-11'); hud.cinematic(true);
 } // (the night ends on a black screen and the card: no control back)
 
-// ---------- the five activities (acts.js): where each starts. ACTS[id].mission: 1-4 is M1 (m1.js, T23b); the rest a stub (stubs.js) until T23b / T23c ----------
+// ---------- the five activities (acts.js): where each starts. ACTS[id].mission: 1-4 m1.js · 1-5 m2.js · 1-6 padauk.js · 1-7 m3.js · 1-8 none (fetch only) ----------
 const gp = c => V(c.g.position.x, c.g.position.z);
 const ACTS = {
   '1-4': { who: 'auntsein', label: 'ပိတ်စ — အန်တီစိန်', at: () => BUCKET_SPOT, r: 3.6, stage: () => m1.stage('bucket'), mission: m1.mission },
   '1-5': { who: 'ubatin', label: 'အသံချဲ့စက် — ဦးဘတင်', at: () => V(UNCLE.x, UNCLE.z), r: 3.6, stage: () => crew.ring(gp(uncle), { r: 2.2 }), mission: m2.mission, cleanup: m2.cleanup },
   '1-6': { who: 'umyint', label: 'ပိတောက်ပန်း — မူလတန်းကျောင်း', at: () => L.SCHOOL_TREE, r: 4.6, stage: () => padauk.marks(), mission: padauk.mission, cleanup: padauk.cleanup },
-  '1-7': { who: 'kozaw', label: 'မီးကြိုး — ကိုဇော်', at: () => V(L.LIGHTS.x, L.LIGHTS.z), r: 3.6, stage: () => crew.ring(gp(kozaw), { r: 2.2 }) },
-  '1-8': { who: 'grocer', label: 'စက္ကူအလံ — ကုန်စုံဆိုင်', at: () => V(L.GROCER.x, L.GROCER.z), r: 3.0, press: false, stage: () => crew.ring(gp(grocer), { r: 2.2 }) },
+  '1-7': { who: 'kozaw', label: 'မီးကြိုး — ကိုဇော်', at: () => V(L.LIGHTS.x, L.LIGHTS.z), r: 3.6, stage: () => m3.marks(), mission: m3.mission, cleanup: m3.cleanup },
+  '1-8': { who: 'grocer', label: 'စက္ကူအလံ — ကုန်စုံဆိုင်', at: () => V(L.GROCER.x, L.GROCER.z), r: 3.0, press: false, stage: () => SHOP.marks() },
 };
 const acts = createActs({ S, hud, day, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)] });
 
@@ -636,7 +646,7 @@ const SPOTS = [
   { at: () => bwabwa.g.position, r: 1.5, label: () => !inside && !story.playing && !acts.running && ix(S, S.step) >= ix(S, '1-3') && ix(S, S.step) < ix(S, '1-11') && bwabwa.g.position.distanceTo(MONK) < 1 ? 'ဘွားဘွား' : null, goal: () => false, run: () => { bwabwa.anim.emote('heart'); face(bwabwa); } },
   // 1-3: the bowl on the bench
   { at: () => V(L.BENCH.at.x, L.BENCH.at.z), stand: () => V(L.BENCH.at.x - .4, L.BENCH.at.z + 1.0), r: 1.7, label: () => benchReady && bowl.state === 'placed' && !pc.item && !pc.busy && !story.playing ? 'ဖလား ယူ' : null, goal: () => benchReady && bowl.state === 'placed', run: () => { benchDone?.(); benchDone = null; } },
-  // 1-4 … 1-8 (the activity's own spot, and its stub press) — acts.js
+  // 1-4 … 1-8 (the activity's own spot, and its missions' presses) — acts.js
   ...acts.spots(), m2.spot, padauk.spot, // (m2.spot: the goal marker over Shwe Wa after 25 s of not finding her)
   // 1-9: back at the lot: the menu
   { auto: true, at: () => LOT_FRONT, r: 3.2, label: () => armed19 && lotAllowed && !story.playing && !hud.busy() && !inside ? 'မဏ္ဍပ်' : null, goal: () => armed19 && !story.playing, run: ask19 },
@@ -737,7 +747,7 @@ $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden 
 // ---------- go ----------
 stage(S.step); save();
 W.start();
-if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES,
+if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, m3: m3.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : acts.running === '1-7' ? m3.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES,
   talking: () => hud.talking(), mini: () => hud.mini(), stage, bench, bowlOnBench, ARC, pails, bike, BOWL_AT, MONK, HUDDLE, fast: false,
   // tests: do what the goal points at — go there and press E (an auto spot just needs you there)
   next() {
