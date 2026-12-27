@@ -40,7 +40,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   function stepWalker(c, dt) {
     const p = c.g.position, t = c.path[c.pi], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
     if (d < .12 || (c.extra && !c.off && inQuiet(t.x, t.z))) { if (++c.pi >= c.path.length) { walkers.delete(c); c.anim.setLoop('idle'); const r = c.arrive; c.arrive = null; r(); } return; } // (a point in a quiet zone is skipped)
-    const pp = W.player.g.position, blocked = !c.off && Math.hypot(pp.x - (p.x + dx / d * .45), pp.z - (p.z + dz / d * .45)) < .5; // give way to you
+    const pp = W.player.g.position, blocked = c !== W.player && !c.off && Math.hypot(pp.x - (p.x + dx / d * .45), pp.z - (p.z + dz / d * .45)) < .5; // give way to you (not to yourself: a scripted walk of the hero — 1-3's run-off — stood still, ended by walk()'s 9 s 'arrive anyway', and left hero.arrive set, so the keys and the stick never moved him again)
     const held = c.extra && !c.off && clear && W.time() < clear.until && Math.hypot(t.x - clear.at.x, t.z - clear.at.z) < 11 && Math.hypot(p.x - clear.at.x, p.z - clear.at.z) > 10; // a scene on: no walking in on it
     if (blocked || held) { if (c.anim.loop !== 'idle' && !c.anim.one) c.anim.setLoop('idle'); return; }
     if (c.anim.loop !== c.walkLoop) c.anim.setLoop(c.walkLoop);
