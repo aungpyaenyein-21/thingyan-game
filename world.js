@@ -520,15 +520,19 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const clock = new THREE.Clock(); let T = 0;
   const ndc = new THREE.Vector3();
   const DTMAX = +(P.get('dt') || 1 / 30); // longest step per frame (?dt= lets a very slow test browser keep time)
-  // adaptive quality: when frames stay slow (under ~33 fps), step down; when there's room again (over ~52 fps), step back up.
+  // adaptive quality (T24): auto starts at pixel ratio 1.5 (level 2) on a desktop too and never climbs above where it started.
+  // Below 45 fps it steps down while only sharpness goes (levels 0-2 → 3), below 33 fps after that. A step down that does not make
+  // frames 8 % shorter means quality was not the limit (a phone saving power runs at 30 fps whatever it draws): back up, hold 60 s.
+  // With room again (over ~52 fps) it climbs back towards its start, one try every 2 minutes.
   // Sharpness goes first in small steps (on a phone screen 2x vs 1.5x is hard to see), then the soft distance, then shadow
   // detail, and only at the very end the glow and the shadows — they are most of the look. ?q= or the ရုပ်ထွက် button pins it.
   const LEVELS = [ // [pixel ratio cap, distance blur, shadow map, bloom, shadows]
     [2, 1, 2048, 1, 1], [1.75, 1, 2048, 1, 1], [1.5, 1, 2048, 1, 1], [1.25, 1, 2048, 1, 1],
     [1.25, 0, 2048, 1, 1], [1, 0, 1024, 1, 1], [1, 0, 1024, 0, 1], [1, 0, 1024, 0, 0]];
-  const AQ = { lvl: -1, t: -5, sum: 0, n: 0, ups: 0 };
+  const AQ = { lvl: -1, t: -5, sum: 0, n: 0, start: 0, from: -1, prev: 0, hold: 0, up: 0 };
   let blurBase = 0;
   const PHONE0 = ORBIT ? 2 : 1; // a phone starts here: orbit sees to the horizon, so pixel ratio ≤ 1.5 from the start
+  const START = PHONE ? PHONE0 : 2; // T24: a desktop too (an M1 dropped to about that by itself; now it is there from the first frame)
   function setLevel(l) {
     l = THREE.MathUtils.clamp(l, 0, LEVELS.length - 1); if (l === AQ.lvl) return;
     const [pr, blur, map, glow, shade] = LEVELS[l];
@@ -541,8 +545,8 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
   function setGfx(m) { // 'auto' | 'high' | 'lite'
     GFX = m; try { localStorage.setItem('thingyan.gfx', m); } catch {}
-    AQ.t = -2; AQ.sum = AQ.n = AQ.ups = 0;
-    setLevel(m === 'high' ? 0 : m === 'lite' ? 5 : PHONE ? PHONE0 : 0); gfxLabel();
+    AQ.t = -2; AQ.sum = AQ.n = AQ.up = AQ.hold = 0; AQ.from = -1;
+    setLevel(AQ.start = m === 'high' ? 0 : m === 'lite' ? 5 : START); gfxLabel();
   }
   const gfxBtn = document.getElementById('gfx'), GFX_NAME = { auto: 'အလိုအလျောက်', high: 'အကောင်းဆုံး', lite: 'ဘက်ထရီချွေ' };
   const gfxLabel = () => { if (gfxBtn) gfxBtn.textContent = '🎨 ' + GFX_NAME[GFX]; };
@@ -551,16 +555,19 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     gfxBtn.addEventListener('pointerdown', e => e.stopPropagation());
     gfxBtn.addEventListener('click', e => { e.stopPropagation(); setGfx({ auto: 'high', high: 'lite', lite: 'auto' }[GFX]); });
   }
-  setLevel(GFX === 'lite' ? 5 : PHONE && GFX !== 'high' ? PHONE0 : 0); gfxLabel();
+  setLevel(AQ.start = GFX === 'lite' ? 5 : GFX === 'auto' ? START : PHONE && GFX !== 'high' ? PHONE0 : 0); gfxLabel(); // (?q= pins: fixed, as before)
   function adapt(raw) {
     if (GFX !== 'auto' || document.hidden || raw > .5) return; // a long hitch is loading, not the scene
-    AQ.t += raw; if (AQ.t < 0) return; AQ.sum += raw; AQ.n++;
+    AQ.up += raw; AQ.hold -= raw; AQ.t += raw; if (AQ.t < 0) return; AQ.sum += raw; AQ.n++;
     if (AQ.t < 3) return;
     const avg = AQ.sum / AQ.n; AQ.t = AQ.sum = AQ.n = 0;
-    if (avg > 1 / 33) { setLevel(AQ.lvl + 1); AQ.t = -1; }
-    else if (avg < 1 / 52 && AQ.lvl > 0 && AQ.ups < 3) { AQ.ups++; setLevel(AQ.lvl - 1); AQ.t = -3; } // a few tries back up, then settle
+    if (AQ.from >= 0) { const from = AQ.from; AQ.from = -1; if (avg > AQ.prev * .92) { setLevel(from); AQ.hold = 60; AQ.t = -1; return; } } // the last step down did not help
+    if (avg > (AQ.lvl < 3 ? 1 / 45 : 1 / 33) && AQ.hold <= 0 && AQ.lvl < LEVELS.length - 1) { AQ.prev = avg; AQ.from = AQ.lvl; setLevel(AQ.lvl + 1); AQ.t = -1; }
+    else if (avg < 1 / 52 && AQ.lvl > AQ.start && AQ.up > 120) { AQ.up = 0; setLevel(AQ.lvl - 1); AQ.t = -3; } // towards the start again, every 2 minutes at most
   }
-  function frame() {
+  const SKIP = !P.has('noskip'); let drawn = 0; // T24: screens over 100 Hz draw every other frame (120 → 60, 144 → 72; 90 Hz as it is) · ?noskip (docs/perf/bench.cjs)
+  function frame(now) {
+    if (SKIP && now - drawn < 10) return; drawn = now;
     if (W.paused) { clock.getDelta(); return; } // a full-screen view (the tea brewing) covers the town: don't draw it underneath
     const raw = clock.getDelta(), dt = Math.min(raw, DTMAX); T += dt; adapt(raw);
     const player = W.player, pa = player.anim;
