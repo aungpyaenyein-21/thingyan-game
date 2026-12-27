@@ -14,7 +14,7 @@ function helpers({ b, URL, errs, log, ok }) {
   async function open(q, o = {}) {
     const ctx = await b.newContext({ viewport: o.viewport ?? { width: 1000, height: 600 }, hasTouch: !!o.touch, isMobile: !!o.touch }), p = await ctx.newPage();
     p.on('pageerror', e => errs.push('pageerror ' + e.message)); p.on('console', m => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !t.includes("'map'") && !t.includes('GPU stall')) errs.push(t.slice(0, 200)); });
-    await p.goto(URL + '?' + q + '&debug&q=low'); await p.waitForFunction(() => window.zone, null, { timeout: 120000 });
+    await p.goto(URL + '?' + q + '&debug&upright&q=low'); await p.waitForFunction(() => window.zone, null, { timeout: 120000 });
     await p.evaluate(fast => { zone.fast = fast; window.__L = []; zone.hud.onLine((n, t, o) => { if (!o?.closed) __L.push({ who: o?.who, text: t, o: o ?? {}, at: performance.now() }); }); }, o.fast ?? true);
     return p;
   }
@@ -214,7 +214,7 @@ function helpers({ b, URL, errs, log, ok }) {
     const bands = [];
     for (let i = 0; i < misses; i++) { const m = await timingPress(p, false); bands.push(+m.band.toFixed(3)); if (!i) { await p.waitForTimeout(700); await snap('miss'); } }
     if (misses) bands.push(+(await p.evaluate(() => zone.hud.mini().band)).toFixed(3));
-    for (let i = 0; i < 3; i++) { await timingPress(p, true); if (!i) { await p.waitForTimeout(1900); await snap('hit'); } } /* hit: the look round to the camera */
+    for (let i = 0; i < 9 && await p.evaluate(() => !!zone.hud.mini()); i++) { /* (a press that came late on a busy machine misses: again) */ await timingPress(p, true); if (!i) { await p.waitForTimeout(1900); await snap('hit'); } } /* hit: the look round to the camera */
     for (let k = 0; k < 600 && (await lines(p) || (await p.evaluate(() => zone.S().step)) === '1-6'); k++) await p.waitForTimeout(90);
     const L = await p.evaluate(() => __L), st = await p.evaluate(() => ({ step: zone.S().step, got: zone.S().got, s: zone.padauk.state(), lift: zone.W.lift, gait: !!zone.W.gait }));
     if (!page) await p.close();

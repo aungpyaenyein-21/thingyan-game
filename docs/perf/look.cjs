@@ -20,7 +20,7 @@ let fail = 0;
   for (const [name, C] of Object.entries(CASES)) {
     if (ONLY && !ONLY.includes(name)) continue;
     const ctx = await b.newContext(C.ctx), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto(`http://127.0.0.1:${PORT}/${C.url}&debug`); await p.waitForFunction(() => window.W?.post, null, { timeout: 120000 }); await p.waitForTimeout(6000);
+    await p.goto(`http://127.0.0.1:${PORT}/${C.url}&debug&upright`); await p.waitForFunction(() => window.W?.post, null, { timeout: 120000 }); await p.waitForTimeout(6000);
     await p.evaluate(() => document.querySelector('#rot:not([hidden]) button')?.click());
     let faded = null;
     if (C.fade) for (const [x, z] of C.fade) { await p.evaluate(([x, z]) => { const W = window.W; W.player.g.position.set(x, W.ground(x, z), z); W.snapCam(); }, [x, z]); await p.waitForTimeout(1500);

@@ -4,24 +4,24 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=7'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=35';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=40';
-import { createHud, play } from './hud.js?v=11';
+import { createWorld, PAL, SKINS } from '../world.js?v=36';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=41';
+import { createHud, play } from './hud.js?v=12';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=18';
-import { buildRooms } from './rooms.js?v=28';
+import { buildRooms } from './rooms.js?v=29';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=42';
+import { startLife } from './life.js?v=43';
 import { createSound } from '../sound.js?v=3';
 import { makeCast, earBlush } from '../cast.js?v=28';
 import { createCarry, ITEMS } from '../carry.js?v=4';
 import { makeBike, seatOn } from '../bike.js?v=3';
 import { load as loadSave, save as store, fresh } from './save.js?v=22';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=22';
-import { createStory, GOALS, NIGHT } from './story.js?v=15';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=23';
+import { createStory, GOALS, NIGHT } from './story.js?v=16';
 import { createMandat } from './mandat.js?v=3';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
-import { createList } from './list.js?v=7';
+import { createList } from './list.js?v=8';
 import { createActs } from './acts.js?v=7';
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=2';
@@ -305,8 +305,8 @@ const cut = async fn => { await hud.fade(true, 400); fn(); W.snapCam(); await hu
 const toMonastery = () => { put(bwabwa, MONK.x, MONK.z, Math.PI); bwabwa.anim.setLoop('floor'); bwabwa.dry = true; }; // 「ဘုန်းကြီးကျောင်း သွားလိုက်ဦးမယ်」: she is there from the huddle till the evening
 const glintTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,250,220,.9)'); g.addColorStop(1, 'rgba(255,240,200,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64);
   q.fillStyle = '#fff'; q.fillRect(30, 2, 4, 60); q.fillRect(2, 30, 60, 4); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const glint = (c, secs = .7) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.position.set(0, 1.0, .1); c.g.add(s); let t = 0;
-  streams.push(dt => { t += dt; const k = t / secs; s.scale.setScalar(Math.sin(Math.min(1, k) * Math.PI) * .9 + .01); if (k >= 1) { c.g.remove(s); return true; } }); };
+const glint = (c, secs = .7, y = 1.0, size = .9) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.position.set(0, y, .1); c.g.add(s); let t = 0;
+  streams.push(dt => { t += dt; const k = t / secs; s.scale.setScalar(Math.sin(Math.min(1, k) * Math.PI) * size + .01); if (k >= 1) { c.g.remove(s); return true; } }); };
 const dirTo = (c, p) => { let d = Math.atan2(p.x - c.g.position.x, p.z - c.g.position.z) - c.g.rotation.y; return Math.atan2(Math.sin(d), Math.cos(d)); };
 const CUES = {
   // 1-2 (T5b): Nga Zwe runs in alone and empty-handed; May Thu + Cho Cho walk up together, each shows a splash once; Phoe Kyaw last, on the bike
@@ -583,12 +583,12 @@ async function scenePro() {
   scene11();
 }
 async function scene11() {
-  hud.cinematic(true); await day.title(1); await wait(1.3); await story.play('1-1'); tutorial(); // (the card is gone before Mum speaks; no walking out before she has)
+  hud.cinematic(true); await day.title(1); await wait(1.3); await story.play('1-1'); day.goal(DOOR); tutorial(); // (the card is gone before Mum speaks; no walking out before she has)
 }
-let tut = null;
+let tut = null; const DOOR = 'တံခါးက အပြင် ထွက်';
 function tutorial() { // 1-1: walk, run, jump — one hint at a time, until you've done each once
   const P = matchMedia('(pointer:coarse)').matches;
-  const steps = [['walk', P ? 'ဘယ်ဘက်ကို ဆွဲ — လမ်းလျှောက်' : 'WASD — လမ်းလျှောက်'], ['run', P ? 'ဝေးဝေး ဆွဲ — ပြေး' : 'Shift — ပြေး'], ['jump', P ? '⏫ — ခုန်' : 'Space — ခုန်'], ['door', 'တံခါးက အပြင် ထွက်']];
+  const steps = [['walk', P ? 'ဘယ်ဘက်ကို ဆွဲ — လမ်းလျှောက်' : 'WASD — လမ်းလျှောက်'], ['run', P ? 'ဝေးဝေး ဆွဲ — ပြေး' : 'Shift — ပြေး'], ['jump', P ? '⏫ — ခုန်' : 'Space — ခုန်'], ['door', DOOR]];
   tut = { i: 0, steps, t: 0 };
 }
 W.tick(dt => {
@@ -601,9 +601,10 @@ W.tick(dt => {
 async function scene12() { // Scene B (lines 10–36: the gang gathers, the huddle, May Thu's list) runs straight into 1-3
   await story.play('1-2'); advance('1-3'); scene13();
 }
+async function shine() { while (benchReady && S.step === '1-3') { glint(bowl, .9, .16, .5); await wait(2.4); } } // the bowl catches the sun (DAY1 §၄) until you take it
 async function scene13() { // DAY1 §၄: Nga Zwe has nothing to splash with; you lend him grandfather's bowl
   await story.play('1-3'); // lines 1-6 (+ the glance)
-  hud.cinematic(false); benchReady = true; day.goal(GOALS.build);
+  W.orbit?.release(); hud.cinematic(false); benchReady = true; day.goal(GOALS.bowl); shine(); // (the huddle's camera focus would stay on that spot: back to you)
   await new Promise(r => { benchDone = r; }); // the player walks to the bench and presses 「ဖလား ယူ」
   benchReady = false; hud.cinematic(true); face(hero, benchSock); takeNow(bowl); await wait(1.2);
   const hp = hero.g.position; await walk(ngazwe, [[hp.x - 1.1, hp.z + .4]], 'walk', 5); face(ngazwe, hero); face(hero, ngazwe);
@@ -649,10 +650,10 @@ const homeOk = () => ['1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-11'].includes
 const SPOTS = [
   // home
   { at: () => HOME_OUT, r: 1.1, label: () => inside || !homeOk() || story.playing ? null : 'အိမ်ထဲ ဝင်', goal: () => S.step === '1-11' && !inside && !story.playing, run: () => enter('home') },
-  { at: () => ROOMS.home.door, r: .9, label: () => inside === 'home' && !story.playing && (S.step === '1-1' || homeOk()) ? 'အပြင် ထွက်' : null, goal: () => S.step === '1-1' && !story.playing, run: goOut },
+  { at: () => ROOMS.home.door, mark: () => ROOMS.home.door.clone().add(V(0, -.8, -1.7)) /* (low, just inside the mat: the mat itself is below the picture) */, r: .9, label: () => inside === 'home' && !story.playing && (S.step === '1-1' || homeOk()) ? 'အပြင် ထွက်' : null, goal: () => S.step === '1-1' && !story.playing, run: goOut },
   { at: () => bwabwa.g.position, r: 1.5, label: () => !inside && !story.playing && !acts.running && ix(S, S.step) >= ix(S, '1-3') && ix(S, S.step) < ix(S, '1-11') && bwabwa.g.position.distanceTo(MONK) < 1 ? 'ဘွားဘွား' : null, goal: () => false, run: () => { bwabwa.anim.emote('heart'); face(bwabwa); } },
   // 1-3: the bowl on the bench
-  { at: () => V(L.BENCH.at.x, L.BENCH.at.z), stand: () => V(L.BENCH.at.x - .4, L.BENCH.at.z + 1.0), r: 1.7, label: () => benchReady && bowl.state === 'placed' && !pc.item && !pc.busy && !story.playing ? 'ဖလား ယူ' : null, goal: () => benchReady && bowl.state === 'placed', run: () => { benchDone?.(); benchDone = null; } },
+  { at: () => V(L.BENCH.at.x, L.BENCH.at.z), mark: () => V(L.BENCH.at.x, L.BENCH.at.z, -.9) /* (low: the porch roof would hide it) */, stand: () => V(L.BENCH.at.x - .4, L.BENCH.at.z + 1.0), r: 1.7, label: () => benchReady && bowl.state === 'placed' && !pc.item && !pc.busy && !story.playing ? 'ဖလား ယူ' : null, goal: () => benchReady && bowl.state === 'placed', run: () => { benchDone?.(); benchDone = null; } },
   // 1-4 … 1-8 (the activity's own spot, and its missions' presses) — acts.js
   ...acts.spots(), m2.spot, padauk.spot, // (m2.spot: the goal marker over Shwe Wa after 25 s of not finding her)
   // 1-9: back at the lot: the menu
@@ -689,7 +690,7 @@ W.onAction = () => {
 };
 function goalsAt() {
   if (story.playing) return [];
-  return SPOTS.filter(s => s.goal() && (s.label() || s.auto)).map(s => s.at());
+  return SPOTS.filter(s => s.goal() && (s.label() || s.auto)).map(s => s.mark?.() ?? s.at());
 }
 hud.initMap(AREAS.map(a => ({ ...a, label: a.short })), [{ x0: BOUNDS.x0, x1: BOUNDS.x1, z0: 6.6, z1: 12.2 }, { x0: 11.8, x1: 14.2, z0: 13.0, z1: BOUNDS.z1 }], BOUNDS);
 

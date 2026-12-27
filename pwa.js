@@ -39,17 +39,14 @@ inst.onclick = e => {
   else if (ios) { inst.dataset.tip = 1; inst.textContent = 'Safari ⬆ မျှဝေ → “Add to Home Screen”'; }
 };
 
-// T17 landscape: the manifest asks Android's installed app for landscape; in a browser tab the lock needs fullscreen + a gesture,
-// and iPhone has no lock at all — so a portrait phone gets a small closable card, once per session.
+// Landscape only (the creator, 2026-12-28; T17 before that): the manifest asks Android's installed app for landscape; in a browser
+// tab the lock needs fullscreen + a gesture, and iPhone has no lock at all. So a phone held upright gets a card over the whole
+// screen that only turning the phone takes away; world.js holds the game while it is up. ?debug&upright: no card (old checks).
 const portrait = matchMedia('(orientation: portrait)');
 const rot = $('rot');
-const hideRot = () => { rot.hidden = true; rot.dataset.done = 1; };
-if (matchMedia('(pointer: coarse)').matches && portrait.matches) rot.hidden = false;
-portrait.addEventListener('change', e => { if (!e.matches) hideRot(); });
-rot.onpointerdown = stop;
-$('rotx').onclick = e => { stop(e); hideRot(); };
-rot.onclick = e => { stop(e); hideRot(); }; /* the dim backdrop closes it too */
-$('rotc').onclick = stop;
+const turn = () => { rot.hidden = !(portrait.matches && matchMedia('(pointer: coarse)').matches) || (P.has('debug') && P.has('upright')); };
+turn(); portrait.addEventListener('change', turn);
+rot.onpointerdown = rot.onclick = stop;
 addEventListener('pointerdown', () => {
   try {
     if ((document.fullscreenElement || app) && screen.orientation?.lock) Promise.resolve(screen.orientation.lock('landscape')).catch(() => {});

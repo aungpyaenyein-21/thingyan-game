@@ -8,7 +8,7 @@
 // run: (cd the repo) python3 -m http.server 8800 &  node docs/restart/check.cjs   (PORT=)
 const { chromium } = require('playwright');
 const path = require('path');
-const OUT = __dirname, URL = `http://localhost:${process.env.PORT || 8800}/yangon.html`, Q = '&debug&dt=0.2&q=low';
+const OUT = __dirname, URL = `http://localhost:${process.env.PORT || 8800}/yangon.html`, Q = '&debug&upright&dt=0.2&q=low';
 const errs = [], fails = [], ok = (c, m) => { console.log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

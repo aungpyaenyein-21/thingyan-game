@@ -589,13 +589,14 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     if (avg > (AQ.lvl < 3 ? 1 / 45 : 1 / 33) && AQ.hold <= 0 && AQ.lvl < LEVELS.length - 1) { AQ.prev = avg; AQ.from = AQ.lvl; setLevel(AQ.lvl + 1); AQ.t = -1; }
     else if (avg < 1 / 52 && AQ.lvl > AQ.start && AQ.up > 120) { AQ.up = 0; setLevel(AQ.lvl - 1); AQ.t = -3; } // towards the start again, every 2 minutes at most
   }
+  const ROT = document.getElementById('rot');
   const SKIP = !P.has('noskip'); let drawn = 0; // T24: screens over 100 Hz draw every other frame (120 → 60, 144 → 72; 90 Hz as it is) · ?noskip (docs/perf/bench.cjs)
   // T24: three still walks an off body's whole subtree when its parent forces an update (the flag spares only the body's own matrix):
   // an off-screen body skips it all. talk.js turns the flag on before it measures one, so its numbers are fresh.
   const O3 = THREE.Object3D.prototype.updateMatrixWorld; function skipOff(force) { if (this.matrixWorldAutoUpdate) O3.call(this, force); }
   function frame(now) {
     if (SKIP && now - drawn < 10) return; drawn = now;
-    if (W.paused) { clock.getDelta(); return; } // a full-screen view (the tea brewing) covers the town: don't draw it underneath
+    if (W.paused || (ROT && !ROT.hidden)) { clock.getDelta(); return; } /* (ROT: the turn-your-phone card, pwa.js) */ // a full-screen view (the tea brewing) covers the town: don't draw it underneath
     const raw = clock.getDelta(), dt = Math.min(raw, DTMAX); T += dt; adapt(raw);
     const player = W.player, pa = player.anim;
 

@@ -11,13 +11,13 @@
 // its own file (1-4 m1.js · 1-5 m2.js · 1-6 padauk.js · 1-7 m3.js); T23c removed T23a's stand-ins (stubs.js).
 // Each line waits for the player (E / tap) — T16. ?autotalk brings back the timer.
 
-import { clusters } from './hud.js?v=11';
+import { clusters } from './hud.js?v=12';
 
 export const NAMES = { hero: '{name}', mom: 'အမေ', bwabwa: 'ဘွားဘွား', ngazwe: 'ငဇွဲ', maythu: 'မေသူ', phoekyaw: 'ဖိုးကျော်', chocho: 'ချိုချို',
   sayagyi: 'ဆရာကြီး', kozaw: 'ကိုဇော်', auntsein: 'အန်တီစိန်', ubatin: 'ဦးဘတင်', vendor: 'ဟင်းသီးဟင်းရွက်သည်', htoohtoo: 'ထူးထူး', umyint: 'ဦးမြင့်', grocer: 'ကုန်စုံဆိုင် ဦးလေး' };
 
 // the goal line by name (cue 'goal:<name>'): between activities it is the next item on May Thu's list (DAY1 「ရည်မှန်းချက်」)
-export const GOALS = { build: 'ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်',
+export const GOALS = { build: 'ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်', bowl: 'ဖလား — အိမ်ရှေ့ ဝါးခုံပေါ်က ယူ',
   'list.4': 'မေသူ့ စာရင်း — ပိတ်စ (အန်တီစိန်)', 'list.5': 'မေသူ့ စာရင်း — အသံချဲ့စက် (ဦးဘတင်)', 'list.6': 'မေသူ့ စာရင်း — ပိတောက်ပန်း (မူလတန်းကျောင်း)',
   'list.7': 'မေသူ့ စာရင်း — မီးကြိုး (ကိုဇော်)', 'list.8': 'မေသူ့ စာရင်း — စက္ကူအလံ (ကုန်စုံဆိုင်)', 'list.9': 'မေသူ့ စာရင်း — ကြမ်းပြင် (ကွက်လပ်က ဝါးတွေ → ဆောက်)',
   bowlspot: 'ဖလား — ချထားခဲ့တဲ့ နေရာ', chase: 'ဟို ကလေး — လိုက်', nobody: 'ဖလား… ဘယ်သူမှ မပြောရ' };

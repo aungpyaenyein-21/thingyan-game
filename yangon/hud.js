@@ -167,7 +167,7 @@ export function createHud(W) {
 // a spot your goal points at beats a nearer bystander for the E prompt. goals() → positions for the gold arrows + minimap dots.
 export function play(W, hud, { spots, goals, areaAt, mapAt }) { // mapAt: where to put your dot when you're in a room
   const { THREE } = W, PP = new THREE.Vector3();
-  const markers = Array.from({ length: 12 }, () => { const m = W.keep(W.mesh(new THREE.ConeGeometry(.2, .42, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.0, .9) }), 0, 0, 0, { cast: false })); m.rotation.x = Math.PI; return m; });
+  const markers = Array.from({ length: 12 }, () => { const m = W.keep(W.mesh(new THREE.ConeGeometry(.2, .42, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, .95, .16) }), 0, 0, 0, { cast: false })); m.rotation.x = Math.PI; return m; });
   const PROMPT = $('prompt'), PTEXT = $('ptext'), SPLASH = $('splash');
   let here = null, lastUI = '', lastArea = null;
   W.onAction = () => { if (hud.action()) return true; if (here) { here.run(); return true; } return false; };
@@ -180,7 +180,7 @@ export function play(W, hud, { spots, goals, areaAt, mapAt }) { // mapAt: where 
     const busy = hud.busy(), ui = `${label}|${busy}`;
     if (ui !== lastUI) { lastUI = ui; PROMPT.hidden = !label; if (label) PTEXT.textContent = label; SPLASH.classList.toggle('act', !!label || busy); SPLASH.innerHTML = label || busy ? '<b>👋</b>လုပ်' : '<b>💦</b>ရေပက်'; }
     const g = goals();
-    markers.forEach((m, i) => { const p = g[i]; m.visible = !!p && !busy; if (p) { m.position.set(p.x, (p.y || 0) + 2.2 + Math.sin(T * 3 + i) * .12, p.z); m.rotation.y = T * 1.5; } });
+    markers.forEach((m, i) => { const p = g[i]; m.visible = !!p && !busy; if (p) { const k = Math.min(1, W.cam.position.distanceTo(p) / 10); m.scale.setScalar(k); /* close to the camera (a room): no bigger on screen than 10 m away */ m.position.set(p.x, (p.y || 0) + 2.2 + Math.sin(T * 3 + i) * .12 * k, p.z); m.rotation.y = T * 1.5; } });
     hud.map(mapAt?.() ?? W.player.g.position, g, T, dt);
     const a = areaAt(W.player.g.position.x, W.player.g.position.z);
     if (a && a.name !== lastArea) { if (lastArea) hud.area(a.name); lastArea = a.name; }
