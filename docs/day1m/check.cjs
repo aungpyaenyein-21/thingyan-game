@@ -32,7 +32,7 @@ const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P
     ok(r.st.step === '1-7' && (r.st.got || []).includes('blossom'), `padauk ${tag}: step ${r.st.step}, got ${JSON.stringify(r.st.got)}`);
     ok(!r.st.lift && !r.st.gait && r.st.s.atTree && !r.st.s.wall, `padauk ${tag}: down off the ladder (lift ${r.st.lift}, gait ${r.st.gait}), it stays at the tree (${JSON.stringify(r.st.s)})`);
     ok(r.walked > 4 && !r.faded, `padauk ${tag}: ran after Htoo Htoo to the house by hand (${r.walked.toFixed(1)} s, faded ${r.faded})`);
-    ok(r.w.n > 20 && r.w.inside === 0 && r.w.lo > .45 && r.w.hi < 1.0, `padauk ${tag}: the carry${tag === "desk" ? ", also straight at the swing" : ""}: ${r.w.inside} of ${r.w.n} frames inside a solid, gap ${r.w.lo.toFixed(2)}–${r.w.hi.toFixed(2)} m`);
+    ok(r.w.n > 20 && r.w.inside === 0 && r.w.lo > .45 && r.w.hi < 1.0, `padauk ${tag}: the carry, also straight at the swing and from there straight at the tree: ${r.w.inside} of ${r.w.n} frames inside a solid, gap ${r.w.lo.toFixed(2)}–${r.w.hi.toFixed(2)} m`);
     if (misses) ok(r.bands.length === misses + 1 && r.bands.every((b, i) => !i || b > r.bands[i - 1]), `padauk ${tag}: ${misses} misses first, the band wider each time (${r.bands.join(' → ')}), still 3 hits to finish`);
   }
   const parts = {

@@ -71,6 +71,7 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
     if (Math.abs(c.to - W.lift) < 1e-3) { M.climb = null; c.r(); }
   });
   function marks() { // row 1 on its marks (ACTS stage): Htoo Htoo on the swing, the five between it and the tree, Nga Zwe under the branch
+    swingKid(false); /* T23c: life.js's girl on the swing sat where Htoo Htoo sits (row 3's face behind hers); off for the scene, back in cleanup() */
     put(htoo, L.SWING.position.x, L.SWING.position.z, Math.PI, .22); htoo.anim.setLoop('sit'); crew.follow(false);
     put(hero, T.x - 2.3, T.z - 1.0); face(hero, T);
     [[ngazwe, T.x - 1.3, T.z - .2], [chocho, T.x - 2.9, T.z - 1.9], [maythu, T.x - 1.9, T.z - 2.1], [phoekyaw, T.x - 1.1, T.z - 1.8]].forEach(([m, x, z]) => { crew.put(m, x, z); m.anim.setLoop('idle'); face(m, T); });
@@ -79,7 +80,13 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
   function stage(after) { // before 1-6's mission the ladder leans on the house; after it, on the tree
     atTree.visible = after; L.LADDER_WALL.visible = !after; carried.visible = false;
   }
+  let nearWas = null; // T23c fix a: on the ladder the padauk is drawn solid (the near-lens fade would dither away the blossoms he is picking); always put back
+  const solidTree = on => { const N = W.near; if (!N) return; if (on && !nearWas) { nearWas = [N.uNearIn.value, N.uNearOut.value]; N.uNearIn.value = .2; N.uNearOut.value = .4; } else if (!on && nearWas) { [N.uNearIn.value, N.uNearOut.value] = nearWas; nearWas = null; } };
+  let swingOff = null; // T23c fix b: in the yard the swing is not solid while the two carry the ladder (against it, every turn towards the tree swung Nga Zwe through it and pair.js held them for good); always put back
+  const swingSolid = on => { const S = W.solids, sw = L.SWING.position; if (!on && !swingOff) { const i = S.findIndex(b => Math.abs((b.x0 + b.x1) / 2 - sw.x) < .05 && Math.abs((b.z0 + b.z1) / 2 - sw.z) < .05); if (i >= 0) swingOff = S.splice(i, 1)[0]; } else if (on && swingOff) { S.push(swingOff); swingOff = null; } };
+  let kidWas = null; const swingKid = on => { const k = W.chars.find(c => c.g.parent === L.SWING); if (!k) return; if (!on && kidWas === null) { kidWas = k.g.visible; k.g.visible = false; } else if (on && kidWas !== null) { k.g.visible = kidWas; kidWas = null; } };
   function cleanup() { // every way out (acts.js): nothing of it left behind but the ladder at the tree once it is done
+    solidTree(false); swingSolid(true); swingKid(true);
     const done = M.phase === 'done'; M.on = false; M.phase = 'off'; M.climb = null; M.follow = null;
     if (carry) { carry.end(); carry = null; } W.lift = 0; W.gait = null; W.handsFull = false; hero.anim.back = false; W.orbit?.release();
     if (hero.anim.loop === 'climb' || hero.anim.loop === 'onladder') { hero.anim.setLoop('idle'); put(hero, STAND.x, STAND.z); }
@@ -91,21 +98,22 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
     hud.cinematic(true); M.phase = 'carry'; L.LADDER_WALL.visible = false; carried.visible = true;
     put(hero, LIFT.x - .35, LIFT.z, Math.PI); crew.put(ngazwe, LIFT.x + .35, LIFT.z); face(ngazwe, V(LIFT.x + .35, LIFT.z - 1)); W.snapCam();
     const lift2 = () => pair(W, hero, ngazwe, carried, { side: 'R', gap: .7, y: .45 }); carry = lift2(); await wait(1.2);
-    carry.end(); /* (pair.js would undo a jump through walls) */ await cut(() => { put(hero, GATE.x + .1, GATE.z - .65, Math.PI / 2); crew.put(ngazwe, GATE.x + .1, GATE.z + .05); /* (north of the gate's middle: from .3 m further south, turning towards the tree swung Nga Zwe into the swing and pair.js kept them stuck) */ ngazwe.g.rotation.y = Math.PI / 2; carry = lift2();
+    carry.end(); /* (pair.js would undo a jump through walls) */ await cut(() => { put(hero, GATE.x + .1, GATE.z - .65, Math.PI / 2); crew.put(ngazwe, GATE.x + .1, GATE.z + .05); /* (north of the gate's middle: from .3 m further south, turning towards the tree swung Nga Zwe into the swing and pair.js kept them stuck) */ ngazwe.g.rotation.y = Math.PI / 2; carry = lift2(); swingSolid(false);
       [[chocho, 16.4, 33.3], [maythu, 17.0, 33.1], [phoekyaw, 16.2, 36.0], [htoo, 18.6, 33.6]].forEach(([m, x, z]) => { put(m, x, z); m.anim.setLoop('idle'); face(m, T); }); });
     roam(GOAL.carry); await ctx.press('ထောင်', () => STAND);
-    hud.cinematic(true); M.phase = 'stand'; carry.end(); carry = null; carried.visible = false; atTree.visible = true; crew.follow(false);
+    hud.cinematic(true); M.phase = 'stand'; carry.end(); carry = null; swingSolid(true); carried.visible = false; atTree.visible = true; crew.follow(false);
     put(hero, FOOT.x, FOOT.z - .9, 0); put(ngazwe, FOOT.x + 1.1, FOOT.z - .8); face(ngazwe, T); put(phoekyaw, FOOT.x + .5, FOOT.z - .4); face(phoekyaw, FOOT); phoekyaw.anim.setLoop('squat'); // he holds its foot
     put(chocho, FOOT.x + 1.7, FOOT.z + .35); face(chocho, T); put(maythu, FOOT.x + 2.0, FOOT.z - .45); face(maythu, T); put(htoo, FOOT.x + 2.4, FOOT.z + .65); face(htoo, T); // the rest on the east side: the camera looks from the west
     W.snapCam(); hud.cinematic(false); day.goal(GOAL.climb); await ctx.press('တက်', () => V(FOOT.x, FOOT.z - .9));
-    hud.cinematic(true); M.phase = 'climb'; put(hero, FOOT.x, FOOT.z - .16, 0); W.gait = () => M.climb ? 'climb' : 'onladder'; // on the ladder: nothing but the ladder's loops
-    W.orbit?.focus(V(FOOT.x, FOOT.z + .2, 1.35), { dist: 3.6, az: -1.45, elev: .15, t: .8 }); // from the yard's west side, side on (south of the swing): him and the blossom
+    hud.cinematic(true); M.phase = 'climb'; solidTree(true); put(hero, FOOT.x, FOOT.z - .16, 0); W.gait = () => M.climb ? 'climb' : 'onladder'; // on the ladder: nothing but the ladder's loops
+    W.orbit?.focus(V(FOOT.x, FOOT.z + .2, 1.75), { dist: 4.0, az: -1.45, elev: .2, t: .8 }); // from the yard's west side, side on (south of the swing): him and, the tree drawn solid now, the blossoms above him
     await lift(TOP, 'climb'); hero.anim.setLoop('onladder');
     M.phase = 'pick'; day.goal(GOAL.pick(0));
     if (fast()) { M.hits = 3; day.goal(GOAL.pick(3)); } /* (zone.fast, the day-flow checks: no game to play) */ else await new Promise(res => hud.timing({ title: 'ရွှေရောင်ထဲ ရောက်တုန်း နှိပ်', need: 3, band: .32, tighten: .85, faster: 1.1, widen: 1.15,
-      onHit: () => { M.hits++; hero.anim.play('pluck'); day.goal(GOAL.pick(M.hits)); petals(V(FOOT.x + .35, FOOT.z + .55, 1.95), 5); },
+      onHit: () => { M.hits++; hero.anim.play('pluck'); day.goal(GOAL.pick(M.hits)); petals(V(FOOT.x + .35, FOOT.z + .55, 1.95), 5);
+        const n = M.hits; setTimeout(() => { if (M.phase !== 'pick' || M.hits !== n) return; hero.anim.glanceDir = -1; hero.anim.play('glance'); hero.anim.face('joy', 1.6); }, 1400); }, /* a happy look round over his right shoulder, to the camera and the friends (real time: the world stands still while the game is open) */
       onMiss: () => { M.misses++; sway(); }, onDone: res }));
-    await wait(1.0); await lift(0, 'climb'); hero.anim.back = false; hero.anim.setLoop('idle'); W.lift = 0; put(hero, FOOT.x, FOOT.z - .9, Math.PI);
+    await wait(1.0); await lift(0, 'climb'); solidTree(false); hero.anim.back = false; hero.anim.setLoop('idle'); W.lift = 0; put(hero, FOOT.x, FOOT.z - .9, Math.PI);
     if (hero.ch.blossom) hero.ch.blossom.visible = true; M.phase = 'done'; W.gait = null; W.orbit?.release();
     return { done: 'done' };
   }

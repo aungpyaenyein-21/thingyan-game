@@ -142,7 +142,7 @@ export const SCENES = {
     ['ubatin', 'ညောင်သံတော့ ကြားနေရတယ်။ ရှာပေးကြပါဦး။', { face: 'worry' }],
   ], beats: {
     mid1: [
-      ['chocho', 'ပြေးမလိုက်နဲ့နော်… ဖြည်းဖြည်း။', { to: 'hero', face: 'sly' }],
+      ['chocho', 'ပြေးမလိုက်နဲ့နော်… ဖြည်းဖြည်း။', { to: 'hero', face: 'sly', shot: 'slow' }],
     ],
     bolt: [
       ['ngazwe', 'ဟာ… ပြေးသွားပြန်ပြီကွာ။', { to: 'hero', face: 'pout' }],
@@ -151,7 +151,7 @@ export const SCENES = {
       ['chocho', 'ချိုချို သိတယ်၊ ရွှေဝါက ငါးခြောက် ကြိုက်တယ်။', { to: 'hero', face: 'sly', act: 'whisper' }],
     ],
     fish: [
-      ['vendor', 'ဦးဘတင့် ရွှေဝါအတွက်လား။ ရော့၊ ပိုက်ဆံ မယူပါဘူး။', { to: 'hero', face: 'joy' }],
+      ['vendor', 'ဦးဘတင့် ရွှေဝါအတွက်လား။ ရော့၊ ပိုက်ဆံ မယူပါဘူး။', { to: 'hero', face: 'joy', shot: 'stall' }],
     ],
     wait: [
       ['maythu', 'ဖိုးကျော်၊ မုန့် မဝါးနဲ့။', { to: 'phoekyaw', face: 'mad', act: 'whisper' }],

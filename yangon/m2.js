@@ -220,6 +220,8 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     hud.cinematic(true); carry.end(); carry = null; L.AMP.g.position.y = .02; // set down at the lot (the pile cue takes it from here)
     return { done: false }; // rows 9-10 came before the carry; acts.js goes straight on to 'tick' (row 11)
   }
-  const shots = { uncle: { target: V(L.UNCLE.x + .55, L.UNCLE.z + .1, 1.05), dist: 4.0, az: .55, elev: .2 } }; // rows 9-10, Shwe Wa in his arms: from the lane, under his awning (talk.js fixed framing)
+  const VD = PEOPLE.vendor.g.position, shots = { uncle: { target: V(L.UNCLE.x + .55, L.UNCLE.z + .1, 1.05), dist: 4.0, az: .55, elev: .2 },
+    stall: { target: V(VD.x, VD.z, 1.05), dist: 2.6, az: -2.97, elev: .3 },
+    slow: { get target() { const c = PEOPLE.chocho.g.position; return V(c.x, c.z, .75); }, dist: 3.0, az: 1.3, elev: .35 } }; // T23c: Cho Cho's 「ပြေးမလိုက်နဲ့နော်…」 at the car: from the lane's east side (free framing could end behind the bike rack); she follows, so the target is wherever she stands (a getter: talk.js copies the shot at the line) // T23c: row 8, the vendor's 「ဦးဘတင့် ရွှေဝါအတွက်လား…」: three-quarter on from the lane's south side (the free framing had her umbrella pole and the vegetables over her face) // rows 9-10, Shwe Wa in his arms: from the lane, under his awning (talk.js fixed framing)
   return { mission, cleanup, stage, shots, spot: { auto: true, at: () => cat.g.position, r: 0, label: () => null, goal: () => M.on && M.hint, run() {} }, debug };
 }
