@@ -405,7 +405,7 @@ export function buildSet(W) {
   const TARP = ['#3f6fa8', '#e0843f', '#4f8f5a', '#c8553d', '#7a8fd0'];
   // the market's roofs, tarps and umbrellas get their own materials so main.js can fade them out while you're in the market
   L.roofFade = []; const fadeOf = new Map();
-  const fade = m => { if (!fadeOf.has(m)) { const f = m.clone(); f.transparent = true; L.roofFade.push(f); fadeOf.set(m, f); } return fadeOf.get(m); };
+  const fade = m => { if (!fadeOf.has(m)) { const f = m.clone(); L.roofFade.push(f); fadeOf.set(m, f); } return fadeOf.get(m); };
   const tarp = (x, z, w, d, c, h = 2.0) => { // a plastic sheet on four bamboo poles, sagging
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(.035, .035, h, PAL.bamboo, x + sx * w / 2, .02, z + sz * d / 2, 5);
     const g = new THREE.PlaneGeometry(w + .2, d + .2, 4, 4), p = g.attributes.position;

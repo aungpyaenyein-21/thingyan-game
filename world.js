@@ -748,7 +748,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     for (const m of statics.slice(n0)) {
       if (Array.isArray(m.material)) continue;
       let c = own.get(m.material);
-      if (!c) { c = m.material.clone(); c.transparent = true; c.userData.base = m.material; if (m.material.userData.near) furniture(c); own.set(m.material, c); } // clone() drops the near-fade hook: put it back
+      if (!c) { c = m.material.clone(); c.userData.base = m.material; if (m.material.userData.near) furniture(c); own.set(m.material, c); } // clone() drops the near-fade hook: put it back
       m.material = c; box.expandByObject(m);
     }
     occluders.push({ box, mats: [...own.values()], a: 1 }); return r;
@@ -760,9 +760,26 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       if (!hit && w) { RAY.origin.set(w.x, w.y + .3, w.z); hit = between(o.box); }
       const want = hit ? (orbit?.tune.fade ?? .2) : 1; if (o.a === want) continue;
       o.a += (want - o.a) * Math.min(1, dt * 7); if (Math.abs(o.a - want) < .01) o.a = want;
-      for (const c of o.mats) { c.opacity = o.a; c.depthWrite = o.a > .95; }
+      for (const c of o.mats) fadeTo(c, o.a);
     }
   }
+  // T24: a fading material is see-through only while it is below 1 (an opaque one is drawn once, front to back, and early-z
+  // skips what it hides). The see-through switch changes its shader (three's OPAQUE define), so it is set only when it changes.
+  // ...and so that switch does not stall the first fade (~110 ms here: the shader, and on Metal the blending pipeline made at the
+  // first draw), the see-through variants are made ahead: see-through copies (kept, so their programs stay in three's cache) are
+  // compiled off the frame where the browser can (KHR_parallel_shader_compile), then drawn once with the town into a 4 px target
+  // like the scene's, between two frames. W.fades: more (main.js, the market roofs).
+  const warm = new THREE.Group(), warmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: rt.samples });
+  function prewarm(mats, root = scene) {
+    const want = new Set(mats.filter(m => !m.transparent)), seen = new Set(), add = new THREE.Scene();
+    root.traverse(o => { const m = o.material; if (!o.isMesh || !want.has(m) || seen.has(m)) return; seen.add(m);
+      const c = m.clone(); c.transparent = true; c.opacity = .5; c.depthWrite = false; if (m.userData.near) furniture(c);
+      const d = new THREE.Mesh(o.geometry, c); d.receiveShadow = o.receiveShadow; d.frustumCulled = false; add.add(d); });
+    if (!seen.size) return; renderer.setRenderTarget(rt); const done = renderer.compileAsync(add, cam, scene); renderer.setRenderTarget(null);
+    done.then(() => { scene.add(add); renderer.setRenderTarget(warmRT); renderer.render(scene, cam); renderer.setRenderTarget(null); scene.remove(add); warm.add(add); }).catch(() => {});
+  }
+  setTimeout(() => prewarm([...occluders.flatMap(o => o.mats), ...(W.fades ?? [])]), 1000);
+  function fadeTo(c, a) { c.opacity = a; c.depthWrite = a > .95; const t = a < 1 || !!c.userData.base?.transparent; if (c.transparent !== t) { c.transparent = t; c.needsUpdate = true; } }
   // hero buildings (T2): build() puts up a code-built stand-in at once; the Blender .glb (art/buildings.py) replaces it when it
   // arrives — never awaited, so the town opens as fast as before. Both fade like an occluder. place = where the .glb origin goes.
   const gltf = new GLTFLoader();
@@ -775,7 +792,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     scene.updateMatrixWorld(true);
     for (const c of added) c.traverse(m => {
       if (!m.isMesh || Array.isArray(m.material)) return;
-      let k = own.get(m.material); if (!k) { k = m.material.clone(); k.transparent = true; k.userData.base = m.material; if (m.material.userData.near) furniture(k); own.set(m.material, k); }
+      let k = own.get(m.material); if (!k) { k = m.material.clone(); k.userData.base = m.material; if (m.material.userData.near) furniture(k); own.set(m.material, k); }
       m.material = k; occ.box.expandByObject(m);
     });
     occ.mats = [...own.values()];
@@ -785,15 +802,15 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         if (!m.isMesh) return;
         const src = m.material; let k = mats.get(src);
         if (!k) { // Blender gives PBR; the town is flat-shaded Lambert — and a 'window' keeps the town's window colour so it glows at dusk
-          k = new THREE.MeshLambertMaterial({ color: src.name === 'window' ? win.color : src.color, map: src.map, flatShading: !src.map, side: src.side, transparent: true });
+          k = new THREE.MeshLambertMaterial({ color: src.name === 'window' ? win.color : src.color, map: src.map, flatShading: !src.map, side: src.side });
           k.userData.base = src.name === 'window' ? win : k.clone(); mats.set(src, k);
         }
         m.material = k; m.castShadow = m.receiveShadow = true;
       });
       for (const c of added) c.removeFromParent();
       scene.add(s); s.updateMatrixWorld(true); occ.box.setFromObject(s); occ.mats = [...mats.values()];
-      for (const k of occ.mats) { if (k.userData.base.emissive) k.emissive.copy(k.userData.base.emissive); k.opacity = occ.a; k.depthWrite = occ.a > .95; }
-      W.onHero?.(url, s);
+      for (const k of occ.mats) { if (k.userData.base.emissive) k.emissive.copy(k.userData.base.emissive); fadeTo(k, occ.a); }
+      prewarm(occ.mats, s); W.onHero?.(url, s);
     }).catch(e => console.warn('hero: keeping the stand-in for', url, e.message));
     return r;
   }
@@ -824,7 +841,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         const sq = near ? 16 : 8; /* thin furniture: bigger squares, fewer draw calls */
         key = `vc${near}${mt.flatShading ? 'f' : ''}${mt.side}${flags}|` + (o ?? `${Math.floor(ctr.x / sq)},${Math.floor(ctr.z / sq)}`);
         const fam = `${near}${mt.flatShading}${mt.side}` + (o ?? '');
-        const vm = vcMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: mt.flatShading, side: mt.side, transparent: o !== undefined }));
+        const vm = vcMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: mt.flatShading, side: mt.side }));
         if (o !== undefined && !occluders[o].mats.includes(vm)) { vm.userData.base = {}; occluders[o].mats.push(vm); }
         const n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) mt.color.toArray(col, i * 3);
         g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -855,6 +872,6 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
-  W.post = { look, rt, bloom, draw }; W.occluders = occluders; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
+  W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
   return W;
 }
