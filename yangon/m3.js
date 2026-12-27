@@ -131,7 +131,7 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
   const roam = g => { W.orbit?.release(); crew.follow(true); hud.cinematic(false); day.goal(g); };
   let held = false, onAction0 = null, dried = null;
   function marks() { // rows 1-3 on their marks (ACTS stage): the ladder up against the first pole, Ko Zaw beside it, the five round him
-    standLadder(0); M.lift = 0; put(kozaw, LADX[0] + .65, LAD_Z + .5, Math.PI / 2); kozaw.anim.setLoop('idle'); crew.ring(V(kozaw.g.position.x, kozaw.g.position.z), { r: 2.2 });
+    standLadder(0); M.lift = 0; put(kozaw, LADX[0] + .65, LAD_Z + .5, Math.PI / 2); kozaw.anim.setLoop('idle'); put(hero, LADX[0] + 1.95, LAD_Z + .65); face(hero, kozaw); crew.ring(V(kozaw.g.position.x, kozaw.g.position.z), { r: 2.2 }); // you east of him (he turns to you: the `zaw` / `zawHero` shots), the four round you
   }
   function stage(after) { // the lane: the strings stay up and lit once 1-7 is done; Ko Zaw by his stall
     strings.forEach(g => { g.visible = after; lit(g, after); }); ladder.visible = false;
@@ -190,6 +190,7 @@ W.orbit?.focus(V(PLUG.x, LANE.z, .4), portrait ? { dist: 16, az: -Math.PI / 2, e
     }
     hud.cinematic(true); M.phase = 'won'; ring.visible = false; for (const s of K) if (s.st) { s.st = 'off'; s.k.anim.setLoop('run'); bang[K.indexOf(s)].visible = false; }
     await wait(.6); for (const s of K) away(s); W.orbit?.release();
+    await walk(hero, [[PLUG.x - 1.7, 23.4]], 'walk', 4); face(hero, maythu); // off the plug, to the friends' west end: May Thu's ✓ is said to you (the `tick` shot; where the game left you could stand in its line)
     M.phase = 'lit';
     return { done: 'done' }; // acts.js plays the [ပြီးရင်] lines: the strings light (cue lightsOn), row 7, then May Thu's ✓
   }
@@ -203,7 +204,7 @@ W.orbit?.focus(V(PLUG.x, LANE.z, .4), portrait ? { dist: 16, az: -Math.PI / 2, e
       kozaw.anim.play('cheer'); await wait(.8);
     },
   };
-  const shots = { plug: { target: V(PLUG.x + .4, PLUG.z - .2, 1.0), dist: 3.2, az: -1.72, elev: .3 }, thanks: { get target() { const p = kozaw.g.position; return V(p.x, p.z, 1.0); }, dist: 2.8, az: -1.25, elev: .25 } }; // row 4: Ko Zaw by the plug box, from the lane's west (the free framing, from above, had a shed's edge over his face on a phone) · row 7: by his stall, from the lane's west (the south shed's edge hid him from the free framing)
+  const shots = { zaw: { target: V(LADX[0] + 1.3, LAD_Z + .58, .96), dist: 2.6, az: .98, elev: .65 }, zawHero: { target: V(LADX[0] + 1.3, LAD_Z + .58, .96), dist: 3.2, az: -1.18, elev: .65 }, /* rows 0-2, the two face to face across the lane's north side: his lines from the lane's south-east, yours from its south-west, each face three-quarter (free framing on a phone went 8 m out, a stall's post down the middle) */ tick: { get target() { const p = maythu.g.position; return V(p.x - .4, p.z + .25, .8); }, dist: 3.2, az: -1.571, elev: .65 }, /* May Thu's ✓, to you at the west end: from the lane's west, like `thanks`, not over the counter */ plug: { target: V(PLUG.x + .4, PLUG.z - .2, 1.0), dist: 3.2, az: -1.72, elev: .3 }, thanks: { get target() { const p = kozaw.g.position; return V(p.x, p.z, 1.0); }, dist: 2.8, az: -1.25, elev: .25 } }; // row 4: Ko Zaw by the plug box, from the lane's west (the free framing, from above, had a shed's edge over his face on a phone) · row 7: by his stall, from the lane's west (the south shed's edge hid him from the free framing)
   const debug = { M, K, ring, strings, ladder, LADX, PLUG, STALL, win() { if (M.phase !== 'guard') return false; M.clock = 0; return true; }, shock() { if (M.phase !== 'guard') return false; M.ev = M.ev ?? 'shock'; return true; },
     state: () => ({ phase: M.phase, at: M.at, up: M.up, hung: M.hung, lift: +M.lift.toFixed(2), clock: +M.clock.toFixed(1), zaps: M.zaps, restarts: M.restarts, shocks: M.shocks, hits: M.hits, spawned: M.spawned, ring: ring.visible,
       kids: K.map(s => s.st && { st: s.st, x: +s.k.g.position.x.toFixed(2), z: +s.k.g.position.z.toFixed(2), d: +dist(s.k.g.position, PLUG).toFixed(2) }), lit: strings.map(g => g.visible && g.userData.bulbs[0].material.color.r > 1), shocking: M.shocking, ladder: ladder.visible }) };

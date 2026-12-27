@@ -178,7 +178,7 @@ export const SCENES = {
     ],
     done: [
       [null, null, { cue: 'cutTree' }],
-      ['htoohtoo', 'ပိတောက်ပန်း မွှေးတယ်နော်!', { face: 'joy' }],
+      ['htoohtoo', 'ပိတောက်ပန်း မွှေးတယ်နော်!', { face: 'joy', shot: 'picked' }],
       [null, null, { cue: 'ladderStays' }],
       [null, null, { cue: 'cutMonastery' }],
       ['hero', 'ဘွားဘွား၊ ပိတောက်ပန်း။ ပထမဆုံး ခူးတဲ့ ခက်။', { to: 'bwabwa', face: 'joy', act: 'handover', shot: 'monkHero' }],
@@ -192,9 +192,9 @@ export const SCENES = {
     ],
   }, then: '1-7' },
   '1-7': { when: 'day', hour: 14, item: 'lights', lines: [
-    ['hero', 'ကိုဇော်! မီးကြိုး ရှိလား{polite}။ မဏ္ဍပ်မှာ ချိတ်ချင်လို့။', { to: 'kozaw' }],
-    ['kozaw', 'ရှိတယ်… ဒါပေမဲ့ အစ်ကို အခု လက်မလည်ဘူး။ မမှောင်ခင် ဒီလမ်းမှာ မီးကြိုး ချိတ်ရမယ်။', { to: 'hero', face: 'worry' }],
-    ['kozaw', 'ကူပေးရင် အပို တစ်ကြိုး ပေးမယ်။', { face: 'sly' }],
+    ['hero', 'ကိုဇော်! မီးကြိုး ရှိလား{polite}။ မဏ္ဍပ်မှာ ချိတ်ချင်လို့။', { to: 'kozaw', shot: 'zawHero' }],
+    ['kozaw', 'ရှိတယ်… ဒါပေမဲ့ အစ်ကို အခု လက်မလည်ဘူး။ မမှောင်ခင် ဒီလမ်းမှာ မီးကြိုး ချိတ်ရမယ်။', { to: 'hero', face: 'worry', shot: 'zaw' }],
+    ['kozaw', 'ကူပေးရင် အပို တစ်ကြိုး ပေးမယ်။', { face: 'sly', shot: 'zaw' }],
     [null, null, { cue: 'bell' }],
   ], beats: {
     p2: [
@@ -213,7 +213,7 @@ export const SCENES = {
       ['kozaw', 'ကျေးဇူးပဲ ကလေးတို့။ ရော့၊ အပို တစ်ကြိုး။', { face: 'joy', shot: 'thanks' }],
     ],
     tick: [
-      ['maythu', 'မီးကြိုး — ရပြီ။'],
+      ['maythu', 'မီးကြိုး — ရပြီ။', { to: 'hero', shot: 'tick' }],
       [null, null, { cue: 'pile' }],
     ],
   }, then: '1-8' },

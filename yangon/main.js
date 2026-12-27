@@ -17,7 +17,7 @@ import { createCarry, ITEMS } from '../carry.js?v=4';
 import { makeBike, seatOn } from '../bike.js?v=3';
 import { load as loadSave, save as store, fresh } from './save.js?v=22';
 import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=21';
-import { createStory, GOALS, NIGHT } from './story.js?v=14';
+import { createStory, GOALS, NIGHT } from './story.js?v=15';
 import { createMandat } from './mandat.js?v=3';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
@@ -26,8 +26,8 @@ import { createActs } from './acts.js?v=7';
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=2';
 import { createM2 } from './m2.js?v=4';
-import { createPadauk } from './padauk.js?v=3';
-import { createM3 } from './m3.js?v=2';
+import { createPadauk } from './padauk.js?v=4';
+import { createM3 } from './m3.js?v=3';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 31, z0: -5, z1: 35.5 } /* T23c: out to the school tree and Htoo Htoo's house */, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
   { x0: -150, x1: BOUNDS.x0, z0: 6.6, z1: 12.2, c: PAL.road }, { x0: 34, x1: 150, z0: 6.6, z1: 12.2, c: PAL.road },

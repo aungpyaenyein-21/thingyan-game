@@ -121,11 +121,13 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
   const cues = {
     followHtoo,
     sway,
-    cutTree: () => cut(() => { put(htoo, FOOT.x - 1.0, FOOT.z - .5); /* (the free west side: not against the school wall 1.3 m south of the foot) */ htoo.anim.setLoop('idle'); face(htoo, hero); face(hero, htoo); }), // they are there already: only Htoo Htoo comes back beside them
+    cutTree: () => cut(() => { put(htoo, FOOT.x + 1.0, FOOT.z - .75); put(hero, FOOT.x + 1.8, FOOT.z - .05); /* (east of the ladder, the school 1.2 m north) */ htoo.anim.setLoop('idle'); face(htoo, hero); face(hero, htoo); htoo.g.rotation.y -= .6; hero.g.rotation.y += .6; /* each turned a little to the `picked` shot (from the east-south-east): both faces in, the ladder behind it */
+      for (const [m, dx, dz] of [[maythu, .7, 1.05], [chocho, 1.3, 1.2], [ngazwe, 1.9, 1.05], [phoekyaw, 2.5, 1.45]]) { crew.put(m, FOOT.x + dx, FOOT.z + dz); m.anim.setLoop('idle'); face(m, htoo); } /* the four in a row to the south, out of the shot's line */ }),
   };
   const shots = { // talk.js fixed framing: row 1 at the tree (the follow camera would be held 5 m off by camBounds), row 3 on the swing, rows 4-5 at the porch
     swing: { target: V(L.SWING.position.x, L.SWING.position.z, .85), dist: 2.6, az: -2.53, elev: .3 }, // from inside the yard's north-west corner: his face (he sits facing north) clear of the notice board on the wall, Cho Cho off to the side (the free framing glided round through the school building and lost him behind the board)
     tree: { target: V(T.x - 1.6, T.z - .6, 1.0), dist: 5.0, az: -1.2, elev: .22 },
+    picked: { target: V(FOOT.x + 1.4, FOOT.z - .4, .75), dist: 2.6, az: .98, elev: .65 }, // after the picking (cutTree: the two east of the ladder): from the east-south-east, both faces in, the ladder behind the camera's left
     house: { target: V(L.DAD.x, L.DAD.z + .8, .9), dist: 3.4, az: .55, elev: .45 }, // from the north-east, over the arc: his face three-quarter on
   };
   const spot = { auto: true, at: () => M.follow === 'htoo' ? htoo.g.position : L.DAD, r: 0, label: () => null, goal: () => !!M.follow, run() {} };
