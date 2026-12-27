@@ -1,0 +1,76 @@
+# T26: day 1, better to play (issues #84, #85, #86, #87)
+
+The creator (2026-12-28): fix the open review issues first, then let Fable play blind again and see how much the rating rises (it was **3.5 / 10**). Design: Opus 5.6, from Fable's review and its fix proposals, checked against the code and DAY1.md. Two builders in parallel, A and B, each with its own files.
+
+## Rules for both
+- The story, the scene order and the approved lines stay word for word. No new spoken line. Short UI text is allowed; every new one goes in the **New wording** list of the Results, because the creator approves it before it is published.
+- Nothing ever blocks the story. A child of 8 finishes on easy. Careless play costs time and marks, never progress.
+- Phones are landscape only (844×390, 667×375). Do not design for upright.
+- Water splashing only where it is natural. The pastel look stays. Nothing new per frame that costs (T24: `docs/plans/T24-perf.md`).
+- `zone.next()`, `zone.fast`, `?step=`, `?autotalk` keep working: every old check depends on them. Under `?debug` the mode card (A1) does not appear unless `?askmode`; the mode is normal unless `?mode=easy`.
+- **Do not bump `?v=` or sw.js** and do not edit `docs/TASKS.md`. Opus does that when both parts are joined.
+- One commit per item. Commit trailer as in CLAUDE.md. Do not push.
+- Your files are yours; the other part's files are off limits. In `yangon/main.js` and `yangon.html` keep edits small and local: both parts touch them.
+
+| | A (missions, marks, end of day, menu) | B (opening, camera, scene changes, pandal, chase, goals) |
+|---|---|---|
+| Owns | `m1 m2 m3 padauk pulley acts save list day boot sound` in `yangon/`, `timing()` in `hud.js`, new `yangon/marbles.js` | `camera.js`, `world.js`, `yangon/talk.js story.js mandat.js crew.js`, `hud.js` except `timing()` |
+| `main.js` | the ⚙ / restart / end-card block, the mode card, wiring of marks | `CUES`, `scene*`, `SPOTS`, `goalsAt`, `setInside / setOutside` |
+| `yangon.html` | mode card, ⚙ menu, end card, `#mini` | HUD, map, banner, menus, toasts |
+
+---
+
+## Part A
+**A1. Two levels.** `S.mode` = `easy` / `normal`. On a fresh save a card asks once, before the prologue: 「ဘယ်လို ကစားမလဲ」 with 「ကလေး — လွယ်လွယ်」 and 「ပုံမှန်」. Changeable in ⚙, applied from the next mission. Survives a restart.
+
+**A2. Marks.** 1-4, 1-5, 1-6 and 1-7 each give 1–3 padauk flowers (`S.marks`, the best is kept). Shown when the mission ends (three flowers pop in, ≤ 1.5 s, no tap needed) and beside the ticks on May Thu's list. The player must be able to tell why: one short reason under the flowers (for example 「ကြက်ဥ ၇/၁၀」).
+
+**A3. The missions.** Starting numbers; tune them until the checks below hold.
+
+| | Normal | Easy | 3 / 2 / 1 flowers |
+|---|---|---|---|
+| 1-4 | basket `RISE` .20, wind as now | `RISE` .13, no wind, a knock breaks 1 egg | 10 eggs and no exchange / ≥ 7 and ≤ 1 / else |
+| 1-5 | tiptoe in the circle ~.6 m/s (sneaking is ~.3 now: too slow, running was faster overall); a scared cat takes a detour perch ~10 m off, at most twice | the alarm fills half as fast, she bolts at most once, wait 3 s | no bolt / one / more |
+| 1-6 | band .26, a hit narrows and quickens it, a miss does not widen it; 3 hits within 6 presses or the count starts again; a miss drops petals | today's help stays (band .40, a miss widens) | no miss / 1–2 / more |
+| 1-7 | 30 s as now, plus one kid who feints (stops at the ring's edge, then comes) | 20 s, gap 6 s, from one side only; after 2 restarts Nga Zwe splashes every second kid | no shock / 1–2 / a restart |
+
+**A4. What felt broken.** (a) 1-5: she reacts from any side the player can reach: distance = the smaller of to `p.base` and on the ground to `p.at`; the 25 s hint marker is over her. (b) 1-5's wait: no line may need a tap while the goal says stand still. The same words as a bubble (`cueBubble`), ~2.5 s, and the hearts never stop for it. (c) 1-7: the first kid teaches: he comes at half speed, stops 1 m outside the ring with the prompt over him until the player has splashed him (max 6 s).
+
+**A5. The end of the day.** The card after the night: May Thu's page with the six ticks and the flowers, a picture of the finished pandal, marbles n/5, 「ရက် ၂ — မကြာခင်」, and two buttons: play day 1 again; **try one mission again** (1-4 … 1-7, each with its flowers), which returns to this card and keeps the better mark. A replay must not touch `parts` / the pandal. The picture: `day.photo.take()` (reads the canvas right after a draw; works without `preserveDrawingBuffer`), stored small (≤ 60 KB jpeg) in the save, silent if it fails. Part B calls it at the pandal's hold; until then call it in `cardHour`.
+
+**A6. Marbles (ဂေါ်လီ).** Five glass marbles lie in natural spots a little off the long walks (home → Auntie Sein → U Ba Tin → the school → the market → the grocer; one hard to see). Walk over one: a clink, a glint, 「ဂေါ်လီ ၁/၅」 for 1.5 s. Kept in the save. Not a goal, no marker. This gives the empty walks something, and a reason to look around.
+
+**A7. ⚙.** Without `?debug`: restart, volume (a slider on the master gain, kept), picture quality with a label, easy / normal, controls (one screen: stick, run, jump, splash, act), credits in Burmese. The scene picker and the model picker only with `?debug`. The game pauses while the menu is open. At 667×375 nothing overlaps (`docs/landscape/check.cjs`: today the menu covers the bucket button).
+
+**A8.** `boot.js`: if the game cannot load, a card with 「ပြန်ဖွင့်မယ်」 instead of an empty screen.
+
+**Checks (docs/t26/a.cjs, parts runnable alone and side by side, ~1 min each):** every mission played idle, careless and perfect on both levels: idle / careless takes ≥ 20 % longer than careful play and gets 1 flower, perfect gets 3; a "child" bot (600 ms reaction, 30 % wrong presses) finishes easy without getting stuck; the cat from 8 directions; the wait 10 / 10 under 6 s; the end card after a real mission replay and a reload.
+
+---
+
+## Part B
+**B1. The camera never strands the player.** `focus({ az })` remembers the side the player had; `release()` glides back to it in .5 s. If a building hides the hero for over 1 s while the player has control and is not turning the view, swing to the nearest clear 45° (at most once in 4 s, never in a room or during a story shot).
+
+**B2. The first minutes.** After the door the player has control at once. Nga Zwe, May Thu + Cho Cho and Phoe Kyaw come to where the hero is (or after 6 s to their places), and each group's lines play when they meet. The player can walk within ~5 m of the house and splash; a friend who gets splashed flinches and laughs. Shorter holds: May Thu and Cho Cho jog, the bike 4.0, the huddle 1.5 s, time cards 1.4 s, nothing silent over 3 s. What the huddle shows stays (DAY1 correction 2). Look at the 1-1 room too: the talk runs ~45 s before the first step; let the player move as early as the scene allows (for example from Mum's second line on, if the picture stays right).
+Target, door-to-list and from the title: no stretch over 25 s without possible input other than tapping lines; the player has control for ≥ 35 % of the time up to the end of the list.
+
+**B3. One language for scene changes.** One helper: fade out .3 s → change → clear toasts and prompts → (time or place card ≤ 1.2 s) → fade in .3 s. Never two cuts within 1.5 s; a wide without a line lasts 1–3 s; the first talk shot of a scene glides unless a fade came just before; under ~6 m the camera glides. Go through every change of the day (home → lane, wide ↔ close in 1-2, menus → roaming, the ladder's 16 m jump in 1-6, the end of 1-6 → the monastery, the menu → 1-9's first line, 1-9 → 1-10, the chase → Mum, home, the night). `docs/talkcam` must not get worse.
+Where the change is inside A's mission files (the ladder, the end of 1-6), use the helper from `main.js` / `story.js` cues if you can; if not, write the exact lines needed in your Results and Opus puts them in.
+
+**B4. The pandal, with your own hands.** (The creator chose this on 2026-12-28; it changes DAY1 correction 28, where the build was skipped by the card.) After 「ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်!」 the player gets control. The six things lie on the lot. Goal 「မဏ္ဍပ် ဆောက် — ၀/၆」, the marker on the next pile. Press at a pile: the hero bends, the part rises into place (~1.2 s, a sound, a friend cheers or helps). The floor first, the other five in any order. ≤ 3 m between piles, 35–50 s in all. Save after each. After the sixth: a hold on the finished pandal from the lot's open side, ~9 m away, nothing in front, ≥ 1.5 s; call `day.photo?.take?.()`. Then the 「တစ်နာရီ အကြာ」 card and the scene as written. Every shot of 1-9 stays clear of the bus stop.
+
+**B5. The chase.** Thura starts ~6 m ahead and is in the picture when control returns; the camera looks along the lane behind the hero. He runs a little faster than a walk and a little slower than your run, so you gain on him; two things are in the way (a puddle: jump or slip .4 s; a man who steps out: go round or stumble .6 s); in the last 2 m he sprints and turns the corner. 6–9 s of running inside Mum's range, then Mum's line. He always gets away. Standing still: the friends run past, Mum's line after 10 s. The hero is never moved by a `put()`. How close you came shows in how the hero stops.
+
+**B6. Goals and the map.** At every moment of control there is exactly one marked spot (a moving one for "follow"), and the goal line says a thing to do and a place. Proposals: `nobody` 「အိမ် — ပြန်ဝင်」, `chase` 「ဟို ကလေး — လမ်းအတိုင်း လိုက်ပြေး」, `list.9` 「ကွက်လပ် — မဏ္ဍပ် ဆောက်ဖို့ ပြန်သွား」. In 1-6, while Htoo Htoo leads, the marker is over him. The opened map: names for home, the lot, the market, the monastery and the school, "you" as an arrow, not over the goal line.
+
+**B7. The screen.** The area name as a small cream strip under the goal for 1.2 s (not a big purple banner in the middle); the list pin clear of a two-line goal; story-choice menus in the lower third so faces stay visible; the desktop walking hint goes on after any of WASD; no 「ဘွားဘွား」 prompt where pressing it does nothing to read; the 1-6 press bar does not cover the climbing hero at 844×390.
+
+**Checks (docs/t26/b.cjs, parts runnable alone and side by side, ~1 min each):** from the title without jumps: the control share and the longest stretch without input up to the end of the list; the hero blocked by a building in < 5 % of the samples of control time over the day (write down main's number first); frame series of every scene change, looked at one by one; 1-9 ≥ 6 presses and the pandal ≥ 80 % clear in the hold; the chase: Thura in the picture ≥ 90 % of it, 6–9 s with run held; one goal spot at every hand-back.
+
+---
+
+## For both, before you report
+Run `docs/first`, `docs/day1b`, `docs/mood`, `docs/talkcam`, `docs/day1m`, `docs/crew`, `docs/landscape` as far as your part can touch them, side by side in parts, and compare failures with main. Where the design changed on purpose, update the old check. Look at your pictures at 844×390 and 1280×800 yourself. Write **Results** at the end of this file under your part's heading: what was built, numbers, checks, new wording, what you could not verify, what you would still change.
+
+## Then (Opus)
+Join A and B, `?v=` chain and sw, play the whole day on both sizes and both levels, review the pictures, fix; Fable (a new one, blind, same brief and score table) plays it; compare with 3.5. Publishing only on the creator's word.
