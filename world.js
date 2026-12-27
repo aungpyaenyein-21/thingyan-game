@@ -799,7 +799,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     root.traverse(o => { const m = o.material; if (!o.isMesh || !want.has(m) || seen.has(m)) return; seen.add(m);
       const c = m.clone(); c.transparent = true; c.opacity = .5; c.depthWrite = false; if (m.userData.near) furniture(c);
       const d = new THREE.Mesh(o.geometry, c); d.receiveShadow = o.receiveShadow; d.frustumCulled = false; add.add(d); });
-    if (!seen.size) return; renderer.setRenderTarget(rt); const done = renderer.compileAsync(add, cam, scene); renderer.setRenderTarget(null);
+    if (!seen.size) return; renderer.setRenderTarget(rt); const done = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(add, cam, scene) : Promise.resolve(renderer.compile(add, cam, scene)); renderer.setRenderTarget(null); // (without the extension three warns; then at once, while the title is up)
     done.then(() => { scene.add(add); renderer.setRenderTarget(warmRT); renderer.render(scene, cam); renderer.setRenderTarget(null); scene.remove(add); warm.add(add); }).catch(() => {});
   }
   setTimeout(() => prewarm([...occluders.flatMap(o => o.mats), ...(W.fades ?? [])]), 1000);
