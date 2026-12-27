@@ -11,7 +11,7 @@ const GOAL = { follow: 'ထူးထူးနောက် လိုက် — �
 const LEAN = .17, LEN = 2.3, TOP = .62, CLIMB_V = .45; // the ladder's lean off upright (rad) · its rails (m) · how high he stands on it (W.lift) · m/s up and down it
 
 // deps: W, hud, day, crew, PEOPLE, L (set.js), put, face, wait, walk (main.js: walk(c, pts, loop, max)), cut (main.js: a fade, fn, the camera snapped, a fade back)
-export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, walk, cut, fast = () => false }) {
+export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, walk, cut, fast = () => false, step = () => '' }) {
   const { THREE, scene, cyl, box } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
   const { hero, ngazwe, phoekyaw, chocho, maythu, htoohtoo: htoo, umyint } = PEOPLE;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), T = L.SCHOOL_TREE;
@@ -71,7 +71,6 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
     if (Math.abs(c.to - W.lift) < 1e-3) { M.climb = null; c.r(); }
   });
   function marks() { // row 1 on its marks (ACTS stage): Htoo Htoo on the swing, the five between it and the tree, Nga Zwe under the branch
-    swingKid(false); /* T23c: life.js's girl on the swing sat where Htoo Htoo sits (row 3's face behind hers); off for the scene, back in cleanup() */
     put(htoo, L.SWING.position.x, L.SWING.position.z, Math.PI, .22); htoo.anim.setLoop('sit'); crew.follow(false);
     put(hero, T.x - 2.3, T.z - 1.0); face(hero, T);
     [[ngazwe, T.x - 1.3, T.z - .2], [chocho, T.x - 2.9, T.z - 1.9], [maythu, T.x - 1.9, T.z - 2.1], [phoekyaw, T.x - 1.1, T.z - 1.8]].forEach(([m, x, z]) => { crew.put(m, x, z); m.anim.setLoop('idle'); face(m, T); });
@@ -84,9 +83,11 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
   const solidTree = on => { const N = W.near; if (!N) return; if (on && !nearWas) { nearWas = [N.uNearIn.value, N.uNearOut.value]; N.uNearIn.value = .2; N.uNearOut.value = .4; } else if (!on && nearWas) { [N.uNearIn.value, N.uNearOut.value] = nearWas; nearWas = null; } };
   let swingOff = null; // T23c fix b: in the yard the swing is not solid while the two carry the ladder (against it, every turn towards the tree swung Nga Zwe through it and pair.js held them for good); always put back
   const swingSolid = on => { const S = W.solids, sw = L.SWING.position; if (!on && !swingOff) { const i = S.findIndex(b => Math.abs((b.x0 + b.x1) / 2 - sw.x) < .05 && Math.abs((b.z0 + b.z1) / 2 - sw.z) < .05); if (i >= 0) swingOff = S.splice(i, 1)[0]; } else if (on && swingOff) { S.push(swingOff); swingOff = null; } };
-  let kidWas = null; const swingKid = on => { const k = W.chars.find(c => c.g.parent === L.SWING); if (!k) return; if (!on && kidWas === null) { kidWas = k.g.visible; k.g.visible = false; } else if (on && kidWas !== null) { k.g.visible = kidWas; kidWas = null; } };
+  let kidWas = null; // life.js's girl on the swing sits on Htoo Htoo's seat (their bodies overlap, row 3's face behind hers): off it, and the swing still, from the time 1-6 is the step until its mission is over; then as she was
+  W.tick(() => { const k = W.chars.find(c => c.g.parent === L.SWING); if (!k) return; const hold = M.on || step() === '1-6';
+    if (hold && k.g.visible) { kidWas ??= true; k.g.visible = false; } else if (!hold && kidWas !== null) { k.g.visible = kidWas; kidWas = null; } });
   function cleanup() { // every way out (acts.js): nothing of it left behind but the ladder at the tree once it is done
-    solidTree(false); swingSolid(true); swingKid(true);
+    solidTree(false); swingSolid(true);
     const done = M.phase === 'done'; M.on = false; M.phase = 'off'; M.climb = null; M.follow = null;
     if (carry) { carry.end(); carry = null; } W.lift = 0; W.gait = null; W.handsFull = false; hero.anim.back = false; W.orbit?.release();
     if (hero.anim.loop === 'climb' || hero.anim.loop === 'onladder') { hero.anim.setLoop('idle'); put(hero, STAND.x, STAND.z); }

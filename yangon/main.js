@@ -17,7 +17,7 @@ import { createCarry, ITEMS } from '../carry.js?v=4';
 import { makeBike, seatOn } from '../bike.js?v=3';
 import { load as loadSave, save as store, fresh } from './save.js?v=22';
 import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=21';
-import { createStory, GOALS, NIGHT } from './story.js?v=13';
+import { createStory, GOALS, NIGHT } from './story.js?v=14';
 import { createMandat } from './mandat.js?v=3';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
@@ -26,7 +26,7 @@ import { createActs } from './acts.js?v=7';
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=2';
 import { createM2 } from './m2.js?v=4';
-import { createPadauk } from './padauk.js?v=2';
+import { createPadauk } from './padauk.js?v=3';
 import { createM3 } from './m3.js?v=2';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 31, z0: -5, z1: 35.5 } /* T23c: out to the school tree and Htoo Htoo's house */, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
@@ -237,7 +237,7 @@ const m1 = createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart: CORNER, put, f
 // M2 (1-5, m2.js): Shwe Wa, the fish, the amplifier carried with Phoe Kyaw
 const m2 = createM2({ W, hud, day, crew, PEOPLE, L, cart: V(-1.7, -2.0), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo(), stray, playing: () => !!story?.playing });
 // 1-6 (padauk.js, T23c): after Htoo Htoo, the ladder carried with Nga Zwe, the climb, the timing presses
-const padauk = createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait: s => wait(s), walk: (...a) => walk(...a), cut: f => cut(f), fast: () => !!window.zone?.fast });
+const padauk = createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait: s => wait(s), walk: (...a) => walk(...a), cut: f => cut(f), fast: () => !!window.zone?.fast, step: () => S.step });
 // 1-7 (m3.js, T23c): three coils handed up to Ko Zaw, then 30 s guarding the plug box from splashers
 const m3 = createM3({ W, hud, day, crew, life, PEOPLE, L, kids: passers.kids, put, face, wait: s => wait(s), walk: (...a) => walk(...a), jet: (...a) => jet(...a), holdable, take: it => takeNow(it), letGo: () => letGo(), look: b => lightsLook(b), playing: () => !!story?.playing, fast: () => !!window.zone?.fast });
 // 1-8 (T23c): the grocer out of his doorway onto the pavement, side-on to the street, the five to his east, and a fixed shot for May Thu's row 1
@@ -246,11 +246,13 @@ const SHOP = {
   marks() { put(grocer, 13.0, 5.65, Math.PI / 2); grocer.anim.setLoop('idle');
     for (const [m, x, z] of [[maythu, 14.1, 5.75], [hero, 14.7, 5.4], [chocho, 14.5, 6.35], [ngazwe, 15.05, 6.45], [phoekyaw, 15.5, 6.0]]) { put(m, x, z); m.anim.setLoop('idle'); face(m, grocer); } },
   shots: { shop: { target: V(13.85, 5.72, .45), dist: 3.4, az: -.79, elev: .3 } } }; // from the street, south-west: May Thu three-quarter on, him side-on
+// 1-6's monastery rows (the flower for Bwa Bwa): the yard is small (the compound wall 1.7 m south of her mat, the hall north, the tank east, the abbot by the steps, a novice at the well), so he stands south-west of her and both shots frame the two of them round their middle: her lines high from the south-south-east over the low compound wall, his from the hall's steps, north-north-west. Each face about 70° off the lens (nearer is behind a wall or the other's head); both heads inside a phone's 20° frame. Free framing on a phone had her at the edge, half cut, the wall filling the frame, and left her out of his line
+const MONK_SHOTS = { monk: { get target() { return V((MONK.x + MONK_H.x) / 2, (MONK.z + MONK_H.z) / 2, .75); }, dist: 4.0, az: .39, elev: .5 }, monkHero: { get target() { return V((MONK.x + MONK_H.x) / 2, (MONK.z + MONK_H.z) / 2, .75); }, dist: 3.0, az: -2.75, elev: .5 } };
 const story = createStory({ W, hud, who: k => PEOPLE[k] ?? null, name: () => S.name, girl: () => !!S.girl, fast: () => !!window.zone?.fast, autotalk: () => new URLSearchParams(location.search).has('autotalk'), cue: (k, id) => { director?.cue(k); return runCue(k, id); } });
 // T10: the talk director — a shot per line, mouths, gestures, listeners (yangon/talk.js); ?talk=0 = the old two-shot talk context
 const director = new URLSearchParams(location.search).get('talk') === '0' || !W.orbit ? null : createDirector({ W, hud, who: k => PEOPLE[k] ?? null, cast: () => Object.values(PEOPLE),
   room: () => inside ? { open: Math.PI / 4, x0: ROOMS[inside].bounds.x0, z0: ROOMS[inside].bounds.z0 } : null, // rooms.js: the back (−z) and left (−x) walls, open towards +x +z
-  fast: () => !!window.zone?.fast, playerName: () => S.name, shots: { ...m1.shots, ...m2.shots, ...padauk.shots, ...m3.shots, ...SHOP.shots } });
+  fast: () => !!window.zone?.fast, playerName: () => S.name, shots: { ...m1.shots, ...m2.shots, ...padauk.shots, ...m3.shots, ...SHOP.shots, ...MONK_SHOTS } });
 W.talkDirector = !!director;
 { // T12: a scene clears the stage — extras within 10 m walk off and stay off till a little after it (life.clearFor); story.js untouched
   const play0 = story.play; let on = 0; // T10: a scene is also one take for the director (begin … end, skip-safe)
@@ -272,6 +274,7 @@ const HUDDLE = V(HOME_OUT.x - 2.3, HOME_OUT.z + 1.0);        // the ring of five
 const LOT_FRONT = V(L.STAGE.x, L.STAGE.z + 1.9);              // you come back to the lot here (1-9)
 const BOWL_AT = V(5.9, -1.0);                                   // the lot's north-east corner, on the road edge: where Nga Zwe sets the bowl down (1-9) and it is gone (1-10)
 const MONK = V(L.MONASTERY.x - .6, L.MONASTERY.z + 1.0);       // Bwa Bwa, seated at the monastery all day (ဥပုသ်)
+const MONK_H = V(MONK.x - .8, MONK.z + .7); // 1-6's flower scene: you, in front of Bwa Bwa (MONK_SHOTS)
 const CHASE_POLY = [[-5.4, -4.3], [8.6, -4.3], [8.6, 4.6], [-5.4, 4.6]]; // 1-10: Mum's range for the chase — the lane's east corner (10.2) is out of it
 const AT5 = { ngazwe: [5.9, 3.7], maythu: [4.3, 4.5], phoekyaw: [6.2, 4.6], chocho: [5.3, 5.0] }; // the five at the lot's east side (the bus stop does not stand between them and the camera)
 const ALL6 = ['floor', 'cloth', 'speaker', 'blossom', 'lights', 'flags'];
@@ -373,7 +376,8 @@ const CUES = {
   // 1-4 … 1-8: the staging a script row names (the missions' own cues are in their files)
   bell: () => { phoekyaw.act('ring'); W.onFx?.('bike', phoekyaw.g.position); },
   ladderStays: () => {},
-  cutMonastery: () => cut(() => { hero.ch.blossom && (hero.ch.blossom.visible = true); toMonastery(); put(hero, MONK.x + 1.4, MONK.z + 1.3, -2.2); face(hero, bwabwa); face(bwabwa, hero); crew.ring(V(MONK.x, MONK.z), { r: 2.7 }); }),
+  cutMonastery: () => cut(() => { hero.ch.blossom && (hero.ch.blossom.visible = true); life.clearFor(600, V(MONK.x, MONK.z)); /* visitors in the yard go off for the scene */ toMonastery(); put(hero, MONK_H.x, MONK_H.z); face(hero, bwabwa); face(bwabwa, hero);
+    for (const [m, dx, dz] of [[maythu, -2.0, -.7], [chocho, -1.4, -1.2], [ngazwe, -.7, -1.4], [phoekyaw, -2.2, .1]]) { crew.put(m, MONK.x + dx, MONK.z + dz); m.anim.setLoop('idle'); face(m, bwabwa); } }), /* (the four on the hall side, behind the two in both monk shots: crew.ring stood one in the lens) */
   takeBlossom: () => { if (hero.ch.blossom) hero.ch.blossom.visible = false; bwabwa.anim.emote('heart', 2); },
   sweets: async () => { for (const k of five()) k.anim.emote('heart', 1.5); grocer.anim.play('laugh'); phoekyaw.act('loop:munch'); await wait(1.6); phoekyaw.anim.setLoop('idle'); },
   pile: id => { const it = story.SCENES[id].item; deliver(it); list.tick(it); },

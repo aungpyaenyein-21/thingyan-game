@@ -190,9 +190,12 @@ function helpers({ b, URL, errs, log, ok }) {
     const snap = n => onLine ? null : p.screenshot({ path: path.join(__dirname, `padauk-${tag}-${n}.jpg`), type: 'jpeg', quality: 70 });
     p.__onLine = onLine ?? (async (q, l) => { const n = { [row7(1)[2]]: 'row1', [row7(5)[2]]: 'row5' }[l.text]; if (n) { await p.waitForTimeout(700); await snap(n); log(`   padauk ${tag} ${n}`, JSON.stringify(await p.evaluate(() => { const r = v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)], P = zone.people; return { cam: r(zone.W.cam.position), um: r(P.umyint.g.position), umRy: +P.umyint.g.rotation.y.toFixed(2), umLoop: P.umyint.anim.loop, htoo: r(P.htoohtoo.g.position), log: zone.director.log.at(-1) }; }))); } });
     await p.evaluate(() => { zone.fast = false; }); /* (lines wait for E / a tap) */
+    const seat = () => p.evaluate(() => { const k = zone.W.chars.find(c => c.g.parent === zone.L.SWING); return k ? k.g.visible : null; }), seatOn = () => p.evaluate(() => { const k = zone.W.chars.find(c => c.g.parent === zone.L.SWING); if (k) k.g.visible = true; });
+    const seatLog = []; { const f0 = p.__onLine; p.__onLine = async (q, l) => { seatLog.push(await seat()); return f0(q, l); }; } /* the girl on Htoo Htoo's seat: forced back on before and as 1-6 starts; she must be off it at every line */
+    await seatOn();
     if (!page) await p.evaluate(() => { zone.hero.g.position.set(16.4, 0, 34.6); zone.crew.snap?.(); zone.W.snapCam?.(); }); /* (inside the school gate: the walk there from home is not 1-6) */
     await steer(p, SPOT, { r: 2.0, stop: () => p.evaluate(() => !!zone.acts.running), max: 60000 }); if (!await p.evaluate(() => zone.acts.running)) await press(p);
-    await p.waitForFunction(() => zone.acts.running === '1-6', null, { timeout: 30000 });
+    await p.waitForFunction(() => zone.acts.running === '1-6', null, { timeout: 30000 }); await seatOn();
     await until(p, () => zone.padauk.state().follow === 'htoo' && !zone.hud.busy(), null, 60000);
     const t0 = Date.now(), following = () => p.evaluate(() => !!zone.padauk.state().follow);
     const WAY = await p.evaluate(() => zone.padauk.HOME_WAY); let k = 0; /* along his way (a straight line at him cuts across the yard into its corner) */
@@ -215,7 +218,7 @@ function helpers({ b, URL, errs, log, ok }) {
     for (let k = 0; k < 600 && (await lines(p) || (await p.evaluate(() => zone.S().step)) === '1-6'); k++) await p.waitForTimeout(90);
     const L = await p.evaluate(() => __L), st = await p.evaluate(() => ({ step: zone.S().step, got: zone.S().got, s: zone.padauk.state(), lift: zone.W.lift, gait: !!zone.W.gait }));
     if (!page) await p.close();
-    return { L, st, w, bands, walked, faded };
+    return { L, st, w, bands, walked, faded, seatLog };
   }
   // ---------- T23c M3 (1-7): three coils up the ladder, then 30 s by the plug box ----------
   // how: 'bot' (jogs to the nearest splasher and presses E) · 'one' (stands still till the first shock, then the bot) · 'idle' (walks off to the lane's west end and does nothing: 3 shocks, row 6, then the bot)

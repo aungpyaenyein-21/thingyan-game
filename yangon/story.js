@@ -181,10 +181,10 @@ export const SCENES = {
       ['htoohtoo', 'ပိတောက်ပန်း မွှေးတယ်နော်!', { face: 'joy' }],
       [null, null, { cue: 'ladderStays' }],
       [null, null, { cue: 'cutMonastery' }],
-      ['hero', 'ဘွားဘွား၊ ပိတောက်ပန်း။ ပထမဆုံး ခူးတဲ့ ခက်။', { to: 'bwabwa', face: 'joy', act: 'handover' }],
+      ['hero', 'ဘွားဘွား၊ ပိတောက်ပန်း။ ပထမဆုံး ခူးတဲ့ ခက်။', { to: 'bwabwa', face: 'joy', act: 'handover', shot: 'monkHero' }],
       [null, null, { cue: 'takeBlossom' }],
-      ['bwabwa', 'အို… မွှေးလိုက်တာ မြေးရဲ့။ ဘုရား ကပ်လိုက်မယ်။', { to: 'hero', face: 'joy' }],
-      ['bwabwa', 'မဏ္ဍပ် ဆောက်နေကြတာလား။ ဆော့ကြ ဆော့ကြ။'],
+      ['bwabwa', 'အို… မွှေးလိုက်တာ မြေးရဲ့။ ဘုရား ကပ်လိုက်မယ်။', { to: 'hero', face: 'joy', shot: 'monk' }],
+      ['bwabwa', 'မဏ္ဍပ် ဆောက်နေကြတာလား။ ဆော့ကြ ဆော့ကြ။', { shot: 'monk' }],
     ],
     tick: [
       ['maythu', 'ပိတောက်ပန်း — ရပြီ။'],

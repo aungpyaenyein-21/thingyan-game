@@ -31,6 +31,7 @@ const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P
   const { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay, padaukPlay, lightsPlay, rowsOf } = P({ b, URL, errs, log, ok });
 
   function padaukOk(tag, r, misses) { // T23c §4: every row in order, the blossom, 1-7; nobody in a solid on the carry; three misses widen the band and it still ends
+    ok(r.seatLog?.length && r.seatLog.every(v => v === false), `padauk ${tag}: the girl put on Htoo Htoo's swing seat (before and as 1-6 starts) is off it at all ${r.seatLog?.length} lines`);
     const exp = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => row7(n)[2]), L = r.L.map(l => l.text).filter(t => exp.includes(t));
     ok(JSON.stringify(L) === JSON.stringify(exp), `padauk ${tag}: rows 1-10 in order (${L.length} of 10${L.length < 10 ? '; missing ' + exp.filter(t => !L.includes(t)).map(t => exp.indexOf(t) + 1) : ''})`);
     ok(r.st.step === '1-7' && (r.st.got || []).includes('blossom'), `padauk ${tag}: step ${r.st.step}, got ${JSON.stringify(r.st.got)}`);
