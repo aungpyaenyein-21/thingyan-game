@@ -3,28 +3,29 @@
 // in between, the mandat at five o'clock, the bowl that is gone, the night at home. day.js runs the clock, the sky and the goal line;
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
-import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=6'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=33';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=38';
+import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=7'; // T19b
+import { createWorld, PAL, SKINS } from '../world.js?v=34';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=39';
 import { createHud, play } from './hud.js?v=10';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=17';
-import { buildRooms } from './rooms.js?v=26';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=18';
+import { buildRooms } from './rooms.js?v=27';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=39';
+import { startLife } from './life.js?v=40';
 import { createSound } from '../sound.js?v=3';
-import { makeCast, earBlush } from '../cast.js?v=27';
-import { createCarry, ITEMS } from '../carry.js?v=3';
+import { makeCast, earBlush } from '../cast.js?v=28';
+import { createCarry, ITEMS } from '../carry.js?v=4';
 import { makeBike, seatOn } from '../bike.js?v=3';
-import { load as loadSave, save as store, fresh } from './save.js?v=21';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=20';
+import { load as loadSave, save as store, fresh } from './save.js?v=22';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=21';
 import { createStory, GOALS, NIGHT } from './story.js?v=9';
-import { createMandat } from './mandat.js?v=2';
+import { createMandat } from './mandat.js?v=3';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
-import { createList } from './list.js?v=5';
+import { createList } from './list.js?v=6';
 import { createActs } from './acts.js?v=4';
-import { createM1 } from './m1.js?v=1';
-import { createM2 } from './m2.js?v=2';
+import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
+import { createM1 } from './m1.js?v=2';
+import { createM2 } from './m2.js?v=3';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 27, z0: -5, z1: 30 }, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
   { x0: -150, x1: BOUNDS.x0, z0: 6.6, z1: 12.2, c: PAL.road }, { x0: 34, x1: 150, z0: 6.6, z1: 12.2, c: PAL.road },
@@ -96,10 +97,12 @@ const vendor = npc({ hair: 'bun', age: 'adult', skin: SKINS[2], shirt: '#e9b44c'
 const cart = W.keep(new THREE.Group()); scene.add(cart);
 {
   const o = { parent: cart };
+  W.swap(() => {
   box(1.1, .3, .7, '#a8744a', 0, .55, 0, o); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.26, .04, 6, 14), '#2b2730', 0, .3, s * .4, o);
   for (const s of [-1, 1]) box(.05, .05, .5, '#8a5a3a', -.75, .82, s * .25, o);
   for (let i = 0; i < 6; i++) mesh(new THREE.IcosahedronGeometry(.13, 0), pick([PAL.leaf, PAL.leafLight]), -.3 + (i % 3) * .3, .95, (i < 3 ? -.15 : .15), o);
   for (let i = 0; i < 4; i++) mesh(new THREE.SphereGeometry(.07, 8, 6), PAL.red, .35 + (i % 2) * .12, .92, -.2 + (i >> 1) * .14, o);
+  }, () => { for (const [n, x, z, ry, s = 1] of [['chinpaung', -.36, -.2, .2, 1.1], ['kanzun', -.34, .16, -.15, 1.1], ['cabbages', 0, -.16, 1], ['eggplants', .02, .19, .3, 1.05], ['tomatoes', .37, -.17, 0, 1.05], ['chillies', .38, .19, 1, 1.1]]) hang(cart, n, x, .8, z, { ry, s }); return hang(cart, 'cart'); });
 }
 const call = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex('ဟင်းသီး~ ဟင်းရွက်~'), depthWrite: false }))); call.scale.set(2.8, .88, 1); call.position.y = 2.3; call.visible = false; vendor.g.add(call);
 const VD = { callT: 2 }, CORNER = V(-2.0, -1.0); // ① where the side lane meets the back lane
@@ -145,7 +148,7 @@ const journal = (c, y = .56, z = .3) => { const g = new THREE.Group(); c.g.add(g
 }
 journal(oldMen[0]);
 const ROOM_FLOOR = () => .05, AI = TR.aisle;
-const trayOf = c => { const g = new THREE.Group(); c.g.add(g); g.position.set(0, 1.08, .32); cyl(.2, .2, .03, '#9aa3ad', 0, 0, 0, 12, { parent: g }); for (const dx of [-.07, .08]) cyl(.05, .04, .1, '#c8945a', dx, .03, 0, 8, { parent: g }); return g; };
+const trayOf = c => { const g = new THREE.Group(); c.g.add(g); g.position.set(0, .76, .38); cyl(.2, .2, .03, '#9aa3ad', 0, 0, 0, 12, { parent: g }); for (const dx of [-.07, .08]) cyl(.05, .04, .1, '#c8945a', dx, .03, 0, 8, { parent: g }); return g; };
 const BOY = { age: 'adult', hair: 'short', build: 'slim', topStyle: 'shirt', shirt: '#fff6ea', bottom: 'longyi', hat: 'none' };
 npc({ age: 'adult', hair: 'short', topStyle: 'tank', shirt: '#fff6ea', bottom: 'longyi', hat: 'none', x: TR.boss.x - 1.6, z: TR.boss.z, ry: 0 }, .05); // the palata man at his griddle
 box(.9, .08, .5, '#3b3040', TR.boss.x - 1.6, 1.05, TR.boss.z + .55); cyl(.22, .22, .02, '#e8b85a', TR.boss.x - 1.6, 1.13, TR.boss.z + .55, 12);
@@ -264,7 +267,7 @@ const ALL6 = ['floor', 'cloth', 'speaker', 'blossom', 'lights', 'flags'];
 // Phoe Kyaw's bike and his two buckets (1-2 on, he leaves them at the lot)
 const bike = makeBike({ color: '#6b7a3a' }); scene.add(W.keep(bike.g)); bike.g.visible = false;
 const pails = W.keep(new THREE.Group()); scene.add(pails);
-for (const dx of [-.22, .22]) { cyl(.16, .12, .26, '#c8553d', dx, 0, 0, 12, { parent: pails }); const w = mesh(new THREE.CircleGeometry(.14, 12), '#3fd3e0', dx, .25, 0, { parent: pails, cast: false }); w.rotation.x = -Math.PI / 2; }
+for (const dx of [-.22, .22]) { const made = hang(pails, 'bucket', dx, 0, 0, { tint: dx < 0 ? '#c8553d' : '#2f6fb0', rz: 0 }); if (!made) cyl(.16, .12, .26, '#c8553d', dx, 0, 0, 12, { parent: pails }); const w = mesh(new THREE.CircleGeometry(.145, 14), '#3fd3e0', dx, made ? .205 : .265, 0, { parent: pails, cast: false }); w.rotation.x = -Math.PI / 2; }
 
 // ---------- what you hold: carry.js items with their own look (the cloth, the string of lights, an empty bucket as a shield) ----------
 function holdable(kind, name, build) {
@@ -275,7 +278,7 @@ function holdable(kind, name, build) {
   return it;
 }
 const clothLook = b => mesh(new THREE.BoxGeometry(.4, .16, .3), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6) }), 0, .08, 0, { parent: b });
-const lightsLook = b => { for (let i = 0; i < 10; i++) mesh(new THREE.SphereGeometry(.045, 6, 5), i % 2 ? '#ffd23f' : '#ff8ad8', Math.cos(i * .63) * .16, .06 + (i % 3) * .02, Math.sin(i * .63) * .12, { parent: b, cast: false }); };
+const lightsLook = b => { if (hang(b, 'coil', 0, .02, 0, { s: 1.05 })) return; for (let i = 0; i < 10; i++) mesh(new THREE.SphereGeometry(.045, 6, 5), i % 2 ? '#ffd23f' : '#ff8ad8', Math.cos(i * .63) * .16, .06 + (i % 3) * .02, Math.sin(i * .63) * .12, { parent: b, cast: false }); };
 const takeNow = it => { pc.pick(it); }; // bend, both hands, up to the chest
 const letGo = () => { const it = pc.item ?? pc.busy?.it; pc.busy = null; if (it && it !== bowl && it.state !== 'gone') cw.remove(it); pc.release(true); }; // empty hands now (never mid-pick: carry would put it back)
 // ---------- the scenes ----------

@@ -1,5 +1,5 @@
 // yangon/boot.js — the one page's entry: load the save, wait for the font, start the ward.
-import { load } from './save.js?v=21';
+import { load } from './save.js?v=22';
 
 load(); /* the save is read in main.js; a stale S.at from an old save is ignored */
 // T2: the sign boards are drawn onto canvases while the town is built, so let the self-hosted Myanmar font arrive first

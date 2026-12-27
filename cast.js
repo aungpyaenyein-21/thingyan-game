@@ -1,8 +1,9 @@
 // cast.js — the named characters of the story (CHARACTERS.md), built on chibi.js: fixed looks, their props, and the
 // animation tics that belong to each of them. makeCast(id) → { ch, anim, acts } where acts = this character's own buttons.
 import * as THREE from 'three';
-import { makeChibi, ChibiAnimator, LOOPS, ONESHOT, SKINS, HAIRS, HAIR_GREY, IRIS, registerTic, setFaces } from './chibi.js?v=43';
-import { HERO_GLB } from './gltfchibi.js?v=6'; // T19: ?glb= re-skins the hero (null otherwise)
+import { has, model } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
+import { makeChibi, ChibiAnimator, LOOPS, ONESHOT, SKINS, HAIRS, HAIR_GREY, IRIS, registerTic, setFaces } from './chibi.js?v=44';
+import { HERO_GLB } from './gltfchibi.js?v=7'; // T19: ?glb= re-skins the hero (null otherwise)
 
 const BLUE = '#2f8fd6', RED = '#e0574f', YELLOW = '#ffc83d';
 const mat = {}; const M = c => mat[c] ??= new THREE.MeshLambertMaterial({ color: c });
@@ -100,11 +101,17 @@ function ladle(ch) { const g = new THREE.Group(); ch.arms[1].hand.add(g); mesh(n
 function greens(ch) { const g = new THREE.Group(); g.position.set(0, -.06, .02); ch.arms[0].hand.add(g); for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(.045, 8, 6), i % 2 ? '#4f9a3a' : '#7cc45a', g, (i % 3 - 1) * .04, -.03 * i, (i % 2) * .03).scale.set(1, .6, 1.4); }
 function umbrella(ch) { // closed, carried like a cane (the animator keeps ch.cane upright)
   const g = new THREE.Group(); g.position.set(0, -.02, .02); ch.arms[1].hand.add(g);
+  const up = new THREE.Group(); let low;
+  if (has('umbrella_open')) { // ပုသိမ်ထီး: it leans over her head, the canopy clear above the bun
+    low = model('umbrella_closed'); const o = model('umbrella_open'); o.position.y = .45; up.add(o); up.rotation.set(-.05, 0, .07); g.add(low, up);
+  } else {
   mesh(new THREE.CylinderGeometry(.03, .012, .48, 8), '#1e1a20', g, 0, -.25); mesh(new THREE.TorusGeometry(.03, .01, 6, 12, Math.PI), '#7a4a2e', g, 0, .02);
   /* T23a: it opens (act 'umbrella', 1-2 line 31): the pole goes up through the hand and the canopy spreads above it */
-  const up = new THREE.Group(); up.visible = false; g.add(up); mesh(new THREE.CylinderGeometry(.012, .012, .3, 6), '#1e1a20', up, 0, .15);
+  g.add(up); mesh(new THREE.CylinderGeometry(.012, .012, .3, 6), '#1e1a20', up, 0, .15);
   const canopy = mesh(new THREE.ConeGeometry(.34, .16, 14, 1, true), '#c8553d', up, 0, .36); canopy.material = new THREE.MeshLambertMaterial({ color: '#c8553d', side: THREE.DoubleSide });
-  const low = g.children[0]; ch.umbrellaOpen = on => { up.visible = on; low.visible = !on; }; g.userData.open = false;
+  low = g.children[0];
+  }
+  up.visible = false; ch.umbrellaOpen = on => { up.visible = on; low.visible = !on; }; g.userData.open = false;
   ch.cane = g; return g;
 }
 function beads(ch) { // ပုတီး: a loop of small beads hanging from the left hand (Bwa Bwa: 1-2, 1-6, 1-11)
@@ -114,14 +121,16 @@ function beads(ch) { // ပုတီး: a loop of small beads hanging from the 
 }
 function basket(ch) { // Thura's vegetable basket (ဟင်းရွက်ခြင်း) on his left arm: wicker, greens on top; the glint of 1-10 is added over it by the ward
   const g = new THREE.Group(); g.position.set(0, -.1, .06); ch.arms[0].hand.add(g);
-  mesh(new THREE.CylinderGeometry(.13, .09, .12, 10), '#b08a4a', g, 0, -.02, 0);
-  for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(.05, 7, 6), i % 2 ? '#4f9a3a' : '#7cc45a', g, (i - 2) * .04, .05 + (i % 2) * .02, (i % 3 - 1) * .03).scale.set(1, .7, 1.2);
+  const m = model('basket_bamboo', { s: .85 }); if (m) { m.position.y = .06; g.add(m); }
+  else mesh(new THREE.CylinderGeometry(.13, .09, .12, 10), '#b08a4a', g, 0, -.02, 0);
+  if (!m) for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(.05, 7, 6), i % 2 ? '#4f9a3a' : '#7cc45a', g, (i - 2) * .04, .05 + (i % 2) * .02, (i % 3 - 1) * .03).scale.set(1, .7, 1.2);
   ch.basket = g; return g;
 }
 function blossom(ch) { // a padauk branch in the right hand (1-6: the first sprig for Bwa Bwa); hidden until the scene gives it
   const g = new THREE.Group(); g.position.set(0, -.04, .05); g.visible = false; ch.arms[1].hand.add(g);
-  mesh(new THREE.CylinderGeometry(.008, .012, .34, 5), '#6a4a2e', g, 0, .12, 0).rotation.z = .25;
-  for (let i = 0; i < 9; i++) mesh(new THREE.SphereGeometry(.035, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', g, .04 + Math.sin(i * 2.3) * .05, .12 + i * .028, Math.cos(i * 1.9) * .04);
+  const m = model('padauk_sprig'); if (m) { m.rotation.set(.35, 0, .4); g.add(m); }
+  else mesh(new THREE.CylinderGeometry(.008, .012, .34, 5), '#6a4a2e', g, 0, .12, 0).rotation.z = .25;
+  if (!m) for (let i = 0; i < 9; i++) mesh(new THREE.SphereGeometry(.035, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', g, .04 + Math.sin(i * 2.3) * .05, .12 + i * .028, Math.cos(i * 1.9) * .04);
   ch.blossom = g; return g;
 }
 function goggles(ch, lens = '#ffb347') { // ရေကူးမျက်မှန်: a strap round the head and two cups that swing down over the eyes or up on the forehead

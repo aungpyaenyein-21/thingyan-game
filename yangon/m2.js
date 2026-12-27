@@ -6,8 +6,9 @@
 // At the stand she stays: dried fish from the vegetable seller, put it down, step out of the circle and keep still (❤️ × 5); she
 // comes down, eats, shakes herself over Cho Cho and follows you to U Ba Tin. Then the amplifier, carried with Phoe Kyaw (pair.js).
 // Nothing is saved mid-mission (a reload starts 1-5 again). createM2(deps) → { mission, cleanup, stage(home), shots, spot, debug }
-import { CAT_COATS } from '../critters.js?v=19';
+import { CAT_COATS } from '../critters.js?v=20';
 import { pair } from './pair.js?v=1';
+import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 
 const GOAL = { find: 'ရွှေဝါကို ရှာ — ခြေရာ 🐾 လိုက်', slow: 'ဖြည်းဖြည်း — မပြေးနဲ့ 🐾', fish: 'ငါးခြောက် — ဈေးသည်ဆီ', put: 'ငါးခြောက် ချပြီး ငြိမ်ငြိမ် စောင့်',
   wait: 'စက်ဝိုင်း အပြင်မှာ ငြိမ်ငြိမ် ရပ်', home: 'ရွှေဝါကို ဦးဘတင်ဆီ ခေါ်သွား', amp: 'အသံချဲ့စက် — ဖိုးကျော်နဲ့ မ', carry: 'ကွက်လပ်ဆီ သယ်' };
@@ -188,12 +189,12 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     }
     M.phase = 'stand'; await until(() => perched() && dist(hero.g.position, PERCH[2].base) < R + 1); await ctx.play('perch'); roam(GOAL.fish);
     await ctx.press('ငါးခြောက် တောင်း', () => cart); await ctx.play('fish');
-    held = true; take(holdable('basket', 'ငါးခြောက်', b => { const f = mesh(new THREE.ConeGeometry(.06, .26, 6), '#c9a46b', 0, .08, 0, { parent: b }); f.rotation.z = Math.PI / 2; }));
+    held = true; take(holdable('basket', 'ငါးခြောက်', b => { if (hang(b, 'dried_fish', 0, .06, 0, { s: 1.15 })) return; const f = mesh(new THREE.ConeGeometry(.06, .26, 6), '#c9a46b', 0, .08, 0, { parent: b }); f.rotation.z = Math.PI / 2; }));
     hud.toast('+ ငါးခြောက်'); roam(GOAL.put);
     await ctx.press('ငါးခြောက် ချ', () => PERCH[2].base);
     hud.cinematic(true); M.phase = 'place'; const at = V(PERCH[2].base.x - .3, PERCH[2].base.z + .35), dir = V(hero.g.position.x - at.x, hero.g.position.z - at.z).normalize();
     put(hero, at.x + dir.x * 1.2, at.z + dir.z * 1.2); /* (1.2 + 1.7 back = 2.9: just outside the fish's circle) */ face(hero, at); hero.anim.play('pick'); await wait(.7);
-    held = false; letGo(); fish = W.keep(mesh(new THREE.CylinderGeometry(.2, .16, .04, 14), '#f4efe6', at.x, .02, at.z)); mesh(new THREE.ConeGeometry(.07, .28, 6), '#c9a46b', 0, .07, 0, { parent: fish }).rotation.z = Math.PI / 2; // on a saucer: readable from the camera
+    held = false; letGo(); fish = W.keep(mesh(new THREE.CylinderGeometry(.2, .16, .04, 14), '#f4efe6', at.x, .02, at.z)); if (!hang(fish, 'dried_fish', 0, .02, 0, { s: 1.15 })) mesh(new THREE.ConeGeometry(.07, .28, 6), '#c9a46b', 0, .07, 0, { parent: fish }).rotation.z = Math.PI / 2; // on a saucer: readable from the camera
     { const marks = [-1.1, -.45, .45, 1.1].map(a => { const r = Math.atan2(dir.x, dir.z) + a; return [at.x + Math.sin(r) * 3.5, at.z + Math.cos(r) * 3.5]; }); // the friends outside the circle, on his side
       crew.follow(false); [PEOPLE.ngazwe, PEOPLE.maythu, phoekyaw, chocho].forEach((m, i) => { crew.put(m, ...marks[i]); m.anim.setLoop('idle'); face(m, at); }); }
     W.camFocus = cat.g.position; await backOff(dir); M.phase = 'wait'; M.shown = -1; hud.cinematic(false);
