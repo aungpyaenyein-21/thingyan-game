@@ -49,10 +49,10 @@ Checked on a Mac (Metal), high quality, 960×640, before = main `d2ea2c0`:
 
 - Pictures of every changed thing in the game were looked at one by one (stand, porch, market, shed, mohinga, tea shop, grocery, tank, ladder, rope bucket, mandat by day and night, home, people carrying things).
 - `docs/day1b` `branch,steps,phone`: all pass. `docs/mood`: all pass.
-- `docs/day1b` `flow` and `girl`: story, order and speakers pass; the camera counts (blocked rays at 1-6 / 1-8, one head outside the middle 80 %) go over their limit in one part or the other, and do so on main too (main: 3 and 2 blocked, 0 and 1 outside; here: 2 and 5 blocked, 1 and 0 outside).
-- `docs/day1m`: everything passes when a part has the machine to itself. With four checks at once the cat parts time out: she trots per frame, so a slow frame rate makes her late. The same parts were run alone here and pass (`cat`, `cat:phone`, `cat:small`, `cat:run`, `wrong`).
+- Run again on the final tree (main `7b231ce` merged in, all 32 things): `docs/mood`, `docs/day1b` `flow,branch,steps,phone`, `docs/day1m` `right,wrong,pulley,reload,cat`: all pass. `docs/day1b` `girl`: story and speakers pass, two camera counts are over their limit exactly as on main (3 listeners blocked, limit 2; one head outside the middle 80 %).
+- `docs/day1m` `cat` needs 20 game seconds for her trot and allows 30 real ones; on a busy machine the game runs at 0.6 speed and the check times out. With a longer limit (a throw-away copy of `play.cjs`) it passes to the end. Frame rate, old and new in turn: the same.
 - Without `art/props.glb` (404): the game starts with the old code-built things, 0 errors. `war.html`, `character-lab.html`, `cast.html`, `carry-lab.html` and `?q=low`: 0 errors.
-- `docs/talkcam` `desk`: 98 of 102 lines clean, main 97 of 102 (the bad ones are in 1-4…1-6 on both). `phone` 1-4 to the end of the day: 58 of 58 clean. Its `phone:a` (1-1…1-3) and the played 1-5 were not finished: they ran while the machine was overloaded.
+- `docs/talkcam` `desk`: 98 of 102 lines clean, main 97 of 102 (the bad ones are in 1-4…1-6 on both). `phone`: 102 of 102 clean. The played 1-5 of this check was not finished (the time limit above).
 - Not checked: a real phone, and `?glb=` (the private hero model) with the new bucket.
 
 ![every changed thing in the game, by its number](PROPS-DAY1.jpg)
