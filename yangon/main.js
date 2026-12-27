@@ -10,7 +10,7 @@ import { createHud, play } from './hud.js?v=10';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=17';
 import { buildRooms } from './rooms.js?v=26';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=36';
+import { startLife } from './life.js?v=37';
 import { createSound } from '../sound.js?v=3';
 import { makeCast, earBlush } from '../cast.js?v=27';
 import { createCarry, ITEMS } from '../carry.js?v=3';
@@ -19,12 +19,12 @@ import { load as loadSave, save as store, fresh } from './save.js?v=21';
 import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=20';
 import { createStory, GOALS, NIGHT } from './story.js?v=9';
 import { createMandat } from './mandat.js?v=2';
-import { createDirector } from './talk.js?v=7';
+import { createDirector } from './talk.js?v=8';
 import { createCrew } from './crew.js?v=3';
 import { createList } from './list.js?v=5';
 import { createActs } from './acts.js?v=4';
 import { createM1 } from './m1.js?v=1';
-import { createM2 } from './m2.js?v=1';
+import { createM2 } from './m2.js?v=2';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 27, z0: -5, z1: 30 }, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
   { x0: -150, x1: BOUNDS.x0, z0: 6.6, z1: 12.2, c: PAL.road }, { x0: 34, x1: 150, z0: 6.6, z1: 12.2, c: PAL.road },

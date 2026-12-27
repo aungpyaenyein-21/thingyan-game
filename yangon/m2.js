@@ -177,7 +177,7 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     Object.assign(M, { on: true, phase: 'search', at: 0, alarm: 0, out: null, moving: false, hint: false, hintT: 0, best: 99, hearts: 0, shown: -1, mid: false, back: null });
     cat.g.visible = true; cat.g.position.copy(PERCH[0].at); cat.anim.setLoop('sit'); PAWS.count = 0; prints(TRAIL0);
     stray.g.visible = false; stray.held = true; crew.ambient(false);
-    W.gait = l => (l === 'walk' || l === 'jog') && ['search', 'stand'].includes(M.phase) && perched() && dist(hero.g.position, P().base) < R ? 'sneak' : l; // inside her circle he tiptoes by himself (keyboard and touch alike); running stays running
+    W.gait = l => (l === 'walk' || l === 'jog') && ['search', 'stand'].includes(M.phase) && perched() && dist(hero.g.position, P().base) < R + .15 ? 'sneak' : l; // inside her circle he tiptoes by himself (keyboard and touch alike); running stays running · (+ .15: the loop is picked before this frame's step, the circle after it — without it the frame he steps in still walks)
     roam(GOAL.find);
     await until(() => perched() && dist(hero.g.position, PERCH[0].base) < R); day.goal(GOAL.slow); await ctx.play('mid1');
     let told = false;
