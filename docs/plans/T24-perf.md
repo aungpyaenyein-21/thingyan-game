@@ -25,9 +25,9 @@ Phone-like, 390×844, pixel ratio 1.5, CPU slowed 4×: 20.2 ms a frame, 16.6 of 
 
 ## 2. The final picture in one pass (`world.js`, the `post:` block)
 `EffectComposer`, `RenderPass`, `ShaderPass`, `OutputPass` go. Per frame:
-1. the scene into one half-float target with depth and `samples: 4` (0 for `?q=off`);
+1. the scene into one half-float target with depth, `resolveDepthBuffer: false` and `samples: 4` (0 for `?q=off`);
 2. if the glow is on: the bright pass, the five blurs and the composite of `UnrealBloomPass`, **without** its last step (the additive blend back into the scene target: that is a second full MSAA load and resolve). Keep the addon class for its targets and materials; run its steps from a small function of ours;
-3. one full-screen triangle / quad to the screen: distance blur (as now) → `+ bloom` (one sample) → saturation, lilac lift, vignette, grain (as now) → sRGB (`<colorspace_fragment>`; also `<tonemapping_fragment>`, no tone mapping is set today).
+3. one full-screen triangle / quad to the screen: distance blur (as now) → `+ bloom` (one sample) → saturation, lilac lift, vignette, grain (as now) → clamp → sRGB (`<colorspace_fragment>`; also `<tonemapping_fragment>`, no tone mapping is set today).
 
 The bloom is no longer blurred by the distance blur; it is a wide soft texture already. When the glow is off (level ≥ 6) its strength uniform is 0. `war.html` uses the same file (`ORBIT` false) and must look the same.
 
@@ -38,25 +38,47 @@ The bloom is no longer blurred by the distance blur; it is a wide soft texture a
 - If a step down does not make frames at least 8 % shorter, quality was not the limit (a phone in low-power mode is capped at 30 fps, and today loses blur, glow and shadows for nothing): go back up one level and hold for 60 s.
 - Screens faster than 100 Hz: skip an animation frame that comes less than 10 ms after the last drawn one (120 → 60, 144 → 72; 90 Hz is left alone). Use the timestamp `requestAnimationFrame` gives.
 
-## 4. Matrices only for what moved
-Installed by `start()` (after `bake()`), in effect only inside the frame's own render traversal; explicit `updateMatrixWorld()` calls elsewhere (talk.js, props.js, gltfchibi.js) behave as in stock three.
-- `updateMatrix()` keeps the last position / quaternion / scale / parent and does nothing when they are the same.
-- `updateMatrixWorld()` does not walk a branch that is invisible or has `matrixWorldAutoUpdate = false`; it marks it, and forces the whole branch the first time it is walked again.
-Look out for: `matrixAutoUpdate = false` objects whose `.matrix` is edited by hand (none found in our files; check the addons), `SkinnedMesh`, `Bone`, cameras and lights (they call `super`), re-parenting (`moveTo` in cast.js), the shadow camera and `sun.target`.
+## 4. People off screen: no matrix work
+`c.ch.body.matrixWorldAutoUpdate = false` (world.js, the `on` test) was meant to save this, but three still walks and recomposes every part below it: ~5,500 of the scene's ~7,950 objects. Give each `ch.body` its own `updateMatrixWorld(force)` that returns at once while `this.matrixWorldAutoUpdate` is false and calls the prototype's otherwise. `talk.js` (lines 30, 128, 136, 138) turns that same flag on before it measures, so it keeps working. When somebody comes back on, the body must be brought up to date in the same frame (it is: three marks every object changed). Bodies made or swapped later (glb hero, cast changes) need it too: put it where the body is made or adopted. Measured: about −1.5 to −2 ms at 4× CPU slowdown.
 
-## 5. One draw for see-through double-sided things
-`forceSinglePass = true` on every transparent `DoubleSide` material, set where they are made (`bake()`, the fading occluders, `set.js`, glb roofs) or once in one place that also catches materials made later. Compare a half-faded roof, the awnings in the market, the mosquito net / green nets and palm fronds before and after.
+(The first draft replaced three's `updateMatrix` with one that skips unchanged objects. Dropped: nearly all the gain came from this part, and this is a few lines with far less that can go stale.)
 
-## 6. Not now
-Shadows every other frame on desktop (−0.6 ms), half-size bloom on desktop (−1.3 ms), 2× MSAA (−2.6 ms, edges), merging the trishaws' 123 meshes each. Take one only if §8 is missed.
+## 5. Buildings are opaque until they really fade
+Occluder materials (and `L.roofFade` in main.js) are `transparent: true` for good. Double-sided ones are then drawn twice and rebuilt twice a frame. Set `transparent` only while the opacity is under 1, back to opaque at 1.
+- `transparent` is part of the shader's parameters in 0.170 (an opaque material gets `#define OPAQUE`, alpha forced to 1): set `material.needsUpdate = true` **when it changes**, only then.
+- The first fade must not hitch. Measure the worst frame of the first fade; over 30 ms → prepare the see-through variants while the title is up.
+- Things that are see-through all the time (nets, glass, grilles, signs with alpha) stay as they are. No `forceSinglePass`: wrong back faces while faded.
+- `userData.base` and `talk.js`'s reading of these materials do not change.
+Measured (4× CPU slowdown): home 16.8 → 13.0 ms, by the tea shop (10, 33) 33.3 → 24.7 ms.
 
-## 7. Blind review — triage
-(after the review)
+## 6. Second step, its own commits: models drawn in fewer pieces
+By the tea shop there are ~1,250-1,400 draw calls (home ~650). A trishaw is 123 meshes over 11 materials, and 7-8 stand about (862 meshes); `home.glb` 76, `teashop.glb` 42, `stalls.glb` 29.
+- At load, once per model: merge into one mesh per material (and per castShadow / receiveShadow), in the model's own space. Named moving nodes (`wheel_*`, `crankset`, anything the code looks up by name) stay nodes, each merged inside itself. Clone the merged result.
+- `hero()` keeps one material per source material, or the fade and the glowing windows at dusk break. Mirrored parts (negative scale) need their winding flipped. Attributes must match before merging (uv / colour).
+- Not `sun.castShadow` as a switch anywhere: it recompiles every lit material.
+Expected: tea ~250 calls fewer from the trishaws alone (hiding them: −2 to −6 ms at 4× slowdown, the upper limit).
+
+Small, on the way: the 70 `new Euler` and the `new Vector3` a frame in world.js's `frame()` become scratch objects.
+
+## 7. Blind review (Fable 5.2) — triage
+Every number below was measured again here before it was taken.
+| Finding | Verdict |
+|---|---|
+| 1 post chain through 4× MSAA buffers | already here (§2); taken: `resolveDepthBuffer: false`, clamp before sRGB |
+| 2 models drawn mesh by mesh | **gap** → §6 (the draft had put it off; the reviewer found a spot, the tea shop, twice as heavy as the ones measured) |
+| 3 buildings transparent for ever | **gap in the cure**: replaces `forceSinglePass` → §5 |
+| 4 street pets: no real shadow, merge | not taken: −0.5 ms or nothing here, and the dogs' shadows are part of the look |
+| 5 people off screen still composed | taken, simpler than the draft's way → §4 |
+| 6 far people: no outline, half-rate animation | not now: changes the look; again if §8 is missed |
+| 7 quality controller | already here (§3); taken: `ups` no longer matters (auto does not climb above its start) but climbing back **to** the start may be tried again every 2 minutes. Level 7 (no shadows) stays as the last resort for very weak phones |
+| 8 shadow pass | follows from §6 |
+| 9 garbage | the two lines above; the rest is too small to touch |
+| 10 bubbles read layout | not now: unmeasurable here |
 
 ## 8. Done means
-- `docs/perf/bench.cjs` (new, about a minute): the table's desktop rows at 1-4 and 1-7, and the phone-like row with the CPU slowed 4×; prints before / after when given two ports.
-  - desktop `?q=high`: ≤ 18.5 ms at 1-4 (from ~32), auto: ≤ 11 ms. Phone-like: draw ≤ 11 ms (from ~16.6).
+- `docs/perf/bench.cjs` (new, about a minute; other work may share the GPU, so before / after interleaved, two servers): the table's desktop rows at 1-4, 1-7 and by the tea shop, and the phone-like row with the CPU slowed 4×; prints before / after when given two ports.
+  - desktop `?q=high`: ≤ 18.5 ms at 1-4 (from ~32), auto: ≤ 11 ms. Phone-like (4× slowdown): `render` ≤ 11.5 ms at home (from ~16.6) and ≤ 24 ms by the tea shop (10, 33) (from ~33) after §2-5, less after §6.
 - `docs/perf/look.cjs` (new): in one page and one instant, the old chain (built in the page from the addons) and the new pass draw the same scene; grain off. Mean difference ≤ 1 / 255, and the crops are looked at: 1-4 lane, 1-7 market with a faded roof, 1-10 evening with lamps, water in the air, upright phone, `war.html`.
-- `docs/perf/matrix.cjs` (new): during a played stretch (people walking on and off screen, a talk cut, a fade to a room and back, the ladder carry) every visible object's `matrixWorld` equals a full recomputation (max error 1e-6) at 20 moments.
+- `docs/perf/matrix.cjs` (new): during a played stretch (people walking on and off screen, a talk cut, a room and back) every visible object's `matrixWorld` equals a full recomputation at 20 moments; and no occluder is `transparent` at opacity 1, or opaque below 1.
 - `docs/day1b`, `docs/mood`, `docs/crew`, `docs/talkcam` play6 / play7, `docs/day1m`: no new failures (known: Auntie's balcony line framed high, comes and goes). The 🎨 button's three modes and `?q=` work. 0 console errors or warnings.
 - Not measurable here: a real phone. Say so.
