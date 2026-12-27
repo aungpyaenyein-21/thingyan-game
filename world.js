@@ -2,11 +2,8 @@
 // street pets, water + petal particles, input, camera follow and the frame loop. A zone page builds its own set on top.
 // Lifted from diorama.html (which stays as the art prototype); same look, same numbers.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -450,17 +447,15 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   document.getElementById('jump')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (!W.frozen) act('jump'); });
   for (const [id, d] of [['rotl', -1], ['rotr', 1]]) { const b = document.getElementById(id); if (!b) continue; b.hidden = !ORBIT; b.addEventListener('pointerdown', e => { e.stopPropagation(); orbit?.rotate(d); }); }
 
-  // ---------- post: bloom -> depth of field round you/grade/grain -> output ----------
-  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q === 'off' ? 0 : 4 });
-  const composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, cam));
+  // ---------- post (T24): the scene into one target -> the glow from it -> one pass to the screen: depth of field round you, + glow, grade, grain, sRGB ----------
+  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q === 'off' ? 0 : 4, resolveDepthBuffer: false });
   // orbit sees bulbs, lamps and white walls up close: a higher threshold and a tighter radius, or they bloom into blobs (T2 review)
-  const bloom = Q !== 'off' ? new UnrealBloomPass(new THREE.Vector2(1, 1), ORBIT ? .35 : .5, ORBIT ? .2 : .45, ORBIT ? 1.6 : 1.25) : null; if (bloom) composer.addPass(bloom);
+  const bloom = Q !== 'off' ? new UnrealBloomPass(new THREE.Vector2(1, 1), ORBIT ? .35 : .5, ORBIT ? .2 : .45, ORBIT ? 1.6 : 1.25) : null; // (the addon for its targets and materials; glow() runs its steps but the last)
   if (bloom && Q === 'low') { const set = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => set(Math.round(w / 2), Math.round(h / 2)); }
-  const look = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, focus: { value: new THREE.Vector2(.5, .52) }, blur: { value: Q === 'off' ? 0 : 5.0 }, sat: { value: ORBIT ? .9 : 1.07 } },
+  const look = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+    uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, glowK: { value: bloom ? 1 : 0 }, res: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, focus: { value: new THREE.Vector2(.5, .52) }, blur: { value: Q === 'off' ? 0 : 5.0 }, sat: { value: ORBIT ? .9 : 1.07 }, grain: { value: .022 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res, focus; uniform float time, blur, sat; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse, tBloom; uniform vec2 res, focus; uniform float time, blur, sat, glowK, grain; varying vec2 vUv;
       void main(){
         float d = length((vUv - focus) * vec2(res.x / res.y, 1.));
         float r = smoothstep(.15, .6, d) * blur;                // sharp round you, softening the further away it is
@@ -471,18 +466,41 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
           for (int i = 0; i < 16; i++) { float fi = float(i); float a = fi * 2.39996; vec2 o = vec2(cos(a), sin(a)) * sqrt((fi + .5) / 16.) * r / res; col += texture2D(tDiffuse, vUv + o); }
           c = col.rgb / 16.;
         }
+        vec4 g = texture2D(tBloom, vUv); c += glowK * g.rgb * g.a;  // the glow (UnrealBloomPass's composite, as its additive blend took it: rgb × alpha); after the blur now, it is wide and soft already
         float l = dot(c, vec3(.2126, .7152, .0722));
         c = mix(vec3(l), c, sat);                                 // PALETTE: an April world, a little faded (orbit mode .9); the water is brighter than 1 going in, so it still reads
         c += vec3(.018, .004, .03) * (1. - smoothstep(0., .5, l)); // lilac lift in the darks (lo-fi)
         float v = smoothstep(.98, .35, length((vUv - .5) * vec2(1.15, 1.)));
         c *= mix(.84, 1., v);                                     // warm vignette
         float n = fract(sin(dot(vUv * res + time * 61.7, vec2(12.9898, 78.233))) * 43758.5453);
-        c += (n - .5) * .022;                                     // film grain
-        gl_FragColor = vec4(c, 1.);
+        c += (n - .5) * grain;                                    // film grain
+        gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }`,
   });
-  composer.addPass(look);
-  composer.addPass(new OutputPass());
+  look.uniforms.tDiffuse.value = rt.texture; if (bloom) look.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture; // (after the material is made: a cloned uniform would lose a target's texture)
+  const screen = new FullScreenQuad(look), cc0 = new THREE.Color();
+  function glow() { // UnrealBloomPass.render without its last step, the additive blend back into the scene target (a second full MSAA load and resolve): the scene target is not bound here at all
+    const b = bloom, R = renderer, auto = R.autoClear, a0 = R.getClearAlpha(); R.getClearColor(cc0); R.autoClear = false; R.setClearColor(b.clearColor, 0);
+    b.highPassUniforms.tDiffuse.value = rt.texture; b.highPassUniforms.luminosityThreshold.value = b.threshold; b.fsQuad.material = b.materialHighPassFilter;
+    R.setRenderTarget(b.renderTargetBright); R.clear(); b.fsQuad.render(R);
+    let src = b.renderTargetBright;
+    for (let i = 0; i < b.nMips; i++) {
+      const m = b.separableBlurMaterials[i]; b.fsQuad.material = m;
+      m.uniforms.colorTexture.value = src.texture; m.uniforms.direction.value = UnrealBloomPass.BlurDirectionX; R.setRenderTarget(b.renderTargetsHorizontal[i]); R.clear(); b.fsQuad.render(R);
+      m.uniforms.colorTexture.value = b.renderTargetsHorizontal[i].texture; m.uniforms.direction.value = UnrealBloomPass.BlurDirectionY; R.setRenderTarget(b.renderTargetsVertical[i]); R.clear(); b.fsQuad.render(R);
+      src = b.renderTargetsVertical[i];
+    }
+    const u = b.compositeMaterial.uniforms; u.bloomStrength.value = b.strength; u.bloomRadius.value = b.radius; u.bloomTintColors.value = b.bloomTintColors; b.fsQuad.material = b.compositeMaterial;
+    R.setRenderTarget(b.renderTargetsHorizontal[0]); R.clear(); b.fsQuad.render(R);
+    R.setClearColor(cc0, a0); R.autoClear = auto;
+  }
+  function draw() {
+    renderer.setRenderTarget(rt); renderer.render(scene, cam);
+    const on = !!bloom?.enabled; if (on) glow(); look.uniforms.glowK.value = on ? 1 : 0;
+    renderer.setRenderTarget(null); screen.render(renderer);
+  }
   function fitCam() {
     if (ORBIT) { cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 52 : 40; cam.updateProjectionMatrix(); return; } // CAMERA.md: landscape 40°, portrait 52°
     const a = innerWidth / innerHeight, h = a < 1 ? VIEW * 1.15 / a : VIEW; // portrait phones: keep ~17 units across
@@ -491,7 +509,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   function resize() {
     fitCam();
     renderer.setSize(innerWidth, innerHeight); drawSky();
-    const pr = renderer.getPixelRatio(); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight);
+    const pr = renderer.getPixelRatio(), w = Math.round(innerWidth * pr), h = Math.round(innerHeight * pr); rt.setSize(w, h); bloom?.setSize(w, h); // (a pixel ratio change comes here too)
     look.uniforms.res.value.set(innerWidth * pr, innerHeight * pr);
   }
 
@@ -656,7 +674,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     cam.updateMatrixWorld(); fv.copy(player.g.position); fv.y += .8; fv.project(cam); // where you are on screen: the focus follows you
     look.uniforms.focus.value.lerp(fv2.set(fv.x * .5 + .5, fv.y * .5 + .5), Math.min(1, dt * 6));
     if (PHONE && (++shadowTick & 1)) renderer.shadowMap.needsUpdate = true; // phones: shadows redrawn every other frame (the lookup follows the map, so nothing swims)
-    composer.render(); placeBubbles();
+    draw(); placeBubbles();
   }
   const ticks = [];
   // ?tune (CAMERA.md §၈): the camera's numbers live; 「JSON」 copies them so they can go back into the doc
@@ -827,5 +845,6 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
+  W.post = { look, rt, bloom, draw }; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
   return W;
 }
