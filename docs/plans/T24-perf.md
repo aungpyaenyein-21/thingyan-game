@@ -82,3 +82,52 @@ Every number below was measured again here before it was taken.
 - `docs/perf/matrix.cjs` (new): during a played stretch (people walking on and off screen, a talk cut, a room and back) every visible object's `matrixWorld` equals a full recomputation at 20 moments; and no occluder is `transparent` at opacity 1, or opaque below 1.
 - `docs/day1b`, `docs/mood`, `docs/crew`, `docs/talkcam` play6 / play7, `docs/day1m`: no new failures (known: Auntie's balcony line framed high, comes and goes). The 🎨 button's three modes and `?q=` work. 0 console errors or warnings.
 - Not measurable here: a real phone. Say so.
+
+## Results (claude/t24-build, built by Opus 5.5)
+
+Commits: `cc9ca92` bench · `2b1bae6` §2 one pass · `6a222c2` §3 controller · `b4a96a5` §4 off-screen bodies · `6825138` + `d60cb4f` §5 opaque until faded · `fc3640f` §6 models merged · `1210f6a` `?v=` chain and sw `y57` · `68a7ec8` matrix.cjs. Not pushed.
+
+### Before / after
+`docs/perf/bench.cjs`, `ROUNDS=2`, e385dd0 (port 8851) and this branch (8852) interleaved in one browser, medians in ms. Desk: 1280×800 at dpr 2, `?q=high&noskip`. Phone-like: 390×844 at dpr 1.5, touch, CPU slowed 4× (no GPU slowdown).
+
+| | before | after | target |
+|---|---|---|---|
+| desk 1-4 lane, frame | 30.5 | **12.6** | ≤ 18.5 |
+| desk 1-7 market, frame | 36.1 | 19.1 | |
+| desk by the tea shop, frame | 37.0 | 17.3 | |
+| desk auto, frame (level) | 24.3 (1) | **8.1** (2) | ≤ 11 |
+| phone home, render | 8.4 | **4.5** | ≤ 11.5 |
+| phone tea shop, render | 13.8 | **7.4** | ≤ 24 |
+| phone home / tea shop, frame | 11.0 / 18.1 | 6.5 / 11.0 | |
+
+This last run had the GPU to itself. Most earlier runs shared it with another agent's headless Chromium, so their desk numbers are about 2× these (the base 1-4 lane read 57-140 ms in them). Each step was therefore judged against the step before, interleaved:
+- §2: 1-4 lane 76 → 32 ms against e385dd0 in the same (shared) run.
+- §3: auto starts at level 2 (pr 1.5). With the CPU slowed 8× it stepped to 3, found frames not 8 % shorter, and went back to 2 for its 60 s hold.
+- §4: phone home render 13.1 → 6.8 ms, tea shop 20.8 → 15.7 (against e385dd0, same run).
+- §5 against §4 (two paired runs, both orders): tea shop 41.3 → 35.3 ms, lane 26.3 → 24.9, market even. Kept for the tea shop. The first fade first cost one 130 ms frame: the shader, and on Metal the blending pipeline made at the first draw. Compiling alone did not remove it; drawing the see-through copies once into a 4 px target like the scene's did. Now the worst frame of the first fade is 50-52 ms, the same as the frames around it, in a run where the median was 24 ms. e385dd0 had no such spike, since it was see-through all along.
+- §6 against §5: draw calls 951 → 732 at the lane, 2242 → 1800 at the market, 2321 → 1864 at the tea shop, with the same triangles. Market 33.5 → 31.8 ms; phone tea shop render 17.1 → 14.5; home 10.1 → 9.2.
+- The petals now reuse one scratch Euler. I found no other per-frame allocations in `frame()` worth the change.
+
+### Checks
+- `docs/perf/look.cjs`: ALL PASS. The old chain is built in the page, and the new pass draws the same frozen frame with the grain off. Mean difference 0.011-0.022 / 255, max 6 (at bloom edges), 0 % of pixels over 8 per channel. Six cases: the 1-4 lane, the 1-7 market (3 faded materials), the 1-11 night lane with lamps, water in the air, the upright phone, and war.html. I looked at them at full size, and at the market, home, stall, tea shop and trishaw before and after §6.
+- `docs/perf/matrix.cjs`: ALL PASS at 20 moments, all with worst difference 0:
+  - 4 lines of 1-8 talked through, with talk cuts;
+  - 1-4 at the market (roofs fading), the stalls, the tea shop and the lane (people walking on and off screen);
+  - 1-11 at night.
+
+  Every visible object's `matrixWorld` matches a full recompute, and no fading material is see-through at 1 or opaque below it. Before §5 the fade part failed at every moment (303-313 materials).
+- `docs/day1b`, run on SwiftShader:
+  - The flow (boy and girl) has 20 failures, the same ones as e385dd0 in a run of its own. Its driver gets stuck at 1-7's 「🛺ကလင် ကလင်! …ဥ」 menu, so everything after 1-7 fails. This is old (PR 82).
+  - lists, branch, steps and phone pass.
+  - One new warning, three's "KHR_parallel_shader_compile extension not supported", came from the prewarm. Fixed in `d60cb4f`: without the extension it compiles at once, at 1 s, while the title is up. Now 0 warnings on both SwiftShader and Metal.
+- `docs/mood`: ALL PASS. `docs/talkcam` play6 / play7 (Metal): ALL PASS.
+- `docs/crew` (GPU): 1 failure, "no friend steps through a wall" (2 of 1904 frames). e385dd0 fails the same check (1 of 781): not new.
+- `docs/day1m`: every part passes when run alone. In a run beside four other checks, "shots phone row8" and "wrong: it finishes" failed; both pass alone, as on §5 and e385dd0.
+- 🎨 modes and `?q=`: auto gives L2, pr 1.5; 「အကောင်းဆုံး」 (high) gives L0, pr 2; lite gives L5, pr 1 with no blur. `?q=off` has no glow at any level. No errors.
+- Console: 0 errors, and no warnings beyond the old three "parameter 'map' has value of undefined" warnings. Those come from `chibi.js:267` and `critters.js:32`; e385dd0 has them too, and T24 does not touch either file.
+
+### Not verified
+- A real phone, and a real 120 Hz screen: the 10 ms skip is checked by reading only, since headless rAF does not run at 120 Hz. The phone-like row slows the CPU only.
+- matrix.cjs does not go into a room and back out. Its 1-11 moments are in the lane at night.
+- The controller's 2-minute climb back to its start. The glb hero (`art/private/` is absent here). war.html beyond look.cjs.
+- `sky.js` still has a comment about the composer's OutputPass; the meaning holds (the dome is linear into the scene target). I left it, since changing it would bump camlab.
