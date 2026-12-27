@@ -2,11 +2,8 @@
 // street pets, water + petal particles, input, camera follow and the frame loop. A zone page builds its own set on top.
 // Lifted from diorama.html (which stays as the art prototype); same look, same numbers.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -43,6 +40,30 @@ const FONT = '"Myanmar Sangam MN","Noto Sans Myanmar",Padauk,sans-serif';
 // camBounds = { x0, x1, z0, z1 }: on a big map the camera centres on you, kept inside this rect; view = default zoom
 // camera: 'iso' (the original fixed orthographic view — war.html until T3) | 'orbit' (T2: perspective, turns in 45° steps, camera.js)
 // surround: { rects } — orbit only: ground, streets running on and a low town outside the island (sky.js createSurround)
+// T24: a loaded model as one mesh per material (and shadow flags), in the model's own space: fewer draw calls. Nodes keep() names
+// stay as they are, with what hangs under them (they move: wheel_*); skinned, morphing or multi-material meshes stay too.
+// A mirrored piece has its triangles turned back. Clones of the result share its geometry.
+export function lump(root, keep = () => false) {
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), groups = new Map(), m = new THREE.Matrix4();
+  const walk = o => { if (o !== root && keep(o)) return; for (const c of [...o.children]) walk(c);
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || o.geometry.morphAttributes.position) return;
+    const g = o.geometry.clone().applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld));
+    if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+    if (m.determinant() < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; }
+    const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
+    if (!groups.has(key)) groups.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, geos: [], src: [] });
+    groups.get(key).geos.push(g); groups.get(key).src.push(o); };
+  walk(root);
+  for (const { mat, cast, recv, geos, src } of groups.values()) {
+    if (geos.length < 2) continue; // one piece: leave it
+    const names = Object.keys(geos[0].attributes).filter(k => geos.every(g => g.attributes[k]));
+    for (const g of geos) { for (const k of Object.keys(g.attributes)) if (!names.includes(k)) g.deleteAttribute(k); g.morphAttributes = {}; g.clearGroups(); }
+    const one = new THREE.Mesh(mergeGeometries(geos), mat); one.castShadow = cast; one.receiveShadow = recv; root.add(one);
+    for (const o of src) o.removeFromParent();
+  }
+  return root;
+}
+
 export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, camClamp = 4, camBounds, view = 15, seed = 20270413, camera = 'iso', surround = null } = {}) {
   const ORBIT = camera === 'orbit';
   let B = bounds ?? { x0: -half, x1: half, z0: -half, z1: half };
@@ -450,17 +471,15 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   document.getElementById('jump')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (!W.frozen) act('jump'); });
   for (const [id, d] of [['rotl', -1], ['rotr', 1]]) { const b = document.getElementById(id); if (!b) continue; b.hidden = !ORBIT; b.addEventListener('pointerdown', e => { e.stopPropagation(); orbit?.rotate(d); }); }
 
-  // ---------- post: bloom -> depth of field round you/grade/grain -> output ----------
-  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q === 'off' ? 0 : 4 });
-  const composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, cam));
+  // ---------- post (T24): the scene into one target -> the glow from it -> one pass to the screen: depth of field round you, + glow, grade, grain, sRGB ----------
+  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q === 'off' ? 0 : 4, resolveDepthBuffer: false });
   // orbit sees bulbs, lamps and white walls up close: a higher threshold and a tighter radius, or they bloom into blobs (T2 review)
-  const bloom = Q !== 'off' ? new UnrealBloomPass(new THREE.Vector2(1, 1), ORBIT ? .35 : .5, ORBIT ? .2 : .45, ORBIT ? 1.6 : 1.25) : null; if (bloom) composer.addPass(bloom);
+  const bloom = Q !== 'off' ? new UnrealBloomPass(new THREE.Vector2(1, 1), ORBIT ? .35 : .5, ORBIT ? .2 : .45, ORBIT ? 1.6 : 1.25) : null; // (the addon for its targets and materials; glow() runs its steps but the last)
   if (bloom && Q === 'low') { const set = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => set(Math.round(w / 2), Math.round(h / 2)); }
-  const look = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, focus: { value: new THREE.Vector2(.5, .52) }, blur: { value: Q === 'off' ? 0 : 5.0 }, sat: { value: ORBIT ? .9 : 1.07 } },
+  const look = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+    uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, glowK: { value: bloom ? 1 : 0 }, res: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, focus: { value: new THREE.Vector2(.5, .52) }, blur: { value: Q === 'off' ? 0 : 5.0 }, sat: { value: ORBIT ? .9 : 1.07 }, grain: { value: .022 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res, focus; uniform float time, blur, sat; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse, tBloom; uniform vec2 res, focus; uniform float time, blur, sat, glowK, grain; varying vec2 vUv;
       void main(){
         float d = length((vUv - focus) * vec2(res.x / res.y, 1.));
         float r = smoothstep(.15, .6, d) * blur;                // sharp round you, softening the further away it is
@@ -471,18 +490,41 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
           for (int i = 0; i < 16; i++) { float fi = float(i); float a = fi * 2.39996; vec2 o = vec2(cos(a), sin(a)) * sqrt((fi + .5) / 16.) * r / res; col += texture2D(tDiffuse, vUv + o); }
           c = col.rgb / 16.;
         }
+        vec4 g = texture2D(tBloom, vUv); c += glowK * g.rgb * g.a;  // the glow (UnrealBloomPass's composite, as its additive blend took it: rgb × alpha); after the blur now, it is wide and soft already
         float l = dot(c, vec3(.2126, .7152, .0722));
         c = mix(vec3(l), c, sat);                                 // PALETTE: an April world, a little faded (orbit mode .9); the water is brighter than 1 going in, so it still reads
         c += vec3(.018, .004, .03) * (1. - smoothstep(0., .5, l)); // lilac lift in the darks (lo-fi)
         float v = smoothstep(.98, .35, length((vUv - .5) * vec2(1.15, 1.)));
         c *= mix(.84, 1., v);                                     // warm vignette
         float n = fract(sin(dot(vUv * res + time * 61.7, vec2(12.9898, 78.233))) * 43758.5453);
-        c += (n - .5) * .022;                                     // film grain
-        gl_FragColor = vec4(c, 1.);
+        c += (n - .5) * grain;                                    // film grain
+        gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }`,
   });
-  composer.addPass(look);
-  composer.addPass(new OutputPass());
+  look.uniforms.tDiffuse.value = rt.texture; if (bloom) look.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture; // (after the material is made: a cloned uniform would lose a target's texture)
+  const screen = new FullScreenQuad(look), cc0 = new THREE.Color();
+  function glow() { // UnrealBloomPass.render without its last step, the additive blend back into the scene target (a second full MSAA load and resolve): the scene target is not bound here at all
+    const b = bloom, R = renderer, auto = R.autoClear, a0 = R.getClearAlpha(); R.getClearColor(cc0); R.autoClear = false; R.setClearColor(b.clearColor, 0);
+    b.highPassUniforms.tDiffuse.value = rt.texture; b.highPassUniforms.luminosityThreshold.value = b.threshold; b.fsQuad.material = b.materialHighPassFilter;
+    R.setRenderTarget(b.renderTargetBright); R.clear(); b.fsQuad.render(R);
+    let src = b.renderTargetBright;
+    for (let i = 0; i < b.nMips; i++) {
+      const m = b.separableBlurMaterials[i]; b.fsQuad.material = m;
+      m.uniforms.colorTexture.value = src.texture; m.uniforms.direction.value = UnrealBloomPass.BlurDirectionX; R.setRenderTarget(b.renderTargetsHorizontal[i]); R.clear(); b.fsQuad.render(R);
+      m.uniforms.colorTexture.value = b.renderTargetsHorizontal[i].texture; m.uniforms.direction.value = UnrealBloomPass.BlurDirectionY; R.setRenderTarget(b.renderTargetsVertical[i]); R.clear(); b.fsQuad.render(R);
+      src = b.renderTargetsVertical[i];
+    }
+    const u = b.compositeMaterial.uniforms; u.bloomStrength.value = b.strength; u.bloomRadius.value = b.radius; u.bloomTintColors.value = b.bloomTintColors; b.fsQuad.material = b.compositeMaterial;
+    R.setRenderTarget(b.renderTargetsHorizontal[0]); R.clear(); b.fsQuad.render(R);
+    R.setClearColor(cc0, a0); R.autoClear = auto;
+  }
+  function draw() {
+    renderer.setRenderTarget(rt); renderer.render(scene, cam);
+    const on = !!bloom?.enabled; if (on) glow(); look.uniforms.glowK.value = on ? 1 : 0;
+    renderer.setRenderTarget(null); screen.render(renderer);
+  }
   function fitCam() {
     if (ORBIT) { cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 52 : 40; cam.updateProjectionMatrix(); return; } // CAMERA.md: landscape 40°, portrait 52°
     const a = innerWidth / innerHeight, h = a < 1 ? VIEW * 1.15 / a : VIEW; // portrait phones: keep ~17 units across
@@ -491,26 +533,30 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   function resize() {
     fitCam();
     renderer.setSize(innerWidth, innerHeight); drawSky();
-    const pr = renderer.getPixelRatio(); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight);
+    const pr = renderer.getPixelRatio(), w = Math.round(innerWidth * pr), h = Math.round(innerHeight * pr); rt.setSize(w, h); bloom?.setSize(w, h); // (a pixel ratio change comes here too)
     look.uniforms.res.value.set(innerWidth * pr, innerHeight * pr);
   }
 
   // ---------- loop ----------
   const RIGHT = new THREE.Vector3(1, 0, -1).normalize(), UP = new THREE.Vector3(-1, 0, -1).normalize(), oR = new THREE.Vector3(), oF = new THREE.Vector3();
-  const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v3 = new THREE.Vector3(), fv = new THREE.Vector3(), fv2 = new THREE.Vector2();
+  const tmp = new THREE.Matrix4(), eu = new THREE.Euler(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v3 = new THREE.Vector3(), fv = new THREE.Vector3(), fv2 = new THREE.Vector2();
   const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   const clock = new THREE.Clock(); let T = 0;
   const ndc = new THREE.Vector3();
   const DTMAX = +(P.get('dt') || 1 / 30); // longest step per frame (?dt= lets a very slow test browser keep time)
-  // adaptive quality: when frames stay slow (under ~33 fps), step down; when there's room again (over ~52 fps), step back up.
+  // adaptive quality (T24): auto starts at pixel ratio 1.5 (level 2) on a desktop too and never climbs above where it started.
+  // Below 45 fps it steps down while only sharpness goes (levels 0-2 → 3), below 33 fps after that. A step down that does not make
+  // frames 8 % shorter means quality was not the limit (a phone saving power runs at 30 fps whatever it draws): back up, hold 60 s.
+  // With room again (over ~52 fps) it climbs back towards its start, one try every 2 minutes.
   // Sharpness goes first in small steps (on a phone screen 2x vs 1.5x is hard to see), then the soft distance, then shadow
   // detail, and only at the very end the glow and the shadows — they are most of the look. ?q= or the ရုပ်ထွက် button pins it.
   const LEVELS = [ // [pixel ratio cap, distance blur, shadow map, bloom, shadows]
     [2, 1, 2048, 1, 1], [1.75, 1, 2048, 1, 1], [1.5, 1, 2048, 1, 1], [1.25, 1, 2048, 1, 1],
     [1.25, 0, 2048, 1, 1], [1, 0, 1024, 1, 1], [1, 0, 1024, 0, 1], [1, 0, 1024, 0, 0]];
-  const AQ = { lvl: -1, t: -5, sum: 0, n: 0, ups: 0 };
+  const AQ = { lvl: -1, t: -5, sum: 0, n: 0, start: 0, from: -1, prev: 0, hold: 0, up: 0 };
   let blurBase = 0;
   const PHONE0 = ORBIT ? 2 : 1; // a phone starts here: orbit sees to the horizon, so pixel ratio ≤ 1.5 from the start
+  const START = PHONE ? PHONE0 : 2; // T24: a desktop too (an M1 dropped to about that by itself; now it is there from the first frame)
   function setLevel(l) {
     l = THREE.MathUtils.clamp(l, 0, LEVELS.length - 1); if (l === AQ.lvl) return;
     const [pr, blur, map, glow, shade] = LEVELS[l];
@@ -523,8 +569,8 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
   function setGfx(m) { // 'auto' | 'high' | 'lite'
     GFX = m; try { localStorage.setItem('thingyan.gfx', m); } catch {}
-    AQ.t = -2; AQ.sum = AQ.n = AQ.ups = 0;
-    setLevel(m === 'high' ? 0 : m === 'lite' ? 5 : PHONE ? PHONE0 : 0); gfxLabel();
+    AQ.t = -2; AQ.sum = AQ.n = AQ.up = AQ.hold = 0; AQ.from = -1;
+    setLevel(AQ.start = m === 'high' ? 0 : m === 'lite' ? 5 : START); gfxLabel();
   }
   const gfxBtn = document.getElementById('gfx'), GFX_NAME = { auto: 'အလိုအလျောက်', high: 'အကောင်းဆုံး', lite: 'ဘက်ထရီချွေ' };
   const gfxLabel = () => { if (gfxBtn) gfxBtn.textContent = '🎨 ' + GFX_NAME[GFX]; };
@@ -533,16 +579,22 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     gfxBtn.addEventListener('pointerdown', e => e.stopPropagation());
     gfxBtn.addEventListener('click', e => { e.stopPropagation(); setGfx({ auto: 'high', high: 'lite', lite: 'auto' }[GFX]); });
   }
-  setLevel(GFX === 'lite' ? 5 : PHONE && GFX !== 'high' ? PHONE0 : 0); gfxLabel();
+  setLevel(AQ.start = GFX === 'lite' ? 5 : GFX === 'auto' ? START : PHONE && GFX !== 'high' ? PHONE0 : 0); gfxLabel(); // (?q= pins: fixed, as before)
   function adapt(raw) {
     if (GFX !== 'auto' || document.hidden || raw > .5) return; // a long hitch is loading, not the scene
-    AQ.t += raw; if (AQ.t < 0) return; AQ.sum += raw; AQ.n++;
+    AQ.up += raw; AQ.hold -= raw; AQ.t += raw; if (AQ.t < 0) return; AQ.sum += raw; AQ.n++;
     if (AQ.t < 3) return;
     const avg = AQ.sum / AQ.n; AQ.t = AQ.sum = AQ.n = 0;
-    if (avg > 1 / 33) { setLevel(AQ.lvl + 1); AQ.t = -1; }
-    else if (avg < 1 / 52 && AQ.lvl > 0 && AQ.ups < 3) { AQ.ups++; setLevel(AQ.lvl - 1); AQ.t = -3; } // a few tries back up, then settle
+    if (AQ.from >= 0) { const from = AQ.from; AQ.from = -1; if (avg > AQ.prev * .92) { setLevel(from); AQ.hold = 60; AQ.t = -1; return; } } // the last step down did not help
+    if (avg > (AQ.lvl < 3 ? 1 / 45 : 1 / 33) && AQ.hold <= 0 && AQ.lvl < LEVELS.length - 1) { AQ.prev = avg; AQ.from = AQ.lvl; setLevel(AQ.lvl + 1); AQ.t = -1; }
+    else if (avg < 1 / 52 && AQ.lvl > AQ.start && AQ.up > 120) { AQ.up = 0; setLevel(AQ.lvl - 1); AQ.t = -3; } // towards the start again, every 2 minutes at most
   }
-  function frame() {
+  const SKIP = !P.has('noskip'); let drawn = 0; // T24: screens over 100 Hz draw every other frame (120 → 60, 144 → 72; 90 Hz as it is) · ?noskip (docs/perf/bench.cjs)
+  // T24: three still walks an off body's whole subtree when its parent forces an update (the flag spares only the body's own matrix):
+  // an off-screen body skips it all. talk.js turns the flag on before it measures one, so its numbers are fresh.
+  const O3 = THREE.Object3D.prototype.updateMatrixWorld; function skipOff(force) { if (this.matrixWorldAutoUpdate) O3.call(this, force); }
+  function frame(now) {
+    if (SKIP && now - drawn < 10) return; drawn = now;
     if (W.paused) { clock.getDelta(); return; } // a full-screen view (the tea brewing) covers the town: don't draw it underneath
     const raw = clock.getDelta(), dt = Math.min(raw, DTMAX); T += dt; adapt(raw);
     const player = W.player, pa = player.anim;
@@ -589,7 +641,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       c.cool -= dt;
       let on = c === player;
       if (!on && c.g.visible) { ndc.copy(c.g.parent === scene ? c.g.position : c.g.getWorldPosition(v3)).project(cam); on = ndc.x > -1.2 && ndc.x < 1.2 && ndc.y > -1.3 && ndc.y < 1.5; }
-      if (on !== c.on) { c.on = on; c.ch.body.visible = c.ch.blob.visible = on; c.ch.body.matrixWorldAutoUpdate = on; if (!on) { c.ch.bucket.visible = false; if (c.ch.hang) c.ch.hang.visible = false; } }
+      if (on !== c.on) { c.on = on; c.ch.body.visible = c.ch.blob.visible = on; c.ch.body.matrixWorldAutoUpdate = on; c.ch.body.updateMatrixWorld = skipOff; if (!on) { c.ch.bucket.visible = false; if (c.ch.hang) c.ch.hang.visible = false; } }
       if (on) c.anim.update(dt); else c.anim.skip(dt);
     }
 
@@ -632,7 +684,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         const p = pet[i]; p.s += dt;
         p.p.y -= dt * .45; p.p.x += Math.sin(p.s * 1.7) * dt * .35; p.p.z += Math.cos(p.s * 1.3) * dt * .25;
         if (p.p.y < .08) { p.p.y = .08; if (p.s > 30) { p.p.copy(flowerSpots[(rnd() * flowerSpots.length) | 0]); p.s = 0; } }
-        q.setFromEuler(new THREE.Euler(p.p.y > .1 ? p.s * 2 : -Math.PI / 2, p.s, 0));
+        q.setFromEuler(eu.set(p.p.y > .1 ? p.s * 2 : -Math.PI / 2, p.s, 0)); // (T24: one scratch Euler, not one per petal a frame)
         petals.setMatrixAt(i, tmp.compose(p.p, q, sc.setScalar(1)));
       }
       petals.instanceMatrix.needsUpdate = true; q.identity();
@@ -656,7 +708,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     cam.updateMatrixWorld(); fv.copy(player.g.position); fv.y += .8; fv.project(cam); // where you are on screen: the focus follows you
     look.uniforms.focus.value.lerp(fv2.set(fv.x * .5 + .5, fv.y * .5 + .5), Math.min(1, dt * 6));
     if (PHONE && (++shadowTick & 1)) renderer.shadowMap.needsUpdate = true; // phones: shadows redrawn every other frame (the lookup follows the map, so nothing swims)
-    composer.render(); placeBubbles();
+    draw(); placeBubbles();
   }
   const ticks = [];
   // ?tune (CAMERA.md §၈): the camera's numbers live; 「JSON」 copies them so they can go back into the doc
@@ -720,7 +772,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     for (const m of statics.slice(n0)) {
       if (Array.isArray(m.material)) continue;
       let c = own.get(m.material);
-      if (!c) { c = m.material.clone(); c.transparent = true; c.userData.base = m.material; if (m.material.userData.near) furniture(c); own.set(m.material, c); } // clone() drops the near-fade hook: put it back
+      if (!c) { c = m.material.clone(); c.userData.base = m.material; if (m.material.userData.near) furniture(c); own.set(m.material, c); } // clone() drops the near-fade hook: put it back
       m.material = c; box.expandByObject(m);
     }
     occluders.push({ box, mats: [...own.values()], a: 1 }); return r;
@@ -732,9 +784,26 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       if (!hit && w) { RAY.origin.set(w.x, w.y + .3, w.z); hit = between(o.box); }
       const want = hit ? (orbit?.tune.fade ?? .2) : 1; if (o.a === want) continue;
       o.a += (want - o.a) * Math.min(1, dt * 7); if (Math.abs(o.a - want) < .01) o.a = want;
-      for (const c of o.mats) { c.opacity = o.a; c.depthWrite = o.a > .95; }
+      for (const c of o.mats) fadeTo(c, o.a);
     }
   }
+  // T24: a fading material is see-through only while it is below 1 (an opaque one is drawn once, front to back, and early-z
+  // skips what it hides). The see-through switch changes its shader (three's OPAQUE define), so it is set only when it changes.
+  // ...and so that switch does not stall the first fade (~110 ms here: the shader, and on Metal the blending pipeline made at the
+  // first draw), the see-through variants are made ahead: see-through copies (kept, so their programs stay in three's cache) are
+  // compiled off the frame where the browser can (KHR_parallel_shader_compile), then drawn once with the town into a 4 px target
+  // like the scene's, between two frames. W.fades: more (main.js, the market roofs).
+  const warm = new THREE.Group(), warmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: rt.samples });
+  function prewarm(mats, root = scene) {
+    const want = new Set(mats.filter(m => !m.transparent)), seen = new Set(), add = new THREE.Scene();
+    root.traverse(o => { const m = o.material; if (!o.isMesh || !want.has(m) || seen.has(m)) return; seen.add(m);
+      const c = m.clone(); c.transparent = true; c.opacity = .5; c.depthWrite = false; if (m.userData.near) furniture(c);
+      const d = new THREE.Mesh(o.geometry, c); d.receiveShadow = o.receiveShadow; d.frustumCulled = false; add.add(d); });
+    if (!seen.size) return; renderer.setRenderTarget(rt); const done = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(add, cam, scene) : Promise.resolve(renderer.compile(add, cam, scene)); renderer.setRenderTarget(null); // (without the extension three warns; then at once, while the title is up)
+    done.then(() => { scene.add(add); renderer.setRenderTarget(warmRT); renderer.render(scene, cam); renderer.setRenderTarget(null); scene.remove(add); warm.add(add); }).catch(() => {});
+  }
+  setTimeout(() => prewarm([...occluders.flatMap(o => o.mats), ...(W.fades ?? [])]), 1000);
+  function fadeTo(c, a) { c.opacity = a; c.depthWrite = a > .95; const t = a < 1 || !!c.userData.base?.transparent; if (c.transparent !== t) { c.transparent = t; c.needsUpdate = true; } }
   // hero buildings (T2): build() puts up a code-built stand-in at once; the Blender .glb (art/buildings.py) replaces it when it
   // arrives — never awaited, so the town opens as fast as before. Both fade like an occluder. place = where the .glb origin goes.
   const gltf = new GLTFLoader();
@@ -747,7 +816,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     scene.updateMatrixWorld(true);
     for (const c of added) c.traverse(m => {
       if (!m.isMesh || Array.isArray(m.material)) return;
-      let k = own.get(m.material); if (!k) { k = m.material.clone(); k.transparent = true; k.userData.base = m.material; if (m.material.userData.near) furniture(k); own.set(m.material, k); }
+      let k = own.get(m.material); if (!k) { k = m.material.clone(); k.userData.base = m.material; if (m.material.userData.near) furniture(k); own.set(m.material, k); }
       m.material = k; occ.box.expandByObject(m);
     });
     occ.mats = [...own.values()];
@@ -757,15 +826,15 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         if (!m.isMesh) return;
         const src = m.material; let k = mats.get(src);
         if (!k) { // Blender gives PBR; the town is flat-shaded Lambert — and a 'window' keeps the town's window colour so it glows at dusk
-          k = new THREE.MeshLambertMaterial({ color: src.name === 'window' ? win.color : src.color, map: src.map, flatShading: !src.map, side: src.side, transparent: true });
+          k = new THREE.MeshLambertMaterial({ color: src.name === 'window' ? win.color : src.color, map: src.map, flatShading: !src.map, side: src.side });
           k.userData.base = src.name === 'window' ? win : k.clone(); mats.set(src, k);
         }
         m.material = k; m.castShadow = m.receiveShadow = true;
       });
       for (const c of added) c.removeFromParent();
       scene.add(s); s.updateMatrixWorld(true); occ.box.setFromObject(s); occ.mats = [...mats.values()];
-      for (const k of occ.mats) { if (k.userData.base.emissive) k.emissive.copy(k.userData.base.emissive); k.opacity = occ.a; k.depthWrite = occ.a > .95; }
-      W.onHero?.(url, s);
+      for (const k of occ.mats) { if (k.userData.base.emissive) k.emissive.copy(k.userData.base.emissive); fadeTo(k, occ.a); }
+      lump(s); prewarm(occ.mats, s); W.onHero?.(url, s);
     }).catch(e => console.warn('hero: keeping the stand-in for', url, e.message));
     return r;
   }
@@ -796,7 +865,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         const sq = near ? 16 : 8; /* thin furniture: bigger squares, fewer draw calls */
         key = `vc${near}${mt.flatShading ? 'f' : ''}${mt.side}${flags}|` + (o ?? `${Math.floor(ctr.x / sq)},${Math.floor(ctr.z / sq)}`);
         const fam = `${near}${mt.flatShading}${mt.side}` + (o ?? '');
-        const vm = vcMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: mt.flatShading, side: mt.side, transparent: o !== undefined }));
+        const vm = vcMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: mt.flatShading, side: mt.side }));
         if (o !== undefined && !occluders[o].mats.includes(vm)) { vm.userData.base = {}; occluders[o].mats.push(vm); }
         const n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) mt.color.toArray(col, i * 3);
         g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -827,5 +896,6 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
+  W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
   return W;
 }

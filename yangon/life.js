@@ -5,9 +5,9 @@
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL } from '../world.js?v=34';
+import { PAL, lump } from '../world.js?v=35';
 import { has, hang, place } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
-import { ROAD, glbTrishaw } from './set.js?v=39';
+import { ROAD, glbTrishaw } from './set.js?v=40';
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
@@ -157,7 +157,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   // art/<name>.glb (sources in art/src/props.blend), cloned per use; null if it's missing (the code-built one stays)
   const glbs = {};
   const loadGlb = name => (glbs[name] ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(`../art/${name}.glb`, import.meta.url).href))
-    .then(gl => gl.scene, e => { console.warn(`${name}.glb not loaded; code-built`, e?.message || e); return null; }))
+    .then(gl => lump(gl.scene), e => { console.warn(`${name}.glb not loaded; code-built`, e?.message || e); return null; })) // T24: one mesh per material
     .then(src => { if (!src) return null; const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); return m; });
   // ---------- the YBS bus (yellow, 2017–) westbound in the kerb lane: stops, the conductor calls, people get on and off ----------
   const BUS = { len: 4.6, lane: ROAD.west[0], speed: 2.4, wait: 0, stopped: false, away: 2, boarding: 0, alight: false };

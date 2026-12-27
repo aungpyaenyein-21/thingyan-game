@@ -4,24 +4,24 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=7'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=34';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=39';
+import { createWorld, PAL, SKINS } from '../world.js?v=35';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=40';
 import { createHud, play } from './hud.js?v=11';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=18';
-import { buildRooms } from './rooms.js?v=27';
+import { buildRooms } from './rooms.js?v=28';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=41';
+import { startLife } from './life.js?v=42';
 import { createSound } from '../sound.js?v=3';
 import { makeCast, earBlush } from '../cast.js?v=28';
 import { createCarry, ITEMS } from '../carry.js?v=4';
 import { makeBike, seatOn } from '../bike.js?v=3';
 import { load as loadSave, save as store, fresh } from './save.js?v=22';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=21';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=22';
 import { createStory, GOALS, NIGHT } from './story.js?v=15';
 import { createMandat } from './mandat.js?v=3';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
-import { createList } from './list.js?v=6';
+import { createList } from './list.js?v=7';
 import { createActs } from './acts.js?v=7';
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=2';
@@ -35,7 +35,7 @@ const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: 
   { x0: -150, x1: BOUNDS.x0, z0: 12.2, z1: 13, c: PAL.walk }, { x0: 34, x1: 150, z0: 12.2, z1: 13, c: PAL.walk },
   { x0: 11.8, x1: 14.2, z0: 37, z1: 150, c: PAL.road }] } });
 const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = W;
-const L = buildSet(W);
+const L = buildSet(W); W.fades = L.roofFade; // T24: prewarmed with the occluders
 const ROOMS = buildRooms(W); // the tea shop, the tailor's, the barber's off the street; home on the lane
 const hud = createHud(W);
 { const cin = hud.cinematic; hud.cinematic = on => { cin(on); document.body.classList.toggle('cine', !!on); }; } // T5b: a cinematic (the Prologue, every story line) hides the HUD on every screen, not only phones (yangon.html body.cine)
@@ -694,13 +694,13 @@ function goalsAt() {
 hud.initMap(AREAS.map(a => ({ ...a, label: a.short })), [{ x0: BOUNDS.x0, x1: BOUNDS.x1, z0: 6.6, z1: 12.2 }, { x0: 11.8, x1: 14.2, z0: 13.0, z1: BOUNDS.z1 }], BOUNDS);
 
 // ---------- the ward's own ticks: the vendor's call, the gang at play, lamps, shutters, the market roofs, the sound ----------
-let roofA = 1, wasClosed = null, lampK = -1;
+let roofA = 1, roofA0 = 1, wasClosed = null, lampK = -1;
 const KIDS_AT = V(2.6, 1.9);
 W.tick((dt, T) => {
   const p = hero.g.position;
   VD.callT -= dt; if (VD.callT < 0 && vendor.g.visible) { call.visible = !call.visible; VD.callT = call.visible ? 2.6 : 5 + rnd() * 3; if (call.visible && !vendor.anim.one) vendor.anim.play('call'); }
-  const inMarket = !inside && p.x < 11.8 && p.z > 13.0; roofA += ((inMarket ? .15 : 1) - roofA) * Math.min(1, dt * 4);
-  for (const m of L.roofFade) { m.opacity = roofA; m.depthWrite = roofA > .95; }
+  const inMarket = !inside && p.x < 11.8 && p.z > 13.0; roofA += ((inMarket ? .15 : 1) - roofA) * Math.min(1, dt * 4); if (Math.abs(roofA - (inMarket ? .15 : 1)) < .01) roofA = inMarket ? .15 : 1;
+  if (roofA !== roofA0) { roofA0 = roofA; for (const m of L.roofFade) W.fadeTo(m, roofA); } // T24: see-through only while fading
   const lit = THREE.MathUtils.clamp((W.dusk() - .7) / .3, 0, 1) * (.5 + .5 * W.night());
   if (Math.abs(lit - lampK) > .005) { lampK = lit; const bk = W.orbit ? .55 : 1; L.lamp.bulb.color.setRGB(.85 + 2.0 * lit * bk, .82 + 1.5 * lit * bk, .77 + .6 * lit * bk); L.lamp.glow.opacity = .5 * lit; }
   const shut = W.night() > .3; if (shut !== wasClosed) { wasClosed = shut; for (const n of [vendor, frondMan, mohingaLady, betelMan, phoneGirl]) n.g.visible = !shut; call.visible = false; for (const sh of L.shutters) sh.visible = shut; }
