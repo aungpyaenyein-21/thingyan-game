@@ -43,7 +43,8 @@ const $ = id => document.getElementById(id);
 const inside = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 
 // hud: yangon/hud.js · S: the save · opts.out(): Mum's call when you step out of range (main.js says the line)
-export function createDay(W, hud, S, { out = () => {}, busy = () => false } = {}) {
+export function createDay(W, hud, S, opts = {}) {
+  const { out = () => {}, busy = () => false } = opts;
   const { THREE } = W;
   let at = null, poly = RANGES[S.day] ?? null, watching = false, steer = null, outFn = null, skyTo = null, skyNow = 0, hour = null;
   const last = new THREE.Vector3(), mid = new THREE.Vector3(), tmp = new THREE.Vector3();

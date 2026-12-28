@@ -7,7 +7,8 @@ const KEY = 'thingyan.v6', OLD = ['thingyan.day1.v2'];
 // day: 1–4 · step: the scene you're in, or for 1-4 … 1-8 the next activity (you're roaming) — 'pro' · '1-1' … '1-11' · 'done' (the day card is up)
 // parts: what's up on the mandat (mandat.js PARTS) · got: today's mission items, delivered to the lot but not lifted yet
 // night: what you answered each night ('yes' | 'dots') · name: {နာမည်} · listed: May Thu's list has been shown (1-2)
-export const fresh = () => ({ v: 70, day: 1, step: 'pro', girl: false, parts: [], got: [], night: [], name: 'မောင်မောင်', listed: false, look: { ...LOOK0 } });
+// T26: mode 'easy' | 'normal' (asked: the card has asked) · marks: { '1-4': 1..3, … } the best flowers per mission · marbles: the ids found (marbles.js) · photo: the finished pandal (a small jpeg data URL) · replay: the mission being tried again from the end card (A5)
+export const fresh = () => ({ v: 70, day: 1, step: 'pro', girl: false, parts: [], got: [], night: [], name: 'မောင်မောင်', listed: false, look: { ...LOOK0 }, mode: 'normal', asked: false, marks: {}, marbles: [], photo: '', replay: null });
 export function load() {
   let S = fresh();
   try {

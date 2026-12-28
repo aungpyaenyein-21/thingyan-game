@@ -21,7 +21,7 @@ import { createStory, GOALS, NIGHT } from './story.js?v=16';
 import { createMandat } from './mandat.js?v=3';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
-import { createList } from './list.js?v=8';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=8';
 import { createActs } from './acts.js?v=7';
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=2';
@@ -45,6 +45,7 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 
 // ---------- save + the day ----------
 const S = loadSave(); debugStart(S);
+if (DEBUG) S.mode = new URLSearchParams(location.search).get('mode') === 'easy' ? 'easy' : 'normal'; // T26: checks play normal unless they ask
 const save = () => store(S);
 const day = createDay(W, hud, S, { out: () => story.play('out'), busy: () => !!story?.playing });
 
@@ -643,7 +644,7 @@ const ACTS = {
   '1-7': { who: 'kozaw', label: 'မီးကြိုး — ကိုဇော်', at: () => V(L.LIGHTS.x, L.LIGHTS.z), r: 3.6, stage: () => m3.marks(), mission: m3.mission, cleanup: m3.cleanup },
   '1-8': { who: 'grocer', label: 'စက္ကူအလံ — ကုန်စုံဆိုင်', at: () => V(L.GROCER.x, L.GROCER.z), r: 3.0, press: false, stage: () => SHOP.marks() },
 };
-const acts = createActs({ S, hud, day, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)] });
+const acts = createActs({ S, hud, day, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)], list, save, time: () => W.time() });
 
 // ---------- what you can do, where (E prompts; goal() = the goal marker points here) ----------
 const homeOk = () => ['1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-11'].includes(S.step) && !acts.running;
@@ -779,5 +780,10 @@ if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2
   },
   choose(k) { const b = k === 'later' ? $('mclose') : $('mlist').querySelectorAll('button')[m1.debug.right ?? 0]; if (k === 'dots') $('mlist').querySelectorAll('button')[1]?.click(); else b?.click(); } }; // the menus: 'later' = 「ခဏ」 · 'now' / 'yes' = the first button (1-4's cart: the right one) · 'dots' = the second
 if (S.step !== 'pro') $('title').classList.add('gone'); // pro keeps the page's 「သင်္ကြန်ပွဲ」 title; scene11 shows the day's card itself
+/* T26 A1: a fresh save asks the level once, before the prologue (under ?debug only with ?askmode) */
+const askMode = () => new Promise(r => { const m = $('mode'); m.hidden = false; m.querySelector('button').focus({ preventScroll: true });
+  for (const b of m.querySelectorAll('button')) b.onclick = e => { e.stopPropagation(); S.mode = b.dataset.mode; S.asked = true; save(); m.hidden = true; r(); }; });
+$('mode').addEventListener('pointerdown', e => e.stopPropagation());
+(S.step === 'pro' && !S.asked && (!DEBUG || new URLSearchParams(location.search).has('askmode')) ? askMode() : Promise.resolve()).then(() =>
 ({ pro: scenePro, '1-1': scene11, '1-2': scene12, '1-3': scene13, '1-4': () => arm('1-4'), '1-5': () => arm('1-5'), '1-6': () => arm('1-6'), '1-7': () => arm('1-7'), '1-8': () => arm('1-8'), '1-9': () => arm('1-9'),
-  '1-10': scene110, '1-11': scene111, done: () => day.card('ရက် ၂ — မကြာခင်') })[S.step]?.();
+  '1-10': scene110, '1-11': scene111, done: () => day.card('ရက် ၂ — မကြာခင်') })[S.step]?.());

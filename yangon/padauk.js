@@ -94,7 +94,7 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
     phoekyaw.anim.setLoop('idle'); stage(done);
   }
   async function mission(ctx) {
-    Object.assign(M, { on: true, phase: 'lift', hits: 0, misses: 0 }); stage(false);
+    Object.assign(M, { on: true, phase: 'lift', hits: 0, misses: 0, resets: 0 }); stage(false);
     roam(GOAL.lift); await ctx.press('မ', () => LIFT);
     hud.cinematic(true); M.phase = 'carry'; L.LADDER_WALL.visible = false; carried.visible = true;
     put(hero, LIFT.x - .35, LIFT.z, Math.PI); crew.put(ngazwe, LIFT.x + .35, LIFT.z); face(ngazwe, V(LIFT.x + .35, LIFT.z - 1)); W.snapCam();
@@ -110,13 +110,16 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
     W.orbit?.focus(V(FOOT.x, FOOT.z + .2, 1.75), { dist: 4.0, az: -1.45, elev: .2, t: .8 }); // from the yard's west side, side on (south of the swing): him and, the tree drawn solid now, the blossoms above him
     await lift(TOP, 'climb'); hero.anim.setLoop('onladder');
     M.phase = 'pick'; day.goal(GOAL.pick(0));
-    if (fast()) { M.hits = 3; day.goal(GOAL.pick(3)); } /* (zone.fast, the day-flow checks: no game to play) */ else await new Promise(res => hud.timing({ title: 'ရွှေရောင်ထဲ ရောက်တုန်း နှိပ်', need: 3, band: .32, tighten: .85, faster: 1.1, widen: 1.15,
+    const LEVEL = ctx.easy ? { band: .40, tighten: .85, faster: 1.1, widen: 1.15, hold: 1.2 } : { band: .26, tighten: .8, faster: 1.2, widen: 1, within: 6, hold: 1.2 }; // (hold: a miss sways the branch 1.2 s, the cursor stops; the count starts again twice at most) // T26 A3: easy keeps T23c's help (wider: a miss widens it) · normal: a hit narrows and quickens it, a miss doesn't widen it, 3 hits inside 6 presses or the count starts again
+    if (fast()) { M.hits = 3; day.goal(GOAL.pick(3)); } /* (zone.fast, the day-flow checks: no game to play) */ else await new Promise(res => hud.timing({ title: 'ရွှေရောင်ထဲ ရောက်တုန်း နှိပ်', need: 3, ...LEVEL,
+      onReset: () => { M.hits = 0; M.resets = (M.resets ?? 0) + 1; day.goal(GOAL.pick(0)); hud.toast('အစက ပြန်ရေမယ် — ၆ ခါထဲမှာ ၃ ခါ'); },
       onHit: () => { M.hits++; hero.anim.play('pluck'); day.goal(GOAL.pick(M.hits)); petals(V(FOOT.x + .35, FOOT.z + .55, 1.95), 5);
         const n = M.hits; setTimeout(() => { if (M.phase !== 'pick' || M.hits !== n) return; hero.anim.glanceDir = -1; hero.anim.play('glance'); hero.anim.face('joy', 1.6); }, 1400); }, /* a happy look round over his right shoulder, to the camera and the friends (real time: the world stands still while the game is open) */
       onMiss: () => { M.misses++; sway(); }, onDone: res }));
     await wait(1.0); await lift(0, 'climb'); solidTree(false); hero.anim.back = false; hero.anim.setLoop('idle'); W.lift = 0; put(hero, FOOT.x, FOOT.z - .9, Math.PI);
     if (hero.ch.blossom) hero.ch.blossom.visible = true; M.phase = 'done'; W.gait = null; W.orbit?.release();
-    return { done: 'done' };
+    const n = M.misses; // T26 A2: no miss / one or two / more
+    return { done: 'done', mark: n ? n > 2 ? 1 : 2 : 3, why: n ? `လွဲ ${'၀၁၂၃၄၅၆၇၈၉'[Math.min(n, 9)]}${n > 9 ? '+' : ''} ခါ` : 'တစ်ခါမှ မလွဲဘူး' };
   }
   const cues = {
     followHtoo,
@@ -131,6 +134,6 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
     house: { target: V(L.DAD.x, L.DAD.z + .8, .9), dist: 3.4, az: .55, elev: .45 }, // from the north-east, over the arc: his face three-quarter on
   };
   const spot = { auto: true, at: () => M.follow === 'htoo' ? htoo.g.position : L.DAD, r: 0, label: () => null, goal: () => !!M.follow, run() {} };
-  const debug = { M, DAD: L.DAD, carried, atTree, FOOT, STAND, GATE, LIFT, HOME_WAY, state: () => ({ phase: M.phase, follow: M.follow, hits: M.hits, misses: M.misses, lift: +W.lift.toFixed(2), loop: hero.anim.loop, carry: !!carry, atTree: atTree.visible, wall: L.LADDER_WALL.visible }) };
+  const debug = { M, DAD: L.DAD, carried, atTree, FOOT, STAND, GATE, LIFT, HOME_WAY, state: () => ({ phase: M.phase, follow: M.follow, hits: M.hits, misses: M.misses, resets: M.resets, lift: +W.lift.toFixed(2), loop: hero.anim.loop, carry: !!carry, atTree: atTree.visible, wall: L.LADDER_WALL.visible }) };
   return { mission, cleanup, stage, marks, cues, shots, spot, debug };
 }

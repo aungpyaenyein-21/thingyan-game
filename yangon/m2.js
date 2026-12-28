@@ -12,7 +12,7 @@ import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 
 const GOAL = { find: 'ရွှေဝါကို ရှာ — ခြေရာ 🐾 လိုက်', slow: 'ဖြည်းဖြည်း — မပြေးနဲ့ 🐾', fish: 'ငါးခြောက် — ဈေးသည်ဆီ', put: 'ငါးခြောက် ချပြီး ငြိမ်ငြိမ် စောင့်',
   wait: 'စက်ဝိုင်း အပြင်မှာ ငြိမ်ငြိမ် ရပ်', home: 'ရွှေဝါကို ဦးဘတင်ဆီ ခေါ်သွား', amp: 'အသံချဲ့စက် — ဖိုးကျော်နဲ့ မ', carry: 'ကွက်လပ်ဆီ သယ်' };
-const R = 3.4, RW = 2.6, NEAR = 1.4, SHOW = 9, FILL = .8; // the circle round her · round the fish · tiptoed this close she trots on · drawn from · seconds of running that make her bolt
+const R = 3.4, RW = 2.6, NEAR = 1.4, SHOW = 9, FILL = .8, WARY = 5; // the circle round her · round the fish · tiptoed this close she trots on · drawn from · seconds of running that make her bolt
 const COL = { ok: '#5fe08a', warn: '#f2c14e', bad: '#e0574f' };
 
 // deps: W, hud, day, crew, PEOPLE, L (set.js), cart (the customers' side of the vegetable cart), put, face, wait, jet, holdable, take, letGo, stray (the ward's other cat), playing() (a story line is on), bubble(text, at, secs) (main.js cueBubble: a line that needs no tap)
@@ -27,8 +27,14 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     { at: V(C0.x, C0.z - .2, 1.2), base: V(C0.x + 1.15, C0.z - .2), ry: .6 },
     { at: B.at(0, .47, .25), base: flat(B.at(0, 0, 1.2)), ry: Math.PI / 2 },
     { at: V(8.0, -.6, 1.62), base: V(6.95, .4), ry: -2.3, mid: V(7.55, -.05, .58) },
+    // T26 A3, normal: scared, she runs off to one of these first (at most twice), then on to where she was going
+    { at: V(L.STOP.x - .1, L.STOP.z - .1, 2.3), base: V(L.STOP.x - .1, L.STOP.z - 1.2), ry: Math.PI, detour: true }, // 3: the bus shelter's roof, over the lot
+    { at: V(L.BENCH.at.x, L.BENCH.at.z + .25, .54), base: V(L.BENCH.at.x, L.BENCH.at.z + 1.2), ry: 0, detour: true }, // 4: the bench by the hero's door
   ];
-  const RUNS = [[PERCH[0].base, V(-3.9, 2.4), PERCH[1].base], [PERCH[1].base, V(-4.6, -.6), V(-4.2, -2.6), V(6.4, -2.6), PERCH[2].base]]; // on the ground, ≥ .5 m from the cart, the bike, the poles
+  const b = i => PERCH[i].base, WAY = { // on the ground, ≥ .5 m from the cart, the bike, the poles (docs/t26 grid of W.collide)
+    '0>1': [V(-3.9, 2.4)], '1>2': [V(-4.6, -.6), V(-4.2, -2.6), V(6.4, -2.6)], '0>3': [], '1>4': [V(-4.6, -.6), V(-4.2, -2.6), V(5.0, -3.0)], '1>3': [V(-3.9, 2.4)],
+    '3>4': [V(3.0, -2.9)], '3>1': [V(-3.9, 2.4)], '3>2': [], '4>1': [V(5.0, -3.0), V(-4.2, -2.6), V(-4.6, -.6)], '4>2': [V(6.4, -2.6)], '4>3': [V(3.0, -2.9)] };
+  const route = (i, j) => [b(i), ...WAY[`${i}>${j}`], b(j)];
   const TRAIL0 = [V(-5.6, -.6), V(-5.0, .8), V(-4.0, 2.5), PERCH[0].base]; // this morning: from U Ba Tin's door to the car
   const UNCLE = V(L.UNCLE.x + .95, L.UNCLE.z), AMP = V(L.AMP.at.x + .8, L.AMP.at.z), LOT = V(L.STAGE.x - .4, L.STAGE.z - 2.3), CUSHION = V(L.UNCLE.x - .3, L.UNCLE.z - .3); // press points on the ground · her cushion by his feet
   cyl(.22, .24, .07, '#c8553d', CUSHION.x, .02, CUSHION.z, 12); // 「အသံချဲ့စက် ဘေးမှာ ဗလာ ကြောင်ခုံ」
@@ -59,7 +65,7 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
   let fish = null; // the dried fish on the ground
 
   // ---------- state ----------
-  const M = { on: false, phase: 'off', at: 0, alarm: 0, inC: false, out: null, moving: false, hint: false, hintT: 0, best: 99, hearts: 0, still: 0, last: V(0, 0), warnT: 0, meowT: 2, auto: false, waiters: [], seen: false, one: null, look: 0 };
+  const M = { on: false, phase: 'off', at: 0, easy: false, bolts: 0, detours: 0, scares: 0, full: false, alarm: 0, inC: false, out: null, moving: false, hint: false, hintT: 0, best: 99, hearts: 0, still: 0, last: V(0, 0), warnT: 0, meowT: 2, auto: false, waiters: [], seen: false, one: null, look: 0 };
   const K = { hop: null, steps: null, loop: 'sit', speed: 0, pause: 0 }; // her moves: hops are arcs, the rest a trot / a dash on the ground
   const until = f => new Promise(r => M.waiters.push({ f, r }));
   const live = () => !hud.busy() && !playing(); // the meters (alarm, hearts) and the hint clock stop while a line, the list, a menu or a cinematic is up (her scripted moves don't: see the tick)
@@ -67,11 +73,11 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
   const P = () => PERCH[M.at];
 
   function move(next, how) { // off to the next perch: hop down, along her way, hop up
-    const from = PERCH[M.at], to = PERCH[next], path = RUNS[M.at];
-    M.out = null; M.moving = true; M.alarm = 0; M.hint = false; M.hintT = 0; M.best = 99; ring.visible = false;
+    const from = PERCH[M.at], to = PERCH[next], path = route(M.at, next);
+    M.out = null; M.moving = true; M.alarm = 0; M.wary = how === 'bolt' ? WARY : 0; M.hint = false; M.hintT = 0; M.best = 99; ring.visible = false;
     if (M.auto) { cat.g.position.copy(to.at); M.at = next; M.moving = false; return; }
     if (how === 'bolt') { cat.anim.emote('bang'); prints(path); } else meow.visible = true;
-    K.loop = how === 'bolt' ? 'run' : 'walk'; K.speed = how === 'bolt' ? 2.6 : .95; K.pause = how === 'bolt' ? 0 : .9; // (tiptoed up: a stretch and a meow first)
+    K.loop = how === 'bolt' ? 'run' : 'walk'; K.speed = how === 'bolt' ? 2.6 : 1.35; /* T26 A3: she trots on at your walking pace (was .95: following her slow walk ~20 m was the longest part of the careful play, and slower than scaring her) */ K.pause = how === 'bolt' ? 0 : .9; // (tiptoed up: a stretch and a meow first)
     K.steps = [{ hop: from.at, to: from.base }, ...path.slice(1).map(p => ({ run: p })), { hop: to.base, to: to.at, done: () => { M.at = next; M.moving = false; } }];
   }
   function hopTo(to, dur = .55) { return new Promise(r => { if (M.auto) { cat.g.position.copy(to); r(); return; } K.hop = { from: cat.g.position.clone(), to: to.clone(), t: 0, dur, done: r }; cat.anim.play('hop'); }); }
@@ -109,7 +115,9 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     if (['search', 'stand'].includes(M.phase) && perched()) {
       const p = P(), d = near(p, hp), run = hero.anim.loop === 'run';
       M.inC = d < R;
-      M.alarm = Math.min(1, Math.max(0, M.alarm + (M.inC && (run || (d < NEAR && M.alarm >= .4)) ? dt / FILL : -dt * .8))); // (ran right up to her: stopping there doesn't calm her)
+      M.alarm = Math.min(1, Math.max(0, M.alarm + (M.inC && (run || (!M.easy && d < NEAR && M.alarm >= .4)) ? dt / (FILL * (M.easy ? 2 : 1)) : -dt * .8))); // (ran right up to her: stopping there doesn't calm her) · easy: half as fast
+      // T26 A3: a scared cat needs a moment — after a bolt, or scared stiff, she stays wary until you have stood still WARY s outside her circle (inside it she keeps watching you: no tiptoe yet)
+      if (M.wary > 0) { if (M.inC) { M.alarm = Math.max(M.alarm, .5); if (!run) say('ရွှေဝါ လန့်နေတုန်း — စက်ဝိုင်း အပြင်က ခဏ စောင့်', 3); } else if (!moved) M.wary -= dt; } // (outside it, standing still)
       if (splash && dist(hp, cp) < 5) M.alarm = 1;
       cp.copy(p.at); const up = M.alarm >= .4;
       if (up) { if (cat.anim.loop !== 'alert') { cat.anim.setLoop('alert'); cat.anim.emote('bang', 1.2); say('ဖြည်းဖြည်း — မပြေးနဲ့ 🐾', 1.5); } face(cat, hero); }
@@ -118,8 +126,10 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
       sign.visible = M.alarm > .08; sign.material.map = up ? SIGN.up : SIGN.look; if (sign.visible) meow.visible = false;
       colour((M.alarm < .4 ? ca.set(COL.ok).lerp(cb.set(COL.warn), M.alarm / .4) : ca.set(COL.warn).lerp(cb.set(COL.bad), (M.alarm - .4) / .6)).getHex()); // green → amber → red
       ring.visible = d < SHOW; ring.position.set(p.base.x, W.ground(p.base.x, p.base.z) + .03, p.base.z); ring.scale.setScalar(1);
-      if (M.phase === 'search' && M.at < 2) {
-        if (M.alarm >= 1) M.out = 'bolt';
+      if (M.phase === 'search' && M.alarm >= .99 && !M.full) { M.full = true; M.scares++; M.wary = WARY; } else if (M.alarm < .4) M.full = false; // T26 A2: scared right up to the bolt (on easy, after her one bolt, she stays — it still counts)
+      if (M.phase === 'search' && M.at !== 2) {
+        if (M.alarm >= 1 && M.easy && M.bolts) M.alarm = .99; // easy: she bolts once at most
+        else if (M.alarm >= 1) M.out = 'bolt';
         else if (d < NEAR && !run && M.alarm < .4) M.out = 'tiptoe';
       } else if (M.alarm >= 1) M.alarm = .99; // at the stand she never leaves
       if (d < M.best - .5) { M.best = d; M.hintT = 0; } else if ((M.hintT += dt) > 25) M.hint = true; // stuck for 25 s: the goal marker over her
@@ -127,7 +137,7 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     // the wait: the fish down, the hero out of its circle and still
     if (M.phase === 'wait' && fish) {
       const d = dist(hp, fish.position), inside = d < RW, still = M.still > .3;
-      M.hearts = Math.min(1, Math.max(0, M.hearts + (inside ? -dt * .15 : still ? dt / 5 : -dt * .08)));
+      M.hearts = Math.min(1, Math.max(0, M.hearts + (inside ? -dt * .15 : still ? dt / (M.easy ? 3 : 5) : -dt * .08))); // easy: 3 s of keeping still
       if (splash && dist(hp, cp) < 6) { M.hearts = 0; cat.anim.emote('bang'); }
       colour(inside ? COL.bad : still ? COL.ok : COL.warn);
       if (inside) say('နီးလွန်းတယ် — ဆုတ် 🐾'); else if (!still) say('ငြိမ်ငြိမ် ရပ် 🤫');
@@ -172,11 +182,11 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
   }
   const AMP_SOLID = { ...L.AMP.solid };
   const debug = { skip: false, win() { if (!M.on || M.auto) return false; M.auto = true; return true; }, cat, ring, tag, sign, paws: PAWS, M, PERCH,
-    state: () => ({ phase: M.phase, at: M.at, alarm: +M.alarm.toFixed(2), out: M.out, moving: M.moving, perched: perched(), inC: M.inC, hearts: +M.hearts.toFixed(2), hint: M.hint, ring: ring.visible, prints: PAWS.count,
+    state: () => ({ phase: M.phase, at: M.at, wary: +(M.wary ?? 0).toFixed(1), bolts: M.bolts, detours: M.detours, scares: M.scares, alarm: +M.alarm.toFixed(2), out: M.out, moving: M.moving, perched: perched(), inC: M.inC, hearts: +M.hearts.toFixed(2), hint: M.hint, ring: ring.visible, prints: PAWS.count,
       cat: cat.g.visible ? cat.g.position.toArray().map(v => +v.toFixed(2)) : null, loop: cat.anim.loop, look: cat.anim.look, gait: hero.anim.loop, carry: !!carry, fish: fish && [fish.position.x, fish.position.z] }) };
 
   async function mission(ctx) {
-    Object.assign(M, { on: true, phase: 'search', at: 0, alarm: 0, out: null, moving: false, hint: false, hintT: 0, best: 99, hearts: 0, shown: -1, mid: false, back: null });
+    Object.assign(M, { on: true, easy: !!ctx.easy, bolts: 0, detours: 0, scares: 0, full: false, wary: 0, phase: 'search', at: 0, alarm: 0, out: null, moving: false, hint: false, hintT: 0, best: 99, hearts: 0, shown: -1, mid: false, back: null });
     cat.g.visible = true; cat.g.position.copy(PERCH[0].at); cat.anim.setLoop('sit'); PAWS.count = 0; prints(TRAIL0);
     stray.g.visible = false; stray.held = true; crew.ambient(false);
     W.gait = l => (l === 'walk' || l === 'jog') && ['search', 'stand'].includes(M.phase) && perched() && near(P()) < R + .15 ? 'sneak' : l; // inside her circle he tiptoes by himself (keyboard and touch alike); running stays running · (+ .15: the loop is picked before this frame's step, the circle after it — without it the frame he steps in still walks)
@@ -184,9 +194,11 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     if (debug.skip) { M.at = 2; cat.g.position.copy(PERCH[2].at); put(hero, PERCH[2].base.x - 3, PERCH[2].base.z); } /* (checks: debug.skip = straight to the stand) */
     else {
       await until(() => perched() && near(PERCH[0]) < R); day.goal(GOAL.slow); await ctx.play('mid1');
-      let told = false;
-      for (let i = 0; i < 2; i++) {
-        const how = await until(() => M.out).then(() => M.out); move(i + 1, how);
+      let told = false, prog = 0; // prog: the last of the three real perches she reached
+      while (prog < 2) {
+        const how = await until(() => M.out).then(() => M.out); let next = prog + 1;
+        if (how === 'bolt') { M.bolts++; if (!M.easy && M.detours < 2) { M.detours++; next = M.at === 3 ? 4 : M.at === 4 ? 3 : prog === 0 ? 3 : 4; } } // T26 A3: normal, scared: off to a detour perch ~7-12 m away first
+        move(next, how); if (next <= 2) prog = next;
         if (how === 'bolt') { if (!told) { told = true; await ctx.play('bolt'); } else hud.toast('ရွှေဝါ ထပ်ပြေးသွားပြီ — ခြေရာ 🐾 လိုက်'); }
         roam(GOAL.find);
       }
@@ -227,7 +239,8 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     carry = pair(W, hero, phoekyaw, L.AMP.g, { side: 'R', gap: .9, y: .3 }); roam(GOAL.carry); crew.follow(true);
     await ctx.press('ချ', () => LOT);
     hud.cinematic(true); carry.end(); carry = null; L.AMP.g.position.y = .02; // set down at the lot (the pile cue takes it from here)
-    return { done: false }; // rows 9-10 came before the carry; acts.js goes straight on to 'tick' (row 11)
+    const n = M.scares; // T26 A2: no bolt / one / more (a scare she sat through on easy counts too)
+    return { done: false, mark: n ? n > 1 ? 1 : 2 : 3, why: n ? `ရွှေဝါ လန့် ${'၀၁၂၃၄၅၆၇၈၉'[Math.min(n, 9)]} ခါ` : 'ရွှေဝါ တစ်ခါမှ မလန့်ဘူး' }; // rows 9-10 came before the carry; acts.js goes straight on to 'tick' (row 11)
   }
   const VD = PEOPLE.vendor.g.position, shots = { uncle: { target: V(L.UNCLE.x + .55, L.UNCLE.z + .1, 1.05), dist: 4.0, az: .55, elev: .2 },
     stall: { target: V(VD.x, VD.z, 1.05), dist: 2.6, az: -2.97, elev: .3 },

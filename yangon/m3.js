@@ -56,18 +56,21 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
   const live = () => !hud.busy() && !playing() && !M.shocking; // the clock and the kids stand still during a line, a menu or a shock
   let lifting = null; // Ko Zaw up / down the ladder: { to, r }
 
-  function startRound() { Object.assign(M, { clock: ROUND, zaps: 3, spawned: 0, nextT: 2, elapsed: 0, nzT: 0, heaveAt: -99 }); for (const s of K) away(s); showGoal(true); }
+  // T26 A3: easy = 20 s, 6 s apart, all from the east; normal = 30 s and one kid who feints (stops at the ring's edge, then comes) · after 2 restarts Nga Zwe splashes every second kid by herself, so nobody is stuck here
+  const helps = () => M.restarts >= 2;
+  function startRound() { Object.assign(M, { clock: M.easy ? 20 : ROUND, zaps: 3, spawned: 0, nextT: 2, elapsed: 0, nzT: 0, heaveAt: -99 }); for (const s of K) away(s); showGoal(true); }
   let shown = '';
   const showGoal = (force) => { const g = GOAL.guard(Math.ceil(M.clock), M.zaps); if (force || g !== shown) { shown = g; day.goal(g); } };
   function away(s) { s.st = null; s.k.g.visible = false; bang[K.indexOf(s)].visible = false; s.k.anim.setLoop('idle'); }
   function spawn(s) { // in from one end of the lane, 6 m from the plug, bucket up and a 「!」 from the first step
-    s.side = M.side; M.side = -M.side; s.st = 'in'; s.t = 0; s.k.cool = 0; s.k.dry = false;
+    s.side = M.side; if (!M.easy) M.side = -M.side; s.st = 'in'; s.t = 0; s.k.cool = 0; s.k.dry = false;
+    s.feint = !M.easy && M.spawned === 2 ? 1.3 : 0; s.nz = helps() && M.spawned % 2 === 1; // (M.spawned before ++: the 3rd of the round feints · the 2nd, 4th… Nga Zwe takes)
     s.teach = !M.taught; M.taught = true; s.wait = 0; sign(K.indexOf(s), s.teach); // T26 A4c: the mission's first kid teaches: half speed, stops 1 m outside the ring under 「💦 ပက်လိုက်!」 until splashed (≤ 6 s)
     put(s.k, PLUG.x + s.side * SPAWN, LANE.z + .05, s.side > 0 ? -Math.PI / 2 : Math.PI / 2); s.k.anim.setLoop('walk'); bang[K.indexOf(s)].visible = true; M.spawned++;
   }
   function hit(s) { if (s.st !== 'in' && s.st !== 'swing') return; s.st = 'hit'; s.t = 0; M.hits++; bang[K.indexOf(s)].visible = false; s.k.anim.soak?.(); s.k.anim.play('laugh'); }
-  const gapNow = () => (M.elapsed < 12 ? 4.5 : 3.5) + M.restarts; // one fewer and 1 s more between them after each restart
-  const maxKids = () => Math.max(4, 7 - M.restarts);
+  const gapNow = () => (M.easy ? 6 : M.elapsed < 12 ? 4.5 : 3.5) + M.restarts; // one fewer and 1 s more between them after each restart
+  const maxKids = () => Math.max(4, 7 - 2 * M.restarts); // 7 · 5 · 4
 
   W.tick((dt, T) => {
     for (let i = M.waiters.length - 1; i >= 0; i--) if (M.waiters[i].f()) { const w = M.waiters.splice(i, 1)[0]; w.r(); }
@@ -91,8 +94,8 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
       if (s.st === 'hit') { if ((s.t += dt) > .7) { s.st = 'off'; s.k.anim.setLoop('run'); s.k.g.rotation.y = s.side > 0 ? Math.PI / 2 : -Math.PI / 2; } continue; }
       if (s.st === 'off') { p.x += s.side * 2.6 * dt; if (Math.abs(p.x - PLUG.x) > SPAWN + .5) away(s); continue; }
       if (!go) continue;
-      if (s.st === 'in') { const d = dist(p, PLUG), stop = s.teach && s.wait < 6 ? RING_R + 1 : RING_R;
-        if (stop > RING_R && d <= stop + .02) { s.wait += dt; if (s.k.anim.loop !== 'idle') s.k.anim.setLoop('idle'); face(s.k, PLUG); if (s.wait >= 6) sign(K.indexOf(s), false); continue; }
+      if (s.st === 'in') { const d = dist(p, PLUG), stop = s.teach && s.wait < 6 ? RING_R + 1 : s.feint > 0 ? RING_R + .35 : RING_R;
+        if (stop > RING_R && d <= stop + .02) { if (s.teach) { s.wait += dt; if (s.wait >= 6) sign(K.indexOf(s), false); } else s.feint -= dt; if (s.k.anim.loop !== 'idle') s.k.anim.setLoop('idle'); face(s.k, PLUG); continue; }
         if (s.k.anim.loop !== 'walk') s.k.anim.setLoop('walk');
         if (d <= RING_R + .05) { s.st = 'swing'; s.t = 0; s.k.anim.play('splash'); face(s.k, PLUG); continue; }
         const st = Math.min(d - stop, WALK * (s.teach ? .5 : 1) * dt); p.x += (PLUG.x - p.x) / d * st; p.z += (PLUG.z - p.z) / d * st; face(s.k, PLUG); }
@@ -101,10 +104,11 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
     if (!go) return;
     // Nga Zwe: one that is nearly at the ring, at most every 10 s, and only while you are at it (splashed in the last 4 s): she backs you up, she does not play for you
     M.nzT -= dt;
+    for (const s of K) if (s.nz && s.st === 'in' && dist(s.k.g.position, PLUG) < RING_R + .8) { s.nz = false; face(ngazwe, s.k); ngazwe.anim.play('handsplash'); const k = s; setTimeout(() => hit(k), 350); jet(V(ngazwe.g.position.x, ngazwe.g.position.z, 1.0), V(s.k.g.position.x, s.k.g.position.z, 1.0), { n: 10, t: .35, own: ngazwe.g }); }
     if (M.nzT <= 0 && M.elapsed - M.heaveAt < 4) for (const s of K) if (s.st === 'in' && dist(s.k.g.position, PLUG) < RING_R + .7 && dist(s.k.g.position, ngazwe.g.position) < 3.5) {
       M.nzT = NZ_EVERY; face(ngazwe, s.k); ngazwe.anim.play('handsplash'); const k = s; setTimeout(() => hit(k), 350); jet(V(ngazwe.g.position.x, ngazwe.g.position.z, 1.0), V(s.k.g.position.x, s.k.g.position.z, 1.0), { n: 10, t: .35, own: ngazwe.g }); break; }
     // the clock and who comes next: first alone after 2 s, then every 4.5 s, from 12 s on every 3.5 s, sides in turn, never more than 2, none in the last 4 s
-    M.clock = Math.max(0, M.clock - dt); M.elapsed += dt; showGoal();
+    if (!K.some(s => s.teach && s.st === 'in')) { M.clock = Math.max(0, M.clock - dt); M.elapsed += dt; } showGoal(); // T26: the clock waits while the first kid teaches (his lesson must not eat the round)
     if (M.clock > 4 && M.spawned < maxKids() && !K.some(s => s.teach && s.st === 'in') && (M.nextT -= dt) <= 0) { /* (nobody new while the first one waits to be splashed) */ const s = K.find(s => !s.st); if (s) { spawn(s); M.nextT = gapNow(); } }
     if (M.clock <= 0 && !M.ev) M.ev = 'win';
     // the edge arrows: a kid off screen (an upright phone sees less of the lane)
@@ -156,7 +160,7 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
   }
 
   async function mission(ctx) {
-    Object.assign(M, { on: true, phase: 'p1', hung: 0, lift: 0, restarts: 0, told: false, shocks: 0, hits: 0, ev: null, side: 1, taught: false });
+    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'p1', hung: 0, lift: 0, restarts: 0, told: false, shocks: 0, hits: 0, ev: null, side: 1, taught: false });
     strings.forEach(g => { g.visible = false; lit(g, false); });
     life.clearFor(600, LANE); // the knot of people and the squatting shoppers off the lane for the whole mission (main.js's story.play would let them back 8 s after each line)
     const keep = setInterval(() => { if (M.on) life.clearFor(600, LANE); else clearInterval(keep); }, 3000);
@@ -199,7 +203,8 @@ W.orbit?.focus(V(PLUG.x, LANE.z, .4), portrait ? { dist: 16, az: -Math.PI / 2, e
     await wait(.6); for (const s of K) away(s); W.orbit?.release();
     await walk(hero, [[PLUG.x - 1.7, 23.4]], 'walk', 4); face(hero, maythu); // off the plug, to the friends' west end: May Thu's ✓ is said to you (the `tick` shot; where the game left you could stand in its line)
     M.phase = 'lit';
-    return { done: 'done' }; // acts.js plays the [ပြီးရင်] lines: the strings light (cue lightsOn), row 7, then May Thu's ✓
+    const MYn = n => MY(Math.min(n, 9)); // T26 A2: no shock / one or two / a restart
+    return { done: 'done', mark: M.restarts ? 1 : M.shocks ? 2 : 3, why: M.restarts ? `အစက ပြန်စ ${MYn(M.restarts)} ခါ` : M.shocks ? `⚡ ${MYn(M.shocks)} ခါ` : 'ပလပ်ခုံ တစ်ခါမှ မစိုဘူး' }; // acts.js plays the [ပြီးရင်] lines: the strings light (cue lightsOn), row 7, then May Thu's ✓
   }
 
   const cues = {
@@ -213,7 +218,7 @@ W.orbit?.focus(V(PLUG.x, LANE.z, .4), portrait ? { dist: 16, az: -Math.PI / 2, e
   };
   const shots = { zaw: { target: V(LADX[0] + 1.3, LAD_Z + .58, .96), dist: 2.6, az: .98, elev: .65 }, zawHero: { target: V(LADX[0] + 1.3, LAD_Z + .58, .96), dist: 3.2, az: -1.18, elev: .65 }, /* rows 0-2, the two face to face across the lane's north side: his lines from the lane's south-east, yours from its south-west, each face three-quarter (free framing on a phone went 8 m out, a stall's post down the middle) */ tick: { get target() { const p = maythu.g.position; return V(p.x - .4, p.z + .25, .8); }, dist: 3.2, az: -1.571, elev: .65 }, /* May Thu's ✓, to you at the west end: from the lane's west, like `thanks`, not over the counter */ plug: { target: V(PLUG.x + .4, PLUG.z - .2, 1.0), dist: 3.2, az: -1.72, elev: .3 }, thanks: { get target() { const p = kozaw.g.position; return V(p.x, p.z, 1.0); }, dist: 2.8, az: -1.25, elev: .25 } }; // row 4: Ko Zaw by the plug box, from the lane's west (the free framing, from above, had a shed's edge over his face on a phone) · row 7: by his stall, from the lane's west (the south shed's edge hid him from the free framing)
   const debug = { skip: false, M, K, ring, strings, ladder, LADX, PLUG, STALL, win() { if (M.phase !== 'guard') return false; M.clock = 0; return true; }, shock() { if (M.phase !== 'guard') return false; M.ev = M.ev ?? 'shock'; return true; },
-    state: () => ({ phase: M.phase, at: M.at, up: M.up, hung: M.hung, lift: +M.lift.toFixed(2), clock: +M.clock.toFixed(1), zaps: M.zaps, restarts: M.restarts, shocks: M.shocks, hits: M.hits, spawned: M.spawned, ring: ring.visible,
+    state: () => ({ easy: M.easy, phase: M.phase, at: M.at, up: M.up, hung: M.hung, lift: +M.lift.toFixed(2), clock: +M.clock.toFixed(1), zaps: M.zaps, restarts: M.restarts, shocks: M.shocks, hits: M.hits, spawned: M.spawned, ring: ring.visible,
       kids: K.map(s => s.st && { st: s.st, x: +s.k.g.position.x.toFixed(2), z: +s.k.g.position.z.toFixed(2), d: +dist(s.k.g.position, PLUG).toFixed(2) }), lit: strings.map(g => g.visible && g.userData.bulbs[0].material.color.r > 1), shocking: M.shocking, ladder: ladder.visible }) };
   return { mission, cleanup, stage, marks, cues, shots, debug };
 }
