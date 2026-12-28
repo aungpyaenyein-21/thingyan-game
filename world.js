@@ -659,8 +659,8 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       if (on) { c.ch.setFar?.(farOf(c)); c.anim.update(dt); } else c.anim.skip(dt);
     }
 
-    // drops: only the live ones; hit-test only people near the camera
-    const hitList = []; if (live.length) for (const c of [...chars, ...pets]) if (!c.dry && !c.asleep && c.g.visible && (c.on ?? near(c))) { c.wp = c.g.getWorldPosition(c.wp || new THREE.Vector3()); c.hr = .3 * c.g.scale.x + .06; c.hh = 1.45 * c.g.scale.x; hitList.push(c); }
+    // drops: only the live ones; hit-test only people on screen (asleep or not: whom the water meets rolls the town's dice, T27 P1b) and pets near the camera
+    const hitList = []; if (live.length) for (const c of [...chars, ...pets]) if (!c.dry && c.g.visible && (c.asleep && c.ch.hips ? seen(c) : c.on ?? near(c))) { c.wp = c.g.getWorldPosition(c.wp || new THREE.Vector3()); c.hr = .3 * c.g.scale.x + .06; c.hh = 1.45 * c.g.scale.x; hitList.push(c); }
     sprayBudget = 45; let n = 0;
     for (let i = 0; i < live.length; i++) {
       const d = live[i];
