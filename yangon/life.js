@@ -159,7 +159,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   // art/<name>.glb (sources in art/src/props.blend), cloned per use; null if it's missing (the code-built one stays)
   const glbs = {};
   const loadGlb = name => (glbs[name] ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(`../art/${name}.glb`, import.meta.url).href))
-    .then(gl => lump(gl.scene), e => { console.warn(`${name}.glb not loaded; code-built`, e?.message || e); return null; })) // T24: one mesh per material
+    .then(gl => lump(gl.scene, undefined, { colours: true }), e => { console.warn(`${name}.glb not loaded; code-built`, e?.message || e); return null; })) // T24: one mesh per material
     .then(src => { if (!src) return null; const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); return m; });
   // ---------- the YBS bus (yellow, 2017–) westbound in the kerb lane: stops, the conductor calls, people get on and off ----------
   const BUS = { len: 4.6, lane: ROAD.west[0], speed: 2.4, wait: 0, stopped: false, away: 2, boarding: 0, alight: false };

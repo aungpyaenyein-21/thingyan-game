@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { weld, rounded } from './lean.js?v=1'; // T27 P1: merged geometry that takes little memory
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { has, parts } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
@@ -43,24 +44,27 @@ const FONT = '"Myanmar Sangam MN","Noto Sans Myanmar",Padauk,sans-serif';
 // T24: a loaded model as one mesh per material (and shadow flags), in the model's own space: fewer draw calls. Nodes keep() names
 // stay as they are, with what hangs under them (they move: wheel_*); skinned, morphing or multi-material meshes stay too.
 // A mirrored piece has its triangles turned back. Clones of the result share its geometry.
-export function lump(root, keep = () => false) {
-  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), groups = new Map(), m = new THREE.Matrix4();
-  const walk = o => { if (o !== root && keep(o)) return; for (const c of [...o.children]) walk(c);
-    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || o.geometry.morphAttributes.position) return;
-    const g = o.geometry.clone().applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld));
-    if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
-    if (m.determinant() < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; }
-    const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
-    if (!groups.has(key)) groups.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, geos: [], src: [] });
-    groups.get(key).geos.push(g); groups.get(key).src.push(o); };
-  walk(root);
-  for (const { mat, cast, recv, geos, src } of groups.values()) {
-    if (geos.length < 2) continue; // one piece: leave it
-    const names = Object.keys(geos[0].attributes).filter(k => geos.every(g => g.attributes[k]));
-    for (const g of geos) { for (const k of Object.keys(g.attributes)) if (!names.includes(k)) g.deleteAttribute(k); g.morphAttributes = {}; g.clearGroups(); }
-    const one = new THREE.Mesh(mergeGeometries(geos), mat); one.castShadow = cast; one.receiveShadow = recv; root.add(one);
-    for (const o of src) o.removeFromParent();
-  }
+// T27 P1: colours: true — plain colours of one kind go together too, as vertex colours, and what is under
+// a kept node (a wheel: a rim, a hub and its spokes) is made one in its own frame. skip(material): leave that one be.
+export function lump(root, keep = () => false, { colours = false, skip = () => false } = {}) {
+  const dyes = new Map(); // (one set a model: the order its colours are drawn in is its own)
+  root.updateMatrixWorld(true); const kept = [];
+  const plain = m => colours && (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.map && !m.transparent && !m.vertexColors && !m.emissive.getHex() && !m.emissiveMap && !m.normalMap && !m.roughnessMap && !m.metalnessMap && !m.alphaTest && !skip(m);
+  const pile = top => { const inv = top.matrixWorld.clone().invert(), groups = new Map();
+    const walk = o => { if (o !== top && keep(o)) { kept.push(o); return; } for (const c of [...o.children]) walk(c);
+      if (o === top || !o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || o.geometry.morphAttributes.position) return;
+      const m = inv.clone().multiply(o.matrixWorld), t = o.material, dye = plain(t), kind = dye ? [t.type, t.side, t.flatShading, t.roughness, t.metalness].join() : t.uuid, key = kind + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
+      if (!groups.has(key)) groups.set(key, { mat: t, kind, dye, cast: o.castShadow, recv: o.receiveShadow, list: [], src: [] });
+      groups.get(key).list.push({ g: o.geometry, m, color: t.color, flip: m.determinant() < 0, id: t.id }); groups.get(key).src.push(o); };
+    walk(top);
+    for (const { mat, kind, dye, cast, recv, list, src } of groups.values()) {
+      if (list.length < 2) continue; // one piece: leave it
+      list.sort((p, q) => p.id - q.id); // the order they were drawn in, apart: where two faces lie in one plane the later one shows
+      let mt = mat; if (dye) { mt = dyes.get(kind); if (!mt) { dyes.set(kind, mt = mat.clone()); mt.color.set('#fff'); mt.vertexColors = true; mt.userData = { at: list[0].id }; } }
+      const one = new THREE.Mesh(weld(list, { color: dye, uv: !!mat.map, flat: !!mat.flatShading }), mt); one.castShadow = cast; one.receiveShadow = recv; top.add(one);
+      for (const o of src) o.removeFromParent();
+    } };
+  pile(root); if (colours) for (const k of kept) pile(k);
   return root;
 }
 
@@ -78,6 +82,8 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
 
   // ---------- renderer / camera / light ----------
   const renderer = new THREE.WebGLRenderer({ antialias: Q === 'off', powerPreference: 'high-performance' });
+  { const at = o => o.material.userData.at ?? o.material.id; // three's own order (painterSortStable), but a merged mesh (lump: colours) has the turn of its first piece: a board in one plane with a wall is still drawn after it
+    renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || at(a) - at(b) || a.material.id - b.material.id || a.z - b.z || a.id - b.id); }
   const PR = Math.min(devicePixelRatio, 2);
   renderer.setPixelRatio(PR);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = ORBIT ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // orbit: plain PCF (cheaper; the soft kernel smeared at a low sun anyway)
@@ -169,7 +175,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     m.position.set(x, y, z); m.castShadow = opt.cast ?? true; m.receiveShadow = true;
     (opt.parent || scene).add(m); statics.push(m); return m;
   }
-  const box = (w, h, d, c, x, y, z, o) => mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(.07, Math.min(w, h, d) * .3)), c, x, y + h / 2, z, o);
+  const box = (w, h, d, c, x, y, z, o) => mesh(rounded(new RoundedBoxGeometry(w, h, d, 2, Math.min(.07, Math.min(w, h, d) * .3)), 2), c, x, y + h / 2, z, o);
   const cyl = (rt, rb, h, c, x, y, z, seg = 10, o) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), c, x, y + h / 2, z, o);
   function textTex(text, bg, fg, w = 512, h = 128, size = 64) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -877,7 +883,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       for (const c of added) c.removeFromParent();
       scene.add(s); s.updateMatrixWorld(true); occ.box.setFromObject(s); occ.mats = [...mats.values()];
       for (const k of occ.mats) { if (k.userData.base.emissive) k.emissive.copy(k.userData.base.emissive); fadeTo(k, occ.a); }
-      lump(s); prewarm(occ.mats, s); W.onHero?.(url, s);
+      { const seen = new Set(); lump(s, undefined, { colours: true, skip: m => m.userData.base === win }); s.traverse(m => m.isMesh && seen.add(m.material)); occ.mats = [...seen]; for (const k of occ.mats) { k.userData.base ??= {}; fadeTo(k, occ.a); } } prewarm(occ.mats, s); W.onHero?.(url, s);
     }).catch(e => console.warn('hero: keeping the stand-in for', url, e.message));
     return r;
   }
@@ -895,11 +901,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       && (!mt.transparent || owner.has(mt));
     for (const m of statics) {
       if (!m.parent || kept(m) || Array.isArray(m.material) || !m.visible) continue;
-      let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-      if (!g.attributes.normal) g.computeVertexNormals();
-      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-      g.clearGroups(); g.applyMatrix4(m.matrixWorld);
+      let g = m.geometry; if (!g.attributes.normal) { g = g.index ? g.toNonIndexed() : g.clone(); g.computeVertexNormals(); }
       const mt = m.material, flags = (m.castShadow ? 'c' : '') + (m.receiveShadow ? 'r' : '');
       let key = mt.uuid + flags;
       if (plain(mt)) {
@@ -910,15 +912,13 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         const fam = `${near}${mt.flatShading}${mt.side}` + (o ?? '');
         const vm = vcMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: mt.flatShading, side: mt.side }));
         if (o !== undefined && !occluders[o].mats.includes(vm)) { vm.userData.base = {}; occluders[o].mats.push(vm); }
-        const n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) mt.color.toArray(col, i * 3);
-        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        groups.set(key, groups.get(key) ?? { mat: vm, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
+        groups.set(key, groups.get(key) ?? { mat: vm, dye: true, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
       }
       if (!groups.has(key)) groups.set(key, { mat: mt, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
-      groups.get(key).geos.push(g); m.parent.remove(m);
+      groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color }); m.parent.remove(m);
     }
-    for (const { mat, cast, recv, geos } of groups.values()) {
-      const merged = new THREE.Mesh(mergeGeometries(geos), mat); merged.castShadow = cast; merged.receiveShadow = recv; scene.add(merged);
+    for (const { mat, dye, cast, recv, geos } of groups.values()) {
+      const merged = new THREE.Mesh(weld(geos, { color: !!dye, uv: !!(mat.map || mat.emissiveMap || mat.isShaderMaterial), flat: !!mat.flatShading }), mat); merged.castShadow = cast; merged.receiveShadow = recv; scene.add(merged);
     }
     statics.length = 0;
   }

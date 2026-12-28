@@ -738,7 +738,7 @@ let trishawP = null;
 export function glbTrishaw(g) {
   const old = g.children.filter(o => o.isMesh), wheels = [];
   trishawP ??= import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('../art/trishaw.glb', import.meta.url).href))
-    .then(gl => lump(gl.scene, o => o.name.startsWith('wheel_')), e => { console.warn('trishaw.glb not loaded; code-built trishaw', e?.message || e); return null; }); // T24: one mesh per material but the wheels
+    .then(gl => lump(gl.scene, o => o.name.startsWith('wheel_'), { colours: true }), e => { console.warn('trishaw.glb not loaded; code-built trishaw', e?.message || e); return null; }); // T24: one mesh per material but the wheels
   trishawP.then(src => {
     if (!src) return;
     const m = src.clone(true); m.traverse(o => { if (o.isMesh) o.castShadow = true; if (o.name.startsWith('wheel_')) wheels.push(o); });

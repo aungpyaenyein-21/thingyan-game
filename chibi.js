@@ -1,7 +1,8 @@
 // chibi.js — cute 2.2-head character with a code-driven rig + procedural animation.
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { weld } from './lean.js?v=1';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { has, parts, model } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { attachModel } from './gltfchibi.js?v=7'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
@@ -203,7 +204,9 @@ export function faceTex(o, f) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return faceCache[key] = t;
 }
 
-function printTex(color, ink, text, style, bib) { // shirt print, front-centred (lathe seam sits at the back); bib = overalls colour
+const printCache = {}, clothCache = {}; // T27 P1: people in the same shirt share its picture (355 kB each)
+const printTex = (...k) => printCache[k.join('|')] ??= drawPrint(...k), cloths = (...k) => clothCache[k.join('|')] ??= (t => { t.repeat.set(5, 1); return t; })(stripes(...k));
+function drawPrint(color, ink, text, style, bib) { // shirt print, front-centred (lathe seam sits at the back); bib = overalls colour
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
   g.fillStyle = color; g.fillRect(0, 0, 512, 128);
   const trim = lighten(color, .45), dark = shade(color, .22);
@@ -319,7 +322,7 @@ export function makeChibi(opts = {}) {
     const pts = sp.map(([r, y = skirtHem]) => new THREE.Vector2(r, y)), prof = []; // long segments in 2 to 3 (T18: the seated tube bends at the knee, so it needs rings there; the standing shape is the same)
     pts.forEach((v, i) => { prof.push(v); if (i < pts.length - 1) { const k = Math.max(1, Math.ceil(v.distanceTo(pts[i + 1]) / .055)); for (let j = 1; j < k; j++) prof.push(v.clone().lerp(pts[i + 1], j / k)); } });
     const geo = new THREE.LatheGeometry(prof, 20); geo.attributes.position.setUsage(THREE.DynamicDrawUsage);
-    const tex = longSkirt ? stripes(o.bottomColor[0], o.bottomColor[1], men, men ? null : '#f2c14e') : stripes(o.bottomColor[0], o.bottomColor[0], false, lighten(o.bottomColor[0], .4)); tex.repeat.set(5, 1);
+    const tex = longSkirt ? cloths(o.bottomColor[0], o.bottomColor[1], men, men ? null : '#f2c14e') : cloths(o.bottomColor[0], o.bottomColor[0], false, lighten(o.bottomColor[0], .4));
     const sm = wear(null, tex); sm.side = THREE.DoubleSide; skirtMesh = part(geo, sm, hips);
     skirtBase = Float32Array.from(geo.attributes.position.array);
     const n = geo.attributes.position.count, sk = { u: new Float32Array(n), sx: new Float32Array(n), sz: new Float32Array(n), h: new Float32Array(n), wl: new Float32Array(n), fr: new Float32Array(n), key: new Float32Array(6).fill(9), done: false, r0: sp[0][0], top: skirtTop, topSeat: Math.max(skirtTop, .09), r0s: sp[0][0] };
@@ -495,7 +498,7 @@ export function makeChibi(opts = {}) {
   const sockets = { handR: arms[1].hand, handL: arms[0].hand, chest: pivot(spine, 0, .14, .3), back: pivot(spine, 0, .12, -.22),
     head: pivot(head, 0, HEAD_R * HS[1] * (o.age === 'kid' ? 1.1 : 1) + .06) }; // just above the hair, on the head pivot (not the squashed skull)
 
-  const { lite } = skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), new Set(), wetMats, { shirt: { torso, w: torsoW, hips } }); // the torso's outline stays its own child: the hem moves (T18)
+  const { lite } = skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), wetMats, { shirt: { torso, w: torsoW, hips } }); // the torso's outline stays its own child: the hem moves (T18)
   if (gun) fuse(gun); if (cane) fuse(cane);
 
   const ch = { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, bowl: bowlG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
@@ -511,50 +514,46 @@ export function makeChibi(opts = {}) {
 // animator changes on their own (hair that flattens when wet, the swinging skirt), and toggled tools (gun, cane).
 const skinMats = {};
 // opts: own = the merged Lambert is this one's alone (a pet: its whole coat darkens when wet), every textured part merges too, by its material · shirt = the printed top, for the simple body
-export function skin(body, keep, hullOnly, wetMats, { own = false, shirt = null, cast = false } = {}) { // hullOnly: kept meshes whose outline can still merge (it never changes shape)
+export function skin(body, keep, wetMats, { own = false, shirt = null, cast = false } = {}) {
   body.updateWorldMatrix(true, true);
-  const toBody = new THREE.Matrix4().copy(body.matrixWorld).invert(), m4 = new THREE.Matrix4();
-  const bones = [], boneIx = new Map(), sets = {}, gone = [], far = [];
-  const add = (key, mesh, bone, color, proto, uv = false) => {
-    const g = mesh.geometry.clone(); g.userData = {};
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(uv && k === 'uv')) g.deleteAttribute(k);
-    if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
-    g.applyMatrix4(m4.multiplyMatrices(toBody, mesh.matrixWorld)); bind(g, bone);
-    if (color) dye(g, color);
-    (sets[key] ??= { proto, geos: [] }).geos.push(g);
-  };
-  const boneAt = q => { if (!boneIx.has(q)) { boneIx.set(q, bones.length); bones.push(q); } return boneIx.get(q); }, boneOf = m => boneAt(m.parent);
-  const hull = (m, b) => { for (const ol of [...m.children]) if (ol.isMesh && ol.material === outline) { add('outline', ol, b, null, outline); if (hullOnly.has(m)) ol.removeFromParent(); } };
+  const toBody = new THREE.Matrix4().copy(body.matrixWorld).invert();
+  const bones = [], boneIx = new Map(), sets = {}, gone = [], pool = [], far = [], maps = {}; // pool: every plain part once; the coat, the hair and the outline are lists of triangles over its corners
+  const boneAt = q => { if (!boneIx.has(q)) { boneIx.set(q, bones.length); bones.push(q); } return boneIx.get(q); };
   body.traverse(m => {
     if (!m.isMesh || m.parent.isMesh) return; // outline hulls ride with their part
-    if (hullOnly.has(m)) { hull(m, boneOf(m)); return; }
     if (keep.has(m)) return;
     for (let q = m.parent; q !== body; q = q.parent) if (keep.has(q)) return;
-    const mt = m.material; if (mt.emissive?.getHex() && !mt.map) { far.push(dye(bind(coarse(m).applyMatrix4(m4.multiplyMatrices(toBody, m.matrixWorld)), boneOf(m)), mt.color)); m.userData.near = true; return; } // (goggle glasses: a glow of their own near by, plain far off)
+    const mt = m.material, at = toBody.clone().multiply(m.matrixWorld);
+    if (mt.emissive?.getHex() && !mt.map) { far.push({ g: coarse(m), m: at, bone: boneAt(m.parent), color: mt.color }); m.userData.near = true; return; } // (goggle glasses: a glow of their own near by, plain far off)
     if ((mt.map && !own) || mt.transparent || mt.emissive?.getHex() || !(mt.isMeshLambertMaterial || mt.isMeshPhongMaterial)) return;
-    const b = boneOf(m);
-    if (mt.map) add('map' + mt.uuid, m, b, null, mt, true); else add(mt.isMeshPhongMaterial ? `phong${mt.side}|${mt.specular.r}|${mt.shininess}|${mt.userData.spec || 0}` : 'lambert' + mt.side, m, b, mt.color, mt);
-    hull(m, b);
-    { const g = coarse(m); if (g) far.push(dye(bind(g.applyMatrix4(m4.multiplyMatrices(toBody, m.matrixWorld)), b), mt.userData.mean ?? mt.color)); }
+    const piece = { g: m.geometry, m: at, bone: boneAt(m.parent), color: mt.color }, hull = m.children.some(c => c.material === outline), few = coarse(m);
+    if (mt.map) { (maps[mt.uuid] ??= { proto: mt, list: [] }).list.push(piece); if (hull) { (sets.outline ??= { list: [] }).list.push(pool.length); pool.push(piece); } }
+    else { (sets[mt.isMeshPhongMaterial ? `phong${mt.side}|${mt.specular.r}|${mt.shininess}|${mt.userData.spec || 0}` : 'lambert' + mt.side] ??= { proto: mt, list: [] }).list.push(pool.length); if (hull) (sets.outline ??= { list: [] }).list.push(pool.length); pool.push(piece); }
+    if (few) far.push({ ...piece, g: few, color: mt.userData.mean ?? mt.color });
     gone.push(m);
   });
-  if (shirt) far.push(farShirt(shirt, m4.multiplyMatrices(toBody, shirt.torso.matrixWorld), boneAt(shirt.torso.parent), boneAt(shirt.hips)));
+  if (shirt) far.push(farShirt(shirt, toBody.clone().multiply(shirt.torso.matrixWorld), boneAt(shirt.torso.parent), boneAt(shirt.hips)));
   for (const m of gone) m.removeFromParent();
   const skel = new THREE.Skeleton(bones), full = [];
-  const put = (geos, mt) => { const sm = new THREE.SkinnedMesh(mergeGeometries(geos), mt); body.add(sm); sm.updateMatrixWorld(true); sm.bind(skel, sm.matrixWorld);
-    sm.computeBoundingSphere(); sm.boundingSphere.radius += .5; return sm; }; // limbs swing past the pose it was bound in
-  for (const [key, { proto: pr, geos }] of Object.entries(sets)) {
-    const mt = key === 'outline' ? outline : pr.map ? pr : pr.isMeshLambertMaterial ? own ? new THREE.MeshLambertMaterial({ vertexColors: true, side: pr.side }) : skinMats[key] ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: pr.side })
+  const boned = (g, list) => { const n = g.attributes.position.count, si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4); let o = 0;
+    for (const p of list) { const k = p.g.attributes.position.count; if (p.si) { si.set(p.si, o * 4); sw.set(p.sw, o * 4); } else for (let i = o; i < o + k; i++) { si[i * 4] = p.bone; sw[i * 4] = 255; } o += k; }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.computeBoundingSphere(); return g; };
+  const put = (g, mt) => { const sm = new THREE.SkinnedMesh(g, mt); body.add(sm); sm.updateMatrixWorld(true); sm.bind(skel, sm.matrixWorld);
+    sm.boundingSphere = g.boundingSphere.clone(); sm.boundingSphere.radius += .5; return sm; }; // limbs swing past the pose it was bound in
+  const all = boned(weld(pool, { index: false }), pool), from = all.userData.from;
+  for (const [key, { proto: pr, list }] of Object.entries(sets)) {
+    const mt = key === 'outline' ? outline : pr.isMeshLambertMaterial ? own ? new THREE.MeshLambertMaterial({ vertexColors: true, side: pr.side }) : skinMats[key] ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: pr.side })
       : new THREE.MeshPhongMaterial({ vertexColors: true, side: pr.side, specular: pr.specular, shininess: pr.shininess }); // per person: it darkens when they're soaked
-    if (mt.isMeshPhongMaterial || (own && mt !== outline && !pr.map)) { mt.userData.base = mt.color.clone(); mt.userData.spec = pr.userData.spec; wetMats.push(mt); }
-    const sm = put(geos, mt); sm.castShadow = cast && mt !== outline; full.push(sm);
+    if (mt.isMeshPhongMaterial || (own && mt !== outline)) { mt.userData.base = mt.color.clone(); mt.userData.spec = pr.userData.spec; wetMats.push(mt); }
+    let k = 0; for (const i of list) { const g = pool[i].g; k += g.index?.count ?? g.attributes.position.count; }
+    const ix = new Uint16Array(k); k = 0; for (const i of list) { const g = pool[i].g, o = from[i][0], n = g.index?.count ?? g.attributes.position.count; for (let j = 0; j < n; j++) ix[k++] = o + (g.index ? g.index.getX(j) : j); }
+    const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(all.attributes)) g.setAttribute(n, a); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = all.boundingSphere;
+    const sm = put(g, mt); sm.castShadow = cast && mt !== outline; full.push(sm);
   }
-  const lite = put(far, skinMats.far ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); lite.visible = false; lite.userData.lite = true; // T27 P1: the simple body, on the same bones: every motion works on it as it is
+  for (const { proto, list } of Object.values(maps)) { const sm = put(boned(weld(list, { uv: true, color: false }), list), proto); sm.castShadow = cast; full.push(sm); }
+  const lite = put(boned(weld(far), far), skinMats.far ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); lite.visible = false; lite.userData.lite = true; // T27 P1: the simple body, on the same bones: every motion works on it as it is
   return { full, lite };
 }
-const bind = (g, bone) => { const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { si[i * 4] = bone; sw[i * 4] = 1; }
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); return g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); };
-const dye = (g, color) => { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) color.toArray(c, i * 3); return g.setAttribute('color', new THREE.BufferAttribute(c, 3)); };
 
 // ---------- T27 P1: people far off ----------
 // setFar(0) all of it · 1 without the outline hulls (they are a pixel wide out there) · 2 the simple body: one draw for head, hair, hat, shirt and limbs, made of the
@@ -567,20 +566,19 @@ const FEW = { // three's own shapes again with fewer sides, by size
   TorusGeometry: p => p.radius < .06 ? null : new THREE.TorusGeometry(p.radius, p.tube, 4, Math.min(p.tubularSegments, p.radius > .2 ? 12 : 8), p.arc), // (sandal straps and the glasses' rims go)
   LatheGeometry: p => new THREE.LatheGeometry(p.points, 7),
 };
-function coarse(m) { // a part's coarse geometry → a copy to do with as you like: position, normal, index
-  const g = m.geometry, f = m.userData.far ?? FEW[g.type]?.(g.parameters); if (f === null) return null;
-  const c = (f ?? g).clone(); c.userData = {}; for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'normal') c.deleteAttribute(k); c.clearGroups();
-  if (!c.index) c.setIndex([...Array(c.attributes.position.count).keys()]); return c;
+const fewCache = new Map();
+function coarse(m) { // a part's coarse geometry (shared: nobody writes in it), null: this part goes
+  const g = m.geometry, own = m.userData.far; if (own) return own; const f = FEW[g.type]; if (!f) return g;
+  const k = g.type + JSON.stringify(g.parameters); if (!fewCache.has(k)) fewCache.set(k, f(g.parameters)); return fewCache.get(k);
 }
 const swatch = document.createElement('canvas'); swatch.width = 16; swatch.height = 12; const swG = swatch.getContext('2d', { willReadFrequently: true });
 function farShirt({ torso, w }, m, spine, hips) { // every other column of the shirt's lathe, its print as colours by the row
-  const src = torso.geometry, P = src.attributes.position, N = src.attributes.normal, U = src.attributes.uv, S = 32, R = P.count / (S + 1), pos = [], nor = [], col = [], si = [], sw = [], ix = [], c = new THREE.Color();
-  swG.drawImage(torso.material.map.image, 0, 0, 16, 12); const px = swG.getImageData(0, 0, 16, 12).data;
-  for (let i = 0; i <= S; i += 2) for (let j = 0; j < R; j++) { const k = i * R + j; pos.push(P.getX(k), P.getY(k), P.getZ(k)); nor.push(N.getX(k), N.getY(k), N.getZ(k)); const x = Math.floor(U.getX(k) * 16) % 16, y = Math.min(11, Math.floor((1 - U.getY(k)) * 12)), q = (y * 16 + x) * 4;
-    c.setRGB(px[q] / 255, px[q + 1] / 255, px[q + 2] / 255, THREE.SRGBColorSpace); col.push(c.r, c.g, c.b); si.push(spine, hips, 0, 0); sw.push(1 - w[k], w[k], 0, 0); }
+  const src = torso.geometry, P = src.attributes.position, N = src.attributes.normal, U = src.attributes.uv, S = 32, R = P.count / (S + 1), pos = [], nor = [], col = [], si = [], sw = [], ix = [], c = new THREE.Color(), T = torso.material.map;
+  if (!T.userData.few) { swG.drawImage(T.image, 0, 0, 16, 12); T.userData.few = swG.getImageData(0, 0, 16, 12).data; } const px = T.userData.few;
+  for (let i = 0; i <= S; i += 2) for (let j = 0; j < R; j++) { const k = i * R + j, h = Math.round(w[k] * 255); pos.push(P.getX(k), P.getY(k), P.getZ(k)); nor.push(N.getX(k), N.getY(k), N.getZ(k)); const x = Math.floor(U.getX(k) * 16) % 16, y = Math.min(11, Math.floor((1 - U.getY(k)) * 12)), q = (y * 16 + x) * 4;
+    c.setRGB(px[q] / 255, px[q + 1] / 255, px[q + 2] / 255, THREE.SRGBColorSpace); col.push(c.r, c.g, c.b); si.push(spine, hips, 0, 0); sw.push(255 - h, h, 0, 0); }
   for (let i = 0; i < S / 2; i++) for (let j = 0; j < R - 1; j++) { const a = i * R + j, b = a + R; ix.push(a, b, a + 1, b + 1, a + 1, b); }
-  const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3));
-  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); return g.setIndex(ix).applyMatrix4(m);
+  const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return { g: g.setIndex(ix), m, si, sw };
 }
 const faceFar = new THREE.SphereGeometry(HEAD_R * 1.012, 12, 7, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .55, 1.25);
 export function setFar(ch, l) {
@@ -591,8 +589,8 @@ export function setFar(ch, l) {
 // a held tool that is shown and hidden as a whole (squirter, cane): its plain parts in one mesh, its outline in another
 function fuse(group) {
   group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), solid = group.children.filter(m => m.isMesh && !m.material.transparent && !m.material.map), out = [];
-  for (const hull of [false, true]) { const geos = solid.flatMap(m => (hull ? m.children.filter(c => c.material === outline) : [m]).map(c => { const g = c.geometry.clone(); g.userData = {}; g.deleteAttribute('uv'); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); g.clearGroups(); g.applyMatrix4(inv.clone().multiply(c.matrixWorld)); return hull ? g : dye(g, m.material.color); }));
-    if (geos.length) { const k = new THREE.Mesh(mergeGeometries(geos), hull ? outline : skinMats.lambert0 ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.FrontSide })); k.castShadow = !hull; out.push(k); } }
+  for (const hull of [false, true]) { const list = solid.filter(m => !hull || m.children.some(c => c.material === outline)).map(m => ({ g: m.geometry, m: inv.clone().multiply(m.matrixWorld), color: m.material.color }));
+    if (list.length) { const k = new THREE.Mesh(weld(list, { color: !hull }), hull ? outline : skinMats.lambert0 ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.FrontSide })); k.castShadow = !hull; out.push(k); } }
   for (const m of solid) m.removeFromParent(); if (out.length) group.add(...out);
 }
 

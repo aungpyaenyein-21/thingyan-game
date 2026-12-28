@@ -196,3 +196,23 @@ Proofs:
 - `docs/perf/matrix.cjs`, `docs/first`, `docs/crew`: all pass.
 - `docs/mood`: 1 FAIL ("the camera never shows the speaker's back", 1.93 rad); the start commit fails the same check.
 - `docs/day1b`: 23 FAIL. The bot gets stuck in 1-7 after 75 lines. The start commit gets stuck at the same place with the same 20 flow failures; the other 3 are the girl's run stopping there as well (that run was not repeated on the start commit). So **no check has played 1-7 to 1-11 through by `day1b` tonight, before or after**; `same.cjs play` does go through them.
+
+**3. Lean geometry.** New `lean.js` puts the merged pieces together directly: an index is kept where a piece has one, uv only where the material has a map, 16- or 32-bit index as needed. The rounded boxes get their index back (900 → 216 vertices). A person's coat, hair and outline are three lists of triangles over one set of corners.
+
+- **Differs from the brief:** colours are 16 bits a channel, not bytes. Bytes in linear space would miss the .02 mean (reckoned, not built and measured). Normals are Int8 where the material is flat-shaded, 16 bits where it is smooth.
+- **Added:** plain colours of one model are merged as vertex colours too (`lump(…, { colours: true })`: the trishaws, Phoe Kyaw's bike, the bus, the hero houses). The trishaws alone were 68 draws each. People in the same shirt or skirt cloth share its picture.
+- Merging changed which of two faces in one plane is drawn last (a pale line on two roofs, a strip on the home's address board, dots on the bus; all found by `same.cjs look`). A merged mesh now has the turn of its first piece (`renderer.setOpaqueSort` in `world.js`).
+
+| q=high | item 2 | item 3 |
+|---|---|---|
+| geometry | 225.8 MB (town 92.4, people 133.4) | 88.3 MB (town 21.5, people 66.8) |
+| draws, median / p95 / max | 960 / 1,536 / 1,750 | 675 / 1,027 / 1,115 |
+| shadow draws, max | 579 | 309 |
+| triangles, p95 / max | 1.72 / 1.96 M | 1.73 / 1.96 M |
+| textures | 411, 118.5 MB | 272, 96.6 MB |
+| heap | 289.5 MB | 135.8 MB |
+
+Proofs, against the item 2 commit:
+- `same.cjs look`, 36 views: worst mean .0022 / 255 (limit .02): holds. **"Nothing over 8" does not hold in 4 views**: 11 channel values in all, one or two edge pixels a view, the largest 27 (the rim of a trishaw wheel or a hat's edge on the other side of a rounding). The other 32 have none.
+- `same.cjs data` and `play`: all 15 runs the same all the way, gap 0.0000.
+- `docs/perf/matrix.cjs`, `docs/first`, `docs/crew`: all pass. `mood` and `day1b` were not run again on this item.
