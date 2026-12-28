@@ -498,7 +498,7 @@ export function makeChibi(opts = {}) {
   const sockets = { handR: arms[1].hand, handL: arms[0].hand, chest: pivot(spine, 0, .14, .3), back: pivot(spine, 0, .12, -.22),
     head: pivot(head, 0, HEAD_R * HS[1] * (o.age === 'kid' ? 1.1 : 1) + .06) }; // just above the hair, on the head pivot (not the squashed skull)
 
-  const { lite, rim } = skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), wetMats, { shirt: { torso, w: torsoW, hips } }); // the torso's outline stays its own child: the hem moves (T18)
+  const { lite, rim } = skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), wetMats, { shirt: { torso, w: torsoW, hips }, face: { face, marks: farFace(o) } }); // the torso's outline stays its own child: the hem moves (T18)
   if (gun) fuse(gun); if (cane) fuse(cane);
 
   const ch = { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, bowl: bowlG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
@@ -514,7 +514,7 @@ export function makeChibi(opts = {}) {
 // animator changes on their own (hair that flattens when wet, the swinging skirt), and toggled tools (gun, cane).
 const skinMats = {};
 // opts: own = the merged Lambert is this one's alone (a pet: its whole coat darkens when wet), every textured part merges too, by its material · shirt = the printed top, for the simple body
-export function skin(body, keep, wetMats, { own = false, shirt = null, cast = false } = {}) {
+export function skin(body, keep, wetMats, { own = false, shirt = null, face = null, cast = false } = {}) {
   body.updateWorldMatrix(true, true);
   const toBody = new THREE.Matrix4().copy(body.matrixWorld).invert();
   const bones = [], boneIx = new Map(), sets = {}, gone = [], pool = [], far = [], maps = {}, mids = new Map(); // mids: a part (the hair) → its lighter twin, drawn instead from 5 m on (setFar 1) · pool: every plain part once; the coat, the hair and the outline are lists of triangles over its corners
@@ -533,6 +533,7 @@ export function skin(body, keep, wetMats, { own = false, shirt = null, cast = fa
     gone.push(m);
   });
   if (shirt) far.push(farShirt(shirt, toBody.clone().multiply(shirt.torso.matrixWorld), boneAt(shirt.torso.parent), boneAt(shirt.hips)));
+  const plain = far.length; if (face) for (const [g, color] of face.marks) far.push({ g, m: toBody.clone().multiply(face.face.matrixWorld), bone: boneAt(face.face.parent), color }); // (last: drawn only from 16 m on, setFar 3)
   for (const m of gone) m.removeFromParent();
   const skel = new THREE.Skeleton(bones), full = [];
   const boned = (g, list) => { const n = g.attributes.position.count, si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4); let o = 0;
@@ -554,6 +555,7 @@ export function skin(body, keep, wetMats, { own = false, shirt = null, cast = fa
   }
   for (const { proto, list } of Object.values(maps)) { const sm = put(boned(weld(list, { uv: true, color: false }), list), proto); sm.castShadow = cast; full.push(sm); }
   const lite = put(boned(weld(far), far), skinMats.far ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); lite.visible = false; lite.userData.lite = true; // T27 P1: the simple body, on the same bones: every motion works on it as it is
+  if (face) { lite.geometry.userData.body = lite.geometry.userData.from[plain][1]; lite.geometry.setDrawRange(0, lite.geometry.userData.body); }
   // T27 P1b: the outline of the simple body's own parts (its corners, a list of triangles more): what everybody but the five wears round the full body (setFar 1)
   const G = lite.geometry, at = G.userData.from, ix = []; far.forEach((p, i) => { if (p.hull) for (let j = at[i][1], e = at[i + 1]?.[1] ?? G.index.count; j < e; j++) ix.push(G.index.getX(j)); });
   const few = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(G.attributes)) if (n !== 'color') few.setAttribute(n, a); few.setIndex(ix); few.boundingSphere = G.boundingSphere;
@@ -563,7 +565,7 @@ export function skin(body, keep, wetMats, { own = false, shirt = null, cast = fa
 
 // ---------- T27 P1: people far off ----------
 // setFar(0) all of it · 1 the same with a coarse outline, lighter hair and face patch (the fine outline was nearly half of a person) · 2 the simple body, no outline (it is a pixel wide out there): one draw for head, hair, hat, shirt and limbs, made of the
-// same parts with fewer faces, + the skirt (its cloth is worked out each frame anyway), the face and what they carry
+// same parts with fewer faces, + the skirt (its cloth is worked out each frame anyway), the face and what they carry · 3 the same, the face not a picture any more but two dark eyes and the thanaka in the simple body's colours: one draw less
 const FEW = { // three's own shapes again with fewer sides, by size
   SphereGeometry: p => { const r = p.radius, [w, h] = r > .25 ? [16, 10] : r > .1 ? [9, 6] : r > .06 ? [7, 5] : [5, 4]; return new THREE.SphereGeometry(r, Math.min(w, p.widthSegments), Math.min(h, p.heightSegments), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength); },
   CapsuleGeometry: p => new THREE.CapsuleGeometry(p.radius, p.length, 1, 6),
@@ -587,10 +589,17 @@ function farShirt({ torso, w }, m, spine, hips) { // every other column of the s
   const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return { g: g.setIndex(ix), m, si, sw };
 }
 const faceFar = new THREE.SphereGeometry(HEAD_R * 1.012, 12, 7, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .55, 1.25), faceMid = new THREE.SphereGeometry(HEAD_R * 1.004, 16, 8, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .55, 1.25); // (mid: half the steps each way, still finer than the head under it)
+const markCache = {}, DARK = new THREE.Color('#3a2a30'), OPEN = new THREE.Color('#5e4e50') /* white, iris and pupil together */, CREAM = new THREE.Color('#fff3d0');
+function farFace(o) { // eyes and thanaka as little discs on the head, where faceTex paints them (its pixels → the face patch): [geometry, colour]
+  const k = o.age === 'kid' ? 1.22 : 1, disc = (px, py, rx, ry) => markCache[[px, py, rx, ry]] ??= (() => { const g = new THREE.CircleGeometry(1, 8), P = g.attributes.position, N = g.attributes.normal;
+    for (let i = 0; i < P.count; i++) { const f = Math.PI / 2 - .95 + (px + P.getX(i) * rx) / FW * 1.9, t = Math.PI / 2 - .55 + (py - P.getY(i) * ry) / FH * 1.25, x = -Math.cos(f) * Math.sin(t), y = Math.cos(t), z = Math.sin(f) * Math.sin(t), q = HEAD_R * 1.015; P.setXYZ(i, x * q, y * q, z * q); N.setXYZ(i, x, y, z); } return g; })();
+  const out = [], bead = o.eyes === 'bead', low = o.eyes === 'almond' || o.eyes === 'sleepy'; for (const s of [-1, 1]) { out.push([disc(192 + s * 62, 116, (bead ? 14 : 23) * k, (bead ? 18 : low ? 18 : 29) * k), bead || low ? DARK : OPEN]); if (o.thanaka) out.push([disc(192 + s * 108, 170, o.thanaka === 'dots' ? 18 : 32, o.thanaka === 'leaf' || o.thanaka === 'dots' ? 18 : 27), CREAM]); }
+  return out;
+}
 export function setFar(ch, l) {
   if (l === ch.far || ch.glb || !ch.lite) return; ch.far = l;
   if (!ch.hulls) { ch.hulls = []; ch.fulls = []; ch.root.traverse(m => { if (!m.isMesh || m === ch.rim) return; if (m.material === outline && m.isSkinnedMesh) ch.hulls.push(m); else if (m === ch.torso || m.material === outline || m.userData.near || (m.isSkinnedMesh && m !== ch.lite)) ch.fulls.push(m); }); if (ch.face) { ch.faceNear = ch.face.geometry; if (!faceFar.boundingBox) { ch.faceNear.computeBoundingBox(); faceFar.boundingBox = faceMid.boundingBox = ch.faceNear.boundingBox; } } } // (one box for all three faces: talk.js frames a head by it)
-  for (const m of ch.hulls) m.visible = l < 1, m.userData.far0 = l > 0; for (const m of ch.fulls) { m.visible = l < 2; m.userData.far0 = l > 1; if (m.userData.lay) m.geometry = m.userData.lay[l ? 1 : 0]; } ch.lite.visible = l === 2; if (ch.rim) ch.rim.visible = l === 1; if (ch.face) ch.face.geometry = [ch.faceNear, faceMid, faceFar][l];
+  for (const m of ch.hulls) m.visible = l < 1, m.userData.far0 = l > 0; for (const m of ch.fulls) { m.visible = l < 2; m.userData.far0 = l > 1; if (m.userData.lay) m.geometry = m.userData.lay[l ? 1 : 0]; } ch.lite.visible = l > 1; if (ch.lite.geometry.userData.body) ch.lite.geometry.setDrawRange(0, l > 2 ? Infinity : ch.lite.geometry.userData.body); if (ch.rim) ch.rim.visible = l === 1; if (ch.face) { ch.face.geometry = [ch.faceNear, faceMid, faceFar, faceFar][l]; ch.face.visible = l < 3; ch.face.userData.far0 = l > 2; }
 }
 // a held tool that is shown and hidden as a whole (squirter, cane): its plain parts in one mesh, its outline in another
 function fuse(group) {

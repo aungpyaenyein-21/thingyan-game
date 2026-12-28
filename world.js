@@ -553,6 +553,17 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   const clock = new THREE.Clock(); let T = 0;
   const ndc = new THREE.Vector3();
+  // T27 P1b: the soft shadows under everybody's feet and paws in one draw. Each blob stays where it hangs (its place, size, .visible and opacity are still its own) but is not drawn itself; just before
+  // the scene is drawn, matrices fresh, those in use are copied into one instanced disc: k = opacity, and 1 for a pet's flat one (no picture, its own colour).
+  const BLOBS = 512, blobG = new THREE.CircleGeometry(1, 20), blobK = new THREE.InstancedBufferAttribute(new Float32Array(BLOBS * 2), 2).setUsage(THREE.DynamicDrawUsage); blobG.setAttribute('aK', blobK); let blobs = null; const blobS = new THREE.Vector3();
+  scene.onBeforeRender = () => { let n = 0;
+    for (const list of [chars, pets]) for (const c of list) { const b = c.ch.blob; if (!b || n === BLOBS) continue; b.layers.disableAll(); if (!b.visible || !c.g.children.includes(b)) continue; let on = true; for (let q = c.g; q && on; q = q.parent) on = q.visible && (q.parent !== null || q === scene); if (!on) continue; // (asleep: off its root; removed: not under the scene)
+      if (!blobs) { const pet = new THREE.Color('#46284f'), m = new THREE.MeshBasicMaterial({ map: chars[0]?.ch.blob.material.map, transparent: true, depthWrite: false });
+        m.onBeforeCompile = s => { s.uniforms.pet = { value: pet }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK; varying vec2 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = aK;');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pet; varying vec2 vK;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor = mix(diffuseColor, vec4(pet, 1.), vK.y); diffuseColor.a *= vK.x;'); };
+        blobs = new THREE.InstancedMesh(blobG, m, BLOBS); blobs.name = 'blobs'; blobs.frustumCulled = false; blobs.renderOrder = -.5; blobs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); keep(blobs); scene.add(blobs); }
+      blobs.setMatrixAt(n, tmp.copy(b.matrixWorld).scale(blobS.setScalar(b.geometry.parameters.radius))); blobK.setXY(n++, b.material.opacity, b.material.map ? 0 : 1); }
+    if (blobs) { blobs.count = n; blobs.instanceMatrix.clearUpdateRanges(); blobs.instanceMatrix.addUpdateRange(0, n * 16); blobs.instanceMatrix.needsUpdate = true; blobK.needsUpdate = true; } };
   const DTMAX = +(P.get('dt') || 1 / 30); // longest step per frame (?dt= lets a very slow test browser keep time)
   // adaptive quality (T24): auto starts at pixel ratio 1.5 (level 2) on a desktop too and never climbs above where it started.
   // Below 45 fps it steps down while only sharpness goes (levels 0-2 → 3), below 33 fps after that. A step down that does not make
@@ -725,17 +736,17 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     draw(); placeBubbles();
   }
   // ---------- T27 P1: people and pets far off (docs/plans/T27-map.md) ----------
-  // farOf: 0 the full body: nearer than 5 m to the lens, where a coarse outline shows its corners (docs/map/people-near.jpg) · 1 the full body with a coarse outline · 2 beyond 12 m the simple body, no outline (chibi.js setFar), back at 10.5. That distance is the nearer of from you and from the lens.
+  // farOf: 0 the full body: nearer than 5 m to the lens, where a coarse outline shows its corners (docs/map/people-near.jpg) · 1 the full body with a coarse outline · 2 beyond 12 m the simple body, no outline (chibi.js setFar), back at 10.5 · 3 beyond 16 m its face is a few flat colours, back at 14.5. That distance is the nearer of from you and from the lens.
   // Always full, and never asleep (whole()): you and the gang (c.full), whoever talks. 0 too: everybody while the camera is on a story shot or a line.
   // nap: beyond 40 m from you (back at 36) asleep: no pose, no projection, no matrices, not drawn. Never more than 90 awake: the farthest sleep (a net, not a tool: up to 83 are outdoors, so on today's ward nobody in the picture is ever missing). The named people (c.star), whole() and riders never do.
   // Where they walk and their one-shots' clocks go on (life.js: a few sums each), so a day goes the same whoever is asleep.
-  const FAR = { on: true, fine: [5, 5.5], lite: [12, 10.5], sleep: [40, 36], cap: 90, awake: 0 }, fp = new THREE.Vector3(), drowsy = [];
+  const FAR = { on: true, fine: [5, 5.5], lite: [12, 10.5], eyes: [16, 14.5], sleep: [40, 36], cap: 90, awake: 0 }, fp = new THREE.Vector3(), drowsy = [];
   const whole = c => c === W.player || c.full || c.anim.talking || c === W.talkWith;
   const placeOf = c => c.g.parent === scene ? c.g.position : c.g.getWorldPosition(fp);
   function farOf(c) {
     if (!FAR.on || whole(c) || orbit?.shot) return 0;
     const p = placeOf(c), h = W.player.g.position, e = p.distanceTo(cam.position), l = c.ch.far;
-    return Math.min(Math.hypot(p.x - h.x, p.z - h.z), e) > FAR.lite[l === 2 ? 1 : 0] ? 2 : e < FAR.fine[l ? 0 : 1] ? 0 : 1;
+    const d = Math.min(Math.hypot(p.x - h.x, p.z - h.z), e); return d > FAR.eyes[l > 2 ? 1 : 0] ? 3 : d > FAR.lite[l > 1 ? 1 : 0] ? 2 : e < FAR.fine[l ? 0 : 1] ? 0 : 1;
   }
   function sleep(c, on) { // its branch is taken off its root while it sleeps, so nothing walks it; whose .visible is whose stays untouched (a limb removed from a sleeper's root meanwhile is back on waking: hang and unhang things on whoever is awake, or on a pivot inside the branch)
     if (on === !!c.asleep) return; c.asleep = on; if (c.on !== undefined) c.on = undefined;
