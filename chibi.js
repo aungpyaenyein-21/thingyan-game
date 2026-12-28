@@ -36,9 +36,9 @@ const HAIR_STYLES = {
 const hairCache = {};
 // ponytail / pigtail: a smooth teardrop hanging from the tie (y = 0) down to a soft point
 const tailGeo = (r, len) => new THREE.LatheGeometry([[.02, 0], [r * .8, -len * .12], [r, -len * .36], [r * .82, -len * .66], [r * .45, -len * .88], [.004, -len]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
-function hairGeo(style, kid, far = false) { // far: the same shell on a coarse sphere, for the simple body (T27 P1); 'hat': coarser still, a hat hides the spikes
+function hairGeo(style, kid, far = false) { // far: the same shell on a coarse sphere, for the simple body (T27 P1); 'hat': coarser still, a hat hides the spikes · 'mid': for the full body from 5 m on (T27 P1b; nearer, the hairline shows steps)
   const key = style + kid + far; if (hairCache[key]) return hairCache[key];
-  const st = HAIR_STYLES[style], g = far ? new THREE.SphereGeometry(HEAD_R, ...(far !== 'hat' && (st.cover || style === 'spiky') ? [30, 18] : far === 'hat' ? [18, 11] : [22, 14])) : st.cover || style === 'spiky' ? new THREE.SphereGeometry(HEAD_R, 80, 52) : new THREE.SphereGeometry(HEAD_R, 56, 38); // spikes need the finer mesh g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  const st = HAIR_STYLES[style], g = far ? new THREE.SphereGeometry(HEAD_R, ...(far === 'mid' ? st.cover || style === 'spiky' ? [48, 32] : [36, 24] : far !== 'hat' && (st.cover || style === 'spiky') ? [30, 18] : far === 'hat' ? [18, 11] : [22, 14])) : st.cover || style === 'spiky' ? new THREE.SphereGeometry(HEAD_R, 80, 52) : new THREE.SphereGeometry(HEAD_R, 56, 38); // spikes need the finer mesh g.deleteAttribute('uv'); g.deleteAttribute('normal');
   const geo = mergeVertices(g), p = geo.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
@@ -405,7 +405,7 @@ export function makeChibi(opts = {}) {
   const hm = cloth(o.hairColor), bucket = ['bucket', 'kamauk', 'market'].includes(o.hat);
   hm.userData.spec = .1; hm.specular.setScalar(.1); hm.shininess = 30; // a little sheen even when dry
   const hv = pivot(skull, 0, 0); hv.userData.flat = .04; vol.push(hv); // wet hair sits a touch flatter (its own bone, so it can merge)
-  part(hairGeo(o.hair, o.age === 'kid'), hm, hv).userData.far = hairGeo(o.hair, o.age === 'kid', bucket ? 'hat' : true);
+  Object.assign(part(hairGeo(o.hair, o.age === 'kid'), hm, hv).userData, { far: hairGeo(o.hair, o.age === 'kid', bucket ? 'hat' : true), mid: hairGeo(o.hair, o.age === 'kid', 'mid') });
   let tail = null;
   if (!bucket) {
     if (o.hair === 'bun') { part(new THREE.SphereGeometry(.13, 16, 12), hm, skull, 0, .3, -.12); part(new THREE.TorusGeometry(.1, .03, 8, 16), o.accent, skull, 0, .23, -.1).rotation.x = Math.PI / 2 - .3; }
@@ -498,11 +498,11 @@ export function makeChibi(opts = {}) {
   const sockets = { handR: arms[1].hand, handL: arms[0].hand, chest: pivot(spine, 0, .14, .3), back: pivot(spine, 0, .12, -.22),
     head: pivot(head, 0, HEAD_R * HS[1] * (o.age === 'kid' ? 1.1 : 1) + .06) }; // just above the hair, on the head pivot (not the squashed skull)
 
-  const { lite } = skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), wetMats, { shirt: { torso, w: torsoW, hips } }); // the torso's outline stays its own child: the hem moves (T18)
+  const { lite, rim } = skin(body, new Set([face, torso, skirtMesh, gun, cane].filter(Boolean)), wetMats, { shirt: { torso, w: torsoW, hips } }); // the torso's outline stays its own child: the hem moves (T18)
   if (gun) fuse(gun); if (cane) fuse(cane);
 
   const ch = { root, body, hips, spine, neck, head, legs, arms, tail, sockets, skirtMesh, skirtBase, skirtSeat, lapR: skirt ? .105 : pants ? .095 : .105, lapMax: skirt ? skirtTop - .012 : .12, hipW: Math.max(B.hip * 1.05, .16) + .02, torso, torsoBase, torsoW, torsoIdx: Uint16Array.from(torsoIdx), tuck, face, faceKey: '', bucket: bucketG, bowl: bowlG, gun, cane, tools, tool: o.tool ?? tools[0], hang: null, blob, scale, hunch, gait, legK, hipH, skirtHem, longSkirt, opts: o,
-    wet: 0, wetShown: false, wetMats, hairVol: vol, drips, bubble: null, far: 0, lite };
+    wet: 0, wetShown: false, wetMats, hairVol: vol, drips, bubble: null, far: 0, lite, rim };
   ch.setFar = l => setFar(ch, l);
   if (o.model) attachModel(ch, o.model, o); // T19
   return ch;
@@ -517,7 +517,7 @@ const skinMats = {};
 export function skin(body, keep, wetMats, { own = false, shirt = null, cast = false } = {}) {
   body.updateWorldMatrix(true, true);
   const toBody = new THREE.Matrix4().copy(body.matrixWorld).invert();
-  const bones = [], boneIx = new Map(), sets = {}, gone = [], pool = [], far = [], maps = {}; // pool: every plain part once; the coat, the hair and the outline are lists of triangles over its corners
+  const bones = [], boneIx = new Map(), sets = {}, gone = [], pool = [], far = [], maps = {}, mids = new Map(); // mids: a part (the hair) → its lighter twin, drawn instead from 5 m on (setFar 1) · pool: every plain part once; the coat, the hair and the outline are lists of triangles over its corners
   const boneAt = q => { if (!boneIx.has(q)) { boneIx.set(q, bones.length); bones.push(q); } return boneIx.get(q); };
   body.traverse(m => {
     if (!m.isMesh || m.parent.isMesh) return; // outline hulls ride with their part
@@ -528,8 +528,8 @@ export function skin(body, keep, wetMats, { own = false, shirt = null, cast = fa
     if ((mt.map && !own) || mt.transparent || mt.emissive?.getHex() || !(mt.isMeshLambertMaterial || mt.isMeshPhongMaterial)) return;
     const piece = { g: m.geometry, m: at, bone: boneAt(m.parent), color: mt.color }, hull = m.children.some(c => c.material === outline), few = coarse(m);
     if (mt.map) { (maps[mt.uuid] ??= { proto: mt, list: [] }).list.push(piece); if (hull) { (sets.outline ??= { list: [] }).list.push(pool.length); pool.push(piece); } }
-    else { (sets[mt.isMeshPhongMaterial ? `phong${mt.side}|${mt.specular.r}|${mt.shininess}|${mt.userData.spec || 0}` : 'lambert' + mt.side] ??= { proto: mt, list: [] }).list.push(pool.length); if (hull) (sets.outline ??= { list: [] }).list.push(pool.length); pool.push(piece); }
-    if (few) far.push({ ...piece, g: few, color: mt.userData.mean ?? mt.color });
+    else { (sets[mt.isMeshPhongMaterial ? `phong${mt.side}|${mt.specular.r}|${mt.shininess}|${mt.userData.spec || 0}` : 'lambert' + mt.side] ??= { proto: mt, list: [] }).list.push(pool.length); if (hull) (sets.outline ??= { list: [] }).list.push(pool.length); if (m.userData.mid) mids.set(pool.length, { ...piece, g: m.userData.mid }); pool.push(piece); }
+    if (few) far.push({ ...piece, g: few, color: mt.userData.mean ?? mt.color, hull });
     gone.push(m);
   });
   if (shirt) far.push(farShirt(shirt, toBody.clone().multiply(shirt.torso.matrixWorld), boneAt(shirt.torso.parent), boneAt(shirt.hips)));
@@ -540,23 +540,29 @@ export function skin(body, keep, wetMats, { own = false, shirt = null, cast = fa
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.computeBoundingSphere(); return g; };
   const put = (g, mt) => { const sm = new THREE.SkinnedMesh(g, mt); body.add(sm); sm.updateMatrixWorld(true); sm.bind(skel, sm.matrixWorld);
     sm.boundingSphere = g.boundingSphere.clone(); sm.boundingSphere.radius += .5; return sm; }; // limbs swing past the pose it was bound in
+  for (const [i, p] of mids) { mids.set(i, pool.length); pool.push(p); }
   const all = boned(weld(pool, { index: false }), pool), from = all.userData.from;
+  const lay = list => { let k = 0; for (const i of list) { const g = pool[i].g; k += g.index?.count ?? g.attributes.position.count; }
+    const ix = new Uint16Array(k); k = 0; for (const i of list) { const g = pool[i].g, o = from[i][0], n = g.index?.count ?? g.attributes.position.count; for (let j = 0; j < n; j++) ix[k++] = o + (g.index ? g.index.getX(j) : j); }
+    const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(all.attributes)) g.setAttribute(n, a); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = all.boundingSphere; return g; };
   for (const [key, { proto: pr, list }] of Object.entries(sets)) {
     const mt = key === 'outline' ? outline : pr.isMeshLambertMaterial ? own ? new THREE.MeshLambertMaterial({ vertexColors: true, side: pr.side }) : skinMats[key] ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: pr.side })
       : new THREE.MeshPhongMaterial({ vertexColors: true, side: pr.side, specular: pr.specular, shininess: pr.shininess }); // per person: it darkens when they're soaked
     if (mt.isMeshPhongMaterial || (own && mt !== outline)) { mt.userData.base = mt.color.clone(); mt.userData.spec = pr.userData.spec; wetMats.push(mt); }
-    let k = 0; for (const i of list) { const g = pool[i].g; k += g.index?.count ?? g.attributes.position.count; }
-    const ix = new Uint16Array(k); k = 0; for (const i of list) { const g = pool[i].g, o = from[i][0], n = g.index?.count ?? g.attributes.position.count; for (let j = 0; j < n; j++) ix[k++] = o + (g.index ? g.index.getX(j) : j); }
-    const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(all.attributes)) g.setAttribute(n, a); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = all.boundingSphere;
-    const sm = put(g, mt); sm.castShadow = cast && mt !== outline; full.push(sm);
+    const g = lay(list);
+    const sm = put(g, mt); sm.castShadow = cast && mt !== outline; full.push(sm); if (mt !== outline && list.some(i => mids.has(i))) sm.userData.lay = [g, lay(list.map(i => mids.get(i) ?? i))];
   }
   for (const { proto, list } of Object.values(maps)) { const sm = put(boned(weld(list, { uv: true, color: false }), list), proto); sm.castShadow = cast; full.push(sm); }
   const lite = put(boned(weld(far), far), skinMats.far ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); lite.visible = false; lite.userData.lite = true; // T27 P1: the simple body, on the same bones: every motion works on it as it is
-  return { full, lite };
+  // T27 P1b: the outline of the simple body's own parts (its corners, a list of triangles more): what everybody but the five wears round the full body (setFar 1)
+  const G = lite.geometry, at = G.userData.from, ix = []; far.forEach((p, i) => { if (p.hull) for (let j = at[i][1], e = at[i + 1]?.[1] ?? G.index.count; j < e; j++) ix.push(G.index.getX(j)); });
+  const few = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(G.attributes)) if (n !== 'color') few.setAttribute(n, a); few.setIndex(ix); few.boundingSphere = G.boundingSphere;
+  const rim = ix.length ? put(few, outline) : null; if (rim) { rim.visible = false; rim.userData.lite = true; }
+  return { full, lite, rim };
 }
 
 // ---------- T27 P1: people far off ----------
-// setFar(0) all of it · 1 without the outline hulls (they are a pixel wide out there) · 2 the simple body: one draw for head, hair, hat, shirt and limbs, made of the
+// setFar(0) all of it · 1 the same with a coarse outline, lighter hair and face patch (the fine outline was nearly half of a person) · 2 the simple body, no outline (it is a pixel wide out there): one draw for head, hair, hat, shirt and limbs, made of the
 // same parts with fewer faces, + the skirt (its cloth is worked out each frame anyway), the face and what they carry
 const FEW = { // three's own shapes again with fewer sides, by size
   SphereGeometry: p => { const r = p.radius, [w, h] = r > .25 ? [16, 10] : r > .1 ? [9, 6] : r > .06 ? [7, 5] : [5, 4]; return new THREE.SphereGeometry(r, Math.min(w, p.widthSegments), Math.min(h, p.heightSegments), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength); },
@@ -580,11 +586,11 @@ function farShirt({ torso, w }, m, spine, hips) { // every other column of the s
   for (let i = 0; i < S / 2; i++) for (let j = 0; j < R - 1; j++) { const a = i * R + j, b = a + R; ix.push(a, b, a + 1, b + 1, a + 1, b); }
   const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return { g: g.setIndex(ix), m, si, sw };
 }
-const faceFar = new THREE.SphereGeometry(HEAD_R * 1.012, 12, 7, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .55, 1.25);
+const faceFar = new THREE.SphereGeometry(HEAD_R * 1.012, 12, 7, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .55, 1.25), faceMid = new THREE.SphereGeometry(HEAD_R * 1.004, 16, 8, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .55, 1.25); // (mid: half the steps each way, still finer than the head under it)
 export function setFar(ch, l) {
   if (l === ch.far || ch.glb || !ch.lite) return; ch.far = l;
-  if (!ch.hulls) { ch.hulls = []; ch.fulls = []; ch.root.traverse(m => { if (!m.isMesh) return; if (m.material === outline) ch.hulls.push(m); else if (m === ch.torso || m.userData.near || (m.isSkinnedMesh && m !== ch.lite)) ch.fulls.push(m); }); if (ch.face) { ch.faceNear = ch.face.geometry; if (!faceFar.boundingBox) { ch.faceNear.computeBoundingBox(); faceFar.boundingBox = ch.faceNear.boundingBox; } } } // (one box for both faces: talk.js frames a head by it)
-  for (const m of ch.hulls) m.visible = l < 1, m.userData.far0 = l > 0; for (const m of ch.fulls) m.visible = l < 2, m.userData.far0 = l > 1; ch.lite.visible = l === 2; if (ch.face) ch.face.geometry = l === 2 ? faceFar : ch.faceNear;
+  if (!ch.hulls) { ch.hulls = []; ch.fulls = []; ch.root.traverse(m => { if (!m.isMesh || m === ch.rim) return; if (m.material === outline && m.isSkinnedMesh) ch.hulls.push(m); else if (m === ch.torso || m.material === outline || m.userData.near || (m.isSkinnedMesh && m !== ch.lite)) ch.fulls.push(m); }); if (ch.face) { ch.faceNear = ch.face.geometry; if (!faceFar.boundingBox) { ch.faceNear.computeBoundingBox(); faceFar.boundingBox = faceMid.boundingBox = ch.faceNear.boundingBox; } } } // (one box for all three faces: talk.js frames a head by it)
+  for (const m of ch.hulls) m.visible = l < 1, m.userData.far0 = l > 0; for (const m of ch.fulls) { m.visible = l < 2; m.userData.far0 = l > 1; if (m.userData.lay) m.geometry = m.userData.lay[l ? 1 : 0]; } ch.lite.visible = l === 2; if (ch.rim) ch.rim.visible = l === 1; if (ch.face) ch.face.geometry = [ch.faceNear, faceMid, faceFar][l];
 }
 // a held tool that is shown and hidden as a whole (squirter, cane): its plain parts in one mesh, its outline in another
 function fuse(group) {

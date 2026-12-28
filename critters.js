@@ -107,8 +107,8 @@ export function makeCritter(opts = {}) {
   blob.rotation.x = -Math.PI / 2; blob.position.y = .005; root.add(blob);
 
   // T27 P1: one skinned mesh for the coat (+ one for a tabby's rings) and one for the outline, on these same pivots, instead of ~50 meshes; and the simple body for far off
-  const wet = [], { lite } = skin(root, new Set([blob]), wet, { own: true, cast: true }); lite.castShadow = true; for (let i = mats.length - 1; i >= 0; i--) if (!mats[i].map) mats.splice(i, 1); mats.push(...wet, lite.material = lite.material.clone()); lite.material.userData.base = lite.material.color.clone();
-  const ch = { far: 0, lite, setFar: l => setFar(ch, l), root, torso, head, neck, eyes, ears: earList, legs, tail, blob, S, bodyY, dog, mats, wet: 0, bubble: null, opts: o };
+  const wet = [], { lite, rim } = skin(root, new Set([blob]), wet, { own: true, cast: true }); lite.castShadow = true; for (let i = mats.length - 1; i >= 0; i--) if (!mats[i].map) mats.splice(i, 1); mats.push(...wet, lite.material = lite.material.clone()); lite.material.userData.base = lite.material.color.clone();
+  const ch = { far: 0, lite, rim, setFar: l => setFar(ch, l), root, torso, head, neck, eyes, ears: earList, legs, tail, blob, S, bodyY, dog, mats, wet: 0, bubble: null, opts: o };
   return ch;
 }
 

@@ -725,17 +725,17 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     draw(); placeBubbles();
   }
   // ---------- T27 P1: people and pets far off (docs/plans/T27-map.md) ----------
-  // farOf: 0 the full body · 1 beyond 12 m no outline · 2 beyond 15 m the simple body (chibi.js setFar), back at 13. The distance is the nearer of from you and from the lens.
-  // Always full, and never asleep (whole()): you and the gang (c.full), whoever talks. Full too: everybody while the camera is on a story shot or a line.
-  // nap: beyond 40 m from you (back at 36) asleep: no pose, no projection, no matrices, not drawn. Never more than 90 awake: the farthest sleep (a net, not a tool: about 73 are outdoors, so on today's ward nobody in the picture is ever missing). The named people (c.star), whole() and riders never do.
+  // farOf: 0 the full body: nearer than 5 m to the lens, where a coarse outline shows its corners (docs/map/people-near.jpg) · 1 the full body with a coarse outline · 2 beyond 12 m the simple body, no outline (chibi.js setFar), back at 10.5. That distance is the nearer of from you and from the lens.
+  // Always full, and never asleep (whole()): you and the gang (c.full), whoever talks. 0 too: everybody while the camera is on a story shot or a line.
+  // nap: beyond 40 m from you (back at 36) asleep: no pose, no projection, no matrices, not drawn. Never more than 90 awake: the farthest sleep (a net, not a tool: up to 83 are outdoors, so on today's ward nobody in the picture is ever missing). The named people (c.star), whole() and riders never do.
   // Where they walk and their one-shots' clocks go on (life.js: a few sums each), so a day goes the same whoever is asleep.
-  const FAR = { on: true, hull: [13, 12], lite: [15, 13], sleep: [40, 36], cap: 90, awake: 0 }, fp = new THREE.Vector3(), drowsy = [];
+  const FAR = { on: true, fine: [5, 5.5], lite: [12, 10.5], sleep: [40, 36], cap: 90, awake: 0 }, fp = new THREE.Vector3(), drowsy = [];
   const whole = c => c === W.player || c.full || c.anim.talking || c === W.talkWith;
   const placeOf = c => c.g.parent === scene ? c.g.position : c.g.getWorldPosition(fp);
   function farOf(c) {
     if (!FAR.on || whole(c) || orbit?.shot) return 0;
-    const p = placeOf(c), h = W.player.g.position, d = Math.min(Math.hypot(p.x - h.x, p.z - h.z), p.distanceTo(cam.position)), l = c.ch.far;
-    return d > FAR.lite[l === 2 ? 1 : 0] ? 2 : d > FAR.hull[l ? 1 : 0] ? 1 : 0;
+    const p = placeOf(c), h = W.player.g.position, e = p.distanceTo(cam.position), l = c.ch.far;
+    return Math.min(Math.hypot(p.x - h.x, p.z - h.z), e) > FAR.lite[l === 2 ? 1 : 0] ? 2 : e < FAR.fine[l ? 0 : 1] ? 0 : 1;
   }
   function sleep(c, on) { // its branch is taken off its root while it sleeps, so nothing walks it; whose .visible is whose stays untouched (a limb removed from a sleeper's root meanwhile is back on waking: hang and unhang things on whoever is awake, or on a pivot inside the branch)
     if (on === !!c.asleep) return; c.asleep = on; if (c.on !== undefined) c.on = undefined;
@@ -960,6 +960,6 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam: snapClear };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
-  W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; W.far = FAR; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
+  W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; W.far = FAR; FAR.of = farOf; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
   return W;
 }
