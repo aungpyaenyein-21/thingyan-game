@@ -164,3 +164,35 @@ Base: `claude/map-layout`. Design: `docs/MAP.md` §12–§13: what makes a Yango
 | people seen | 1 | 26 | 68 | 77 | |
 
 Geometry 208.0 MB (town 92.4, people 115.6), 411 textures 118.5 MB (town 17.7), 1,226 materials (with a map: town 106, people 463), heap 272 MB. The start commit fails all four limits: today's heaviest frame is 2,485 draws, not the 1,572 the limit was written from (worst: (9, 1) looking 180°).
+
+**2. Far people.** What a person costs, by part (`docs/map/people.cjs table`):
+
+| | full: draws + outline | full: triangles + outline | simple: draws | simple: triangles |
+|---|---|---|---|---|
+| adult | 7 + 3 | 15,080 + 13,736 | 4 | 3,312 |
+| kid | 6 + 2 | 17,272 + 16,088 | 3 | 2,836 |
+| dog | 2 + 1 | 5,514 + 4,240 | 2 | 1,138 |
+| cat | 3 + 1 | 5,886 + 4,732 | 2 | 1,178 |
+
+Hair is the dearest part (4,144 to 8,160, and the same again as outline), then legs and shoes, then arms and hands. The heaviest simple body of the 119 is 3,844 triangles (spiky hair, hoodie). Pets were about 50 meshes each; they are merged at every distance now.
+
+- The simple body is one skinned mesh on the same bones (`chibi.js skin()` → `lite`), so every motion works on it as it is: there is none it cannot take. The shirt's print becomes colours, the skirt keeps its cloth, hat, bun, flower and goggles stay; an old man's glasses go. Sheet: `docs/map/people-far.jpg`.
+- No outline beyond 13 m (back at 12), simple beyond 15 m (back at 13). The distance is the nearer of from you and from the lens, so nobody near the camera is ever simple. Full whatever the distance: you and the gang, whoever talks, and everybody during a story shot or a line. A street caller beyond 12 m does not count as talking (the bubble is not shown there either).
+- Asleep beyond 40 m (back at 36), at most 60 awake, the farthest sleep first. **Differs from the brief:** a sleeper has no pose, projection, matrices or drawing, but the walk's sums and the clock of a one-shot go on, or the day would run differently. Named people, riders and the drum kids never sleep.
+- **With 73 people outdoors at 1-4 the cap of 60 works long before 40 m:** the nearest sleeper seen was 19 m from you. `docs/map/nap.cjs` draws the same frame with and without the sleepers from the home door, the school's padauk and the kitchen yard, eight ways each: 18 of 24 views are the same to the pixel, the worst (kitchen yard, 315°) differs in 690 of 329,160 pixels, sleepers 22 to 32 m off. So a small figure far down the street can be missing. A higher cap ends that: `W.far.cap`.
+
+| `budget.cjs` q=high | start: median / p95 / max | now: median / p95 / max | `crowd=3`, all full and awake | `crowd=3`, now |
+|---|---|---|---|---|
+| draws | 1,233 / 2,131 / 2,485 | 960 / 1,536 / 1,750 | 1,348 / 2,916 / 3,298 | 1,046 / 1,670 / 1,875 |
+| triangles | 1.36 / 2.83 / 3.09 M | 1.06 / 1.72 / 1.96 M | 2.27 / 5.79 / 6.24 M | 1.27 / 2.13 / 2.27 M |
+| people awake, max | 108 | 61 | 225 | 61 |
+
+Three limits still fail after this item (draws p95 and max, triangles p95). The people's geometry goes up, 115.6 → 133.4 MB: the simple bodies are extra. `crowd=3` stands the street's people next to themselves (245 people in all).
+
+Proofs:
+- `same.cjs data`: 20,229 numbers, none apart (run on the first version of this item).
+- `same.cjs play` with sleeping off (`NAP=0`): every run printed the same all the way, gap 0.0000, so the simple bodies change nothing in play.
+- `same.cjs play` as shipped: 13 of 15 runs the same all the way. **1-6 and 1-6:slow FAIL.** The passers-by go apart at frame 582 (slow: 426), because a sleeper is not splashed and does not shake off water, so the shared dice go another way. **The gang then waits differently too** (up to 12.0 m apart for Cho Cho while they roam, together again by frame 1860; slow 2262), which is more than the brief allows. Same steps, same number of frames, camera within 5 mm.
+- `docs/perf/matrix.cjs`, `docs/first`, `docs/crew`: all pass.
+- `docs/mood`: 1 FAIL ("the camera never shows the speaker's back", 1.93 rad); the start commit fails the same check.
+- `docs/day1b`: 23 FAIL. The bot gets stuck in 1-7 after 75 lines. The start commit gets stuck at the same place with the same 20 flow failures; the other 3 are the girl's run stopping there as well (that run was not repeated on the start commit). So **no check has played 1-7 to 1-11 through by `day1b` tonight, before or after**; `same.cjs play` does go through them.

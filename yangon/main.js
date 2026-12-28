@@ -196,6 +196,7 @@ const umyint = npc({ age: 'elder', hair: 'short', topStyle: 'taikpon', shirt: '#
 const passers = { kids: [0, 1].map(() => npc({ age: 'kid', hair: 'short', topStyle: 'tank', bottom: 'shorts', hat: 'none', prop: 'bucket' })), men: [0, 1].map(i => npc({ age: 'adult', hair: i ? 'spiky' : 'short', topStyle: i ? 'tank' : 'shirt', bottom: i ? 'shorts' : 'longyi', hat: 'none', prop: 'bucket' })) }; // 1-2 (the bucket on the huddle) · 1-10 (they splash Thura)
 for (const c of [...passers.kids, ...passers.men]) { c.g.visible = false; c.dry = false; }
 Object.assign(PEOPLE, { auntsein: auntie, ubatin: uncle, vendor, grocer, htoohtoo, umyint });
+for (const c of [...Object.values(PEOPLE), ...passers.kids, ...passers.men]) c.star = true; for (const c of [hero, ...GANG]) c.full = true; // T27 P1: they never sleep far off; the five always have their full body
 { const sw = L.SWING.position; htoohtoo.g.position.set(sw.x, .22, sw.z); htoohtoo.g.rotation.y = Math.PI; htoohtoo.anim.setLoop('sit'); }
 { umyint.g.position.set(L.DAD.x, .2, L.DAD.z); umyint.g.rotation.y = Math.PI; umyint.anim.setLoop('sit'); }
 W.idlers.push(grocer);

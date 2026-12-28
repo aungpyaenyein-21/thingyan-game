@@ -641,16 +641,17 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     if (occluders.length) fadeOccluders(dt);
     if (ORBIT && occluders.length) unhide(dt);
     // people off screen: no animation, and their whole body is skipped by the renderer and the matrix update (a big crowd stays cheap)
+    nap(player);
     for (const c of chars) {
-      c.cool -= dt;
+      c.cool -= dt; if (c.asleep) { c.anim.skip(dt); continue; } // (skip: a one-shot still ends, scripts wait on it)
       let on = c === player;
-      if (!on && c.g.visible) { ndc.copy(c.g.parent === scene ? c.g.position : c.g.getWorldPosition(v3)).project(cam); on = ndc.x > -1.2 && ndc.x < 1.2 && ndc.y > -1.3 && ndc.y < 1.5; }
+      if (!on && c.g.visible) on = seen(c);
       if (on !== c.on) { c.on = on; c.ch.body.visible = c.ch.blob.visible = on; c.ch.body.matrixWorldAutoUpdate = on; c.ch.body.updateMatrixWorld = skipOff; if (!on) { c.ch.bucket.visible = false; if (c.ch.hang) c.ch.hang.visible = false; } }
-      if (on) c.anim.update(dt); else c.anim.skip(dt);
+      if (on) { c.ch.setFar?.(farOf(c)); c.anim.update(dt); } else c.anim.skip(dt);
     }
 
     // drops: only the live ones; hit-test only people near the camera
-    const hitList = []; if (live.length) for (const c of [...chars, ...pets]) if (!c.dry && c.g.visible && (c.on ?? near(c))) { c.wp = c.g.getWorldPosition(c.wp || new THREE.Vector3()); c.hr = .3 * c.g.scale.x + .06; c.hh = 1.45 * c.g.scale.x; hitList.push(c); }
+    const hitList = []; if (live.length) for (const c of [...chars, ...pets]) if (!c.dry && !c.asleep && c.g.visible && (c.on ?? near(c))) { c.wp = c.g.getWorldPosition(c.wp || new THREE.Vector3()); c.hr = .3 * c.g.scale.x + .06; c.hh = 1.45 * c.g.scale.x; hitList.push(c); }
     sprayBudget = 45; let n = 0;
     for (let i = 0; i < live.length; i++) {
       const d = live[i];
@@ -714,6 +715,34 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     if (PHONE && (++shadowTick & 1)) renderer.shadowMap.needsUpdate = true; // phones: shadows redrawn every other frame (the lookup follows the map, so nothing swims)
     draw(); placeBubbles();
   }
+  // ---------- T27 P1: people and pets far off (docs/plans/T27-map.md) ----------
+  // farOf: 0 the full body · 1 beyond 12 m no outline · 2 beyond 15 m the simple body (chibi.js setFar), back at 13. The distance is the nearer of from you and from the lens.
+  // Always full: you and the gang (c.full), whoever talks, and everybody while the camera is on a story shot or a line.
+  // nap: beyond 40 m from you (back at 36) asleep: no pose, no projection, no matrices, not drawn. Never more than 60 awake: the farthest sleep. The named people (c.star) and riders never do.
+  // Where they walk and their one-shots' clocks go on (life.js: a few sums each), so a day goes the same whoever is asleep.
+  const FAR = { on: true, hull: [13, 12], lite: [15, 13], sleep: [40, 36], cap: 60, awake: 0 }, fp = new THREE.Vector3(), drowsy = [];
+  const placeOf = c => c.g.parent === scene ? c.g.position : c.g.getWorldPosition(fp);
+  function farOf(c) {
+    if (!FAR.on || c === W.player || c.full || c.anim.talking || c === W.talkWith || orbit?.shot) return 0;
+    const p = placeOf(c), h = W.player.g.position, d = Math.min(Math.hypot(p.x - h.x, p.z - h.z), p.distanceTo(cam.position)), l = c.ch.far;
+    return d > FAR.lite[l === 2 ? 1 : 0] ? 2 : d > FAR.hull[l ? 1 : 0] ? 1 : 0;
+  }
+  function sleep(c, on) { // its branch is taken off its root while it sleeps, so nothing walks it; whose .visible is whose stays untouched
+    if (on === !!c.asleep) return; c.asleep = on; if (c.on !== undefined) c.on = undefined;
+    if (on) { c.limbs = c.g.children; c.g.children = []; if (c.ch.body) c.ch.body.visible = false; } else { c.g.children = [...c.limbs, ...c.g.children]; c.limbs = null; }
+  }
+  function nap(player) {
+    const h = player.g.position, t = orbit?.shot ? orbit.state.target : h, far = c => { const p = placeOf(c); return Math.min(Math.hypot(p.x - h.x, p.z - h.z), Math.hypot(p.x - t.x, p.z - t.z)); };
+    let n = 0; drowsy.length = 0;
+    for (const c of chars) {
+      if (!FAR.on || c === player || c.star || c.g.parent !== scene) { sleep(c, false); let v = true; for (let q = c.g; q && v; q = q.parent) v = q.visible; if (v) n++; continue; }
+      if (!c.g.visible) continue; const d = far(c); if (d > FAR.sleep[c.asleep ? 1 : 0]) { sleep(c, true); continue; }
+      c.napD = d + (c.asleep ? 2 : 0); drowsy.push(c); // (2 m of margin, so nobody flickers at the sixtieth place)
+    }
+    drowsy.sort((a, b) => a.napD - b.napD); for (const c of drowsy) { const on = n < FAR.cap; sleep(c, !on); if (on) n++; } FAR.awake = n;
+    for (const c of pets) { sleep(c, FAR.on && !c.held && c.g.visible && far(c) > FAR.sleep[c.asleep ? 1 : 0]); if (!c.asleep) c.ch.setFar(farOf(c)); }
+  }
+  const seen = c => { ndc.copy(c.g.parent === scene ? c.g.position : c.g.getWorldPosition(v3)).project(cam); return ndc.x > -1.2 && ndc.x < 1.2 && ndc.y > -1.3 && ndc.y < 1.5; }; // on screen, about
   const ticks = [];
   // ?tune (CAMERA.md §၈): the camera's numbers live; 「JSON」 copies them so they can go back into the doc
   async function tunePanel() {
@@ -911,6 +940,6 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam: snapClear };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
-  W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
+  W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; W.far = FAR; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
   return W;
 }

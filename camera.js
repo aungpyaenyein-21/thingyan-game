@@ -211,6 +211,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
       else { s.locked = false; back(); }
     },
     get talking() { return !!scene?.talk; },
+    get shot() { return !!scene; }, // a story shot or a line's (T27 P1: everybody in it is drawn in full)
     jump() { if (!scene) return; s.target.copy(scene.obj.isObject3D ? scene.obj.getWorldPosition(tmp) : scene.obj); s.az = s.azGoal; s.dist = goal(); s.el = null; place(); o.onJump?.(); }, // to where the shot is, at once (T26 B3; main.js: out of black)
     // motion: { dir (ground, normalised, or null), kind: 'walk' | 'jog' | 'run' | 'ride' }
     update(dt, focus, motion = null) {

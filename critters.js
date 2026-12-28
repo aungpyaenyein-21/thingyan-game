@@ -1,6 +1,6 @@
 // critters.js — Yangon street dogs and cats (ခွေး / ကြောင်) in the same chibi style: code-built rig + procedural gait. No model files.
 import * as THREE from 'three';
-import { outline, emoteTex, shade } from './chibi.js?v=44';
+import { outline, emoteTex, shade, skin, setFar } from './chibi.js?v=44';
 
 // coats: main fur, belly / muzzle, mark (patches), pattern ('plain' | 'patch' | 'tabby' | 'calico')
 export const DOG_COATS = [
@@ -38,6 +38,8 @@ export function makeCritter(opts = {}) {
   };
   const pivot = (parent, x, y, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
 
+  if (coat.pattern === 'tabby') fur.userData.mean = new THREE.Color(coat.main).lerp(new THREE.Color(shade(coat.main, .28)), .4); // far off the rings are one colour (chibi.js skin)
+
   const S = dog ? { r: .085, len: .2, leg: .21, head: .095 } : { r: .064, len: .19, leg: .13, head: .086 }; // lean pariah dog: long legs, deep chest; slim cat
   const root = new THREE.Group(); root.scale.setScalar(o.size);
   const bodyY = S.leg + S.r * .7;
@@ -58,7 +60,7 @@ export function makeCritter(opts = {}) {
   part(new THREE.SphereGeometry(S.head, 18, 14), coat.pattern === 'calico' ? M(coat.main) : plain, head).scale.set(1.08, .95, 1);
   if (coat.pattern === 'calico') part(new THREE.SphereGeometry(S.head * .7, 12, 8), M(coat.mark2), head, -.04, .045, -.01, false).scale.set(.9, .6, .9);
   const eyes = [-1, 1].map(s => {
-    const e = part(new THREE.SphereGeometry(dog ? .017 : .021, 10, 8), dog ? '#2a1a12' : '#d9a520', head, s * S.head * .42, .02, S.head * .86, false); // cats: gold eyes
+    const e = pivot(head, s * S.head * .42, .02, S.head * .86); part(new THREE.SphereGeometry(dog ? .017 : .021, 10, 8), dog ? '#2a1a12' : '#d9a520', e, 0, 0, 0, false); // cats: gold eyes
     if (!dog) part(new THREE.SphereGeometry(.011, 8, 6), '#1e1418', e, 0, 0, .014, false).scale.set(.55, 1, .6); // slit pupil
     part(new THREE.SphereGeometry(.006, 6, 4), '#ffffff', e, -.006, .008, .017, false);
     return e;
@@ -104,7 +106,10 @@ export function makeCritter(opts = {}) {
   const blob = new THREE.Mesh(new THREE.CircleGeometry(dog ? .26 : .2, 18), new THREE.MeshBasicMaterial({ color: '#46284f', transparent: true, opacity: .22, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = .005; root.add(blob);
 
-  return { root, torso, head, neck, eyes, ears: earList, legs, tail, blob, S, bodyY, dog, mats, wet: 0, bubble: null, opts: o };
+  // T27 P1: one skinned mesh for the coat (+ one for a tabby's rings) and one for the outline, on these same pivots, instead of ~50 meshes; and the simple body for far off
+  const wet = [], { lite } = skin(root, new Set([blob]), new Set(), wet, { own: true, cast: true }); lite.castShadow = true; for (let i = mats.length - 1; i >= 0; i--) if (!mats[i].map) mats.splice(i, 1); mats.push(...wet, lite.material = lite.material.clone()); lite.material.userData.base = lite.material.color.clone();
+  const ch = { far: 0, lite, setFar: l => setFar(ch, l), root, torso, head, neck, eyes, ears: earList, legs, tail, blob, S, bodyY, dog, mats, wet: 0, bubble: null, opts: o };
+  return ch;
 }
 
 // loops: idle | walk | run | sit | sleep | alert (T23b) ; one-shots: shake (wet-dog) | hop (startled)

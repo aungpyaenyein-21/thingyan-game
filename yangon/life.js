@@ -8,6 +8,7 @@
 import { PAL, lump } from '../world.js?v=37';
 import { has, hang, place } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { glbTrishaw } from './set.js?v=42';
+import { makeChibi, ChibiAnimator } from '../chibi.js?v=44';
 import { ROAD, LIFE } from './layout.js?v=1'; // T27 P0: every place in the ward
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
@@ -393,7 +394,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const DRUM = V(...LIFE.DRUM); cyl(.3, .3, .7, PAL.teal, DRUM.x, .14, DRUM.z, 12); mesh(new THREE.CircleGeometry(.27, 12), PAL.water, DRUM.x, .85, DRUM.z, { cast: false }).rotation.x = -Math.PI / 2;
   W.solid(DRUM.x, DRUM.z, .6, .6);
   const [K1, K2] = LIFE.KIDS, roadKids = [npc({ age: 'kid', tool: 'bucket', hat: 'none', x: K1[0], z: K1[1], ry: Math.PI }), npc({ age: 'kid', tool: 'gun', hat: 'goggles', x: K2[0], z: K2[1], ry: Math.PI })];
-  roadKids.forEach(k => { k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; });
+  roadKids.forEach(k => { k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; k.star = true; /* T27 P1: they never sleep far off: their water rolls the town's dice */ });
   function stepRoadKids(dt) {
     for (const k of roadKids) {
       if (!k.g.visible || away.has(k) || (k.coolT -= dt) > 0 || k.anim.one) continue;
@@ -501,6 +502,11 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     for (const v of CARS) if (v.on) shove(0, 0, v.g.position.x, v.g.position.z, 1, .5);
   });
   people.push(...ring, ...roadKids, alighter);
+  { const q = new URLSearchParams(location.search), n = q.has('debug') ? +q.get('crowd') || 1 : 1; // T27 P1, ?debug&crowd=3 (docs/map/budget.cjs): each of the street's own people n times: a double 1.3 m beside them that does what they do
+    for (const c of n > 1 ? W.chars.filter(c => c.extra && c.g.parent === scene) : []) for (let k = 1; k < n; k++) {
+      const ch = makeChibi({ ...c.ch.opts }), a = k * 2.4, d = W.adopt({ g: ch.root, ch, anim: new ChibiAnimator(ch) }); ch.root.traverse(m => { if (m.isMesh) m.castShadow = false; }); d.dry = true; d.twin = true;
+      W.tick(() => { d.g.visible = c.g.visible && c.g.parent === scene; if (!d.g.visible) return; d.g.position.copy(c.g.position); d.g.position.x += Math.sin(a) * 1.3; d.g.position.z += Math.cos(a) * 1.3; d.g.rotation.y = c.g.rotation.y; if (d.anim.loop !== c.anim.loop) d.anim.setLoop(c.anim.loop); d.anim.chat = c.anim.chat; });
+    } }
   const vehicles = () => [...(BUS.away <= 0 ? [bus.position] : []), ...CARS.filter(v => v.on).map(v => v.g.position)]; // for the engine sound
   return { bus, BUS, knot, people, say, vehicles, walk, halt, wait, clearFor, inQuiet, cleared: () => clear && { ...clear, away: away.size } };
 }

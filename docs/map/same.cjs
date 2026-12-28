@@ -22,7 +22,7 @@ const DATA = async () => { // numbers of everything that has a place, by a name 
   W.chars.forEach((c, i) => { walk(c.g, 'char' + i); if (c.home) walk(c.home, `char${i}.home`); }); W.pets.forEach((c, i) => { walk(c.g, 'pet' + i); walk(c.home, `pet${i}.home`); });
   for (const k of ['ARC', 'BOWL_AT', 'MONK', 'HUDDLE', 'CHASE']) walk(zone[k], k); walk(zone.marbles.at, 'marbles'); walk(zone.m2.PERCH, 'PERCH'); for (const k of ['LADX', 'PLUG', 'STALL']) walk(zone.m3[k], 'm3.' + k); for (const k of ['FOOT', 'STAND', 'GATE', 'LIFT', 'HOME_WAY', 'DAD']) walk(zone.padauk[k], 'pdk.' + k);
   W.occluders.forEach((o, i) => { walk(o.box.min, `occ${i}.min`); walk(o.box.max, `occ${i}.max`); }); W.flowerSpots.forEach((o, i) => walk(o, 'flower' + i));
-  let n = 0; W.scene.traverse(o => { if (o.isMesh) n++; }); put('meshes', n); put('dice', W.rnd()); return out;
+  let n = 0; put('n', n); /* (T27 P1: how many meshes there are is budget.cjs's business) */ put('dice', W.rnd()); return out;
 };
 const SHOT = async ([x, z, az]) => { // stand there, look that way, .8 s for the see-through to settle, the frame's pixels
   const W = zone.W, h = zone.hero.g.position; h.set(x, 0, z); W.collide(h); h.y = W.ground(h.x, h.z); W.orbit.face(az); W.snapCam(); await __f.step(48);
@@ -31,7 +31,8 @@ const SHOT = async ([x, z, az]) => { // stand there, look that way, .8 s for the
   let s = ''; for (let i = 0; i < px.length; i += 32768) s += String.fromCharCode(...px.subarray(i, i + 32768)); return { w, h: hh, px: btoa(s), at: [h.x, h.z] };
 };
 const PIC = ({ w, h, px }) => { const s = atob(px), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w * 4; i++) im.data[y * w * 4 + i] = s.charCodeAt((h - 1 - y) * w * 4 + i); g.putImageData(im, 0, 0); return c.toDataURL('image/jpeg', .9); };
-const PLAY = async slow => { // zone.next() plays the scene; every 6 frames where everybody is. slow: the missions really played (lines at reading time, she runs from perch to perch, the ladder, the plug box), not zone.fast's short cuts
+const PLAY = async arg => { const [slow, nonap] = [arg].flat(); if (nonap && zone.W.far) Object.assign(zone.W.far, { sleep: [1e9, 1e9], cap: 1e9 }); // (T27 P1, NAP=0: nobody sleeps far off, everything else as it is)
+  // zone.next() plays the scene; every 6 frames where everybody is. slow: the missions really played (lines at reading time, she runs from perch to perch, the ladder, the plug box), not zone.fast's short cuts
   __f.blind(); zone.fast = !slow; const log = [], ids = Object.keys(zone.people), W = zone.W, h = zone.hero.g.position, r = n => +n.toFixed(4), start = zone.S().step, menu = document.getElementById('menu'); let last = -99, still = 0, guard = 0, look = 0, row = '', same = 0;
   await __f.step(60 * 300, i => {
     if (zone.chasing) { h.x += .045; W.collide(h); } // 1-10: run after him, through the puddle and the man
@@ -43,6 +44,11 @@ const PLAY = async slow => { // zone.next() plays the scene; every 6 frames wher
   return { log, ids, chars: W.chars.length, step: zone.S().step, frames: log.length * 6, dice: W.rnd() };
 };
 
+const apart = (a, c) => { // who is apart, from which frame to which, how far at most: first of all whether it is anybody of the cast, the camera, or the step
+  const who = new Map(), put = (k, i, d) => { const e = who.get(k) ?? { from: i * 6, max: 0 }; e.to = i * 6; e.max = Math.max(e.max, d); who.set(k, e); };
+  for (let i = 0; i < Math.min(a.log.length, c.log.length); i++) { const x = a.log[i], y = c.log[i]; if (x[0] !== y[0]) put('STEP', i, 1); if (x.length !== y.length) { put('VISIBLE', i, 1); continue; } let k = 1; const see = (n, w) => { for (let j = 0; j < n; j++, k++) { const d = typeof x[k] === 'number' ? Math.abs(x[k] - y[k]) : +(x[k] !== y[k]); if (!(d <= .002)) put(w, i, d); } };
+    for (const id of a.ids) see(x[k] === '-' ? 1 : 3, 'cast ' + id); see(a.chars, 'the crowd'); see(x.length - 3 - k, 'the pets'); see(3, 'CAMERA'); }
+  return [...who].map(([k, e]) => `${k} ${e.from}–${e.to}, ≤ ${e.max.toFixed(3)}`).join(' · '); };
 module.exports = { DATA, SHOT, PIC, PLAY }; // (docs/map/move.cjs)
 if (require.main === module) (async () => {
   const b = await chromium.launch({ args: ['--use-angle=metal'] }), { open } = require('./frozen.cjs')(b), AT = await spots(); const errs = [];
@@ -69,9 +75,10 @@ if (require.main === module) (async () => {
     ok(peak <= 8, `dice: 5 pictures after it, largest single difference ${peak}`); await close(pages);
   }
   if (want('play')) for (const s of STEPS) {
-    const { pages, r: [a, c] } = await both(`new&day=1&step=${s.split(':')[0]}&q=low${s.includes(':') ? '&autotalk' : ''}`, PLAY, s.split(':')[1]); let at = -1, off = 0;
+    const { pages, r: [a, c] } = await both(`new&day=1&step=${s.split(':')[0]}&q=low${s.includes(':') ? '&autotalk' : ''}`, PLAY, [s.split(':')[1], process.env.NAP === '0']); let at = -1, off = 0;
     for (let i = 0; i < Math.max(a.log.length, c.log.length) && at < 0; i++) { const x = a.log[i], y = c.log[i]; if (!x || !y || x.length !== y.length || x.some((v, k) => typeof v === 'number' ? !(Math.abs(v - y[k]) <= (k > x.length - 4 ? .005 : .002)) : v !== y[k])) at = i; else for (let k = 0; k < x.length; k++) if (typeof x[k] === 'number') off = Math.max(off, Math.abs(x[k] - y[k])); }
-    ok(at < 0 && a.dice === c.dice, `play ${s} → ${c.step}: ${a.frames} / ${c.frames} frames, ${at < 0 ? `the same all the way (largest gap ${off.toFixed(4)})` : `apart from frame ${at * 6} (${a.log[at]?.[0]} | ${c.log[at]?.[0]}; ${a.log[at]?.findIndex((v, k) => v !== c.log[at]?.[k])})`}`); await close(pages);
+    if (process.env.JSONS) fs.writeFileSync(`${process.env.JSONS}/${s}.json`, JSON.stringify([a, c]));
+    ok(at < 0 && a.dice === c.dice, `play ${s} → ${c.step}: ${a.frames} / ${c.frames} frames, ${at < 0 ? `the same all the way (largest gap ${off.toFixed(4)})` : `apart from frame ${at * 6} (${a.log[at]?.[0]} | ${c.log[at]?.[0]}; ${a.log[at]?.findIndex((v, k) => v !== c.log[at]?.[k])})`}`); if (at >= 0) console.log('       ' + apart(a, c)); await close(pages);
   }
   ok(!errs.length, `page errors: ${errs.length} ${[...new Set(errs)].slice(0, 3).join(' | ')}`);
   await b.close(); console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
