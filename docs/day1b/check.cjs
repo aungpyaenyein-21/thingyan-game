@@ -42,7 +42,7 @@ function expected(girl) {
   const rows = [];
   const add = (scene, rs, skip = []) => { let seen = {}; for (const r of rs) { seen[r.n] = (seen[r.n] || 0) + 1; if (skip.some(([n, o]) => n === r.n && o === seen[r.n])) continue; rows.push({ scene, ...r }); } };
   add('1-1', SC['1-1']); add('1-2', SC['1-2']); add('1-2', D['၃']);
-  add('1-3', D['၄']); add('1-4', D['၅'], [[7, 1], [8, 2]]); add('1-5', D['၆'], [[5, 1]]); add('1-6', D['၇']); add('1-7', D['၈'], [[5, 1], [6, 1]]); add('1-8', D['၉']);
+  add('1-3', D['၄']); add('1-4', D['၅'], [[7, 1], [8, 2]]); add('1-5', D['၆'], [[5, 1], [8, 1]]); /* T26 A4: row 8 is a bubble over May Thu now (no tap while the goal says keep still): docs/t26/a.cjs wait reads it */ add('1-6', D['၇']); add('1-7', D['၈'], [[5, 1], [6, 1]]); add('1-8', D['၉']);
   add('1-9', D['၁၀']); add('1-10', D['၁၁']); add('1-11', D['၁၂'], [[3, 2]]);
   const fix = t => t.replaceAll('{နာမည်}', 'မောင်မောင်').replaceAll('[ဗျ/ရှင်]', girl ? 'ရှင်' : 'ဗျ').replaceAll('[သား/သမီး]', girl ? 'သမီး' : 'သား');
   return rows.map(r => { let text = fix(r.text); if (r.scene === '1-1' && (r.n === 1 || r.n === 5)) text = text.replace(/သား/g, girl ? 'သမီး' : 'သား'); if (r.scene === '1-1' && r.n === 5) text = text.replace('ဗျ။', girl ? 'ရှင်။' : 'ဗျ။'); if (girl && r.scene === '1-2' && r.n === 29) text = text.replace('မင်း', 'နင်');
