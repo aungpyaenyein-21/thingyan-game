@@ -317,3 +317,26 @@ One builder, one headless browser at a time, `nice -n 15`, nobody else is buildi
 **Seen on the way, not touched:** in `hairGeo()` a `//` comment swallows two `deleteAttribute` calls, so the hair keeps a seam in its normals. It is older than T27, and mending it changes the look of everybody's hair a little.
 
 **Not verified:** no real phone, nothing timed. What a story shot costs: everybody is the full body with the fine outline there, and `budget.cjs` only measures roaming. The glb hero (`art/private` is not in this worktree). Pictures at night: only `matrix.cjs` goes there. The creator has not seen the sheets.
+
+### Review (P1b)
+
+**Accepted. P1 (with P1b) is done as built.** Not merged: that waits for the creator's OK, and the ward's size is still his to choose.
+
+Checked by me: the Results above, the whole diff `3b9a91b..13015d5`, both sheets (`people-near.jpg`, `people-far.jpg`). Run by me, once each: `budget.cjs` with `Q=high` (957 / 1,067 draws, 1,339,478 / 1,474,007 triangles: the Results' numbers to the digit, ALL PASS) and `nap.cjs gang` (both parts pass). Everything else is the builder's run, not repeated.
+
+1. **My P1 review was wrong about the gang.** The five are in `PEOPLE`, so they had `c.star` and could not sleep; I read `c.full` and missed that. The builder checked instead of believing me, found the real gap (somebody you talk to) and closed both with one rule, `whole()`. Good.
+2. **The budget holds with 1.5 % of room on triangles.** That is a pass today and no room for tomorrow: every district that comes in has to bring its own saving, and `budget.cjs` must be run on each one. The goal for the finished ward (800 draws, 1.2 M) is 157 draws and 139,478 triangles off. Where I would look first, to be measured, not assumed:
+   - the shadow pass is 290 draws and 437,430 triangles at p95, a third of the frame. Who is in it? If people cast from their full body, let everybody who is not `whole()` cast from the simple one;
+   - a passer-by between 5 and 12 m is still 11,804 + 3,190, and that ring is where most of them are;
+   - story shots put everybody in the full body with the fine outline and nothing counts them: add a part to `budget.cjs` that counts the day's shots (one frame per line is enough).
+3. **The `talk.js` rule changes the talk camera everywhere, not only for Auntie Sein.** A head between .79 and .85 now loses its frame on every line of the day. `same.cjs play` gave OLD the same rule, so nobody has counted how many lines are framed differently from main. `mood` and `day1b` pass, and the rule only does what the check always asked, so it stays; when day 1 is re-staged (MAP.md §9 step 4) list the lines whose frame differs from main, with pictures of the largest changes for the creator.
+4. **`same.cjs play` still prints FAIL on 1-6 for a state this review accepts** (passers-by up to 3.6 m and pets 1.9 m apart from frame 1998, the cast, the gang, the camera and the steps the same). Teach the script the rule: the named people, the camera and the steps must be equal; passers-by and pets are reported, not failed. What still turns the dice there is not known; find it when 1-6 is re-staged, not before.
+5. **`hairGeo()`: the `//` that swallows two `deleteAttribute` calls** is the trap CLAUDE.md names. Older than T27 and it changes everybody's hair a little, so it is its own small change with a before/after sheet for the creator, not part of this branch.
+6. Small things, fine as they are: the soft shadows stop at 512 (`crowd=3` has about 360 people, so far away); `sleep()` and what hangs on a sleeper has its warning in the comment; the `day1b` bot waits on the game's clock, which is right on any machine; `ANGLE=metal` belongs in CLAUDE.md's "Running it locally" at the merge.
+7. Sheets: at 2.5 and 4 m before and after are the same to my eye, at 6 and 9 m too at this size. At 12 m the simple body can be told from the full one by the goggles' rims if you look for it; from 14 m I cannot tell them apart. The creator has not seen them.
+
+**Still not verified by anybody:** a real phone (nothing here is timed), the glb hero, the cost of story shots, night beyond `matrix.cjs`, the whole day on the software renderer with the new bot.
+
+**At the merge** (as before): bump the `?v=` chain and `sw.js`, add `lean.js`, `atlas.js` and `yangon/layout.js` to the `sw.js` list, correct the limits in `docs/MAP.md` §8 to the measured ones (p95 1,233 / 1.36 M, max 2,042 / 2.71 M; 800 / 1.2 M as the goal).
+
+**Next** is MAP.md §9 step 4 (day 1 re-staged on the larger ward), which needs the creator's choice of size first. Nothing is being built until then.
