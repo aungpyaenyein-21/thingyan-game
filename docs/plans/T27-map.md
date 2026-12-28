@@ -47,3 +47,50 @@ Roles: Fable 5.2 designs and reviews; Opus builds. Base: `main` at ed5c0a8 (T26 
 **Not in this part:** making anything wider, new places, people at a distance, culling. If you find a place that cannot be made relative without changing how it looks, leave it, list it in the Results, and go on.
 
 **Size.** This is a long job. Commit after each file is clean (the `same.cjs` check passing), so that a stop at any point leaves working code.
+
+### Results (P0)
+
+**Done: all four points, both proofs pass.** The game looks and plays as before; a district moves by changing its `at` in `yangon/layout.js`.
+
+**How it works**
+- `yangon/layout.js` (data only) keeps the ward on one sheet: every number is where the thing was drawn. A district has `sheet` (its middle there) and `at` (where that middle goes in the world); today they are equal. **So offsets are not measured from the district's middle: they are today's coordinates, moved by `at − sheet`.** That kept every float exact and the diff readable.
+- Nine districts: home (lanes + lot), yards (compounds, court, condo), shops, street, cross, market, monastery, tea, school. The island (`BOUNDS`) is the union of their boxes, the camera's bounds follow it, and lanes that join two districts stretch.
+- `set.js` builds in 18 blocks: `block('tea')` sets the block's own dice (`BLOCKS.tea.seed`, recorded from the old single sequence) and the next `block()` puts what was added (meshes, solids, see-through boxes, blossoms) down with its district. The numbers inside a block are still literals, on the sheet, on purpose. Poles, wires, puddles, street trees and flags stand between districts and are placed from the table.
+- `world.js`: `W.seed()` (read / set the dice) and an optional `turn` for `padauk()`.
+- Debug only: `?debug&shift=market:10,school:-6` (z, or `x/z`), `?debug&dummy` (one more block of flats in the middle of the build order), `zone.at` (the places the checks stand on, `CHECKS`).
+
+**Literals** (`node docs/map/literals.cjs [ref] [-v]`): 416 at ed5c0a8, 4 now. Of the 4, three are the hills on the painted sky (`shwedagon`) and one is a number inside a mesh. It is a pattern count; the "whole" test below is the stronger evidence. `rooms.js` untouched; `mandat, crew, talk, pulley` had none.
+
+**same.cjs** (ed5c0a8 against this branch, frozen clock): 20,229 numbers, 0 differ by over 1 mm · 18 spots × 2 directions, mean 0.0000 / 255, largest difference 0 · minimap byte-equal · 15 plays (pro … 1-11, and 1-5, 1-6, 1-7 without the short cuts) the same at every 6th frame, gap 0.0000 · dummy block: 20,114 other numbers and 5 pictures unchanged.
+- Started by itself, 1-3 stands still under the bot and 1-10 stops before 1-11, in both builds; 1-3 is also played through from 1-2, 1-11 on its own.
+
+**move.cjs**
+- `market:10,school:-6`: everything of the two moves by its amount, the rest by 0 (87 solids moved, 89 stayed; 0 wrong); areas, island (z1 37 → 40.1) and camera (35.5 → 38.6) follow; 1-7 → 1-9 and 1-6 → 1-7 play through, 1-7 also without the short cuts.
+- Each of the other seven districts moved alone (street and cross once more together): 0 wrong in positions; only the start places were compared there, not played.
+- Whole ward moved by (3, 5): 2,026 numbers all moved; the day pro … 1-11 plays the same, cast and camera within 0.0000 m. It found what the count could not: the trees' turn, the chase camera's start and Bwa Bwa's glance (now from the table), and 1 and 2 below.
+- market +10 lands on the tea shop: the test proves the wiring, not that the place is usable.
+
+**Left as they are (fixing them changes today's picture)**
+1. `talk.js` measures distance by `g.position`; for a rider (trishaw fare, Phoe Kyaw on the bike) that is the seat, so he counts as standing near (0, 0). It decides one camera shot in 1-2.
+2. `carry.js` turns you to a picked-up thing by its `g.position`; the bowl on the bench gives (0, 0), so in 1-3 you turn the wrong way.
+   For the "whole" test both are patched on the way to the page, on both sides.
+3. Bwa Bwa's glance "at the bowl" (1-1) looks over the lot: `V(x, 0, z)` has the arguments the wrong way round. Now `DAY1.GLANCE`, same picture; `L.BENCH.at` would be right.
+4. The ice-lolly cart overshoots into the main street at the north end, from float rounding (13.600000000000005). In the "whole" test it does not, so the passers-by part there after frame 2670 (1-10) and 2976 (1-11).
+
+**Checks' spots**: `day1b, day1m, t26/b, talkcam, landscape, perf, camera, ward, map/big, map/same` read them from the table. `docs/water/*` drive the war page, not the ward, and are unchanged.
+
+**The usual checks** (one browser, Metal, each run on this branch; what failed was run again on ed5c0a8)
+
+| check | this branch | ed5c0a8 |
+|---|---|---|
+| first · crew · mood · landscape | pass | first: pass, others not run |
+| t26/b first, meet, build, chase · t26/a marbles, cat8 | pass | not run |
+| day1m right, cat, padauk, lights | 4 fail | the same 4 (`cat:run` times out, padauk desk ×2, padauk phone) |
+| day1b, all parts | 1 fail (one speaker outside the middle 80 %) | the same 1 (`flow` only) |
+| talkcam desk:b, desk:c, phone:a | 1st run: 2 lines of desk:b and 1 of phone:a (head 43 px, limit 44); 2nd run (desk:b, phone:a): pass | 2 lines of desk:b |
+
+- On the first pass `first` and t26/b `build` stopped because python's `http.server` reset connections; they passed with the same server given a longer queue.
+- talkcam runs in real time and its result varies from run to run.
+- Also run: `ward` widths and `perf/matrix`, pass.
+
+**Not verified:** talkcam desk:a, phone:b, phone:c and the played parts; t26/a's other parts, t26/b d14–d19, day1m's other parts. `docs/camera/*`, `perf/bench`, `perf/look`, `map/big` and `ward`'s lane part were changed to read the table but not run (their place names were checked to exist). No real phone. `?v=` and `sw.js` are not bumped, and `yangon/layout.js` is new: every importer uses `?v=1`.
