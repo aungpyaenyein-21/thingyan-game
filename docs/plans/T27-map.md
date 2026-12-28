@@ -2,7 +2,7 @@
 
 The creator (2026-12-28): day 1's map is too small and cramped; make the home ward a size that people who play games enjoy, with the feel of a Yangon township, a camera that can turn, and no heavier. The design is `docs/MAP.md` (Burmese; §9 is the order of work, §15 the blind review's findings). This file is the builders' brief for the first two pieces. They touch different files and run side by side.
 
-Roles: Fable 5.2 designs and reviews; Opus builds. Base: `claude/t26` (T26 is joined there, not yet on main). Do not change what T26 built.
+Roles: Fable 5.2 designs and reviews; Opus builds. Base: `main` at ed5c0a8 (T26 is merged: walking from the start, the pandal by hand, levels and flowers, the chase). Do not change what it does.
 
 ## Rules for both
 - One commit per item, trailer as in CLAUDE.md. No push, no `?v=` or `sw.js` bumps, no `docs/TASKS.md`: Opus/Fable do that at the merge.
@@ -40,9 +40,9 @@ Roles: Fable 5.2 designs and reviews; Opus builds. Base: `claude/t26` (T26 is jo
 4. Each block of buildings gets **its own dice**. Today the look of every balcony hangs on one `rnd()` sequence, so a block added in the middle re-rolls everything after it. Record the generator's state where each block starts (as that block's seed in the table) and give the block a generator started from it: the same numbers come out, and blocks stop depending on each other.
 
 **Proof.**
-- `docs/map/same.cjs`: old build (`claude/t26`) and new build side by side, a frozen frame at 12 spots × 2 directions (see how `docs/perf/look.cjs` freezes a frame): mean difference ≤ 0.02 / 255 and no pixel over 8 per channel. Also `W.solids`, `L` and the people's start places equal to 1 mm.
+- `docs/map/same.cjs`: old build (main ed5c0a8, a clean copy: `git worktree add --detach <scratch folder> ed5c0a8`) and new build side by side, a frozen frame at 12 spots × 2 directions (see how `docs/perf/look.cjs` freezes a frame): mean difference ≤ 0.02 / 255 and no pixel over 8 per channel. Also `W.solids`, `L` and the people's start places equal to 1 mm.
 - `docs/map/move.cjs`: with a debug-only flag `?shift=market:10,school:-6` the named districts move by that many metres along z; then everything of theirs has moved with them (solids, landmarks, people, mission marks, minimap areas, camera bounds if they reach the edge), nothing else has moved, and `zone.next()` still plays 1-7 and 1-6 through. This is the point of the whole refactor: it must pass.
-- The usual checks as far as they are touched (`docs/first`, `day1b`, `mood`, `talkcam`, `day1m`, `crew`, `landscape`, `t26`), compared with `claude/t26`.
+- The usual checks as far as they are touched (`docs/first`, `day1b`, `mood`, `talkcam`, `day1m`, `crew`, `landscape`, `t26`), compared with main ed5c0a8.
 
 **Not in this part:** making anything wider, new places, people at a distance, culling. If you find a place that cannot be made relative without changing how it looks, leave it, list it in the Results, and go on.
 
