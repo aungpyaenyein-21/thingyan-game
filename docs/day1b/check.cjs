@@ -6,7 +6,7 @@
 //   branch  every branch beat (wrong veg, broken eggs, the cat bolts, the shocks, the 「…」 answer) played directly with zone.story.play(id, beat) and compared with its rows
 //   steps   ?day=1&step=<every step>: loads, the step matches, no console error, the right thing is live (a scene, or an activity spot)
 //   phone   375×667: the list open / pinned
-// run: (cd the repo) python3 -m http.server 8797 &  node docs/day1b/check.cjs   (ONLY=flow,girl,branch,steps,phone to run some; PORT=; GLB=1 plays with ?glb=art/private/hero-rig.glb)
+// run: (cd the repo) python3 -m http.server 8797 &  node docs/day1b/check.cjs   (ONLY=flow,girl,branch,steps,phone to run some; PORT=; ANGLE=metal: draw with a Mac's graphics card, 20 times faster; GLB=1 plays with ?glb=art/private/hero-rig.glb)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const OUT = process.env.OUT || path.join(__dirname, 'shots'), ROOT = path.join(__dirname, '../..'), URL = `http://localhost:${process.env.PORT || 8797}/yangon.html`;
@@ -51,7 +51,7 @@ function expected(girl) {
 const idOf = r => (/^[a-z]+$/.test(r.who) ? r.who : WHO[r.who]);
 
 (async () => {
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ args: process.env.ANGLE ? ['--use-angle=' + process.env.ANGLE] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const isNoise = t => t.includes("'map'") || t.includes('GPU stall');
   async function open(q, viewport = { width: 800, height: 520 }) {
     const ctx = await b.newContext({ viewport }), p = await ctx.newPage();
@@ -84,15 +84,15 @@ const idOf = r => (/^[a-z]+$/.test(r.who) ? r.who : WHO[r.who]);
     const lc = z.list.close; z.list.close = (...a) => { __ev.push({ listClose: true }); return lc(...a); };
   });
   async function drive(p, until, maxMs = 1500000, extra = async () => {}) {
-    const t0 = Date.now(); let idle = 0, last = '';
+    const t0 = Date.now(); let idle = 0, since = 0, last = ''; // idle: polls in a row with nothing to do · since: the game's clock when they began (T27 P1b: at 2 frames a second Ko Zaw's walk to the next pole outlasts any count of polls, so it is stuck only after 12 s of the game's own time)
     while (Date.now() - t0 < maxMs) {
-      const s = await p.evaluate(() => ({ step: zone.S().step, playing: zone.story.playing, busy: zone.hud.busy(), menu: !document.getElementById('menu').hidden, mtitle: document.getElementById('mtitle').textContent, paper: zone.list.isOpen, end: !document.getElementById('end').hidden, run: zone.acts.running, sky: zone.day.sky, n: __L.length }));
+      const s = await p.evaluate(() => ({ step: zone.S().step, playing: zone.story.playing, busy: zone.hud.busy(), menu: !document.getElementById('menu').hidden, mtitle: document.getElementById('mtitle').textContent, paper: zone.list.isOpen, end: !document.getElementById('end').hidden, run: zone.acts.running, sky: zone.day.sky, n: __L.length, t: zone.W.time() }));
       if (s.step + s.run !== last) { last = s.step + s.run; log('   .', s.step, s.run ?? '', 'lines', s.n); }
       if (until(s)) return s;
       if (await extra(s)) { idle = 0; continue; }
       if (s.menu) await p.evaluate(() => zone.choose('yes'));
       else if (s.paper) await p.evaluate(() => zone.hud.action());
-      else if (!s.busy && !s.playing) { const r = await p.evaluate(() => zone.next()); if (r === null && ++idle > 40) { log('   stuck', JSON.stringify(s)); return s; } if (r !== null) idle = 0; }
+      else if (!s.busy && !s.playing) { const r = await p.evaluate(() => zone.next()); if (r === null && !idle++) since = s.t; if (r === null && idle > 40 && s.t - since > 12) { log('   stuck', JSON.stringify(s)); return s; } if (r !== null) idle = 0; }
       await p.waitForTimeout(220);
     }
     log('   timeout'); return null;
