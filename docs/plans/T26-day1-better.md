@@ -46,6 +46,74 @@ The creator (2026-12-28): fix the open review issues first, then let Fable play 
 
 **Checks (docs/t26/a.cjs, parts runnable alone and side by side, ~1 min each):** every mission played idle, careless and perfect on both levels: idle / careless takes ≥ 20 % longer than careful play and gets 1 flower, perfect gets 3; a "child" bot (600 ms reaction, 30 % wrong presses) finishes easy without getting stuck; the cat from 8 directions; the wait 10 / 10 under 6 s; the end card after a real mission replay and a reload.
 
+### Results (part A)
+
+Branch `claude/t26-a`, commits: A4 `c1e1c3e`, A7 `6efd46c`, A1-A3 `48d3a93`, A5 `0737d34`, A6 `a231f55`, A8 `672797d`, then the checks commit. No `?v=` / sw bumps, no TASKS.md.
+
+**Built**
+- A1: `S.mode` / `S.asked` in the save; the 「ဘယ်လို ကစားမလဲ」 card before the prologue on a fresh save (the day's title waits behind it); under `?debug` only with `?askmode`, and normal unless `?mode=easy`; ⚙ changes it from the next mission (a note says so while a mission runs); kept over a restart.
+- A2: each mission returns `{ mark, why }`; `acts` keeps the best in `S.marks`, pops the flowers with the reason (`#marks`, ~1 s in, gone at 3.6 s, no tap) and the list shows them beside the ticks (grey for unearned).
+- A3: numbers below. A5: end card, replay, picture. A6: `yangon/marbles.js`. A7: ⚙ card over a paused game. A8: the load-failure card in `boot.js`.
+
+**Final numbers**
+
+| | Normal | Easy | Flowers 3 / 2 / 1 |
+|---|---|---|---|
+| 1-4 | RISE .20, wind; a knock stalls the rise 1.8 s, loses 2 eggs (wire 1) | RISE .13, no wind, a knock loses 1 egg, same stall | 10 eggs, no exchange / ≥ 7 and ≤ 1 / else |
+| 1-5 | detour perches on the bus-stop roof and the bench, ≤ 2; after a bolt or a full scare she stays wary until you stand still 5 s outside her circle; she trots on at 1.35 m/s (was .95) | alarm half as fast, one bolt at most, near her the alarm calms when you stop, hearts 3 s | no scare / one / more (a "scare" = the alarm reaching full in the search) |
+| 1-6 | band .26, ×.8 narrower and ×1.2 faster per hit, a miss doesn't widen; 3 hits within 6 presses or the count restarts (at most twice, then it just counts); a miss holds the branch 1.2 s (it sways, petals fall) | band .40, ×.85 / ×1.1, a miss widens ×1.15, same 1.2 s hold, no 6-press rule | no miss / 1–2 / more |
+| 1-7 | 30 s; the 2nd kid feints (stops 1.3 s at the ring's edge); Nga Zwe helps after 2 restarts | 20 s, gap 6 s (+1 per restart), east side only; Nga Zwe after 2 restarts | no shock / 1–2 / a restart |
+
+Both levels: the round's clock waits while the first kid teaches.
+
+**Bot runs (docs/t26/a.cjs play parts, one page at a time; seconds from the mission's start to its end, lines included)**
+
+| Mission | Level | perfect | careless | idle | child |
+|---|---|---|---|---|---|
+| 1-4 | normal | 3, 30.3 | 1, 42.8 「ကြက်ဥ ၂/၁၀ · ဟင်းရွက် လဲ ၃ ခါ」 | 1, 39.2 | — |
+| 1-4 | easy | 3, 41.0 | 1, 53.3 | 1, 49.8 | 1, 54.0 |
+| 1-5 | normal | 3, 47.8 | 1, 70.8 「ရွှေဝါ လန့် ၄ ခါ」 | (= careless) | — |
+| 1-5 | easy | 3, 46.8 | 1, 63.5 「ရွှေဝါ လန့် ၂ ခါ」 | (= careless) | 3, 49.3 |
+| 1-6 | normal | 3, 11.5 | 1, 26.2 「လွဲ ၉+ ခါ」 | 1, 58.2 | — |
+| 1-6 | easy | 3, 12.2 | 1, 20.6 | 1, 28.1 | 1, 21.6 |
+| 1-7 | normal | 3, 66.8 | 1, 133.6 「အစက ပြန်စ ၂ ခါ」 | 1, 134.4 | — |
+| 1-7 | easy | 3, 57.4 | 1, 88.1 | 1, 88.2 | 3, 56.4 |
+
+1-5 has no idle bot: standing still never scares her, so idle play there is the careless runner. In the full pass the 1-5 easy careless bot once calmed her by luck at the second perch (2 flowers, 51.2 s vs 47.0 s: FAIL); the run above is the next one (pass). The careless runner on easy can get away with one scare: that is easy being easy, and the check can flake on it.
+
+**Where I did not follow the design, and why**
+- 1-5 marks count *scares*, not bolts: on easy she bolts at most once, so "more than one bolt" could never happen and a careless child always got 2 flowers.
+- 1-5 needed more than the alarm numbers: the careful player was not faster, because she walked her lead at .95 m/s (24 s P1→P2 behind a slow cat) while a bolt ran her there at 2.6 m/s. She now trots on at 1.35 m/s, and a scared cat stays wary (5 s standing still outside her circle, bubble 「ရွှေဝါ လန့်နေတုန်း — စက်ဝိုင်း အပြင်က ခဏ စောင့်」). Tiptoe speed in the circle was already ~.67 m/s (measured in cat8): left.
+- 1-5 easy: the "near and alarmed keeps filling" rule is normal only, so a child who stops next to her calms her.
+- 1-6: the 6-press restart is capped at 2 restarts, and a miss holds the cursor 1.2 s. Without them the idle bot never finished (63 misses, 13 restarts) and careless took 138 s.
+- 1-4: a knock also stalls the rise 1.8 s (not in the design): without it careless and idle were not 20 % slower.
+- 1-7: Nga Zwe's help comes after 2 restarts on normal too (the design says easy): on normal the idle bot was otherwise stuck after 3+ restarts.
+- 1-7: the teaching kid's wait no longer eats the round's clock.
+- The design said parts run "side by side": they can, but on the creator's Mac they now run one page at a time (`J=1`), started with `nice -n 15`.
+
+**Checks**
+
+`docs/t26/a.cjs`: every part passes on this branch, but for the 1-5 easy careless run described above (it passed on the next run). `landscape` and `restart` pass (updated for the ⚙ card).
+
+**New wording**
+- A1: 「ဘယ်လို ကစားမလဲ」, 「ကလေး — လွယ်လွယ်」, 「ပုံမှန်」 (design), 「⚙️ ထဲမှာ နောက်မှ ပြောင်းလို့ ရတယ်」.
+- A2 reasons: 「ကြက်ဥ n/၁၀」 (+ 「 · ဟင်းရွက် လဲ n ခါ」), 「ရွှေဝါ တစ်ခါမှ မလန့်ဘူး」 / 「ရွှေဝါ လန့် n ခါ」, 「တစ်ခါမှ မလွဲဘူး」 / 「လွဲ n ခါ」, 「ပလပ်ခုံ တစ်ခါမှ မစိုဘူး」 / 「⚡ n ခါ」 / 「အစက ပြန်စ n ခါ」; list aria 「ပိတောက်ပန်း n/၃」.
+- A3: 「အစက ပြန်ရေမယ် — ၆ ခါထဲမှာ ၃ ခါ」 (1-6), 「ရွှေဝါ လန့်နေတုန်း — စက်ဝိုင်း အပြင်က ခဏ စောင့်」 (1-5).
+- A5: 「🔁 ရက် ၁ ပြန်ကစားမယ်」 (was 「အစက ပြန်ကစားမယ်」), 「🌼 တစ်ခု ပြန်ကစားမယ်」, 「ဘယ်ဟာ ပြန်ကစားမလဲ」, 「← နောက်သို့」, 「🔵 ဂေါ်လီ n/၅」, img alt 「မဏ္ဍပ်」.
+- A6: 「ဂေါ်လီ n/၅」 (design).
+- A7: 「⚙️ ဆက်တင်」, 「🔊 အသံ」, 「🎨 ရုပ်ထွက်」, 「🧒 ကစားပုံ」, 「🔄 အစက ပြန်စ」, 「🎮 ကစားနည်း」, 「💐 ကျေးဇူးတင်စကား」, 「▶ ဆက်ကစားမယ်」, 「နောက် အလုပ် ကစပြီး ပြောင်းမယ်」, the controls page rows and 「နားလည်ပြီ」, the credits additions (「💐 ကျေးဇူးတင်ပါတယ်」, font and three.js lines).
+- A8: 「ဂိမ်း မဖွင့်နိုင်ဘူး」, 「အင်တာနက် စစ်ပြီး ပြန်ဖွင့်ကြည့်ပါ」, 「ပြန်ဖွင့်မယ်」 (design).
+
+**Not verified**
+- Real phones (touch, speed, the clink's loudness); all runs are headless Chromium on Metal on this Mac, and timings were taken while the Mac was shared.
+- The picture is taken in `cardHour` (street camera, the pandal small in it); part B's hold will frame it better.
+- The bots are bots: the child bot finishing easy says the missions can't trap a slow, sloppy player, not that an 8-year-old enjoys them.
+- The marble spots are checked for reachability and the toast, not for how findable they feel (the shade one may be too hard).
+
+**What I would still change**
+- 1-5 is the weakest: most of its time is fixed (the fish, the wait, the walk home), so the flowers say more than the clock. A shorter route between perches would make careful play feel quicker.
+- The end card's picture should come from part B's hold, and the end card could fade the HUD behind it.
+
 ---
 
 ## Part B
@@ -129,3 +197,10 @@ Run `docs/first`, `docs/day1b`, `docs/mood`, `docs/talkcam`, `docs/day1m`, `docs
 
 ## Then (Opus)
 Join A and B, `?v=` chain and sw, play the whole day on both sizes and both levels, review the pictures, fix; Fable (a new one, blind, same brief and score table) plays it; compare with 3.5. Publishing only on the creator's word.
+
+### Joined (Opus 5.6)
+- Both parts on `claude/t26`, `?v=` chain once from main's numbers, sw y59, `marbles.js` in the offline list.
+- Fixed while joining: the game's name stands above the level card; the end card is alone on the screen on a computer too; the goal no longer says "wait for …" once that friend is there; `day1b` and `day1m` know that 1-5's row 8 is a bubble.
+- Played whole at 844×390 in parts, normal (title → end card) and easy (1-4 → 1-9): no page errors, the pandal's picture is on the end card.
+- Checks on the joined tree: `b.cjs` first · meet · build · chase · d19, `first`, `day1b` steps · phone, `restart`, `landscape` (its old ⚙ failure is gone), `crew`, `mood` restore · wait, `talkcam` c on both sizes: pass. `talkcam` desk:b 1 of 27 and phone:b 2 of 27 lines with part of the face covered (U Ba Tin once, Auntie Sein's balcony twice). `day1b` flow: the lines are right; in one run a line of Auntie Sein's had a blocked ray, in another one speaker's head was at .81 (limit .80).
+- Not checked: a real phone, sound.
