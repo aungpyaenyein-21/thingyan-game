@@ -94,3 +94,59 @@ Roles: Fable 5.2 designs and reviews; Opus builds. Base: `main` at ed5c0a8 (T26 
 - Also run: `ward` widths and `perf/matrix`, pass.
 
 **Not verified:** talkcam desk:a, phone:b, phone:c and the played parts; t26/a's other parts, t26/b d14–d19, day1m's other parts. `docs/camera/*`, `perf/bench`, `perf/look`, `map/big` and `ward`'s lane part were changed to read the table but not run (their place names were checked to exist). No real phone. `?v=` and `sw.js` are not bumped, and `yangon/layout.js` is new: every importer uses `?v=1`.
+
+### Review (P0) — Fable 5.2, 2026-12-29
+**Accepted.** Read: `yangon/layout.js`, the `set.js` / `world.js` diffs, `same.cjs`, `move.cjs`, `frozen.cjs`, `literals.cjs`. Run by me, one browser, against a server on `claude/map-graybox` (its game files are ed5c0a8's):
+- `same.cjs ONLY=data,look`: 20,229 numbers, 0 over 1 mm; dice equal; 18 spots × 2 with largest difference 0; minimap byte-equal; 0 page errors.
+- A test of my own, because `move.cjs` compares solids, landmarks and people but no mesh: the whole ward shifted by (3, 5), 17 spots, people hidden, frame against frame: mean ≤ 0.021 / 255, no value over 24 anywhere. So every mesh goes with its district, the late `.glb` houses included. With `market:10,school:-6` the market and the school stand whole in their new places (looked at the pictures).
+- Not run by me: the `play` parts, `move.cjs`, the usual checks (the builder's numbers above stand).
+
+**Follow-ups, not in P0**
+1. The four old bugs under "Left as they are" are real bugs on main. 2 and 3 show (you turn the wrong way at the bench in 1-3; Bwa Bwa glances over the lot in 1-1): fix all four when day 1 is put down in its new places (MAP.md §9 step 4), with before / after pictures.
+2. `day1m` (4), `day1b` (1) and `talkcam` fail or flicker the same way on main ed5c0a8: not from this branch. Told to the T26 session.
+3. At the merge: `layout.js` is new (`?v=1`); bump `world.js` and every `yangon/` importer of it up to `yangon.html`, and `sw.js` (add `yangon/layout.js` to its list). `docs/map/export.cjs` on `claude/map-graybox` reads `RECTS` out of `set.js`'s text: point it at `layout.js`.
+
+---
+
+## Part P1: the weight — a budget check, far people, lean geometry, signs on shared pictures
+Base: `claude/map-layout` (P0). Design: `docs/MAP.md` §8 (Burmese) — in short: a ward several times bigger may not cost more per frame or more memory than today's. A test town 9 times the area added 160–300 draw calls and 0.5–1.2 M triangles per frame with nobody in it; and the blind review's numbers say the weight is **people** (about 28,800 triangles and up to 18 draws each; 56 in view gave 1,829 draws / 2.64 M triangles, the whole town is 0.9 M), **memory** (208 MB of geometry, 431 MB heap on a desktop) and **signs** (one texture and one draw each; 554 textured materials). Those numbers are the reviewer's, taken before today's main: **measure first**, and write the real ones down.
+
+Nothing here depends on the size the creator picks. Each item is one commit; after each the game must run and the proofs named there must pass, so a stop at any point leaves working code. Rules: "Rules for both" above. `OLD` for `same.cjs` is a clean copy of this branch at the commit you start from.
+
+1. **`docs/map/budget.cjs`, the budget check.** Frozen clock (`frozen.cjs`). Day 1 at `step=1-4` (the street is fullest), `q=high` and `q=low`, 844×390. Stand on every 8 m of ground the hero can stand on (`W.collide` leaves him there) × the 8 camera turns, default distance. Per frame, after the whole frame is drawn (the post pass too): draw calls, triangles, people and pets in view. Print min / median / p95 / max and the ten worst spots with their turn. Once per run: bytes of geometry (sum of the attribute arrays, shared ones once), textures (count, bytes at w × h × 4 × 1.33), materials with a map, meshes, and `performance.memory` where there is one. It **fails** over p95 800 draws or 1.2 M triangles, or max 1,572 draws or 2.33 M triangles (today's median and p90 by the review; if today's own numbers are already over, say so, and make the limit "not worse than the start commit" until item 2 is in). Counts only; no milliseconds. Record the start commit's table in the Results.
+2. **Far people.** First a table: what one adult, one kid and one pet cost, by part (triangles, draws), with and without the outline.
+   - Beyond 12 m: no outline hull. Beyond 15 m: a simple body, ≤ 4,000 triangles and ≤ 6 draws, the same colours and the same outline against the street (head, hair or hat, top, longyi or shorts, arms, legs; what they carry if it is big). Swap with a margin (in at 15, out at 13) so nobody flickers at the line. The five kids, anybody in a scene, anybody speaking and whoever the talk camera shows are always the full body. Motion stays as it is (the same bones or the same driver); if the simple body cannot take a motion, name it.
+   - Asleep beyond 40 m from the hero: no tick, no screen projection, not drawn; awake again when the hero comes within 36 m. Never more than 60 awake; if more are near, the farthest sleep. People in a scene never sleep. On today's ward few are that far, so prove it from the corners (home door, school tree, the tea shop's kitchen yard) and with a debug-only `?debug&crowd=3` that puts each of the street's own people in three times (for the check only).
+   - For the creator: `docs/map/people-far.jpg`, one sheet, the same three people full | simple at 10, 14, 16, 20 and 30 m at phone size, and two street views before | after. He has said simpler people far off are fine; he still has to see them.
+   - Proof: `budget.cjs` before and after (and with `crowd=3`); `same.cjs play`: the cast and the camera as before at every step (the passers-by may differ once somebody has slept; say from where); `docs/perf/matrix.cjs` passes (nobody on screen with a stale matrix); `first`, `mood`, `crew`, `day1b`.
+3. **Lean geometry.** In `W.bake` and wherever merged geometry is made: an index where it saves, no `uv` on what has no map, colours as normalised bytes, normals as normalised `Int8` if the picture holds. Proof: `same.cjs look` within its limits (mean ≤ 0.02 / 255, nothing over 8); geometry bytes before and after from `budget.cjs`.
+4. **Signs on shared pictures.** Boards, awnings and painted texts (`textTex`, `stripeTex` and the like) go onto a few shared atlas pages (≤ 2048², with a gutter so mip levels do not bleed), one material per page (and its fading twin where furniture fades), merged by page into the 8 m squares like the flat colours. Repeating textures (the planks, the grille) stay as they are. Goal: materials with a map ≤ 60, and the draws that go with it. Proof: at `same.cjs`'s spots mean ≤ 0.3 / 255 against the item-3 commit, and a sheet of six boards at phone size, before | after, in which no letter is softer; `budget.cjs`.
+
+**Not in this part:** far cells and shells of buildings (they come with the districts), fog, any position, new places, anything in `docs/TASKS.md`.
+
+**Done when** `budget.cjs` passes on today's ward with room to spare, the four proofs hold, and the Results say plainly which numbers moved and what was not verified (no real phone: say so).
+
+---
+
+## Part K1: the town kit, a first batch for the creator's eye (new files, one small change in `props.js`)
+Base: `claude/map-layout`. Design: `docs/MAP.md` §12–§13: what makes a Yangon ward look like one is made in Blender by Python, the way day 1's props were (`art/props_day1.py` → `art/props.glb`; read its header and follow its rules: three.js axes, one empty per prop, material names `#rrggbb` / `tint…` / `metal…` / `leaf…`, colours from `docs/PALETTE.md`, turquoise is water only). The creator had day 1's first code-built props redone because they were plain boxes: these must read as the real thing at phone size, in the game's soft pastel look. This batch is a sample: he looks at it before the other thirty are made.
+
+- `art/props_town.py` → `art/town.glb` and `art/src/props_town.blend`; `--preview DIR` as in `props_day1.py`. Share its helpers in the least invasive way; `art/props.glb` must come out unchanged (do not commit a new one).
+- `props.js`: also load `art/town.glb` into the same table, silently absent when the file is not there. No `?v=` bumps.
+- Triangles: small ≤ 150, medium ≤ 600, a landmark ≤ 4,000. `art/town.glb` for this batch ≤ 400 kB.
+- The parts (names are what `props.js` is asked for):
+  1. `laundry_line`: a cord with five or six things drying (longyis, shirts, a towel), `tint` so each line differs; to hang between two balconies or two posts
+  2. `water_tank`: the blue or black roof tank on its steel stand, with its pipe
+  3. `pole_tangle`: a concrete power pole with a transformer, meter boxes and the knot of black cables every Yangon street has
+  4. `generator`: a shop's generator in its steel cage on the pavement, exhaust pipe up
+  5. `water_drums`: three blue plastic drums in a row with a dipper bowl, one lid off, water in it (where you fill up at Thingyan)
+  6. `hand_pump`: a cast-iron hand pump on a concrete apron with a bucket under the spout
+  7. `fritter_stall`: an a-kyaw seller's corner: wok on a charcoal stove, a tray of fritters, a low table, two stools, a faded umbrella
+  8. `tyre_swing` and `pot_row`: an alley garden's things: a tyre on a rope, and a plank shelf of painted tins and pots with plants
+  9. `banyan_shrine` (landmark): an old banyan with hanging roots, a small nat shrine house on the trunk, a water-pot stand in its shade
+  10. `mini_pandal`: another lane's children's pandal: bamboo frame, tarpaulin roof, a drum of water, paper flags; `tint` for three colourways
+- To see them in the game's light: a new page `kit.html` with `yangon/kit.js` (new files; `createWorld` as `yangon/graybox.js` on `claude/map-graybox` does it: read that file with `git show claude/map-graybox:yangon/graybox.js`), a plain yard, the parts in a row with the ordinary kid walking among them, each with its name on a board. Not linked from the game, not in `sw.js`.
+- For the creator: `docs/town/sheet-1.jpg` … from `--preview` (each part from two sides, a 1 m post beside it), and `docs/town/in-game-*.jpg` from `kit.html` at 844×390, the kid beside each part. Look at every picture yourself and redo what reads as boxes.
+- Results: the triangle count of each part, the file size, what you are not sure looks like Yangon (the creator is the judge; nothing here was checked against photographs unless you did so).
+
+**Not in this part:** placing anything in the ward, the other parts of §12, landmarks beyond the banyan.
