@@ -726,17 +726,18 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
   // ---------- T27 P1: people and pets far off (docs/plans/T27-map.md) ----------
   // farOf: 0 the full body · 1 beyond 12 m no outline · 2 beyond 15 m the simple body (chibi.js setFar), back at 13. The distance is the nearer of from you and from the lens.
-  // Always full: you and the gang (c.full), whoever talks, and everybody while the camera is on a story shot or a line.
-  // nap: beyond 40 m from you (back at 36) asleep: no pose, no projection, no matrices, not drawn. Never more than 60 awake: the farthest sleep. The named people (c.star) and riders never do.
+  // Always full, and never asleep (whole()): you and the gang (c.full), whoever talks. Full too: everybody while the camera is on a story shot or a line.
+  // nap: beyond 40 m from you (back at 36) asleep: no pose, no projection, no matrices, not drawn. Never more than 60 awake: the farthest sleep. The named people (c.star), whole() and riders never do.
   // Where they walk and their one-shots' clocks go on (life.js: a few sums each), so a day goes the same whoever is asleep.
   const FAR = { on: true, hull: [13, 12], lite: [15, 13], sleep: [40, 36], cap: 60, awake: 0 }, fp = new THREE.Vector3(), drowsy = [];
+  const whole = c => c === W.player || c.full || c.anim.talking || c === W.talkWith;
   const placeOf = c => c.g.parent === scene ? c.g.position : c.g.getWorldPosition(fp);
   function farOf(c) {
-    if (!FAR.on || c === W.player || c.full || c.anim.talking || c === W.talkWith || orbit?.shot) return 0;
+    if (!FAR.on || whole(c) || orbit?.shot) return 0;
     const p = placeOf(c), h = W.player.g.position, d = Math.min(Math.hypot(p.x - h.x, p.z - h.z), p.distanceTo(cam.position)), l = c.ch.far;
     return d > FAR.lite[l === 2 ? 1 : 0] ? 2 : d > FAR.hull[l ? 1 : 0] ? 1 : 0;
   }
-  function sleep(c, on) { // its branch is taken off its root while it sleeps, so nothing walks it; whose .visible is whose stays untouched
+  function sleep(c, on) { // its branch is taken off its root while it sleeps, so nothing walks it; whose .visible is whose stays untouched (a limb removed from a sleeper's root meanwhile is back on waking: hang and unhang things on whoever is awake, or on a pivot inside the branch)
     if (on === !!c.asleep) return; c.asleep = on; if (c.on !== undefined) c.on = undefined;
     if (on) { c.limbs = c.g.children; c.g.children = []; if (c.ch.body) c.ch.body.visible = false; } else { c.g.children = [...c.limbs, ...c.g.children]; c.limbs = null; }
   }
@@ -744,7 +745,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     const h = player.g.position, t = orbit?.shot ? orbit.state.target : h, far = c => { const p = placeOf(c); return Math.min(Math.hypot(p.x - h.x, p.z - h.z), Math.hypot(p.x - t.x, p.z - t.z)); };
     let n = 0; drowsy.length = 0;
     for (const c of chars) {
-      if (!FAR.on || c === player || c.star || c.g.parent !== scene) { sleep(c, false); let v = true; for (let q = c.g; q && v; q = q.parent) v = q.visible; if (v) n++; continue; }
+      if (!FAR.on || whole(c) || c.star || c.g.parent !== scene) { sleep(c, false); let v = true; for (let q = c.g; q && v; q = q.parent) v = q.visible; if (v) n++; continue; }
       if (!c.g.visible) continue; const d = far(c); if (d > FAR.sleep[c.asleep ? 1 : 0]) { sleep(c, true); continue; }
       c.napD = d + (c.asleep ? 2 : 0); drowsy.push(c); // (2 m of margin, so nobody flickers at the sixtieth place)
     }
