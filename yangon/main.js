@@ -469,24 +469,24 @@ const CUES = {
     await cut(() => {
       for (const k of ALL6) { mandat.add(k, { instant: true }); if (!S.parts.includes(k)) S.parts.push(k); } S.got = []; save(); list.refresh();
       day.clock(17, 0); music = true; lotCam(.01);
-      lot5();
+      lot5(); day.goal('');
     }, 'တစ်နာရီ အကြာ');
   },
   thura: () => { thuraP = thuraPass(); },
   fiveSplash: async () => { lotCam();  // 💦 glad, they splash one another; Nga Zwe with his bare hands (the bowl is on the ground by the road)
     for (const [a, b, act] of [[hero, ngazwe, 'splash'], [ngazwe, hero, 'handsplash'], [maythu, phoekyaw, 'lob'], [phoekyaw, maythu, 'splash'], [chocho, hero, 'squirt']]) {
       face(a, b); if (act === 'lob') maythu.act('lob'); else if (act === 'squirt') { chocho.act('squirt'); stream(chocho, V(b.g.position.x, b.g.position.z, 1), .5); } else a.anim.play(act);
-      await wait(.75);
+      await wait(.6);
     }
-    await wait(1.2);
+    await wait(.5);
   },
   whistle: async () => {
-    await Promise.race([thuraP, wait(8)]); // (he has the bowl in his basket and is walking off)
+    await Promise.race([thuraP, wait(1)]); // (he has the bowl in his basket and is walking off)
     put(sayagyi, 9.6, -2.0, -Math.PI / 2); sayagyi.act('whistle'); sound.fx('handbell', sayagyi.g.position);
     for (const k of [hero, ngazwe, maythu, phoekyaw]) k.anim.hold = true; // everyone stops mid-splash
     W.orbit?.focus(V(5.2, 2.6, 1.0), { dist: 6.5, elev: .3, az: .8, t: .4 }); // the freeze, from the south-east (T26: the bus stop is out of the picture)
     walk(chocho, [[ngazwe.g.position.x - .4, ngazwe.g.position.z - .35]], 'run', 2).then(() => face(chocho, hero)); // Cho Cho ducks behind Nga Zwe
-    await wait(1.0); await walk(sayagyi, [[8.2, -1.6], [6.9, 1.8]], 'walk', 9); sayagyi.act('loop:handsback'); face(sayagyi, V(L.STAGE.x, L.STAGE.z));
+    await wait(.6); put(sayagyi, 7.6, -.2, Math.PI); await walk(sayagyi, [[7.0, 1.8]], 'walk', 2.5); sayagyi.act('loop:handsback'); face(sayagyi, V(L.STAGE.x, L.STAGE.z));
   },
   longBell: async () => { lotCam(); phoekyaw.anim.hold = false; phoekyaw.act('ring'); sound.fx('bike', phoekyaw.g.position); await wait(.9); phoekyaw.act('ring'); sound.fx('bike', phoekyaw.g.position); await wait(.7); for (const k of five()) k.anim.hold = false; },
   sayaLeave: () => { walk(sayagyi, [[8.2, -1.6], [9.8, -2.0]], 'walk', 12).then(() => hide(sayagyi)); },
@@ -744,7 +744,7 @@ const SPOTS = [
   // 1-9: back at the lot: the menu
   { auto: true, at: () => LOT_FRONT, r: 3.2, label: () => armed19 && lotAllowed && !story.playing && !hud.busy() && !inside ? 'မဏ္ဍပ်' : null, goal: () => armed19 && !story.playing, run: ask19 },
   // 1-9: the six things on the lot, put up one by one
-  { at: () => mandat.pileAt(nextPile() ?? 'floor'), r: 1.5, label: () => building && !building.busy && nextPile() ? `${PART_NAME[nextPile()]} — ဆောက်` : null, goal: () => !!building && !!nextPile(), run: () => raise(nextPile()) },
+  { hold: true /* (the mark stays while a part goes up) */, at: () => mandat.pileAt(nextPile() ?? 'floor'), r: 1.5, label: () => building && !building.busy && nextPile() ? `${PART_NAME[nextPile()]} — ဆောက်` : null, goal: () => !!building && !!nextPile(), run: () => raise(nextPile()) },
   { auto: true, at: () => comeP.copy(coming.g.getWorldPosition(comeQ)).setY(0), stand: () => hero.g.position.clone(), r: 0, label: () => null, goal: () => !!coming, run() {} }, // 1-2: the marker is over the friend who is on the way
   { auto: true, at: () => thura.g.position, stand: () => hero.g.position.clone(), r: 0, label: () => null, goal: () => !!chasing && !chasing.gone, run() {} }, // 1-10's chase: the marker is over the boy
   // 1-10: the place where the bowl was left
@@ -779,7 +779,7 @@ W.onAction = () => {
 };
 function goalsAt() {
   if (story.playing) return [];
-  const g = SPOTS.filter(s => s.goal() && (s.label() || s.auto)).map(s => s.mark?.() ?? s.at()), A = ACTS[acts.running];
+  const g = SPOTS.filter(s => s.goal() && (s.label() || s.auto || s.hold)).map(s => s.mark?.() ?? s.at()), A = ACTS[acts.running];
   return g.length || !A || S.goal !== GOALS['list.' + acts.running.slice(2)] ? g : [A.at()]; // (T26 B6: the mission is on but its first press is not up yet: the mark stays where the goal line says)
 }
 hud.initMap(AREAS.map(a => ({ ...a, label: a.short })), [{ x0: BOUNDS.x0, x1: BOUNDS.x1, z0: 6.6, z1: 12.2 }, { x0: 11.8, x1: 14.2, z0: 13.0, z1: BOUNDS.z1 }], BOUNDS,

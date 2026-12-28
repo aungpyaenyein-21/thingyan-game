@@ -1,13 +1,13 @@
 // docs/t26/b.cjs — T26 part B (day 1 better to play), played with real keys / a real touch stick (bot.cjs).
 //   PORT=8000 NODE_PATH=$(npm root -g) node docs/t26/b.cjs <part …>    parts run alone and side by side, ~1 min each; none = all, one after the other
-//   first   from the title, no jumps: how soon and how much you can move, up to the end of May Thu's list (READ=.35: the share of a line's reading time the bot waits)
+//   first   from the title, no jumps: how soon and how much you can move, up to the end of May Thu's list
 //   meet    1-2: you stroll about, the friends come and stay with you; a splashed friend flinches and laughs
 //   build   1-9: the six things by hand, the finished mandat clear in the hold, a reload half way
 //   chase   1-10: run · still · jump (three pages)
 //   d14 d15 d16 d17 d18 d19   that step with real walking: hero behind a building < 5 % of the control time; exactly one marked place when control comes back; no hard cut on a lit picture
 // OUT=<folder>: frames of build and chase there. The server must take ~10 connections at once (python's http.server drops some: run parts one by one with it).
 const { chromium } = require('playwright'), fs = require('fs');
-const URL = `http://127.0.0.1:${process.env.PORT || 8000}/yangon.html`, OUT = process.env.OUT, READ = +(process.env.READ || .35), errs = []; let bad = 0, P, b;
+const URL = `http://127.0.0.1:${process.env.PORT || 8000}/yangon.html`, OUT = process.env.OUT, READ = 1, errs = []; let bad = 0, P, b;
 const ok = (c, t) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; };
 const walkable = s => !s.frozen && !s.steer && !s.arrive && s.vis, control = s => walkable(s) && !s.busy;
 const page = (q, vp = { width: 844, height: 390 }) => P.open(q, { vp });
@@ -25,7 +25,7 @@ const parts = {
   async meet() {
     const p = await page('new&day=1&step=1-2'); const far = []; let k = 0, spl = 0;
     await p.evaluate(() => { window.__one = []; zone.W.tick(() => { const o = zone.people.ngazwe.anim.one; if (o && o !== __one.at(-1)) __one.push(o); }); });
-    const e = await P.drive(p, s => s.frozen && s.step === '1-2' && s.n > 18, { max: 100000, read: READ, onLine: async p => far.push(await p.evaluate(() => Math.max(...['ngazwe', 'maythu', 'chocho', 'phoekyaw'].map(k => zone.people[k]).filter(q => q.g.visible).map(q => Math.hypot(q.g.position.x - zone.hero.g.position.x, q.g.position.z - zone.hero.g.position.z))))),
+    const e = await P.drive(p, s => s.frozen && s.step === '1-2' && s.n > 18, { max: 180000, read: READ, onLine: async p => far.push(await p.evaluate(() => Math.max(...['ngazwe', 'maythu', 'chocho', 'phoekyaw'].map(k => zone.people[k]).filter(q => q.g.visible).map(q => Math.hypot(q.g.position.x - zone.hero.g.position.x, q.g.position.z - zone.hero.g.position.z))))),
       free: async (p, s) => {
         if (s.talking) { await P.stop(p); return false; }
         if (spl < 2 && s.goal.includes('မေသူ')) { spl++; await P.stop(p); await p.evaluate(() => { const h = zone.hero.g, n = zone.people.ngazwe.g.position; h.rotation.y = Math.atan2(n.x - h.position.x, n.z - h.position.z); }); await P.press(p); await p.waitForTimeout(700); return true; }

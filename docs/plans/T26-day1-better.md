@@ -67,6 +67,56 @@ Where the change is inside A's mission files (the ladder, the end of 1-6), use t
 
 **Checks (docs/t26/b.cjs, parts runnable alone and side by side, ~1 min each):** from the title without jumps: the control share and the longest stretch without input up to the end of the list; the hero blocked by a building in < 5 % of the samples of control time over the day (write down main's number first); frame series of every scene change, looked at one by one; 1-9 ≥ 6 presses and the pandal ≥ 80 % clear in the hold; the chase: Thura in the picture ≥ 90 % of it, 6–9 s with run held; one goal spot at every hand-back.
 
+### Results, part B
+Everything B1-B7 is built, on `claude/t26-b` (one commit per item, except that B6's goal texts and map names sit in the B4/B5 commit and B4+B5 are one commit: they share `main.js` lines).
+
+**Numbers** (844×390, touch, lines read at normal pace by the bot of `docs/t26/bot.cjs`)
+
+| | main | now |
+|---|---|---|
+| title → first control | 52.6 s | 8.4 s |
+| title → end of the list | 165 s | 151 s |
+| can walk, of that time | 0.9 % (1.5 s) | 79 % |
+| … of it with no line up | 0.9 % | 9 % |
+| longest stretch without input other than tapping | ~115 s | 23.2 s (the huddle block) |
+| hero behind a building, control samples: 1-4 · 1-5 · 1-6 · 1-7/1-8 · 1-9 → end | 45 · 0.3 · 12.9 · 50 · 78 % | 0 · 0 · 0 · 2.2/0 · 2.9 % |
+| chase: Thura in the picture · running time | - | 100 % · 7.3-8.5 s (still: ends by itself after 11 s) |
+| pandal clear in the hold | - | 98-100 % |
+
+Read the 79 % for what it is: most of it is **loose talk**, lines are up while you walk about and splash. Control with nothing else going on is 9 %.
+
+**What was built**
+- **B1** `camera.js`: the player's side is kept through every shot, talk and room, and comes back in .5 s; `world.js` swings to the nearest clear 45° after 1 s behind a house (.3 s when the view has only just come back). A cut never ends behind a house.
+- **B2** `hud.loose(true)`: a scene whose lines are up while the stick, the jump key and the water stay yours. Used for all of 1-1, the friends' coming in 1-2, the lines after the list, and 1-3's opening. Tap on the picture / E = next line; on a phone the round button is water. While you walk the camera is yours; the talk shots come back with the first line after you have stood still 1.2 s. The friends come to you and stay within 3 m; a soft edge keeps you ~5 m round the door (you slide along it, no text). The Prologue is 6.6 s (was 10.6).
+- **B3** `cut(fn, card)` in `main.js` is the one helper; the hour card of every mission sits on a dark cut (acts.js gets a wrapped `day`, its file is untouched). `W.snapCam()` on a lit picture glides under 6 m and comes out of black above; staged shots and first lines glide under 9 m and jump out of black above. A cue that takes no time no longer pulls the camera out and in. The end of 1-10 is a few steps and a dark cut to the lane by night (it was a long walk under the story's hand).
+- **B4** six piles round the south and east of the lot, a bamboo heap for the floor there all day, parts fly from the pile to their place; the goal counts, each press is saved, a reload goes on where you were. All 1-9 / 1-10 shots come from the south-east, clear of the bus stop.
+- **B5** the chase runs along the lane **behind the shops**, from the lot's corner to the condo's blue board. The east lane of the design is an 11 m dead end: too short for 6-9 s. Between the melon stall and the tree the gap is .8 m, so running at it slides you in.
+- **B6, B7** as designed.
+
+**Design numbers I changed**
+- Building takes the bot 16-24 s from the first press to the last (design: 35-50 s in all). A child will need more; I did not stretch it, because the press is the same six times.
+- Thura runs 2.85 m/s, 2.3 when you are more than 7.5 m back, 4.6 in the sprint. A clean run gets to 2.2 m, a run through the puddle to 3.4 m.
+- The friends wait up to 8 s for the meeting, not 6 s and then fixed places: they always come to you.
+
+**New wording (for the creator)**: goals 「အိမ် — ပြန်ဝင်」 · 「ဟို ကလေး — လမ်းအတိုင်း လိုက်ပြေး」 · 「ကွက်လပ် — မဏ္ဍပ် ဆောက်ဖို့ ပြန်သွား」 · 「မဏ္ဍပ် ဆောက် — ၀/၆」 · 「အိမ်ရှေ့မှာ — ငဇွဲကို စောင့်」 · 「အိမ်ရှေ့မှာ — မေသူနဲ့ ချိုချိုကို စောင့်」 · 「အိမ်ရှေ့မှာ — ဖိုးကျော်ကို စောင့်」; press label 「(the part's name) — ဆောက်」; map 「အိမ်」 「ကွက်လပ်」 「ဈေး」 「ဘုန်းကြီးကျောင်း」 「မူလတန်းကျောင်း」. No new spoken line.
+
+**Checks.** `docs/t26/b.cjs` (first · meet · build · chase · d14 … d19): all parts pass. The old suites, on the GPU:
+- `first`, `day1b`, `mood`, `crew`: all pass, none of them edited.
+- `landscape`: 1 failure, the known one (667×375, ⚙ menu over the bucket button, part A).
+- `day1m`: 1 failure in the full run (`lights:phone`, the clock during the shock), which failed twice while the machine was overloaded and passed when it was quiet.
+- `talkcam`: 1-1 → 1-4 0 bad of 44 on both sizes. Auntie Sein's balcony lines fail now and then (the awning's edge over her hair, the face is clear): `play:phone` 2 of 18 here, 3 of 18 on main; but `desk:b` and `phone:b`, clean in one run on main, had 1 and 2 of 28 here. The cat's hearts part and `play6:desk` failed once in a heavily loaded run; the hearts passed in `day1m`, `play6:desk` passed on its own.
+- After those runs I only shortened the wait before Saya Gyi in 1-9 and cleared the goal line there; `b.cjs build` and `d19` were run again after it, the old suites were not.
+
+**For part A / the merge**
+- `yangon.html`: the landscape line for `#mini` (left:16px, width min(300px,36vw)) is mine but in A's area; it keeps the press bar off the climbing hero in 1-6. Keep it, or put the same in A's version.
+- `hud.js` `sync()` and `cinematic` changed (loose scenes, `body.cine` is set there now); `timing()` is untouched.
+- 1-5 (searching, waiting for the cat) and 1-7 (string 2 and 3, guarding the plug) have a goal line but **no marked place** for long stretches. That is in `m2.js` / `m3.js`; I left it.
+- `DAY1.md` correction 28 still says the build is skipped.
+
+**Not verified**: a real phone; `day.photo.take()` (A's, not in this branch: it is called 1.3 s into the hold); how it sounds; whether children read lines while walking.
+
+**What I would still change**: the huddle block is the last long hold (23 s); the bucket on the ring could go. In 1-1 and 1-2 there is something to do with your hands but nothing that asks for it.
+
 ---
 
 ## For both, before you report
