@@ -159,6 +159,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     tc.fov = W.cam.fov; tc.aspect = W.cam.aspect; tc.near = .1; tc.far = 100; tc.updateProjectionMatrix(); tc.position.copy(pos); tc.lookAt(o.target ?? r.target); tc.updateMatrixWorld(true);
     const F = S ? faceOf(S, hs) : null, fc = F ? fcv.copy(hs).add(F.off) : hs, by = boxY();
     const out = outside(pv.copy(fc).project(tc), by); if (out > 0) v += 30 + out; /* a frame without the speaker's head never beats one with it */
+    if (Math.abs(pv.copy(hs).project(tc).y) > .79) v += 30; /* T27 P1b: and the head itself in the middle 80 % (docs/day1b): the free part above goes up to .85, so a frame with Auntie Sein's head at .83 won whenever the balcony shot missed the smallest head by a pixel or two */
     if (F) for (const sy of [1, -1]) if (outside(pv.copy(fc).addScaledVector(UP, sy * F.h * .4).project(tc), by) > 0) v += 4; /* the top of the head or the chin cut off / under the box */
     if (v >= cap) return v;
     if (F) v += faceCost(pos, hs, F, tc, cap - v).v; else if (strictBlock(pos, hs)) v += 10; if (v >= cap) return v;
