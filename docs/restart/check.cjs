@@ -4,6 +4,7 @@
 //   picker   the list has the day header + 13 buttons (pro … 1-11, done); a spread of them reach their step (S.step after load)
 //   girl     ?girl survives a restart
 //   again    the day-2 card's 「အစက ပြန်ကစားမယ်」 restarts the same way (hero kept)
+//   (T26 A7: 「အစက ပြန်စ」 and the debug scene picker live in the ⚙ card on every screen now: ⚙ is clicked first)
 //   phone    375×667: buttons ≥ 40px tall, no horizontal overflow · screenshots: menu, confirm, picker (desktop + phone)
 // run: (cd the repo) python3 -m http.server 8800 &  node docs/restart/check.cjs   (PORT=)
 const { chromium } = require('playwright');
@@ -38,7 +39,7 @@ const errs = [], fails = [], ok = (c, m) => { console.log(c ? '  ok  ' : '  FAIL
   console.log('picker + again + phone');
   p = await open('day=1&step=1-4', { width: 375, height: 667 }, true);
   await p.evaluate(() => document.getElementById('rotx')?.click()); /* the portrait phone's 「ဖုန်း စောင်း」 card (T17) is closed first: it covers everything */
-  await p.evaluate(() => document.getElementById('opt').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  await click(p, 'opt'); /* T26 A7: ⚙ opens the settings card (every screen) */
   await reach(p, 'phone'); await shot(p, 'menu-phone');
   await click(p, 'scn'); await shot(p, 'picker-phone');
   const pk = await p.evaluate(() => ({ head: document.getElementById('phead').textContent, btns: [...document.querySelectorAll('#plist button')].map(b => ({ id: b.dataset.step, h: b.getBoundingClientRect().height })), ow: document.documentElement.scrollWidth > innerWidth }));
@@ -53,7 +54,7 @@ const errs = [], fails = [], ok = (c, m) => { console.log(c ? '  ok  ' : '  FAIL
   await reload(p, 'eagain'); const g = await st(p); ok(g.step === 'pro' && g.name === 'Kyaw' && g.hair === 'long', 'day-2 card restart: pro, hero kept');
 
   p = await open('day=1&step=1-4');
-  await reach(p, 'desktop'); await shot(p, 'menu-desktop');
+  await click(p, 'opt'); await reach(p, 'desktop'); await shot(p, 'menu-desktop');
   ok(await p.evaluate(() => document.getElementById('hintr').hidden), 'day 1 help line has no R part');
   await click(p, 'scn'); await shot(p, 'picker-desktop');
 

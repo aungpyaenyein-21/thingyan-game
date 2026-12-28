@@ -21,8 +21,9 @@ import { createStory, GOALS, NIGHT } from './story.js?v=16';
 import { createMandat, PART_NAME } from './mandat.js?v=3';
 import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
-import { createList } from './list.js?v=8';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=8';
 import { createActs } from './acts.js?v=7';
+import { createMarbles } from './marbles.js?v=1'; // T26 A6
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=2';
 import { createM2 } from './m2.js?v=4';
@@ -44,8 +45,10 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 
 // ---------- save + the day ----------
 const S = loadSave(); debugStart(S);
+if (DEBUG) S.mode = new URLSearchParams(location.search).get('mode') === 'easy' ? 'easy' : 'normal'; // T26: checks play normal unless they ask
 const save = () => store(S);
-const day = createDay(W, hud, S, { out: () => story.play('out'), busy: () => !!story?.playing });
+if (S.replay) { if (S.step === 'done') { S.real = { step: 'done' }; S.step = S.replay; } else S.replay = null; } // T26 A5: a mission tried again from the end card (the save stays on the ended day)
+const day = createDay(W, hud, S, { out: () => story.play('out'), busy: () => !!story?.playing, save });
 
 // ---------- carry (T4): the bowl, what you hold; mandat (its seat is a carry target) ----------
 const cw = createCarry(scene, { onMessage: t => { if (!story?.playing) hud.toast(t); } });
@@ -75,6 +78,7 @@ const GANG = [ngazwe, maythu, phoekyaw, chocho];
 const kozaw = npc({ age: 'adult', hair: 'spiky', topStyle: 'jacket', bottom: 'pants', hat: 'none', x: -.5, z: 3.4, ry: Math.PI }); // Ko Zaw brings his string of lights to the lot (M3)
 const PEOPLE = { hero, mom, bwabwa, ngazwe, maythu, phoekyaw, chocho, sayagyi, kozaw, thura }; // (+ the grown-ups of the ward, below)
 const crew = createCrew(W, { members: GANG, hero, ground, inRoom: () => !!inside, busy: () => hud.busy() || !!story?.playing });
+const marbles = createMarbles({ W, S, save, hud, sound, hero }); // T26 A6: five glass marbles off the long walks
 const list = createList({ S, hud, at: id => ({ cloth: BUCKET_SPOT, speaker: L.UNCLE, blossom: L.SCHOOL_TREE, lights: L.LIGHTS, flags: L.GROCER, floor: L.STAGE, ribbon: L.CLOTHES, pipe: L.TEA })[id] ?? null });
 const bowl = cw.item('bowl', 0, 0); // ငွေဖလား — Bwa Bwa's silver bowl
 // T5b: the bamboo bench by the door (set.js L.BENCH) is a carry target like the mandat's seat — the bowl sits on it all of T5b-1, and T5b-2's 「ဖလား ယူ」 lifts it from here
@@ -234,7 +238,7 @@ S.tool = 'bucket'; hud.tool('bucket'); $('tool').querySelector('small')?.remove(
 // M1 (1-4, m1.js): Auntie Sein's shopping — its bucket, its cues, its fixed shots for the director
 const m1 = createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart: CORNER, put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo() });
 // M2 (1-5, m2.js): Shwe Wa, the fish, the amplifier carried with Phoe Kyaw
-const m2 = createM2({ W, hud, day, crew, PEOPLE, L, cart: V(-1.7, -2.0), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo(), stray, playing: () => !!story?.playing });
+const m2 = createM2({ W, hud, day, crew, PEOPLE, L, cart: V(-1.7, -2.0), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo(), stray, playing: () => !!story?.playing, bubble: (t, at, secs) => cueBubble(t, at, secs) });
 // 1-6 (padauk.js, T23c): after Htoo Htoo, the ladder carried with Nga Zwe, the climb, the timing presses
 const padauk = createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait: s => wait(s), walk: (...a) => walk(...a), cut: f => cut(f), fast: () => !!window.zone?.fast, step: () => S.step });
 // 1-7 (m3.js, T23c): three coils handed up to Ko Zaw, then 30 s guarding the plug box from splashers
@@ -357,7 +361,7 @@ async function meet(ks, who, loop) { // they come to where you are; the lines st
   for (const k of ks) { met.set(k, { go: true, loop, stuck: 0 }); k.hit = () => { k.anim.soak(.6); k.anim.play('startle'); wait(1.2).then(() => { if (!k.anim.one) k.anim.play('laugh'); }); }; } // a splash: he flinches, then laughs
   coming = ks[0]; hud.cinematic(false); day.goal(GOALS.wait[who]); const t0 = W.time();
   await new Promise(r => { streams.push(() => { if (ks.some(k => met.get(k)?.go) && W.time() - t0 < 8) return; r(); return true; }); });
-  coming = null; for (const k of ks) face(k, hero);
+  coming = null; day.goal(''); /* he is here: nobody to wait for any more */ for (const k of ks) face(k, hero);
 }
 W.tick(dt => { // whoever is here stays round you: you walk off, they come along
   if (!hud.loose() || inside) return;
@@ -729,7 +733,8 @@ const ACTS = {
 };
 const dayCut = Object.create(day, { timecard: { value: async text => { // the hour card at the head of each mission sits on a dark cut; acts.js then sets the scene, and the picture comes back on the first line's shot
   await hud.fade(true, 300); hud.clear(); await day.timecard(text, 1200); setTimeout(() => { W.snapCam(); hud.fade(false, 300); }, window.zone?.fast ? 0 : 60); } } });
-const acts = createActs({ S, hud, day: dayCut, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)] });
+const acts = createActs({ S, hud, day: dayCut, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)], list, save, time: () => W.time(),
+  replay: { before: id => { if (id === '1-4') m1.cues.bucketDown(); }, after: async () => { await wait(3); Object.assign(S, S.real); delete S.real; S.replay = null; save(); const P = keep(); location.search = P.size ? '?' + P : '?'; } } }); // T26 A5: back to the end card
 
 // ---------- what you can do, where (E prompts; goal() = the goal marker points here) ----------
 const homeOk = () => !building && ['1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-11'].includes(S.step) && !acts.running;
@@ -809,12 +814,36 @@ $('goal').addEventListener('click', () => $('goal').classList.toggle('open'));
 const keep = () => { const P = new URLSearchParams(location.search); for (const k of ['new', 'day', 'step']) P.delete(k); return P; };
 function restart() {
   const F = fresh();
-  for (const k of ['name', 'look', 'girl', 'goggles']) if (S[k] !== undefined) F[k] = S[k];
+  for (const k of ['name', 'look', 'girl', 'goggles', 'mode', 'asked', 'marks', 'marbles', 'photo']) if (S[k] !== undefined) F[k] = S[k]; // (T26: the level, the card that asked for it, the best flowers, the marbles found and the pandal's picture survive a restart)
   store(F); const P = keep(); location.search = P.size ? '?' + P : '?';
 }
-const closeOpts = () => document.body.classList.remove('opts');
+/* T26 A7: ⚙ — one card over a still game (W.paused): volume (sound.js), picture (world.js #gfx), the level, controls, credits, restart; the scene / model pickers only with ?debug */
+let cfgOpen = false, pausedWas = false;
+const lvShow = () => { for (const b of $('cfg').querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.mode === (S.mode ?? 'normal')); };
+function openCfg() { if (cfgOpen) return; cfgOpen = true; pausedWas = !!W.paused; W.paused = true; lvShow(); $('lvnote').hidden = true; $('cfgdbg').hidden = !DEBUG; $('cfg').hidden = false; document.body.classList.add('cfg'); $('cfgx').focus({ preventScroll: true }); }
+function closeOpts() { if (!cfgOpen) return; cfgOpen = false; W.paused = pausedWas; $('cfg').hidden = true; $('ctls').hidden = true; document.body.classList.remove('cfg'); }
+$('opt').addEventListener('click', e => { e.stopPropagation(); openCfg(); });
+$('cfgx').addEventListener('click', e => { e.stopPropagation(); closeOpts(); });
+$('cfg').addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('pointerdown', e => { if (cfgOpen && !e.target.closest?.('#cfg,#ctls,#credits,#opt')) closeOpts(); }); // a tap beside the card: back to the game
+for (const b of $('cfg').querySelectorAll('.seg button')) b.addEventListener('click', e => { e.stopPropagation(); if (S.mode === b.dataset.mode) return; S.mode = b.dataset.mode; S.asked = true; save(); lvShow(); $('lvnote').hidden = !acts.running; }); // applied from the next mission (missions read S.mode when they start)
+$('ctl').addEventListener('click', e => { e.stopPropagation(); $('cfg').hidden = true; $('ctls').hidden = false; $('ctlx').focus({ preventScroll: true }); });
+$('ctlx').addEventListener('click', e => { e.stopPropagation(); $('ctls').hidden = true; if (cfgOpen) $('cfg').hidden = false; });
+$('ctls').addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('keydown', e => { if (!cfgOpen) return; if (e.code === 'Escape') { if (!$('ctls').hidden) $('ctlx').click(); else closeOpts(); } if (!e.target.closest?.('#cfg,#ctls,#confirm,#pick,#credits')) e.stopImmediatePropagation(); }, true); // (the game's keys wait)
 for (const id of ['confirm', 'pick']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('eagain').addEventListener('click', e => { e.stopPropagation(); restart(); });
+/* T26 A5: the end of the day — May Thu's page (six ticks, the flowers), the pandal's picture, the marbles, and two ways on: the day again, or one mission again (back here after it, the better mark kept, parts / the pandal untouched) */
+day.onCard = () => {
+  const items = SHEET.today[0][1].flatMap(g => g[1]), ok = id => S.parts.includes(id) || S.got.includes(id);
+  $('epage').replaceChildren(...items.map(([id, name]) => { const li = document.createElement(ACT_OF[id] ? 'button' : 'li'); li.className = ok(id) ? 'done' : ''; li.append(name, ' ');
+    if (ACT_OF[id]) { li.type = 'button'; li.dataset.act = ACT_OF[id]; li.append(flowers(S.marks[ACT_OF[id]] ?? 0)); li.addEventListener('click', ev => { ev.stopPropagation(); if (!$('end').classList.contains('pick')) return; S.replay = li.dataset.act; save(); const P = keep(); location.search = P.size ? '?' + P : '?'; }); }
+    const t = document.createElement('u'); t.textContent = ok(id) ? '✓' : ''; li.append(t); return li; }));
+  $('ephoto').querySelector('img').hidden = !S.photo; if (S.photo) $('ephoto').querySelector('img').src = S.photo;
+  $('emarb').textContent = `🔵 ဂေါ်လီ ${MM(S.marbles?.length ?? 0)}/၅`; $('end').classList.remove('pick'); $('eday').hidden = false; $('eone').hidden = false;
+};
+$('eone').addEventListener('click', e => { e.stopPropagation(); const on = $('end').classList.toggle('pick'); $('eone').textContent = on ? '← နောက်သို့' : '🌼 တစ်ခု ပြန်ကစားမယ်'; $('ebody').textContent = on ? 'ဘယ်ဟာ ပြန်ကစားမလဲ' : ''; if (on) $('epage').querySelector('button')?.focus({ preventScroll: true }); });
+$('end').addEventListener('pointerdown', e => e.stopPropagation());
 $('redo').addEventListener('click', e => { e.stopPropagation(); closeOpts(); $('pick').hidden = true; $('confirm').hidden = false; });
 $('cyes').addEventListener('click', e => { e.stopPropagation(); restart(); });
 $('cno').addEventListener('click', e => { e.stopPropagation(); $('confirm').hidden = true; });
@@ -846,7 +875,7 @@ $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden 
 // ---------- go ----------
 stage(S.step); save();
 W.start();
-if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, m3: m3.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : acts.running === '1-7' ? m3.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES, CHASE, get chasing() { return chasing; },
+if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, m3: m3.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : acts.running === '1-7' ? m3.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES, marbles, CHASE, get chasing() { return chasing; },
   talking: () => hud.talking(), mini: () => hud.mini(), stage, bench, bowlOnBench, ARC, pails, bike, BOWL_AT, MONK, HUDDLE, L, goals: goalsAt, get building() { return building; }, buildCam: BUILD_CAM, holdCam: HOLD_CAM, fast: false,
   // tests: do what the goal points at — go there and press E (an auto spot just needs you there)
   next() {
@@ -857,5 +886,10 @@ if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2
   },
   choose(k) { const b = k === 'later' ? $('mclose') : $('mlist').querySelectorAll('button')[m1.debug.right ?? 0]; if (k === 'dots') $('mlist').querySelectorAll('button')[1]?.click(); else b?.click(); } }; // the menus: 'later' = 「ခဏ」 · 'now' / 'yes' = the first button (1-4's cart: the right one) · 'dots' = the second
 if (S.step !== 'pro') $('title').classList.add('gone'); // pro keeps the page's 「သင်္ကြန်ပွဲ」 title; scene11 shows the day's card itself
+/* T26 A1: a fresh save asks the level once, before the prologue (under ?debug only with ?askmode) */
+const askMode = () => new Promise(r => { const m = $('mode'); m.hidden = false; m.querySelector('button').focus({ preventScroll: true });
+  for (const b of m.querySelectorAll('button')) b.onclick = e => { e.stopPropagation(); S.mode = b.dataset.mode; S.asked = true; save(); m.hidden = true; r(); }; });
+$('mode').addEventListener('pointerdown', e => e.stopPropagation());
+(S.step === 'pro' && !S.asked && (!DEBUG || new URLSearchParams(location.search).has('askmode')) ? askMode() : Promise.resolve()).then(() =>
 ({ pro: scenePro, '1-1': scene11, '1-2': scene12, '1-3': scene13, '1-4': () => arm('1-4'), '1-5': () => arm('1-5'), '1-6': () => arm('1-6'), '1-7': () => arm('1-7'), '1-8': () => arm('1-8'), '1-9': () => S.parts.length ? scene19(true) : arm('1-9'),
-  '1-10': scene110, '1-11': scene111, done: () => day.card('ရက် ၂ — မကြာခင်') })[S.step]?.();
+  '1-10': scene110, '1-11': scene111, done: () => day.card('ရက် ၂ — မကြာခင်') })[S.step]?.());

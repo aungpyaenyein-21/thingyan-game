@@ -87,16 +87,18 @@ export function createHud(W) {
   $('mclose').addEventListener('click', e => { e.stopPropagation(); closeMenu(true); });
 
   // ---------- timing mini-game: tap when the cursor is in the gold band; the band narrows each hit ----------
-  function timing({ title, need = 3, band = .26, speed = 1.6, tighten = .75, faster = 1.25, widen = 1, onHit, onMiss, onDone }) { // T23c: tighten / faster: what a hit does to the band and the speed · widen: what a miss does to the band
-    mini = { need, hits: 0, band, speed, tighten, faster, widen, T: 0, onHit, onMiss, onDone }; sync();
+  function timing({ title, need = 3, band = .26, speed = 1.6, tighten = .75, faster = 1.25, widen = 1, within = 0, resets = 2, hold = 0, onHit, onMiss, onReset, onDone }) { // T23c: tighten / faster: what a hit does to the band and the speed · widen: what a miss does to the band · T26 A3 within: `need` hits inside this many presses, or the count, band and speed start again (onReset; at most `resets` times, then the count just goes on: never stuck) · hold: a miss stops the cursor this long (the branch sways: rushing costs time)
+    mini = { need, hits: 0, band, speed, tighten, faster, widen, within, resets, hold, held: 0, tries: 0, band0: band, speed0: speed, T: 0, onHit, onMiss, onReset, onDone }; sync();
     $('mtitle2').textContent = title; $('mini').hidden = false; drawMini();
   }
   function drawMini() { $('mcount').textContent = `${mm(mini.hits)}/${mm(mini.need)}`; $('mband').style.width = `${mini.band * 100}%`; $('mband').style.left = `${(1 - mini.band) / 2 * 100}%`; }
   const cur = () => (Math.sin(mini.T * mini.speed - Math.PI / 2) + 1) / 2; // T23c: the cursor starts at the left edge, so the press that opened the game can't score
   function snap() {
-    if (mini.T < .3) return; // T23c: that press (or a double tap) is not a try
+    if (mini.T < .3 || mini.held > 0) return; // T23c: that press (or a double tap) is not a try · T26: nor one while the branch sways
     const x = cur();
-    if (Math.abs(x - .5) < mini.band / 2) { mini.hits++; mini.band *= mini.tighten; mini.speed *= mini.faster; mini.onHit?.(); } else { mini.band = Math.min(.8, mini.band * mini.widen); mini.onMiss?.(); }
+    mini.tries++;
+    if (Math.abs(x - .5) < mini.band / 2) { mini.hits++; mini.band *= mini.tighten; mini.speed *= mini.faster; mini.onHit?.(); } else { mini.band = Math.min(.8, mini.band * mini.widen); mini.held = mini.hold; mini.onMiss?.(); }
+    if (mini.within && mini.resets > 0 && mini.hits < mini.need && mini.tries >= mini.within) { Object.assign(mini, { hits: 0, tries: 0, band: mini.band0, speed: mini.speed0, resets: mini.resets - 1 }); mini.onReset?.(); }
     drawMini();
     if (mini.hits >= mini.need) { const f = mini.onDone; mini = null; $('mini').hidden = true; sync(); f?.(); }
   }
@@ -165,7 +167,7 @@ export function createHud(W) {
 
   W.tick((dt, T) => {
     for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i].t -= dt) <= 0) flashes.splice(i, 1);
-    if (mini) { mini.T += dt; $('mcur').style.left = `${cur() * 100}%`; }
+    if (mini) { if (mini.held > 0) mini.held -= dt; else mini.T += dt; $('mini').classList.toggle('sway', mini.held > 0); $('mcur').style.left = `${cur() * 100}%`; }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').hidden = true;
     if (areaT > 0 && (areaT -= dt) <= 0) $('area').classList.remove('on');
   });
