@@ -685,7 +685,7 @@ async function scene12() { // Scene B (lines 10–36: the gang gathers, the hudd
 async function shine() { while (benchReady && S.step === '1-3') { glint(bowl, .9, .16, .5); await wait(2.4); } } // the bowl catches the sun (DAY1 §၄) until you take it
 async function scene13() { // DAY1 §၄: Nga Zwe has nothing to splash with; you lend him grandfather's bowl
   hud.loose(true); pen = { x0: -.8, x1: 9.4, z0: -4.6, z1: .9 }; for (const k of [ngazwe, maythu, phoekyaw]) met.set(k, { go: false, rest: .3, stuck: 0 });
-  await story.play('1-3'); hud.loose(false); // lines 1-6 (+ the glance)
+  await story.play('1-3'); looseOff(); // lines 1-6 (+ the glance)
   W.orbit?.release(); hud.cinematic(false); benchReady = true; day.goal(GOALS.bowl); shine(); // (the huddle's camera focus would stay on that spot: back to you)
   await new Promise(r => { benchDone = r; }); // the player walks to the bench and presses 「ဖလား ယူ」
   benchReady = false; looseOff(); hud.cinematic(true); face(hero, benchSock); takeNow(bowl); await wait(1.2);
@@ -779,7 +779,8 @@ W.onAction = () => {
 };
 function goalsAt() {
   if (story.playing) return [];
-  return SPOTS.filter(s => s.goal() && (s.label() || s.auto)).map(s => s.mark?.() ?? s.at());
+  const g = SPOTS.filter(s => s.goal() && (s.label() || s.auto)).map(s => s.mark?.() ?? s.at()), A = ACTS[acts.running];
+  return g.length || !A || S.goal !== GOALS['list.' + acts.running.slice(2)] ? g : [A.at()]; // (T26 B6: the mission is on but its first press is not up yet: the mark stays where the goal line says)
 }
 hud.initMap(AREAS.map(a => ({ ...a, label: a.short })), [{ x0: BOUNDS.x0, x1: BOUNDS.x1, z0: 6.6, z1: 12.2 }, { x0: 11.8, x1: 14.2, z0: 13.0, z1: BOUNDS.z1 }], BOUNDS,
   [{ label: 'အိမ်', x: 4.4, z: -8.6 }, { label: 'ကွက်လပ်', x: L.STAGE.x, z: L.STAGE.z + 1.2 }, { label: 'ဈေး', x: 0, z: 22 }, { label: 'ဘုန်းကြီးကျောင်း', x: L.MONASTERY.x + 1, z: L.MONASTERY.z }, { label: 'မူလတန်းကျောင်း', x: 22, z: 33.5 }]); // T26 B6: the names on the opened map
