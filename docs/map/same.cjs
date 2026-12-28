@@ -3,9 +3,9 @@
 //   look     18 spots × 2 directions: mean difference ≤ .02 / 255, no pixel over 8 a channel · and the minimap
 //   dice     NEW against NEW with one more block of flats in the middle of the building (?dummy): every other solid, seat, person and picture stays as it was
 //   play     the day played by zone.next() in both (pro … 1-11; 1-5, 1-6 and 1-7 once more without the short cuts): the same step at the same frame, everybody within 1 mm every 6 frames, the camera too
-//   NODE_PATH=$(npm root -g) OLD=8897 NEW=8898 nice -n 15 node docs/map/same.cjs     (ONLY=data,look,dice,play · STEPS=1-4,1-7 · SPOTS=lot,shed · OUT=dir for pictures of what differs)
+//   NODE_PATH=$(npm root -g) OLD=8897 NEW=8898 nice -n 15 node docs/map/same.cjs     (ONLY=data,look,dice,play · STEPS=1-4,1-7 · SPOTS=lot,shed · OUT=dir for pictures of what differs · LOOK=mean,max: look's limits, .02,8 if not given; T27 P1's signs were held to .3,255)
 const { chromium } = require('playwright'), fs = require('fs');
-const { OLD = 8897, NEW = 8898, OUT } = process.env, ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
+const { OLD = 8897, NEW = 8898, OUT } = process.env, [MEAN, MAX] = (process.env.LOOK ?? '.02,8').split(',').map(Number), ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
 const spots = async () => (await import('../../yangon/layout.js')).CHECKS, SPOTS = ['door', 'bench', 'lot', 'uncle', 'stop', 'shops', 'pharmacy', 'eastlane', 'court', 'condo', 'mohinga', 'shed', 'yard', 'stand', 'school', 'htoo', 'terrace', 'kitchen']; // where: the table's CHECKS
 const STEPS = (process.env.STEPS ?? 'pro,1-2,1-3,1-4,1-5,1-6,1-7,1-8,1-9,1-10,1-11,1-5:bolt,1-5:tiptoe,1-6:slow,1-7:slow').split(',');
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? '  ok  ' : '  FAIL', m); };
@@ -61,9 +61,9 @@ if (require.main === module) (async () => {
     if (want('look')) { let worst = 0, peak = 0; const names = SPOTS.filter(k => !process.env.SPOTS || process.env.SPOTS.split(',').includes(k));
       for (const n of names) for (const [d, az] of [['se', Math.PI / 4], ['nw', -Math.PI * 3 / 4]]) { const s = []; for (const p of pages) s.push(await p.evaluate(SHOT, [...AT[n], az])); const [x, y] = s.map(v => Buffer.from(v.px, 'base64'));
         let sum = 0, max = 0, over = 0; for (let i = 0; i < x.length; i++) if (i % 4 < 3) { const e = Math.abs(x[i] - y[i]); sum += e; if (e > max) max = e; if (e > 8) over++; } const mean = sum / (x.length * .75); worst = Math.max(worst, mean); peak = Math.max(peak, max);
-        const good = mean <= .02 && max <= 8 && x.length === y.length; if (!good) { ok(false, `look: ${n} ${d} mean ${mean.toFixed(4)} · max ${max} · ${over} values over 8`); }
+        const good = mean <= MEAN && max <= MAX && x.length === y.length; if (!good) { ok(false, `look: ${n} ${d} mean ${mean.toFixed(4)} · max ${max} · ${over} values over 8`); }
         if (OUT && (!good || process.env.ALL)) for (const [i, w] of [[0, 'old'], [1, 'new']]) fs.writeFileSync(`${OUT}/${n}-${d}-${w}.jpg`, Buffer.from((await pages[0].evaluate(PIC, s[i])).split(',')[1], 'base64')); }
-      ok(worst <= .02 && peak <= 8, `look: ${names.length} spots × 2: worst mean ${worst.toFixed(4)} / 255, largest single difference ${peak}`);
+      ok(worst <= MEAN && peak <= MAX, `look: ${names.length} spots × 2: worst mean ${worst.toFixed(4)} / 255 (limit ${MEAN}), largest single difference ${peak} (limit ${MAX})`);
       const m = []; for (const p of pages) m.push(await p.evaluate(() => document.getElementById('map').toDataURL())); ok(m[0] === m[1], 'look: the minimap, byte for byte'); }
     await close(pages);
   }
