@@ -22,5 +22,5 @@ export function load() {
   } catch {}
   return S;
 }
-export const save = S => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+export const save = S => { try { localStorage.setItem(KEY, JSON.stringify(S.real ? { ...S, ...S.real, real: undefined } : S)); } catch {} }; // T26 A5: while a mission is tried again from the end card (S.real: the day as it ended), the save keeps the ended day
 export const wipe = () => { try { localStorage.removeItem(KEY); } catch {} };

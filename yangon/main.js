@@ -47,7 +47,8 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 const S = loadSave(); debugStart(S);
 if (DEBUG) S.mode = new URLSearchParams(location.search).get('mode') === 'easy' ? 'easy' : 'normal'; // T26: checks play normal unless they ask
 const save = () => store(S);
-const day = createDay(W, hud, S, { out: () => story.play('out'), busy: () => !!story?.playing });
+if (S.replay) { if (S.step === 'done') { S.real = { step: 'done' }; S.step = S.replay; } else S.replay = null; } // T26 A5: a mission tried again from the end card (the save stays on the ended day)
+const day = createDay(W, hud, S, { out: () => story.play('out'), busy: () => !!story?.playing, save });
 
 // ---------- carry (T4): the bowl, what you hold; mandat (its seat is a carry target) ----------
 const cw = createCarry(scene, { onMessage: t => { if (!story?.playing) hud.toast(t); } });
@@ -394,7 +395,7 @@ const CUES = {
     for (const k of ALL6) { mandat.add(k, { instant: true }); if (!S.parts.includes(k)) S.parts.push(k); } S.got = []; save(); list.refresh();
     day.clock(17, 0); music = true;
     for (const k of GANG) { put(k, ...AT5[k.id]); k.anim.setLoop('idle'); } put(hero, 4.6, 4.3); W.snapCam();
-    await hud.fade(false, 350); await c;
+    await hud.fade(false, 350); day.photo.take(); await c; // T26 A5: the finished pandal for the end card (until part B takes it at the pandal's hold)
   },
   thura: () => { thuraP = thuraPass(); },
   fiveSplash: async () => { // 💦 glad, they splash one another; Nga Zwe with his bare hands (the bowl is on the ground by the road)
@@ -644,7 +645,8 @@ const ACTS = {
   '1-7': { who: 'kozaw', label: 'မီးကြိုး — ကိုဇော်', at: () => V(L.LIGHTS.x, L.LIGHTS.z), r: 3.6, stage: () => m3.marks(), mission: m3.mission, cleanup: m3.cleanup },
   '1-8': { who: 'grocer', label: 'စက္ကူအလံ — ကုန်စုံဆိုင်', at: () => V(L.GROCER.x, L.GROCER.z), r: 3.0, press: false, stage: () => SHOP.marks() },
 };
-const acts = createActs({ S, hud, day, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)], list, save, time: () => W.time() });
+const acts = createActs({ S, hud, day, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)], list, save, time: () => W.time(),
+  replay: { before: id => { if (id === '1-4') m1.cues.bucketDown(); }, after: async () => { await wait(3); Object.assign(S, S.real); delete S.real; S.replay = null; save(); const P = keep(); location.search = P.size ? '?' + P : '?'; } } }); // T26 A5: back to the end card
 
 // ---------- what you can do, where (E prompts; goal() = the goal marker points here) ----------
 const homeOk = () => ['1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-11'].includes(S.step) && !acts.running;
@@ -719,7 +721,7 @@ $('goal').addEventListener('click', () => $('goal').classList.toggle('open'));
 const keep = () => { const P = new URLSearchParams(location.search); for (const k of ['new', 'day', 'step']) P.delete(k); return P; };
 function restart() {
   const F = fresh();
-  for (const k of ['name', 'look', 'girl', 'goggles', 'mode', 'asked']) if (S[k] !== undefined) F[k] = S[k]; // (T26: the level and the card that asked for it survive a restart)
+  for (const k of ['name', 'look', 'girl', 'goggles', 'mode', 'asked', 'marks', 'marbles', 'photo']) if (S[k] !== undefined) F[k] = S[k]; // (T26: the level, the card that asked for it, the best flowers, the marbles found and the pandal's picture survive a restart)
   store(F); const P = keep(); location.search = P.size ? '?' + P : '?';
 }
 /* T26 A7: ⚙ — one card over a still game (W.paused): volume (sound.js), picture (world.js #gfx), the level, controls, credits, restart; the scene / model pickers only with ?debug */
@@ -738,6 +740,17 @@ $('ctls').addEventListener('pointerdown', e => e.stopPropagation());
 addEventListener('keydown', e => { if (!cfgOpen) return; if (e.code === 'Escape') { if (!$('ctls').hidden) $('ctlx').click(); else closeOpts(); } if (!e.target.closest?.('#cfg,#ctls,#confirm,#pick,#credits')) e.stopImmediatePropagation(); }, true); // (the game's keys wait)
 for (const id of ['confirm', 'pick']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('eagain').addEventListener('click', e => { e.stopPropagation(); restart(); });
+/* T26 A5: the end of the day — May Thu's page (six ticks, the flowers), the pandal's picture, the marbles, and two ways on: the day again, or one mission again (back here after it, the better mark kept, parts / the pandal untouched) */
+day.onCard = () => {
+  const items = SHEET.today[0][1].flatMap(g => g[1]), ok = id => S.parts.includes(id) || S.got.includes(id);
+  $('epage').replaceChildren(...items.map(([id, name]) => { const li = document.createElement(ACT_OF[id] ? 'button' : 'li'); li.className = ok(id) ? 'done' : ''; li.append(name, ' ');
+    if (ACT_OF[id]) { li.type = 'button'; li.dataset.act = ACT_OF[id]; li.append(flowers(S.marks[ACT_OF[id]] ?? 0)); li.addEventListener('click', ev => { ev.stopPropagation(); if (!$('end').classList.contains('pick')) return; S.replay = li.dataset.act; save(); const P = keep(); location.search = P.size ? '?' + P : '?'; }); }
+    const t = document.createElement('u'); t.textContent = ok(id) ? '✓' : ''; li.append(t); return li; }));
+  $('ephoto').querySelector('img').hidden = !S.photo; if (S.photo) $('ephoto').querySelector('img').src = S.photo;
+  $('emarb').textContent = `🔵 ဂေါ်လီ ${MM(S.marbles?.length ?? 0)}/၅`; $('end').classList.remove('pick'); $('eday').hidden = false; $('eone').hidden = false;
+};
+$('eone').addEventListener('click', e => { e.stopPropagation(); const on = $('end').classList.toggle('pick'); $('eone').textContent = on ? '← နောက်သို့' : '🌼 တစ်ခု ပြန်ကစားမယ်'; $('ebody').textContent = on ? 'ဘယ်ဟာ ပြန်ကစားမလဲ' : ''; if (on) $('epage').querySelector('button')?.focus({ preventScroll: true }); });
+$('end').addEventListener('pointerdown', e => e.stopPropagation());
 $('redo').addEventListener('click', e => { e.stopPropagation(); closeOpts(); $('pick').hidden = true; $('confirm').hidden = false; });
 $('cyes').addEventListener('click', e => { e.stopPropagation(); restart(); });
 $('cno').addEventListener('click', e => { e.stopPropagation(); $('confirm').hidden = true; });

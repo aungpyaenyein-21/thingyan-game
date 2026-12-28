@@ -13,16 +13,17 @@ export function createActs(c) {
   const press = (label, at) => new Promise(resolve => { pressing = { label, at, resolve }; });
   const ctx = id => ({ id, play: b => story.play(id, b), press: (label = '(mission — နောက်မှ)', at) => press(label, at ?? (() => PEOPLE[ACTS[id].who].g.position)), hero, PEOPLE, crew, S, hud, day, wait, SCENES, ACTS, easy: S.mode === 'easy' }); // easy: the level, read once as the mission starts (⚙ changes it from the next one)
   async function start(id) {
-    if (running || armed !== id) return; running = id; const A = ACTS[id], sc = SCENES[id];
+    if (running || armed !== id) return; running = id; const A = ACTS[id], sc = SCENES[id], again = S.replay === id; // again: tried again from the end card (T26 A5): no opening, no ending, no tick, the day not moved on
     crew.follow(false); hud.cinematic(true); day.goal('');
     await day.timecard(day.hourName(sc.hour)); day.clock(sc.hour); A.stage?.();
-    await story.play(id); // the opening
+    if (again) c.replay.before(id); else await story.play(id); // the opening
     hud.cinematic(false); day.goal(c.goalOf(id));
     let done = A.press !== false && 'done'; // (1-8: no press, no done beat)
     if (A.press !== false) try { const t0 = time(), x = ctx(id), r = await A.mission?.(x); done = r?.done ?? done;
         if (r?.mark) { S.marks[id] = Math.max(S.marks[id] ?? 0, r.mark); save(); list.marks(r.mark, r.why); last = { id, mark: r.mark, why: r.why, t: +(time() - t0 + (r.extra ?? 0)).toFixed(1), easy: x.easy }; } } // (T23b / c: A.mission plays beats like story.play(id, 'wrong') itself · { done: false }: it played them all, straight on to 'tick')
       catch (e) { console.error(e); } // a mission that throws must not leave the day stuck: on to its end
       finally { pressing = null; A.cleanup?.(); hud.cinematic(false); } // the one way out of every mission: its props, W.gait, tools, camera
+    if (again) return c.replay.after(id);
     if (done && sc.beats?.[done]) await story.play(id, done);
     await story.play(id, 'tick');
     running = null; armed = null; advance(sc.then); arm(sc.then);
