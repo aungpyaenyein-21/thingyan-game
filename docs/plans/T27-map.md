@@ -216,3 +216,28 @@ Proofs, against the item 2 commit:
 - `same.cjs look`, 36 views: worst mean .0022 / 255 (limit .02): holds. **"Nothing over 8" does not hold in 4 views**: 11 channel values in all, one or two edge pixels a view, the largest 27 (the rim of a trishaw wheel or a hat's edge on the other side of a rounding). The other 32 have none.
 - `same.cjs data` and `play`: all 15 runs the same all the way, gap 0.0000.
 - `docs/perf/matrix.cjs`, `docs/first`, `docs/crew`: all pass. `mood` and `day1b` were not run again on this item.
+
+**4. Signs on shared pages.** New `atlas.js`; `world.js bake()` moves every still picture that does not tile onto one 2048² page (16 px border, places on multiples of 16, a building's boards kept together), one material a page and one more for each see-through building. Pictures that tile stay pictures of their own, but how often they repeat is in the uv now, so one material does for every size of a grille. The same stripes are drawn once.
+
+| q=high (q=low counts the same) | item 3 | item 4 | limit |
+|---|---|---|---|
+| town materials with a map | 106 | **79** | goal 60: **missed** |
+| draws, median / p95 / max | 675 / 1,027 / 1,115 | 672 / **1,022** / 1,115 | p95 800: **fails** · max 1,572: holds |
+| triangles, p95 / max | 1.73 / 1.96 M | **1.73** / 1.96 M | p95 1.2 M: **fails** · max 2.33 M: holds |
+| town textures | 17.7 MB | **30.6 MB** (the page is 22 MB with its mip levels) | |
+| `crowd=3`: draws p95 / max, triangles p95 / max | | 1,166 / 1,247, 2.14 / 2.27 M | both p95 fail |
+
+This item brings order, not speed: the draws hardly move and texture memory goes up. The 79 left are mostly one page material and one grille for each see-through building, their near-fading twins, the six night shutters, and things that move.
+
+Proofs, against the item 3 commit:
+- `same.cjs look`, 36 views: worst mean .13 / 255 (limit .3): holds. (The script prints FAIL: it still holds to item 3's .02 and 8. The largest single difference is 84.)
+- `docs/map/signs.cjs` and `docs/map/signs.jpg`: six boards at 5 m within 1/255 of before, sharpness ratio 1.000. At 12 m the ratio is .997 to 1.003. No letter softer.
+- `same.cjs data` and `play`: all 15 runs the same all the way, gap 0.0000.
+- `matrix`, `first`, `crew`: all pass. `mood`: only the failure the start commit has too. `war`, `cast`, `camlab`, `index` load without errors; `motion` has the same 404 as before.
+- `docs/day1b`: the 23 failures of item 2 **and a new one, in the boy's run, twice out of two**: in 1-4 Auntie Sein's first line from the balcony has her head at y .83 (the check allows .80). Played to that line alone, the director takes its other framing now and then in every build: start commit 2 of 12, item 3 1 of 8, item 4 1 of 8, her head inside the frame each time. So the choice was never steady, but **her head outside the .80 was seen only on the new build, and the cause is not found**.
+
+**Where it stands.** From the start commit to here: draws p95 2,131 → 1,022 and max 2,485 → 1,115, triangles p95 2.83 → 1.73 M and max 3.09 → 1.96 M, geometry 208 → 88 MB, heap 272 → 136 MB. **`budget.cjs` does not pass: both p95 limits fail**, so "done when it passes with room to spare" is not met. What fills the heaviest frame, (−7, 24) looking 315°, 1,115 draws: the town about 390 and its shadows about 155; the passers-by about 325 (90 merged bodies, about 160 small flat things and faces with a picture or see-through, about 75 outlines). About 630,000 of its triangles are passers-by near enough to be full, with their outlines. Next to try: the loose pieces people carry and wear, a coarser full body between 8 and 15 m, and the far cells of the next part.
+
+**Not verified:** no real phone (counts only, nothing timed). The glb hero (`art/private` is not in this worktree). The new bodies at night beyond what `matrix.cjs` covers. 1-7 to 1-11 by `day1b`, whose bot gets stuck in 1-7 on the start commit too.
+
+**At the merge:** `lean.js` and `atlas.js` are new files for `sw.js`; `?v=` and `VERSION` are not bumped.

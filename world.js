@@ -7,6 +7,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { weld, rounded } from './lean.js?v=1'; // T27 P1: merged geometry that takes little memory
+import { createAtlas } from './atlas.js?v=1'; // … and the signs' shared pages
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { has, parts } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
@@ -185,7 +186,9 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     g.fillText(text, w / 2, h / 2 + 4);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
-  function stripeTex(a, b, n = 8, plaid = false) {
+  const stripes = {}; // T27 P1: the same stripes are one picture (each caller turns and repeats a texture of their own)
+  const stripeTex = (a, b, n = 8, plaid = false) => { const k = [a, b, n, plaid].join(), had = stripes[k]; if (!had) return stripes[k] = drawStripes(a, b, n, plaid); const t = had.clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.center.set(0, 0); t.rotation = 0; t.needsUpdate = true; return t; };
+  function drawStripes(a, b, n, plaid) {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
     g.fillStyle = a; g.fillRect(0, 0, 32, 32); g.fillStyle = b;
     for (let i = 0; i < n; i += 2) g.fillRect(i * 32 / n, 0, 32 / n, 32);
@@ -899,6 +902,11 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     const win = M(PAL.window), vcMats = {};
     const plain = mt => mt.isMeshLambertMaterial && !mt.map && !mt.emissiveMap && !mt.vertexColors && !mt.emissive.getHex() && mt !== win && mt.userData.base !== win
       && (!mt.transparent || owner.has(mt));
+    // T27 P1: painted boards and other small pictures go onto shared pages (atlas.js), one material a page (and one a see-through building), merged in the same 8-unit squares as the flat
+    // colours. Pictures that tile (planks, grilles), the market's fading roofs and anything that glows keep their own.
+    const atlas = createAtlas(), onPage = new Map(), pageMats = {}, board = mt => mt.isMeshLambertMaterial && mt.map && !mt.emissiveMap && !mt.alphaTest && !mt.transparent && !mt.vertexColors && !mt.emissive.getHex() && mt.color.getHex() === 0xffffff && !W.fades?.includes(mt);
+    for (const m of statics) if (m.parent && !kept(m) && !Array.isArray(m.material) && m.visible && board(m.material) && m.geometry.attributes.normal && atlas.fits(m.material.map, m.geometry.attributes.uv)) { const o = owner.get(m.material); onPage.set(m, atlas.add(m.material.map, o ?? (m.material.userData.near ? 'near' : 'free'))); }
+    const pages = onPage.size ? atlas.finish() : [], moved = new Set(); // moved: materials whose picture went onto a page or into a tile
     for (const m of statics) {
       if (!m.parent || kept(m) || Array.isArray(m.material) || !m.visible) continue;
       let g = m.geometry; if (!g.attributes.normal) { g = g.index ? g.toNonIndexed() : g.clone(); g.computeVertexNormals(); }
@@ -914,12 +922,23 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         if (o !== undefined && !occluders[o].mats.includes(vm)) { vm.userData.base = {}; occluders[o].mats.push(vm); }
         groups.set(key, groups.get(key) ?? { mat: vm, dye: true, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
       }
+      let uvm; const cell = onPage.get(m);
+      if (cell) { moved.add(mt); const o = owner.get(mt), near = mt.userData.near ? 'n' : ''; m.getWorldPosition(ctr); uvm = cell.uv.clone().multiply(mt.map.matrix);
+        const fam = `pg${cell.page}${near}${mt.flatShading ? 'f' : ''}${mt.side}|${o ?? ''}`, sq = near ? 16 : 8;
+        const pm = pageMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ map: pages[cell.page], flatShading: mt.flatShading, side: mt.side }));
+        if (o !== undefined && !occluders[o].mats.includes(pm)) { pm.userData.base = {}; occluders[o].mats.push(pm); }
+        key = fam + flags + (o ?? `|${Math.floor(ctr.x / sq)},${Math.floor(ctr.z / sq)}`); if (!groups.has(key)) groups.set(key, { mat: pm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
+      else if (mt.map?.isTexture && mt.isMeshLambertMaterial && !mt.vertexColors && !mt.emissiveMap && mt.map.wrapS === THREE.RepeatWrapping && mt.map.wrapT === THREE.RepeatWrapping && !W.fades?.includes(mt)) { // a picture that tiles: how often is said by the uv, so one material does for every size of it
+        moved.add(mt); if (mt.map.matrixAutoUpdate) mt.map.updateMatrix(); uvm = mt.map.matrix.clone(); const o = owner.get(mt), fam = ['tile', mt.map.source.uuid, mt.side, mt.flatShading, mt.alphaTest, mt.transparent, mt.opacity, mt.depthWrite, mt.color.getHex(), mt.emissive.getHex(), mt.userData.near, o].join();
+        const tm = pageMats[fam] ??= (() => { const t = mt.map.clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.center.set(0, 0); t.rotation = 0; t.needsUpdate = true; const k = mt.clone(); k.map = t; k.userData = { ...mt.userData, at: mt.id }; return mt.userData.near ? furniture(k) : k; })();
+        if (o !== undefined && !occluders[o].mats.includes(tm)) occluders[o].mats.push(tm); key = fam + flags; if (!groups.has(key)) groups.set(key, { mat: tm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
       if (!groups.has(key)) groups.set(key, { mat: mt, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
-      groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color }); m.parent.remove(m);
+      groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color, uvm }); m.parent.remove(m);
     }
     for (const { mat, dye, cast, recv, geos } of groups.values()) {
       const merged = new THREE.Mesh(weld(geos, { color: !!dye, uv: !!(mat.map || mat.emissiveMap || mat.isShaderMaterial), flat: !!mat.flatShading }), mat); merged.castShadow = cast; merged.receiveShadow = recv; scene.add(merged);
     }
+    { const used = new Set(); scene.traverse(m => { if (m.material) for (const k of [m.material].flat()) used.add(k); }); for (const o of occluders) o.mats = o.mats.filter(k => !moved.has(k) || used.has(k)); } // (nothing is drawn with those any more: nothing to fade or prewarm)
     statics.length = 0;
   }
   // rooms: a shop interior built off the island swaps in its own walls, floor and camera box; null goes back outside

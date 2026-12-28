@@ -1,19 +1,19 @@
 // lean.js — T27 P1: merged geometry that takes as little memory as the picture allows. An index is kept where the pieces have one, uv only where the material has a
 // map, normals as signed bytes (flat-shaded: the picture takes its normals from the faces, only the shadow's small offset uses these) or 16 bits (smooth), colours as 16 bits
 // (bytes show: a road's mauve is off by half a step out of 255 over half the screen). Four of each to a corner, not three: the graphics card wants rows of 4 bytes.
-//   weld([{ g, m, color, flip }], { flat, uv, color, index }) → one BufferGeometry; .userData.from = each piece's first corner and first index entry
+//   weld([{ g, m, color, flip, uvm }], { flat, uv, color, index }) → one BufferGeometry; .userData.from = each piece's first corner and first index entry
 import * as THREE from 'three';
-const v = new THREE.Vector3(), n3 = new THREE.Matrix3(), clamp = x => x < -1 ? -1 : x > 1 ? 1 : x;
+const v = new THREE.Vector3(), w = new THREE.Vector2(), n3 = new THREE.Matrix3(), clamp = x => x < -1 ? -1 : x > 1 ? 1 : x;
 export const u16 = c => Math.round(Math.min(1, Math.max(0, c)) * 65535);
 export function weld(list, { flat = false, uv = false, color = true, index = true } = {}) {
   let V = 0, I = 0; for (const { g } of list) { V += g.attributes.position.count; I += g.index?.count ?? g.attributes.position.count; }
   const pos = new Float32Array(V * 3), K = flat ? 127 : 32767, nor = new (flat ? Int8Array : Int16Array)(V * 4), col = color ? new Uint16Array(V * 4) : null, tex = uv ? new Float32Array(V * 2) : null, ix = index ? new (V > 65535 ? Uint32Array : Uint16Array)(I) : null, from = [];
   let o = 0, q = 0;
-  for (const { g, m, color: c, flip } of list) { const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.color, n = P.count; from.push([o, q]); if (m) n3.getNormalMatrix(m);
+  for (const { g, m, color: c, flip, uvm } of list) { const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.color, n = P.count; from.push([o, q]); if (m) n3.getNormalMatrix(m);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); if (m) v.applyMatrix4(m); const a = (o + i) * 3, b = (o + i) * 4; pos[a] = v.x; pos[a + 1] = v.y; pos[a + 2] = v.z;
       if (N) { v.fromBufferAttribute(N, i); if (m) v.applyNormalMatrix(n3); nor[b] = Math.round(clamp(v.x) * K); nor[b + 1] = Math.round(clamp(v.y) * K); nor[b + 2] = Math.round(clamp(v.z) * K); }
       if (col) { col[b] = u16(C ? C.getX(i) * (c?.r ?? 1) : c.r); col[b + 1] = u16(C ? C.getY(i) * (c?.g ?? 1) : c.g); col[b + 2] = u16(C ? C.getZ(i) * (c?.b ?? 1) : c.b); col[b + 3] = 65535; }
-      if (tex && U) { tex[(o + i) * 2] = U.getX(i); tex[(o + i) * 2 + 1] = U.getY(i); } }
+      if (tex && U) { w.fromBufferAttribute(U, i); if (uvm) w.applyMatrix3(uvm); tex[(o + i) * 2] = w.x; tex[(o + i) * 2 + 1] = w.y; } }
     if (ix) { const G = g.index, k = G?.count ?? n; for (let i = 0; i < k; i++) { const j = flip && i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i; ix[q + i] = o + (G ? G.getX(j) : j); } q += k; } // (flip: a mirrored piece, its triangles turned back)
     o += n; }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
