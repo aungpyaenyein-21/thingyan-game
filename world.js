@@ -251,7 +251,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
 
   // padauk trees: their blossom spots feed the instanced flowers + falling petals (built in start())
   const flowerSpots = [];
-  function padauk(x, z, s = 1, bloom = true) { // bloom: false for a tree that hasn't flowered yet
+  function padauk(x, z, s = 1, bloom = true, turn = (x * 7 + z * 3) % 6.28) { // bloom: false for a tree that hasn't flowered yet
     const n0 = statics.length;
     cyl(.12 * s, .18 * s, 1.4 * s, nearM(PAL.trunk), x, 0, z, 6); // T12: trunk and canopy fade near the lens, like the poles
     for (const [ox, oy, oz, r, c] of [[0, 1.9, 0, .95, PAL.leaf], [.55, 1.6, .3, .6, PAL.leafLight], [-.5, 1.65, -.25, .65, PAL.leafLight], [.1, 2.5, -.1, .6, PAL.leaf]]) {
@@ -262,7 +262,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       }
     }
     const T = typeof bloom === 'number' ? 'tree_big' : 'tree_plain'; // the Blender tree takes the balls' place (the flowers' spots above stay: same crown)
-    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : (x * 7 + z * 3) % 6.28; } }
+    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : turn; } }
     solid(x, z, .6, .6);
   }
   const cableM = nearM('#3b3040');

@@ -322,7 +322,7 @@ const lotCam = (t = .6) => W.orbit?.focus(V(...DAY1.LOT_CAM, 1.15), { dist: 8.5,
 // ---------- 1-10's chase (T26 B5): the lane behind the shops, from its corner by the lot to the condo's blue board, 21 m ----------
 const CHASE = { from: V(...DAY1.CHASE.from), way: DAY1.CHASE.way, v: 2.85, slow: 2.3, sprint: 4.6, puddle: V(...DAY1.CHASE.puddle), man: V(...DAY1.CHASE.man), door: V(...DAY1.CHASE.door) }; // way: round the board's east end at the last two
 const NIGHT_AT = [...DAY1.NIGHT_AT, -Math.PI / 2]; // 1-11 starts here: on the home lane, the door in the picture
-let chasing = null; const chaseEye = new THREE.Object3D(); scene.add(chaseEye);
+let chasing = null; const chaseEye = new THREE.Object3D(); chaseEye.position.copy(V(...DAY1.EYE0)); scene.add(chaseEye);
 const puddle = W.keep(new THREE.Group()); puddle.visible = false; scene.add(puddle); puddle.position.set(CHASE.puddle.x, W.ground(CHASE.puddle.x, CHASE.puddle.z) + .012, CHASE.puddle.z);
 for (const [r, c, o, y] of [[1, '#6f8f9c', .55, 0], [.86, '#8fd3e0', .75, .004]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.position.y = y; m.scale.set(.75, 1, 1.15); puddle.add(m); }
 W.tick(dt => {
@@ -415,7 +415,7 @@ const CUES = {
   bwabwaOut: async () => {
     put(bwabwa, HOME_OUT.x + .2, HOME_OUT.z - .8, Math.PI); bwabwa.ch.umbrellaOpen?.(false); bwabwa.anim.setLoop('idle');
     await walk(bwabwa, [[HOME_OUT.x - .4, HOME_OUT.z + .5]], 'walk', 5);
-    face(bwabwa, V(L.BENCH.at.x, 0, L.BENCH.at.z)); await wait(.7); face(bwabwa, hero); // a glance at the bowl on the bench: still there
+    face(bwabwa, V(...DAY1.GLANCE)); await wait(.7); face(bwabwa, hero); // a glance at the bowl on the bench: still there
   },
   bwabwaLeave: () => { walk(bwabwa, [[HOME_OUT.x - .8, DAY1.DOOR_Z], ...DAY1.BWABWA_WAY], 'walk', 24).then(() => { if (ix(S, S.step) <= ix(S, '1-4')) toMonastery(); }); },
   card15: () => day.timecard('၁၅ မိနစ် အကြာ', 1400),

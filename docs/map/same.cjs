@@ -40,7 +40,7 @@ const PLAY = async slow => { // zone.next() plays the scene; every 6 frames wher
     if (log.at(-1)[0] !== row) { row = log.at(-1)[0]; same = 0; } else if (++same > 600) return true; // a minute in the same line: this scene waits for something else (1-3 started by itself)
     if (zone.S().step !== start && !zone.story.playing && !zone.hud.busy()) { if (++still > 5) return true; } else still = 0;
     if (i - last < 24) return; last = i; if (zone.list.isOpen) zone.list.close(); else if (!menu.hidden) zone.choose('now'); else if (!zone.hud.busy() && !zone.story.playing && !(slow && (zone.m2.M.phase === 'search' && ++look < 80 || zone.m3.M.phase === 'guard'))) zone.next(); }); // (next() would win those two at once: her after half a minute, him when his guard is over)
-  return { log, step: zone.S().step, frames: log.length * 6, dice: W.rnd() };
+  return { log, ids, chars: W.chars.length, step: zone.S().step, frames: log.length * 6, dice: W.rnd() };
 };
 
 module.exports = { DATA, SHOT, PIC, PLAY }; // (docs/map/move.cjs)

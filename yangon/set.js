@@ -684,8 +684,8 @@ export function buildSet(W) {
   block('streets'); // (in the world: the poles and wires run from one district to the next)
   // ---------- street furniture: padauk trees, poles + tangled cables, Thingyan bunting across the street ----------
   // the ward's padauk trees haven't flowered yet this year (only the one in the school yard has)
-  for (const [x, z, s] of TREES.home) padauk(x, z, s, false); // behind the water-pot stand, so it never hides Shwe Wa on its roof padauk(-1.3, 5.1, .8, false);
-  for (const [x, z, s] of TREES.ward) padauk(x, z, s, false);
+  for (const [x, z, s, turn] of TREES.home) padauk(x, z, s, false, turn); // behind the water-pot stand, so it never hides Shwe Wa on its roof padauk(-1.3, 5.1, .8, false);
+  for (const [x, z, s, turn] of TREES.ward) padauk(x, z, s, false, turn);
   // street lamps: an arm off the pole, a bulb (L.lamp.bulb) and a soft pool of light on the road (L.lamp.glow); main.js turns them up at night
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();

@@ -93,8 +93,9 @@ export const MARKET = { x1: M0, z0: Z('market', 13.0) }; // the market's corner 
 
 // ---------- what stands between the districts: puddles, trees, poles, wires, paper flags ([x, z, y] where a height is needed) ----------
 export const PUDDLES = [[...P('home', -3.6, -2.2), .45], [...P('home', 6.2, -2.6), .5], [...P('home', -3.4, 3.2), .4], [...P('market', 4, 18.0), .5], [...P('market', -5, 21.9), .45], [...P('home', 9.8, -6), .4], [...P('street', 20, 11.4), .5]]; // …, radius
-export const TREES = { home: [[...P('home', 2.2, -4.4 + OZ), .8], [...P('home', 9.8, -2.4), .95]], // …, size
-  ward: [[...P('street', -6.5, 12.65), .8], [...P('street', 5.6, 12.65), .75], [...P('street', 17.5, 12.65), .8], [...P('street', 29.5, 12.65), .8], [...P('shops', 12.4, .6), .8], [...P('market', -9.4, 14.6), .8], [...P('monastery', 21.9, 25.7), .8]] };
+const tree = (d, x, z, size) => [...P(d, x, z), size, (x * 7 + z * 3) % 6.28];                      // …, size, turned (by its place on the sheet: a moved tree keeps its look)
+export const TREES = { home: [tree('home', 2.2, -4.4 + OZ, .8), tree('home', 9.8, -2.4, .95)],
+  ward: [tree('street', -6.5, 12.65, .8), tree('street', 5.6, 12.65, .75), tree('street', 17.5, 12.65, .8), tree('street', 29.5, 12.65, .8), tree('shops', 12.4, .6, .8), tree('market', -9.4, 14.6, .8), tree('monastery', 21.9, 25.7, .8)] };
 export const WIRES = { poles: way('home', [-5.0 + OX, -3.85 + OZ], [1.6, -3.85 + OZ], [7.1, -3.85 + OZ], [-5.0 + OX, 1.4], [-5.0 + OX, 5.4]),
   drops: [[0, [-6.2, -5.0 + OZ, 4.2], .3], [1, [-.4, -5.0 + OZ, 3.8], .35], [1, [.9, -5.0 + OZ, 4.6], .25], [2, [4.2, -4.75 + OZ, 2.9], .3], [2, [6.6, -4.75 + OZ, 2.9], .2], [3, [-5.75 + OX, .6, 3.7], .25], [4, [-5.75 + OX, 3.4, 4.4], .3], [2, [7.6, 1.4, 3.1], .6]].map(([i, [x, z, y], d]) => [i, [...P('home', x, z), y], d]), // from pole i into the flats and the home, how much it sags
   north: [-8, -1, 6, 11, 16, 21, 26, 31].map(x => P('street', x, 6.3)), south: [-8, -1, 6, 11, 16, 21, 26, 31].map(x => P('street', x + .4, 12.7)) };
@@ -140,6 +141,7 @@ export const DAY1 = {
   LANE_IN: all('home', { ngazwe: [-5.0, -2.4], maythu: [-5.1, -2.0], chocho: [-4.7, -2.7] }),      // 1-2: the west end of the home lane
   AT5: all('home', { ngazwe: [5.1, 4.4], maythu: [4.7, 3.25], phoekyaw: [5.3, 2.6], chocho: [4.45, 3.95] }), // the five at the lot's east side, open to the south-east (T26 B4)
   WATCH: Object.entries(all('home', { hero: [5.5, 3.3], ngazwe: [4.7, 4.3], maythu: [6.3, 2.5], chocho: [5.6, 4.4], phoekyaw: [6.5, 3.5] })).map(([k, p]) => [k, ...p]), // …looking at the finished pandal
+  GLANCE: P('home', 5.7, 0),                                                                       // T27 P0: a glance meant for the bowl on the bench (z −4.7), which goes the other way, over the lot: V()'s last two numbers were the wrong way round. As it was; L.BENCH.at would be right
   BWABWA_WAY: way('home', [-3.0, -1.9], [-4.2, -2.3], [-4.0, 1.5]), DOOR_Z: Z('home', -1.9),        // to the monastery: across to the lane's middle, west, out by the side lane
   GANG_WAY: way('home', [-1.2, -2.5], [-4.4, -2.6]),
   SAYA: { in: P('home', 9.6, -2.0), lot: P('home', 7.6, -.2), stand: P('home', 7.0, 1.8), off: way('home', [8.2, -1.6], [9.8, -2.0]) }, // the headmaster (1-9)
@@ -148,9 +150,10 @@ export const DAY1 = {
   QUIET: { x: X('home', -3.3), z: Z('home', -2.3), r: 2.5 },                                        // where the gang gathers (life.js: no extras there)
   PEN_DOOR: rect('home', -.8, 9.4, -4.6, .9), PEN_LOT: rect('home', -2.4, 8.4, -4.2, 5.7),          // the soft edge: about 5 m round the door · the lot
   LANE_WALK: P('home', -.4, -3), LANE_MID: Z('home', -1.25),                                        // 1-2: in from the west along the house side of the lane · the middle the chase's camera keeps to
+  EYE0: P('home', 0, 0),                                                                           // …and where that camera starts from (the first cut looks from here for a frame or two)
   GAP: { x0: X('home', 5.5), x1: X('home', 11), z: Z('home', -1.8) },                               // the chase: between the melon stall and the tree
   // 1-10's chase (T26 B5): the lane behind the shops, from its corner by the lot to the condo's blue board, 21 m; way: round the board's east end at the last two
-  CHASE: { from: P('yards', 11.8, -1.9), way: way('yards', [15.5, -1.4], [19, -1.0], [24, -1.5], [32.6, -1.5], [33.35, -2.3], [33.3, -3.3]), puddle: P('yards', 17.4, -1.1), man: P('yards', 23.4, -1.3), door: P('yards', 23.4, .35), past: [P('home', 10.4, -2.2), P('yards', 13.5, -1.6)] }, // door: the shop's back door the man comes out of · past: the friends run by you
+  CHASE: { from: P('yards', 11.8, -1.9), way: way('yards', [15.5, -1.4], [19, -1.0], [24, -1.5], [32.6, -1.5], [33.35, -2.3], [33.3, -3.3]), puddle: P('yards', 17.4, -1.1), man: P('yards', 23.4, -1.3), door: P('shops', 23.4, .35), past: [P('home', 10.4, -2.2), P('yards', 13.5, -1.6)] }, // door: the shop's back door the man comes out of · past: the friends run by you
   SHOP: { grocer: P('shops', 13.0, 5.65), cam: P('shops', 13.85, 5.72), five: Object.entries(all('shops', { maythu: [14.1, 5.75], hero: [14.7, 5.4], chocho: [14.5, 6.35], ngazwe: [15.05, 6.45], phoekyaw: [15.5, 6.0] })).map(([k, p]) => [k, ...p]) }, // 1-8, out on the pavement
   ...all('shops', { BETEL_MAN: [16.7, 4.55], PHONE_GIRL: [26.1, 4.95] }), ...all('market', { FROND_MAN: [-6.9, 25.1], MOHINGA_LADY: [9.4, 15.0], MAP_MARKET: [0, 22] }), ...all('school', { MAP_SCHOOL: [22, 33.5] }),
   PETS: { house: P('home', 3.6, -3.75 + OZ), stray: P('home', -2.0, -4.6 + OZ), walker: P('home', 0, -2.4), tea: P('tea', 11.2, 30.0), mohinga: P('market', 7.6, 25.6), stand: P('monastery', 21.0, 28.4), pharmacy: P('shops', 28.6, 5.0) },
