@@ -3,8 +3,9 @@
 const $ = id => document.getElementById(id);
 
 export function createHud(W) {
-  let talking = null, menuOpen = null, mini = null, scene = false, paperOpen = false, flashes = [];
-  const sync = () => { W.frozen = !!(talking || menuOpen || mini || scene || paperOpen); document.body.classList.toggle('busy', !!(talking || menuOpen || mini || scene)); document.body.classList.toggle('paper', paperOpen); }; // busy: phones tuck the HUD away
+  let talking = null, menuOpen = null, mini = null, scene = false, paperOpen = false, flashes = [], loose = false;
+  const lo = () => loose && !menuOpen && !mini && !paperOpen; // T26 B2, a loose scene (1-1, the friends' coming in 1-2, the first lines of 1-3): lines are up and you can still walk about and splash
+  const sync = () => { const held = !lo() && !!(talking || menuOpen || mini || scene), c = document.body.classList; W.frozen = held || paperOpen; W.looseTalk = lo() && !!talking; c.toggle('busy', held); c.toggle('cine', scene && !lo()); c.toggle('loose', lo() && !!(talking || scene)); c.toggle('paper', paperOpen); }; // busy: phones tuck the HUD away
 
   // phones: tap the little map to open it big (with your bag); ⚙ holds sound / graphics / install / credits
   const stop = e => e.stopPropagation();
@@ -46,6 +47,7 @@ export function createHud(W) {
   });
   const say = lines => new Promise(r => talk(lines, r));
   const tap = () => { if (talking && !finish()) next(); };
+  W.onTap = () => { if (W.looseTalk) tap(); }; // a short tap on the picture moves a loose line on, like anywhere else (a drag walks / turns the view)
   $('dlg').addEventListener('pointerdown', e => { e.stopPropagation(); tap(); });
 
   // ---------- toast + area banner ----------
@@ -116,7 +118,7 @@ export function createHud(W) {
     if (mini) { snap(); return true; }
     if (paperOpen) { paperClose?.(); return true; } // T23a: E closes May Thu's paper
     if (menuOpen) return true; // menus take clicks / taps
-    if (scene) return true;
+    if (scene) return !lo();
     return false;
   }
   addEventListener('keydown', e => { // T23b: a menu by keyboard — arrows move the focus, Enter presses it (not the Enter that opened the menu: 250 ms)
@@ -172,6 +174,7 @@ export function createHud(W) {
   tool(W.player?.ch.tool ?? 'bucket');
   return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, clear, menu, closeMenu, timing, fade, paper, flash, cinematic, action, initMap, tool,
     map: (p, goals, T, dt) => { if ((mapT -= dt) <= 0 && mapBase) { mapT = .1; drawMap(p, goals, T); } },
+    loose: on => { if (on !== undefined) { loose = !!on; sync(); } return loose; },
     talking: () => !!talking, menuOpen: () => !!menuOpen, mini: () => mini, busy: () => !!(talking || menuOpen || mini || scene || paperOpen) };
 }
 // play(): the "what can I do here" loop both maps share. spots: [{ at() → Vector3, r, label() → text | null, goal() → bool, run() }];
@@ -188,7 +191,7 @@ export function play(W, hud, { spots, goals, areaAt, mapAt }) { // mapAt: where 
       const pp = PP.copy(W.player.g.position).setY(0);
       for (const s of spots) { const l = s.label(); if (!l) continue; const d = s.at().distanceTo(pp) - s.r; if (d >= 0) continue; const score = d - (s.goal() ? 10 : 0); if (score < best) { best = score; here = s; label = l; } }
     }
-    const busy = hud.busy(), ui = `${label}|${busy}`;
+    const busy = hud.busy() && !hud.loose(), ui = `${label}|${busy}`;
     if (ui !== lastUI) { lastUI = ui; PROMPT.hidden = !label; if (label) PTEXT.textContent = label; SPLASH.classList.toggle('act', !!label || busy); SPLASH.innerHTML = label || busy ? '<b>👋</b>လုပ်' : '<b>💦</b>ရေပက်'; }
     const g = goals();
     markers.forEach((m, i) => { const p = g[i]; m.visible = !!p && !busy; if (p) { const k = Math.min(1, W.cam.position.distanceTo(p) / 10); m.scale.setScalar(k); /* close to the camera (a room): no bigger on screen than 10 m away */ m.position.set(p.x, (p.y || 0) + 2.2 + Math.sin(T * 3 + i) * .12 * k, p.z); m.rotation.y = T * 1.5; } });

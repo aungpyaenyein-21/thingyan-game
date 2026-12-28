@@ -20,7 +20,7 @@ export const NAMES = { hero: '{name}', mom: 'အမေ', bwabwa: 'ဘွား�
 export const GOALS = { build: 'ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်', bowl: 'ဖလား — အိမ်ရှေ့ ဝါးခုံပေါ်က ယူ',
   'list.4': 'မေသူ့ စာရင်း — ပိတ်စ (အန်တီစိန်)', 'list.5': 'မေသူ့ စာရင်း — အသံချဲ့စက် (ဦးဘတင်)', 'list.6': 'မေသူ့ စာရင်း — ပိတောက်ပန်း (မူလတန်းကျောင်း)',
   'list.7': 'မေသူ့ စာရင်း — မီးကြိုး (ကိုဇော်)', 'list.8': 'မေသူ့ စာရင်း — စက္ကူအလံ (ကုန်စုံဆိုင်)', 'list.9': 'ကွက်လပ် — မဏ္ဍပ် ဆောက်ဖို့ ပြန်သွား',
-  build9: n => `မဏ္ဍပ် ဆောက် — ${mm(n)}/၆`, bowlspot: 'ဖလား — ချထားခဲ့တဲ့ နေရာ', chase: 'ဟို ကလေး — လမ်းအတိုင်း လိုက်ပြေး', nobody: 'အိမ် — ပြန်ဝင်' };
+  wait: { ngazwe: 'အိမ်ရှေ့မှာ — ငဇွဲကို စောင့်', maythu: 'အိမ်ရှေ့မှာ — မေသူနဲ့ ချိုချိုကို စောင့်', phoekyaw: 'အိမ်ရှေ့မှာ — ဖိုးကျော်ကို စောင့်' }, build9: n => `မဏ္ဍပ် ဆောက် — ${mm(n)}/၆`, bowlspot: 'ဖလား — ချထားခဲ့တဲ့ နေရာ', chase: 'ဟို ကလေး — လမ်းအတိုင်း လိုက်ပြေး', nobody: 'အိမ် — ပြန်ဝင်' };
 
 export const SCENES = {
   // pro: the Prologue — morning at the house front, the bowl on the bamboo bench, Bwa Bwa polishes it and goes in. No lines (a tap skips).
@@ -294,7 +294,7 @@ export const NIGHT = [['yes', 'ပျော်တယ်'], ['dots', '…']];
 export const hold = text => { const n = clusters(text).length; return Math.min(8, n / 28 + Math.max(1.6, n * .06)); };
 export const budget = (id, beat) => { const sc = SCENES[id], ls = (beat ? sc.beats[beat] : sc.lines) ?? []; return ls.reduce((s, [, t]) => s + (t ? hold(t) : 0), 0); }; // reading time only (cues add their own)
 
-const FREE = new Set(['checkBowl', 'chase', 'followHtoo', 'build']); // cues that hand the player the controls until they finish (the 1-10 walk to the spot and the chase)
+const FREE = new Set(['checkBowl', 'chase', 'followHtoo', 'build', 'ngazwe', 'maythuchocho', 'bike']); // cues that hand the player the controls until they finish (the 1-10 walk to the spot and the chase)
 const ALL = ['hero', 'mom', 'bwabwa', 'ngazwe', 'maythu', 'chocho', 'phoekyaw']; // mood: { all: … }
 const EMOTE = { shock: 'bang', joy: 'heart', worry: 'drop', lie: 'dots', sly: 'dots', mad: 'bang', pout: 'dots', wet: 'drop', cry: 'drop' };
 

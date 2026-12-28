@@ -45,8 +45,8 @@
   #dlg.say #dtext{font-style:italic;opacity:.85}
   #toast{left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 18px;font-size:16px;background:var(--gold);z-index:4}
   #area{left:14px;top:calc(var(--goalb,6px) + 8px);padding:2px 12px;font-size:13px;line-height:1.7;opacity:0;transition:opacity .25s;pointer-events:none;border-radius:10px} /* T26 B7: a strip under the goal line (hud.js area() places it) */
-  #area.on{opacity:1} body:is(.busy,.cine) #area{opacity:0} body.busy #hint{visibility:hidden}
-  #title{left:50%;top:38%;transform:translate(-50%,-50%);padding:14px 28px;text-align:center;font-size:24px;line-height:1.6;pointer-events:none;transition:opacity 1.2s}
+  #area.on{opacity:1} body:is(.busy,.cine) #area{opacity:0} body:is(.busy,.loose) #hint{visibility:hidden}
+  #title{left:50%;top:38%;transform:translate(-50%,-50%);padding:14px 28px;text-align:center;font-size:24px;line-height:1.6;pointer-events:none;transition:opacity .3s}
   #title.gone{opacity:0}
   #title small{display:block;font-size:14px;opacity:.7}
   #menu{left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));max-height:calc(100% - 120px);overflow:auto;box-sizing:border-box;padding:14px 16px;z-index:4}
@@ -161,6 +161,7 @@
     #upd{left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));bottom:auto;max-width:calc(100vw - 40px)}
     body.busy :is(#splash,#jump,#tool,#stick,#prompt,#goal,#where,#opt,#opts,#turn,#pin){display:none!important}
   }
+  body.loose :is(#jump,#where,#turn,#opt,#opts,#tool,#pin,#prompt){display:none!important} /* T26 B2: lines are up and you can walk: the stick, the jump and the water stay */
   body.cine :is(#where,#turn,#opt,#opts,#tool,#splash,#jump,#stick,#hint,#prompt,#pin){display:none!important} /* a cinematic (the Prologue, every story line): nothing but the picture and the box */
   @media (prefers-reduced-motion:reduce){#area,#title{transition:none}}
   /* the turn-your-phone card: a phone held upright (pwa.js); it covers everything and only turning the phone takes it away */

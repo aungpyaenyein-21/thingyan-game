@@ -38,7 +38,6 @@ const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = 
 const L = buildSet(W); W.fades = L.roofFade; // T24: prewarmed with the occluders
 const ROOMS = buildRooms(W); // the tea shop, the tailor's, the barber's off the street; home on the lane
 const hud = createHud(W);
-{ const cin = hud.cinematic; hud.cinematic = on => { cin(on); document.body.classList.toggle('cine', !!on); }; } // T5b: a cinematic (the Prologue, every story line) hides the HUD on every screen, not only phones (yangon.html body.cine)
 const sound = createSound(W); W.onFx = (n, p) => sound.fx(n, p); // ambience + effects, no music yet
 const V = (x, z, y = 0) => new THREE.Vector3(x, y, z), v = new THREE.Vector3(), $ = id => document.getElementById(id);
 const DEBUG = new URLSearchParams(location.search).has('debug');
@@ -345,6 +344,27 @@ async function gather() { // the four come up to where he is; nobody moves him
   await Promise.race([Promise.all([[ngazwe, .75, .95], [maythu, .65, -.95], [chocho, 1.5, -.9], [phoekyaw, 1.75, 1.05]].map(async ([c, dx, dz]) => { const q = V(h.x + b * dx, h.z + dz); W.collide(q); if (D2(c.g.position, q) > 9) crew.put(c, q.x - 3.5, q.z); await walk(c, [[q.x, q.z]], 'run', 2.6); face(c, hero); })), wait(2.8)]);
   let a = Math.atan2(b, 0) - hero.g.rotation.y; hero.g.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)); // he turns round to them
 }
+// ---------- 1-2: the friends come to you (T26 B2) ----------
+const met = new Map(), WEST = { ngazwe: 5, maythu: 35, chocho: 62, phoekyaw: 105 }; // who is here, and where round you each stands (° from west through south: the arc of the approved shots)
+let coming = null; const comeP = V(0, 0), comeQ = new THREE.Vector3();
+const comeAt = k => { const h = hero.g.position, a = WEST[k.id] * Math.PI / 180, r = k === maythu ? 2.0 : 2.2; comeQ.set(h.x - r * Math.cos(a), 0, h.z + r * Math.sin(a)); W.collide(comeQ); return comeQ; };
+async function meet(ks, who, loop) { // they come to where you are; the lines start when all of them are there, or after 8 s wherever they are
+  for (const k of ks) { met.set(k, { go: true, loop, stuck: 0 }); k.hit = () => { k.anim.soak(.6); k.anim.play('startle'); wait(1.2).then(() => { if (!k.anim.one) k.anim.play('laugh'); }); }; } // a splash: he flinches, then laughs
+  coming = ks[0]; hud.cinematic(false); day.goal(GOALS.wait[who]); const t0 = W.time();
+  await new Promise(r => { streams.push(() => { if (ks.some(k => met.get(k)?.go) && W.time() - t0 < 8) return; r(); return true; }); });
+  coming = null; for (const k of ks) face(k, hero);
+}
+W.tick(dt => { // whoever is here stays round you: you walk off, they come along
+  if (!hud.loose() || inside) return;
+  for (const [k, m] of met) {
+    if (k.anim.one || k.anim.hold || !k.g.visible) continue; const p = k.g.position, q = comeAt(k), h = D2(p, hero.g.position); if (p.x < -.4 && q.x > p.x + 1) { q.x = p.x + 2; q.z = -3; } /* in from the west along the house side of the lane: the vendor and the trishaws stand on the other */ const d = D2(p, q);
+    if (!m.go) { m.rest = (m.rest ?? 0) - dt; if (m.rest > 0 || h < 3 && h > .7 && ![...met.keys()].some(o => o !== k && D2(o.g.position, p) < .8)) continue; m.go = true; m.stuck = 0; m.loop = d > 3.5 ? 'run' : 'jog'; }
+    if (d < .25 || m.stuck > .6) { m.go = false; m.rest = m.stuck > .6 ? 1.5 : .3; m.stuck = 0; k.anim.setLoop('idle'); face(k, hero); continue; }
+    if (k.anim.loop !== m.loop) k.anim.setLoop(m.loop); const st = Math.min(d, (k.anim.speed || 1.5) * dt), x = p.x, z = p.z; p.x += (q.x - x) / d * st; p.z += (q.z - z) / d * st; W.collide(p); p.y = ground(p.x, p.z);
+    m.stuck = D2(p, { x, z }) < st * .3 ? m.stuck + dt : 0; let a = Math.atan2(q.x - x, q.z - z) - k.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); k.g.rotation.y += a * Math.min(1, dt * 10);
+  }
+});
+const looseOff = () => { hud.loose(false); pen = null; for (const k of met.keys()) { k.hit = null; k.anim.setLoop('idle'); } met.clear(); };
 const buildEye = new THREE.Object3D(); scene.add(buildEye); W.tick(() => { if (building) buildEye.position.copy(L.STAGE).lerp(hero.g.position, .4).setY(1.0); }); // between the mandat and him
 async function raise(k) {
   const B = building, at = mandat.pileAt(k), n = GANG.filter(g => g.g.visible).sort((a, b) => D2(a.g.position, at) - D2(b.g.position, at)).slice(0, 2); B.busy = true;
@@ -360,46 +380,40 @@ W.tick(() => { // a soft edge while a scene leaves you the controls but needs yo
 const dirTo = (c, p) => { let d = Math.atan2(p.x - c.g.position.x, p.z - c.g.position.z) - c.g.rotation.y; return Math.atan2(Math.sin(d), Math.cos(d)); };
 const CUES = {
   // 1-2 (T5b): Nga Zwe runs in alone and empty-handed; May Thu + Cho Cho walk up together, each shows a splash once; Phoe Kyaw last, on the bike
-  ngazwe: async () => {
-    put(ngazwe, ...LANE_IN.ngazwe, Math.PI / 2); ngazwe.anim.setLoop('idle');
-    await walk(ngazwe, [ARC.ngazwe], 'run', 7); face(ngazwe, hero); ngazwe.anim.setLoop('idle');
-  },
+  // T26 B2: you have the controls all the while (hud.loose); each comes to where you are and the lines start there. FREE cues: the goal says who you wait for
+  ngazwe: async () => { put(ngazwe, ...LANE_IN.ngazwe, Math.PI / 2); await meet([ngazwe], 'ngazwe', 'run'); },
   maythuchocho: async () => {
-    put(maythu, ...LANE_IN.maythu, Math.PI / 2); put(chocho, ...LANE_IN.chocho, Math.PI / 2); for (const k of [maythu, chocho]) k.anim.setLoop('idle');
-    await Promise.all([walk(maythu, [ARC.maythu], 'walk', 9), walk(chocho, [ARC.chocho], 'walk', 9)]);
-    face(maythu, hero); face(chocho, hero);
-    maythu.g.rotation.y = 0; maythu.act('lob'); await wait(1.7); // each shows theirs once, into the empty lot (no hits)
-    chocho.g.rotation.y = 0; chocho.act('squirt'); stream(chocho, V(ARC.chocho[0], ARC.chocho[1] + 3, .3), .6); await wait(1.2);
+    put(maythu, ...LANE_IN.maythu, Math.PI / 2); put(chocho, ...LANE_IN.chocho, Math.PI / 2); await meet([maythu, chocho], 'maythu', 'jog');
+    const lot = V(L.STAGE.x, L.STAGE.z); for (const k of [maythu, chocho]) face(k, lot);
+    maythu.act('lob'); await wait(.5); chocho.act('squirt'); { const p = chocho.g.position, d = Math.max(1, D2(p, lot)); stream(chocho, V(p.x + (lot.x - p.x) / d * 3, p.z + (lot.z - p.z) / d * 3, .3), .6); } await wait(1.1); // both show theirs once, into the empty lot
     face(maythu, hero); face(chocho, hero);
   },
   bike: async () => {
     bike.g.visible = true; bike.g.position.set(-2.95, 0, 5.2); bike.g.rotation.y = Math.PI / 2; seatOn(bike, phoekyaw, 'saddle'); phoekyaw.g.visible = true;
     bike.g.add(pails); pails.visible = true; pails.rotation.set(0, Math.PI / 2, 0); pails.position.set(-.42, .68, 0); // his two buckets on the rack
+    coming = phoekyaw; hud.cinematic(false); day.goal(GOALS.wait.phoekyaw); phoekyaw.act('ring'); W.onFx?.('bike', bike.g.position);
     const from = bike.g.position.clone(), to = BIKE_PARK.clone(), d = from.distanceTo(to); let t = 0;
-    await new Promise(r => { const step = dt => { t += dt * 2.6 / d; const k = Math.min(1, t); bike.g.position.lerpVectors(from, to, k); bike.roll(dt * 2.6); if (k >= 1) { r(); return true; } }; streams.push(step); });
-    phoekyaw.act('ring'); W.onFx?.('bike', bike.g.position);
-    await wait(.9);
+    await new Promise(r => { const step = dt => { t += dt * 4 / d; const k = Math.min(1, t); bike.g.position.lerpVectors(from, to, k); bike.roll(dt * 4); if (k >= 1) { r(); return true; } }; streams.push(step); });
     scene.attach(phoekyaw.g); phoekyaw.g.rotation.set(0, 0, 0); /* T16: attach left the bike's tilt in x / z, so his yaw was off the body's real heading */ put(phoekyaw, -2.3, -2.2); phoekyaw.anim.setLoop('idle'); // (the bike stays parked at the lane corner, the buckets on its rack)
-    await walk(phoekyaw, [ARC.phoekyaw], 'walk', 8); face(phoekyaw, hero);
-    phoekyaw.g.rotation.y = 0; phoekyaw.anim.play('splash'); await wait(1.2); face(phoekyaw, hero);
+    await meet([phoekyaw], 'phoekyaw', 'jog'); phoekyaw.anim.play('splash'); await wait(.8);
   },
   // 1-2 continued (DAY1 §၃): the five put their heads together; Bwa Bwa goes to the monastery; two cards; May Thu's list
   huddle: async () => {
-    crew.follow(false);
+    looseOff(); crew.follow(false);
     const spots = five().map((_, i) => { const a = i / 5 * Math.PI * 2 + .5; return [HUDDLE.x + Math.cos(a) * .85, HUDDLE.z + Math.sin(a) * .85]; });
-    await Promise.all(five().map((c, i) => walk(c, [spots[i]], 'walk', 5)));
+    await Promise.all(five().map((c, i) => walk(c, [spots[i]], 'jog', 2.6)));
     five().forEach((c, i) => { c.g.rotation.y = Math.atan2(HUDDLE.x - spots[i][0], HUDDLE.z - spots[i][1]); c.anim.setLoop('huddle'); });
-    W.orbit?.focus(V(HUDDLE.x, HUDDLE.z, 1.0), { dist: 7.5, elev: .55, t: 1 });
-    huddling = true; murmur = .35; await wait(3);
+    W.orbit?.focus(V(HUDDLE.x, HUDDLE.z, 1.0), { dist: 7.5, elev: .55, t: .7 });
+    huddling = true; murmur = .35; await wait(1.5);
   },
   bwabwaOut: async () => {
     put(bwabwa, HOME_OUT.x + .2, HOME_OUT.z - .8, Math.PI); bwabwa.ch.umbrellaOpen?.(false); bwabwa.anim.setLoop('idle');
     await walk(bwabwa, [[HOME_OUT.x - .4, HOME_OUT.z + .5]], 'walk', 5);
-    face(bwabwa, V(L.BENCH.at.x, 0, L.BENCH.at.z)); await wait(1.0); face(bwabwa, hero); // a glance at the bowl on the bench: still there
+    face(bwabwa, V(L.BENCH.at.x, 0, L.BENCH.at.z)); await wait(.7); face(bwabwa, hero); // a glance at the bowl on the bench: still there
   },
   bwabwaLeave: () => { walk(bwabwa, [[HOME_OUT.x - .8, -1.9], [-3.0, -1.9], [-4.2, -2.3], [-4.0, 1.5]], 'walk', 24).then(() => { if (ix(S, S.step) <= ix(S, '1-4')) toMonastery(); }); },
-  card15: () => day.timecard('၁၅ မိနစ် အကြာ'),
-  card30: () => day.timecard('နာရီဝက် အကြာ'),
+  card15: () => day.timecard('၁၅ မိနစ် အကြာ', 1400),
+  card30: () => day.timecard('နာရီဝက် အကြာ', 1400),
   bucketOnRing: async () => { // 💦 two kids run past and empty a bucket on the ring; Phoe Kyaw is soaked and keeps eating, May Thu turns her back and shields her book
     const [a, b] = passers.kids;
     [a, b].forEach((k, i) => { put(k, HUDDLE.x - 5.5, HUDDLE.z + (i ? .9 : -.9), Math.PI / 2); k.anim.setLoop('run'); });
@@ -407,13 +421,13 @@ const CUES = {
     maythu.anim.play('shield'); a.anim.play('splash'); jet(V(a.g.position.x + .3, a.g.position.z, 1.1), V(HUDDLE.x, HUDDLE.z, .9), { n: 46, t: .45, spread: .3, own: a.g });
     await wait(.45); for (const k of [phoekyaw, ngazwe, hero]) k.anim.soak(); phoekyaw.anim.setLoop('huddle');
     await wait(.5); [a, b].forEach((k, i) => walk(k, [[HUDDLE.x + 6, HUDDLE.z + (i ? 1.4 : -1.4)]], 'run', 4).then(() => hide(k)));
-    await wait(1.2);
+    await wait(.8);
   },
-  closebook: async () => { huddling = false; murmur = 0; for (const k of five()) { k.anim.setLoop('idle'); k.anim.away = 0; } maythu.anim.play('closebook'); await wait(1.7); },
-  list: async () => { hud.cinematic(false); await list.open(); hud.cinematic(true); S.listed = true; save(); list.refresh(); },
+  closebook: async () => { huddling = false; murmur = 0; for (const k of five()) { k.anim.setLoop('idle'); k.anim.away = 0; } maythu.anim.play('closebook'); await wait(1.1); },
+  list: async () => { hud.cinematic(false); await list.open(); W.orbit?.release(); hud.cinematic(true); hud.loose(true); /* the list is closed: the controls are yours from here, the talk goes on beside you */ S.listed = true; save(); list.refresh(); },
   chochoRun: () => { walk(chocho, [[-4.6, -2.6]], 'run', 4); },
   // 1-3 (DAY1 §၄)
-  lookBack: async () => { hero.anim.glanceDir = 1; hero.anim.play('glance'); await wait(1.5); }, // a glance the way Bwa Bwa went: she is not there
+  lookBack: async () => { hero.anim.glanceDir = 1; hero.anim.play('glance'); await wait(.9); }, // a glance the way Bwa Bwa went: she is not there
   offerBowl: async () => { // the 「offer」 is playing; at its held beat the bowl changes hands
     if (hero.anim.one === 'offer') await wait(Math.max(0, .75 - hero.anim.oneT));
     letGo(); bowl.g.visible = false; bowl.state = 'gone'; ngazwe.ch.tool = 'bowl'; ngazwe.ch.bowlAt = null;
@@ -550,10 +564,9 @@ async function enter(name) {
   if (name === 'home' && S.step === '1-11') scene111in(); // night: Mum's towel at the door, Bwa Bwa on the floor …
 }
 async function goOut() {
-  hud.cinematic(true); await hud.fade(true, 350);
-  const was = inside; setOutside(backTo ?? HOME_OUT);
-  await hud.fade(false, 350);
-  if (was === 'home' && S.step === '1-1') { advance('1-2'); stage('1-2'); scene12(); return; } // out into the lane: Scene B starts at once (the story keeps the cinematic on)
+  hud.cinematic(true); await hud.fade(true, 300); hud.clear();
+  if (inside === 'home' && S.step === '1-1') { setOutside(HOME_OUT); advance('1-2'); stage('1-2'); scene12(); return hud.fade(false, 300); } // out into the lane: Scene B starts at once, and you can walk
+  setOutside(backTo ?? HOME_OUT); await hud.fade(false, 300);
   hud.cinematic(false);
 }
 function sitAt(st, lift = st.lift || 0) { const p = W.player; p.g.position.set(st.x, .05, st.z); p.g.rotation.y = st.ry; p.anim.setLoop('sit'); W.lift = lift; seated = { ry: st.ry }; }
@@ -634,16 +647,17 @@ async function scenePro() {
   addEventListener('pointerdown', onSkip, { once: true }); addEventListener('keydown', onSkip, { once: true });
   const w = s => skipped ? 0 : Promise.race([wait(s), sk]);
   W.orbit?.focus(V(L.BENCH.at.x - .3, L.BENCH.at.z + .2, 1.0), { dist: 7.5, elev: .42, t: .01 });
-  await w(3);
-  for (let i = 0; i < 2 && !skipped; i++) { bwabwa.anim.play('polish'); if (i) $('title').classList.add('gone'); await w(2.6); }
-  if (!skipped) await Promise.race([walk(bwabwa, [[HOME_OUT.x, HOME_OUT.z - .7]], 'walk', 6), sk]);
+  await w(1.6);
+  for (let i = 0; i < 2 && !skipped; i++) { bwabwa.anim.play('polish'); if (i) $('title').classList.add('gone'); await w(1.8); }
+  if (!skipped) await Promise.race([walk(bwabwa, [[HOME_OUT.x, HOME_OUT.z - .7]], 'walk', 2.4), sk]);
   removeEventListener('pointerdown', onSkip); removeEventListener('keydown', onSkip);
-  bwabwa.anim.skip?.(99); hide(bwabwa); $('title').classList.add('gone'); await w(.6); $('title').style.top = '';
-  await hud.fade(true, 700); W.orbit?.release(); advance('1-1'); stage('1-1'); await hud.fade(false, 700);
+  bwabwa.anim.skip?.(99); hide(bwabwa); $('title').classList.add('gone');
+  await hud.fade(true, 300); $('title').style.top = ''; W.orbit?.release(); advance('1-1'); stage('1-1'); // (scene11: the day's card on the dark, then in)
   scene11();
 }
 async function scene11() {
-  hud.cinematic(true); await day.title(1); await wait(1.3); await story.play('1-1'); day.goal(DOOR); tutorial(); // (the card is gone before Mum speaks; no walking out before she has)
+  hud.cinematic(true); await hud.fade(true, 0); $('title').style.zIndex = '6'; await day.title(1, 1300); $('title').style.zIndex = ''; await hud.fade(false, 300);
+  hud.loose(true); tutorial(); await story.play('1-1'); hud.loose(false); day.goal(DOOR); // T26 B2: you can walk about the room while Mum speaks (no walking out before she has)
 }
 let tut = null; const DOOR = 'တံခါးက အပြင် ထွက်';
 function tutorial() { // 1-1: walk, run, jump — one hint at a time, until you've done each once
@@ -652,21 +666,24 @@ function tutorial() { // 1-1: walk, run, jump — one hint at a time, until you'
   tut = { i: 0, steps, t: 0 };
 }
 W.tick(dt => {
-  if (!tut || hud.busy()) return;
+  if (!tut || hud.busy() && !hud.loose()) return;
   const a = hero.anim, [k, text] = tut.steps[tut.i] ?? [];
+  if (story.playing && k !== 'walk' && k !== 'run') return; // (the jump button is behind the lines; the door is shut till Mum has spoken)
   if (!k || ix(S, S.step) >= ix(S, '1-3')) { tut = null; return; } // (by the first mission you've found your feet)
   if ((k === 'walk' && ['walk', 'jog', 'run'].includes(a.loop)) || (k === 'run' && a.loop === 'run') || (k === 'jump' && a.one === 'jump') || (k === 'door' && !inside)) { tut.i++; tut.t = 0; return; }
-  if ((tut.t -= dt) <= 0) { tut.t = 3; hud.toast(text); }
+  if ((tut.t -= dt) <= 0) { tut.t = story.playing ? 8 : 3; hud.toast(text); }
 });
 async function scene12() { // Scene B (lines 10–36: the gang gathers, the huddle, May Thu's list) runs straight into 1-3
+  crew.follow(false); hud.loose(true); pen = { x0: -.8, x1: 9.4, z0: -4.6, z1: .9 }; // about 5 m round the door
   await story.play('1-2'); advance('1-3'); scene13();
 }
 async function shine() { while (benchReady && S.step === '1-3') { glint(bowl, .9, .16, .5); await wait(2.4); } } // the bowl catches the sun (DAY1 §၄) until you take it
 async function scene13() { // DAY1 §၄: Nga Zwe has nothing to splash with; you lend him grandfather's bowl
-  await story.play('1-3'); // lines 1-6 (+ the glance)
+  hud.loose(true); pen = { x0: -.8, x1: 9.4, z0: -4.6, z1: .9 }; for (const k of [ngazwe, maythu, phoekyaw]) met.set(k, { go: false, rest: .3, stuck: 0 });
+  await story.play('1-3'); hud.loose(false); // lines 1-6 (+ the glance)
   W.orbit?.release(); hud.cinematic(false); benchReady = true; day.goal(GOALS.bowl); shine(); // (the huddle's camera focus would stay on that spot: back to you)
   await new Promise(r => { benchDone = r; }); // the player walks to the bench and presses 「ဖလား ယူ」
-  benchReady = false; hud.cinematic(true); face(hero, benchSock); takeNow(bowl); await wait(1.2);
+  benchReady = false; looseOff(); hud.cinematic(true); face(hero, benchSock); takeNow(bowl); await wait(1.2);
   const hp = hero.g.position; await walk(ngazwe, [[hp.x - 1.1, hp.z + .4]], 'walk', 5); face(ngazwe, hero); face(hero, ngazwe);
   await story.play('1-3', 'take'); // line 7 … 9 (the bowl changes hands, the pot splash, the run)
   advance('1-4'); crew.snap(); arm('1-4');
@@ -721,6 +738,7 @@ const SPOTS = [
   { auto: true, at: () => LOT_FRONT, r: 3.2, label: () => armed19 && lotAllowed && !story.playing && !hud.busy() && !inside ? 'မဏ္ဍပ်' : null, goal: () => armed19 && !story.playing, run: ask19 },
   // 1-9: the six things on the lot, put up one by one
   { at: () => mandat.pileAt(nextPile() ?? 'floor'), r: 1.5, label: () => building && !building.busy && nextPile() ? `${PART_NAME[nextPile()]} — ဆောက်` : null, goal: () => !!building && !!nextPile(), run: () => raise(nextPile()) },
+  { auto: true, at: () => comeP.copy(coming.g.getWorldPosition(comeQ)).setY(0), stand: () => hero.g.position.clone(), r: 0, label: () => null, goal: () => !!coming, run() {} }, // 1-2: the marker is over the friend who is on the way
   { auto: true, at: () => thura.g.position, stand: () => hero.g.position.clone(), r: 0, label: () => null, goal: () => !!chasing && !chasing.gone, run() {} }, // 1-10's chase: the marker is over the boy
   // 1-10: the place where the bowl was left
   { at: () => BOWL_AT, r: 1.6, label: () => checking ? 'ချထားခဲ့တဲ့ နေရာ' : null, goal: () => !!checking, run: () => { const c = checking; checking = null; c?.res(); } },

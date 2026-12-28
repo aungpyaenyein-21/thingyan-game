@@ -216,7 +216,8 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     const same = S === sc.prev && !o.shot && !sc.afterCue && orbit?.talking;
     const kind = o.shot ?? (sc.afterCue ? 'wide' : sc.n === 0 && g.length >= 3 ? 'wide' : 'ots');
     sc.afterCue = false;
-    if (orbit && !same) {
+    const roam = hud.loose?.() && performance.now() - walkedAt < 1200; if (roam) sc.again = null; // T26 B2, a loose scene: while you walk about the view stays yours; the shots are back with the first line after you have stood still
+    if (orbit && !same && !roam) {
       const fy = addr ? yawTo(S, L) : S.g.rotation.y; // (the yaw they will have, not the one they have)
       const hs = head(S), hl = L ? head(L) : hs.clone().add(new THREE.Vector3(Math.sin(S.g.rotation.y) * 1.6, 0, Math.cos(S.g.rotation.y) * 1.6)); // talking to nobody near: as if to someone in front
       let kd = L ? kind : kind === 'ots' ? 'close' : kind, sd = sc.side, blocked0 = false, replaced = false, r, free = null;
@@ -264,6 +265,8 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     orbit?.releaseTalk({ t: fast() ? 0 : .5 });
   }
 
+  let walkedAt = -1e9;
+  W.tick(() => { if (!hud.loose?.() || !W.steer) return; walkedAt = performance.now(); if (orbit?.talking) { orbit.releaseTalk({ t: .4 }); if (sc) { sc.again = null; sc.prev = null; } } });
   hud.onLine((name, text, o) => o?.closed ? closed() : line(name, text, o));
   W.tick(dt => {
     for (const [c, t] of gazes) { if (!here(c) || !here(t)) { unlook(c); continue; } const k = c.ch, own = k.hips.rotation.y + k.spine.rotation.y + k.head.rotation.y - (c.anim.gazeV || 0); /* what the body's own pose already turns the head by (a pose's headRy, spine / hips twist): the gaze makes up the rest */
