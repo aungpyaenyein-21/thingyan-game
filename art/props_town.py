@@ -27,7 +27,7 @@ BUDGET = {"tyre_swing": 150, "banyan_shrine": 4000}      # everything else: 600
 
 CONC, CONC_D, WET = "#c9c0b4", "#a89f98", "#a39a98"
 CABLE, STEEL_G, STEEL_D = "#3b3040", "#8f8794", "#6b6470"
-BLUE, BLUE_L, BLUE_D = "#3f6fae", "#5585bd", "#2f5688"      # plastic: indigo-blue, far from the water's turquoise
+BLUE, BLUE_L, BLUE_D = "#4f83c4", "#6a9ad2", "#3b6aa8"      # plastic: indigo-blue, far from the water's turquoise
 WATER, FOAM = "#3fd3e0", "#cff6fa"
 RUST = "#a4684f"
 
@@ -160,7 +160,7 @@ def water_tank():
         rod((s * .45, .06, .45), (s * .39, .84, -.39), .016, RUST, 3)
     for k in range(4):
         box(.94, .045, .16, WOOD, 0, .9, -.36 + k * .24, bevel=0)
-    T = "tinttank#3f6fae"
+    T = "tinttank#4f83c4"
     prof = [(.4, .945)]
     for k in range(4):      # the moulded ribs
         y = 1.0 + k * .215
@@ -194,8 +194,8 @@ def pole_tangle():
     # meter boxes on the street's side
     for x, y, w, h, c in ((-.0, 1.42, .3, .36, "#b9bec0"), (-.02, .98, .24, .28, "#d9cfae")):
         box(w, h, .13, c, x, y, .16, bevel=0)
-        disc(w * .33, "#3a3446", 0, 7, x=x, y=y + h * .6, z=.228, rx=PI / 2)
-        disc(w * .23, WHITE, 0, 6, x=x, y=y + h * .6, z=.231, rx=PI / 2)
+        disc(w * .33, "#3a3446", 0, 7, x=x, y=y + h * .6, z=.232, rx=PI / 2)
+        disc(w * .23, WHITE, 0, 6, x=x, y=y + h * .6, z=.24, rx=PI / 2)
     # the knot: bundles passing by, loops nobody took down, coils of spare cable, drops into the meters
     C = "#2f2834"
     for i, (y, z, d) in enumerate(((3.02, .14, .12), (2.84, .2, .2), (2.68, .14, .05))):
@@ -265,7 +265,7 @@ def water_drums():
         else:
             lathe([(r, .79), (r * .87, .79), (r * .88, .7)], BLUE_D, n, x, 0, z, ry=ry, angle=30)
             disc(r * .89, WATER, .72, n, x=x, z=z, ry=-ry)
-            disc(r * .3, FOAM, .724, 6, x=x - .08, z=z + .08, sz=.6)
+            disc(r * .3, FOAM, .73, 6, x=x - .08, z=z + .08, sz=.6)
     # its lid leans on the drum, a dipper bowl waits on the next one
     with put(.3, .235, .4, ry=.25, rx=PI / 2 - .28):
         lathe([(r * 1.04, 0), (r * 1.04, .045), (0, .05)], BLUE_D, 11, angle=35, close=False)
@@ -277,12 +277,12 @@ def water_drums():
 @prop
 def hand_pump():
     """the apron 1.3 × 1.1, its kerb .1; the pump's cap 1.05, the handle's end (.0, .95, −.62); the bucket under the spout at (0, .06, .33) · tint name: bucket"""
-    P, PD = "#5f7a68", "#4a6153"
+    P, PD = "#6f927c", "#56725f"
     box(1.3, .06, 1.1, CONC, 0, 0, 0, bevel=0)
     for x, z, w, d in ((0, -.51, 1.3, .08), (-.61, 0, .08, .94), (.61, 0, .08, .94), (-.4, .51, .5, .08), (.4, .51, .5, .08)):      # a kerb with a gap where the water runs out
         box(w, .055, d, CONC_D, x, .055, z, bevel=0)
-    disc(.3, WET, .063, 9, x=.03, z=.32, sz=.85)
-    disc(.09, WET, .0635, 6, x=0, z=.52, sz=1.6)
+    disc(.3, WET, .067, 9, x=.03, z=.32, sz=.85)
+    disc(.09, WET, .068, 6, x=0, z=.52, sz=1.6)
     # cast iron: a flanged foot, the pipe, the barrel, a wide collar at the cap
     lathe([(.13, .06), (.13, .09), (.06, .11), (.052, .36), (.1, .4), (.1, .43), (.085, .45), (.085, .8), (.125, .85), (.125, .9), (.06, .94), (.03, 1.0), (0, 1.0)], P, 10, 0, 0, -.12, angle=40)
     tube([(0, .62, -.06), (0, .64, .14), (0, .6, .27), (0, .5, .31)], [.05, .042, .04, .048], P, 7, cap=False)
@@ -317,7 +317,7 @@ def fritter_stall():
     lathe([(.05, 0), (.075, .05), (0, .035)], "#c8553d", 7, .5, .46, .1, close=False)          # the sour chilli dip
     # the stove and the wok
     lathe([(.18, 0), (.2, .2), (.15, .24), (.21, .42)], CLAY, 8, -.62, 0, .1, angle=40, close=False)
-    slab([(-.075, 0), (.075, 0), (.06, .09), (-.06, .09)], .06, "#ff9a3c", x=-.62, y=.05, z=.25)      # the fire door
+    slab([(-.075, 0), (.075, 0), (.06, .09), (-.06, .09)], .06, "#ff9a3c", x=-.62, y=.05, z=.265)      # the fire door
     lathe([(.0, .38), (.17, .42), (.29, .56), (.265, .55), (.21, .48)], "#4a4350", 10, -.62, 0, .1, angle=50, close=False)
     disc(.22, "#e0a83e", .49, 10, x=-.62, z=.1)
     for x, z, ry in ((-.7, .06, 0), (-.56, .02, 1), (-.6, .2, 2)):
@@ -396,7 +396,7 @@ def pot_row():
     ball(.14, LEAF, .42, y + .1, -.14, sy=.8, noise=.2)
     for i in range(4):
         a = i * 1.6
-        nugget(.045, PADAUK, .42 + math.cos(a) * .1, y + .17 + .03 * (i % 2), -.14 + math.sin(a) * .1, n=5)
+        nugget(.045, PADAUK, .42 + math.cos(a) * .08, y + .155 + .02 * (i % 2), -.14 + math.sin(a) * .08, n=5)
     # in front: a clay pot of spider plant, an oil tin of chillies, a small milk tin
     lathe([(.07, 0), (.115, .13), (.135, .15), (.1, .15)], CLAY, 8, -.32, .195, .12, close=False, angle=40)
     disc(.11, "#6b4a3a", .147, 8, x=-.32, y=.195, z=.12)
@@ -461,9 +461,9 @@ def banyan_shrine():
         lathe([(.62, y0), (.6, y1)], "leaf" + c, n, close=False, wave=lambda i, k: 1 + .04 * (-1) ** i)
     for s, c in ((-.1, WHITE), (.08, "#c8453d")):
         sheet(lambda u, v, s=s: (s - .07 + .14 * u + .03 * v, 1.12 - .42 * v, .63 + .03 * math.sin(v * 5 + s * 20)), 1, 3, c)
-    # the nat's house: a shelf on brackets, red posts, a dark room, a gilded tiered roof
+    # the nat's house: a shelf on brackets, a dark room, and a pyatthat roof: tiers getting smaller, a leaf-shaped gable on each, a tall spire
     with put(0, 1.4, .76, s=1.18):
-        RD, GO = "#b5402f", "#e0ae4a"
+        RD, GO = "#93503a", "#eabf5c"
         box(.78, .05, .52, RD, 0, 0, 0)
         box(.82, .03, .56, GO, 0, -.03, 0, bevel=0)
         for s in (-1, 1):
@@ -483,14 +483,15 @@ def banyan_shrine():
             for k in range(3):
                 nugget(.035, (PADAUK, "#e0574f", WHITE)[k], s * .19 + .03 * (k - 1), .19 + .025 * (k % 2), .14, sy=.9)
             ball(.05, LEAF, s * .19, .165, .13, sy=.7)
-        # the roof, three tiers and a spire
-        for k, (w, d, y) in enumerate(((.92, .66, .51), (.62, .46, .67), (.36, .28, .81))):
+        # the roof
+        for k, (w, d, y, h) in enumerate(((.9, .64, .51, .12), (.62, .44, .66, .11), (.38, .27, .8, .1))):
             box(w, .025, d, GO, 0, y, 0, bevel=0)
-            box(w * .94, .135, d * .94, RD, 0, y + .025, 0, bevel=0, taper=(.6, .5))
-            for s in (-1, 1):      # upturned corners
+            box(w * .92, h, d * .92, "#b9803a", 0, y + .025, 0, bevel=0, taper=(.62, .55))
+            slab([(-w * .17, 0), (w * .17, 0), (w * .1, w * .13), (0, w * .3), (-w * .1, w * .13)], .025, GO, y=y + .02, z=d * .47)
+            for s in (-1, 1):      # a small finial on each corner
                 for z in (-1, 1):
-                    lathe([(.03, 0), (0, .1)], GO, 4, s * w * .48, y + .02, z * d * .48, rz=-s * .3, close=False)
-        lathe([(.05, .95), (.06, .99), (.02, 1.04), (.03, 1.08), (0, 1.24)], GO, 7, close=False)
+                    lathe([(.022, 0), (0, .09)], GO, 4, s * w * .47, y + .02, z * d * .47, close=False)
+        lathe([(.075, .92), (.085, .95), (.045, 1.0), (.055, 1.03), (.02, 1.1), (.028, 1.13), (0, 1.36)], GO, 8, close=False)
     # ရေချမ်းစင်: the water-pot stand in the shade
     with put(2.12, 0, 1.25, ry=.45):
         GR = "#6f9a78"
@@ -601,6 +602,7 @@ def sheets(folder, names, per=3, w=640, h=480):
     D.CUR.clear()
     sheet(lambda u, v: (-150 + 300 * u, 0, -150 + 300 * v), 1, 1, "#e8cfa6")
     floor = D.CUR[0]
+    floor.display.show_shadows = False      # (it takes shadows, it throws none)
     cells = []
     for i, n in enumerate(names):
         for c in parts[n]:
@@ -660,6 +662,7 @@ if __name__ == "__main__":
     else:
         assert not over, over
         os.makedirs(os.path.join(HERE, "src"), exist_ok=True)
+        bpy.context.preferences.filepaths.save_version = 0      # no .blend1 beside it
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "src", "props_town.blend"), compress=True)
         out = os.path.join(HERE, "town.glb")
         bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_animations=False, export_texcoords=False, export_normals=True)
