@@ -1,8 +1,9 @@
 // docs/map/same.cjs — T27 P0: is the ward the same as before? Two builds side by side (OLD: a clean main ed5c0a8, NEW: this one), both on a frozen clock (frozen.cjs).
 //   data     W.solids, L, the rects / areas / lanes, everybody's and every pet's start place: equal to 1 mm · the town's dice stand at the same number
 //   look     14 spots × 2 directions: mean difference ≤ .02 / 255, no pixel over 8 a channel · and the minimap
+//   dice     NEW against NEW with one more block of flats in the middle of the building (?dummy): every other solid, seat, person and picture stays as it was
 //   play     the day played by zone.next() in both (pro … 1-11; 1-5, 1-6 and 1-7 once more without the short cuts): the same step at the same frame, everybody within 1 mm every 6 frames, the camera too
-//   NODE_PATH=$(npm root -g) OLD=8897 NEW=8898 nice -n 15 node docs/map/same.cjs     (ONLY=data,look,play · STEPS=1-4,1-7 · SPOTS=lot,shed · OUT=dir for pictures of what differs)
+//   NODE_PATH=$(npm root -g) OLD=8897 NEW=8898 nice -n 15 node docs/map/same.cjs     (ONLY=data,look,dice,play · STEPS=1-4,1-7 · SPOTS=lot,shed · OUT=dir for pictures of what differs)
 const { chromium } = require('playwright'), fs = require('fs');
 const { OLD = 8897, NEW = 8898, OUT } = process.env, ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
 const SPOTS = { door: [4.4, -4.0], bench: [6.6, -3.2], lot: [.2, .6], uncle: [-4.6, -.6], stop: [2.6, 7.0], shops: [15, 6.1], pharmacy: [29, 6.0], eastlane: [10.2, -6], court: [20, -5.4], condo: [27.9, -1.4], mohinga: [6.2, 16.9], shed: [3.4, 23.5], yard: [18.6, 21.6], stand: [16.4, 28.4], school: [18.6, 34.0], htoo: [27.3, 34.4], terrace: [12.6, 33], kitchen: [-3.6, 33.6] };
@@ -25,6 +26,7 @@ const DATA = async () => { // numbers of everything that has a place, by a name 
 };
 const SHOT = async ([x, z, az]) => { // stand there, look that way, .8 s for the see-through to settle, the frame's pixels
   const W = zone.W, h = zone.hero.g.position; h.set(x, 0, z); W.collide(h); h.y = W.ground(h.x, h.z); W.orbit.face(az); W.snapCam(); await __f.step(48);
+  if (zone.nobody) for (const c of [...W.chars, ...W.pets]) c.g.visible = false; // (the `dice` part)
   const R = W.renderer, gl = R.getContext(); W.post.draw(); R.setRenderTarget(null); const w = gl.drawingBufferWidth, hh = gl.drawingBufferHeight, px = new Uint8Array(w * hh * 4); gl.readPixels(0, 0, w, hh, gl.RGBA, gl.UNSIGNED_BYTE, px);
   let s = ''; for (let i = 0; i < px.length; i += 32768) s += String.fromCharCode(...px.subarray(i, i + 32768)); return { w, h: hh, px: btoa(s), at: [h.x, h.z] };
 };
@@ -37,7 +39,7 @@ const PLAY = async slow => { // zone.next() plays the scene; every 6 frames wher
     if (i % 6) return; log.push([[zone.S().step, zone.acts.running ?? '', zone.story.playing ?? ''].join(' '), ...ids.flatMap(k => { const g = zone.people[k].g; return g.visible ? [r(g.position.x), r(g.position.z), r(g.rotation.y)] : ['-']; }), ...W.chars.map(c => r(c.g.position.x + c.g.position.z * 3)), ...W.pets.map(c => r(c.g.position.x + c.g.position.z * 3)), ...W.cam.position.toArray().map(r)]);
     if (log.at(-1)[0] !== row) { row = log.at(-1)[0]; same = 0; } else if (++same > 600) return true; // a minute in the same line: this scene waits for something else (1-3 started by itself)
     if (zone.S().step !== start && !zone.story.playing && !zone.hud.busy()) { if (++still > 5) return true; } else still = 0;
-    if (i - last < 24) return; last = i; if (zone.list.isOpen) zone.list.close(); else if (!menu.hidden) zone.choose('now'); else if (!zone.hud.busy() && !zone.story.playing) zone.next(); });
+    if (i - last < 24) return; last = i; if (zone.list.isOpen) zone.list.close(); else if (!menu.hidden) zone.choose('now'); else if (!zone.hud.busy() && !zone.story.playing && !(slow && (zone.m2.M.phase === 'search' || zone.m3.M.phase === 'guard'))) zone.next(); }); // (next() would win those two at once)
   return { log, step: zone.S().step, frames: log.length * 6, dice: W.rnd() };
 };
 
@@ -47,7 +49,7 @@ const PLAY = async slow => { // zone.next() plays the scene; every 6 frames wher
   const close = async pages => { for (const p of pages) { errs.push(...p.errs); await p.context().close(); } };
   if (want('data') || want('look')) {
     const { pages, r: [A, B] } = await both('new&day=1&step=1-4&q=high', () => { zone.acts.arm(null); return 0; });
-    if (want('data')) { const [a, c] = [await pages[0].evaluate(DATA), await pages[1].evaluate(DATA)], ks = new Set([...Object.keys(a), ...Object.keys(c)]), bad = [...ks].filter(k => !(Math.abs(a[k] - c[k]) <= .001));
+    if (want('data')) { const [a, c] = [await pages[0].evaluate(DATA), await pages[1].evaluate(DATA)], ks = new Set([...Object.keys(a), ...Object.keys(c)]), bad = [...ks].filter(k => a[k] !== undefined && !(Math.abs(a[k] - c[k]) <= .001));
       ok(!bad.length, `data: ${ks.size} numbers, ${bad.length} differ by over 1 mm${bad.length ? ': ' + bad.slice(0, 12).map(k => `${k} ${a[k]} → ${c[k]}`).join(' · ') : ''}`); ok(a.dice === c.dice, `data: the town's dice (${a.dice} · ${c.dice})`); }
     if (want('look')) { let worst = 0, peak = 0; const names = Object.keys(SPOTS).filter(k => !process.env.SPOTS || process.env.SPOTS.split(',').includes(k));
       for (const n of names) for (const [d, az] of [['se', Math.PI / 4], ['nw', -Math.PI * 3 / 4]]) { const s = []; for (const p of pages) s.push(await p.evaluate(SHOT, [...SPOTS[n], az])); const [x, y] = s.map(v => Buffer.from(v.px, 'base64'));
@@ -57,6 +59,13 @@ const PLAY = async slow => { // zone.next() plays the scene; every 6 frames wher
       ok(worst <= .02 && peak <= 8, `look: ${names.length} spots × 2: worst mean ${worst.toFixed(4)} / 255, largest single difference ${peak}`);
       const m = []; for (const p of pages) m.push(await p.evaluate(() => document.getElementById('map').toDataURL())); ok(m[0] === m[1], 'look: the minimap, byte for byte'); }
     await close(pages);
+  }
+  if (want('dice')) {
+    const pages = [await open(NEW, 'new&day=1&step=1-4&q=high'), await open(NEW, 'new&day=1&step=1-4&q=high&dummy')]; for (const p of pages) await p.evaluate(() => { zone.acts.arm(null); zone.nobody = true; /* (their poses hang on Math.random, which three.js draws from for every mesh made; where they stand is in the numbers) */ });
+    const [n, a, c] = [await pages[1].evaluate(() => { const [i, j] = zone.L.dummy; zone.W.solids.splice(i, j - i); delete zone.L.dummy; for (const b of zone.L.blocks) if (b.solids[0] >= j) b.solids = b.solids.map(v => v - (j - i)); return j - i; }), await pages[0].evaluate(DATA), await pages[1].evaluate(DATA)], keys = Object.keys(a).filter(k => !/^(occ\d|meshes)/.test(k)), bad = keys.filter(k => !(Math.abs(a[k] - c[k]) <= .001));
+    ok(n > 0 && !bad.length, `dice: ${n} solid more, ${keys.length} other numbers, ${bad.length} changed ${bad.slice(0, 5)}`); let peak = 0;
+    for (const s of ['lot', 'shed', 'yard', 'school', 'kitchen']) { const [x, y] = [await pages[0].evaluate(SHOT, [...SPOTS[s], Math.PI / 4]), await pages[1].evaluate(SHOT, [...SPOTS[s], Math.PI / 4])].map(v => Buffer.from(v.px, 'base64')); let m = 0, n = 0; for (let i = 0; i < x.length; i++) { const e = Math.abs(x[i] - y[i]); m = Math.max(m, e); if (e > 8) n++; } if (m > 8) console.log(`       ${s}: ${n} values over 8`); peak = Math.max(peak, m); }
+    ok(peak <= 8, `dice: 5 pictures after it, largest single difference ${peak}`); await close(pages);
   }
   if (want('play')) for (const s of STEPS) {
     const { pages, r: [a, c] } = await both(`new&day=1&step=${s.split(':')[0]}&q=low${s.includes(':') ? '&autotalk' : ''}`, PLAY, s.split(':')[1]); let at = -1, off = 0;

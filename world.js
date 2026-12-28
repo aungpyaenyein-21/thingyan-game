@@ -74,7 +74,7 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
   // ရုပ်ထွက် button: auto (adapts to the phone), high (always the full look), lite (saves battery). Remembered per device.
   let GFX = P.get('q') ? 'fixed' : (() => { try { return localStorage.getItem('thingyan.gfx') || 'auto'; } catch { return 'auto'; } })();
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const pick = a => a[(rnd() * a.length) | 0];
+  const pick = a => a[(rnd() * a.length) | 0], reseed = v => v === undefined ? seed : (seed = v); // W.seed(): where the dice stand · W.seed(n): put them there (set.js: each block of buildings its own)
 
   // ---------- renderer / camera / light ----------
   const renderer = new THREE.WebGLRenderer({ antialias: Q === 'off', powerPreference: 'high-performance' });
@@ -907,7 +907,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const snapClear = () => { snapCam(); if (!ORBIT || !orbit.free || !occluders.length || !hidden(cam.position)) return; for (const k of [1, -1, 2, -2, 3, -3, 4]) if (!hidden(orbit.eye(orbit.state.azGoal + k * STEP, eyeP))) { orbit.face(orbit.state.azGoal + k * STEP); snapCam(); return; } }; // T26 B1: a cut never ends behind a house
   const removeChar = c => { scene.remove(c.g); for (const list of [chars, W.idlers]) { const i = list.indexOf(c); if (i >= 0) list.splice(i, 1); } };
 
-  const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
+  const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, seed: reseed, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam: snapClear };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
