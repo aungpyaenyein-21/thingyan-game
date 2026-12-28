@@ -273,3 +273,47 @@ One builder, one headless browser at a time, `nice -n 15`, nobody else is buildi
 **Done when** `budget.cjs` holds p95 ≤ 1,233 draws and ≤ 1.36 M triangles, max ≤ 2,042 and ≤ 2.71 M (put these in `LIMIT`, with the rule in a comment), and prints how far the review's 800 / 1.2 M still is; `same.cjs data` and `play` hold as item 3 says; `matrix`, `first`, `crew`, `mood` (only the failure the start has) and `day1b` (only what item 0 found on main) pass; Results (P1b) at the end of this file say what moved, what differs from this brief and what was not verified.
 
 **Not in this part:** far cells, any position, new places, `docs/TASKS.md`, `?v=` and `sw.js` (bumped at the merge).
+
+### Results (P1b)
+
+**`budget.cjs` passes.** (288 frames at step 1-4; `q=low` counts the same as `q=high`.)
+
+| | start (e0de803): median / p95 / max | P1 (3b9a91b) | P1b | limit |
+|---|---|---|---|---|
+| draws | 1,233 / 2,131 / 2,485 | 672 / 1,022 / 1,115 | **625 / 957 / 1,067** | p95 1,233 · max 2,042 |
+| triangles | 1.36 / 2.83 / 3.09 M | 1.06 / 1.73 / 1.96 M | **0.92 / 1.34 / 1.47 M** | p95 1.36 M · max 2.71 M |
+| `crowd=3`, draws | 1,348 / 2,916 / 3,298 (all full and awake) | – / 1,166 / 1,247 | 749 / 1,276 / 1,403 | – |
+| `crowd=3`, triangles | 2.27 / 5.79 / 6.24 M (all full and awake) | – / 2.14 / 2.27 M | 1.09 / 1.81 / 2.00 M | – |
+| geometry | 208 MB | 88 MB | 94 MB | |
+| heap | 272 MB | 136 MB | 144 MB | |
+
+- Triangles p95 is 1,339,478 against 1,360,000: **1.5 % of room, no more.** The review's goal (800 draws, 1.2 M) is still 157 draws and 139,478 triangles away; the script prints that.
+- `crowd=3` draws are higher than in P1 because 90 may be awake now, not 60.
+
+**0. `day1b` in 1-7: neither P0 nor the game; the bot's patience.** Drawn with the graphics card, main, the start commit and P1's head all play the boy's day to the end. On the software renderer (2 frames a second here) main and the start commit both stick at the same place: Ko Zaw is still carrying the ladder to the next pole, `zone.next()` rightly has nothing to do, and the bot gave up after 40 polls, about 9 s of our time but 4 s of the game's. It now gives up only when 12 s of the game's own clock have passed as well. `ANGLE=metal` runs the check on the graphics card. Not run again: the whole day on the software renderer with the new bot.
+
+**1. The gang could not sleep.** The review read `c.full` but not `c.star`; the five are in `PEOPLE` too, so they had both. The new `nap.cjs gang` finds none of the five asleep on P1's head either. The gap was the other half: somebody you talk to could sleep. Now `whole()` (you, the five, who talks, who is talked to) is the one rule for "always full" and "never asleep". Proof with `cap = 5`: corner to corner at 1-4 (one of the five up to 63 m off, 86 others asleep) and all 2,481 frames of 1-6: always awake, and drawn whenever on screen.
+
+**2. Auntie Sein at .83 did not come in with P1.** The first `day1b` run on the start commit has her at .83 as well, and Phoe Kyaw at .83 in 1-10 (main: Phoe Kyaw .82, the one failure it has always had). The cause is in the director: at day1b's 800 × 520 the balcony shot shows her head 42 or 43 pixels high and the least allowed is 44, so that shot costs 8 points and some 140 other frames compete, close together; which wins hangs on how she breathes. The director let a head's middle go up to .85, the check allows .80. `talk.js` now holds the head itself to .79, as its own comment promised.
+   - Her line 12 times on a frozen clock, 12 different phases: start, P1's head and now choose **the same frame in all 12** (the balcony shot 3 times, the close one 9), her head at .22 or .74.
+   - 12 times more in real time, played from the prologue: start 8 × balcony shot, 4 × close; here 11 and 1. The same two framings, her head at .74 at most. The shares differ; with the frozen runs equal one for one I read that as chance, which 12 runs cannot prove.
+   - .83 never came up in these 60 runs, on any build. That it is gone rests on the rule itself and on `day1b` below (both runs: no head outside).
+
+**3. The cap is 90.** Up to 83 are awake, so it never bites. `nap.cjs look`: from all three corners, 24 views, **0 pixels** differ with and without the sleepers (P1: 6 of 24 views, up to 690). `same.cjs play` against the start commit (with this `talk.js` rule put into it, so the camera is compared too): `data` 20,229 numbers, none apart; 14 of 15 runs the same all the way, gap 0.0000. **1-6 still prints FAIL**, and it is what the brief allows: the crowd (up to 3.6 m) and the pets (1.9 m) go apart from frame 1998; the cast, the gang, the camera and the steps are the same throughout. With the cap alone 1-6 went apart at frame 1416, so water now meets a sleeper who is on screen; that moved it to 1998, it did not end it. What still turns the dice there was not found.
+
+**4. Triangles.** An adult near by was 15,080 + 13,736 outline, now 11,804 + 3,190; a kid 17,272 + 16,088, now 11,300 + 2,874.
+   - The coarse outline shows corners at 2.5 and 4 m (round the hands), so the fine one stays **within 5 m of the lens**. At 6 and 9 m I see no difference but the thin line round goggles, which goes. Sheet: `docs/map/people-near.jpg`.
+   - Simple body from 12 m, back at 10.5, the outline gone at the same step. In the 12 m cell of `docs/map/people-far.jpg` the missing outline and the goggles' missing red rims can be found if you look for them.
+   - Hair at 48 × 32 and 36 × 24 **failed at 2.5 m** (steps in the hairline, other spikes), so nobody has it near by. It is used from 5 m on, with the coarse outline. The painted face's patch has half the steps there too (not in the brief). Without these two p95 was 1.41 M and failed.
+
+**5. Draws.** All soft shadows are one instanced draw (`scene.onBeforeRender` in `world.js` copies place, size and opacity from each blob). The face as colours does not hold up at 12 m, so it starts at 16 m (back at 14.5), and has the thanaka as well as two eyes. Against the commit before, `same.cjs look`: 36 views, worst mean .0033 / 255, largest single difference 8.
+
+**6. `same.cjs`: `LOOK=mean,max`.**
+
+**Checks on the last commit that touches the game**, on the graphics card: `matrix`, `first`, `crew`, `mood` and `day1b` with all its parts (boy, girl, lists, branches, steps, phone): ALL PASS, also the two failures known from the start (the speaker's back in `mood`, the head outside in `day1b`). `first` and `crew` failed once each first, on dropped connections (python's `http.server` keeps five callers waiting, `first` opens three pages at once); both passed with a longer queue. `war`, `cast`, `camlab`, `character-lab`, `index` load without errors; `motion` has the 404 it had before.
+
+**Differs from the brief:** the fine outline inside 5 m, the lighter hair only beyond 5 m, the face as colours only beyond 16 m (all three as the sheets decided); the face patch; one commit more (water and sleepers).
+
+**Seen on the way, not touched:** in `hairGeo()` a `//` comment swallows two `deleteAttribute` calls, so the hair keeps a seam in its normals. It is older than T27, and mending it changes the look of everybody's hair a little.
+
+**Not verified:** no real phone, nothing timed. What a story shot costs: everybody is the full body with the fine outline there, and `budget.cjs` only measures roaming. The glb hero (`art/private` is not in this worktree). Pictures at night: only `matrix.cjs` goes there. The creator has not seen the sheets.
