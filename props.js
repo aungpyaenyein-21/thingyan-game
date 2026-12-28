@@ -1,5 +1,6 @@
-// props.js — the day-1 things made in Blender (art/props.glb ← art/props_day1.py; the list: docs/PROPS.md). One file, loaded once before
-// anything is built; if it is missing or broken every code-built stand-in stays where it was.
+// props.js — the things made in Blender: day 1's (art/props.glb ← art/props_day1.py; the list: docs/PROPS.md) and the ward's own
+// (art/town.glb ← art/props_town.py). Two files, one table, loaded once before anything is built; if props.glb is missing or broken
+// every code-built stand-in stays where it was, and without town.glb has() just says no.
 //   has(name)                        is it there?
 //   parts(name, opt)                 [{ geo, color, metal }] for whoever builds their own mesh (chibi.js merges them into the body)
 //   model(name, opt)                 one that moves: a Group of 1 mesh (vertex colours; + 1 if it has metal in it)
@@ -17,17 +18,20 @@ function plain(src, two) {
   if (two) for (let i = 0, m = ix.length; i < m; i += 3) ix.push(ix[i] + n, ix[i + 2] + n, ix[i + 1] + n);
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); return g.setIndex(ix);
 }
-const SRC = await import('three/addons/loaders/GLTFLoader.js')
-  .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('art/props.glb?v=1', import.meta.url).href))
-  .then(gl => {
-    const out = {}; gl.scene.updateMatrixWorld(true);
-    for (const root of gl.scene.children) {
-      const inv = root.matrixWorld.clone().invert(), list = out[root.name] = [];
-      root.traverse(o => { if (!o.isMesh) return; const n = o.material.name;
-        list.push({ geo: plain(o.geometry, o.material.side === THREE.DoubleSide).applyMatrix4(inv.clone().multiply(o.matrixWorld)), color: '#' + o.material.color.getHexString(), name: n.split('#')[0], metal: n.startsWith('metal') }); });
-    }
-    return out;
-  }).catch(e => { console.warn('props.glb not loaded; the code-built things stay', e?.message || e); return {}; });
+const table = gl => {
+  const out = {}; gl.scene.updateMatrixWorld(true);
+  for (const root of gl.scene.children) {
+    const inv = root.matrixWorld.clone().invert(), list = out[root.name] = [];
+    root.traverse(o => { if (!o.isMesh) return; const n = o.material.name;
+      list.push({ geo: plain(o.geometry, o.material.side === THREE.DoubleSide).applyMatrix4(inv.clone().multiply(o.matrixWorld)), color: '#' + o.material.color.getHexString(), name: n.split('#')[0], metal: n.startsWith('metal') }); });
+  }
+  return out;
+};
+const load = file => import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(file, import.meta.url).href)).then(table);
+const [DAY1, TOWN] = await Promise.all([
+  load('art/props.glb?v=1').catch(e => { console.warn('props.glb not loaded; the code-built things stay', e?.message || e); return {}; }),
+  load('art/town.glb?v=1').catch(() => ({})) /* nothing in the ward leans on it yet */ ]);
+const SRC = { ...TOWN, ...DAY1 };
 
 export const has = n => !!SRC[n];
 export const parts = (n, { tint } = {}) => (SRC[n] ?? []).map(p => tint && p.name.startsWith('tint') ? { ...p, color: typeof tint === 'string' ? tint : tint[p.name.slice(4)] ?? p.color } : p);
