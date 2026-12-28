@@ -201,7 +201,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     for (const c of sc.members.keys()) c.anim.talking = false;
     if (sc.gesture && sc.gesture.c.anim.one === sc.gesture.name) sc.gesture.c.anim.skip(99); // a tap-through: the last line's gesture goes
     sc.gesture = null;
-    const story = 'who' in o, me = hero();
+    slow = false; const story = 'who' in o, me = hero();
     let S, L = null;
     if (story) { S = o.who ? who(o.who) : null; }
     else if (!name) S = null; // a narrator's line: nobody talks
@@ -222,7 +222,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
       const hs = head(S), hl = L ? head(L) : hs.clone().add(new THREE.Vector3(Math.sin(S.g.rotation.y) * 1.6, 0, Math.cos(S.g.rotation.y) * 1.6)); // talking to nobody near: as if to someone in front
       let kd = L ? kind : kind === 'ots' ? 'close' : kind, sd = sc.side, blocked0 = false, replaced = false, r, free = null;
       const base = { group: g.filter(c => c !== S && c !== L).map(head), room: room(), side: sd, face: fy,
-        others: W.chars.filter(c => c !== S && c !== L && here(c) && dist(c, S) < 16).map(head), t: fast() ? 0 : TALK.glide };
+        others: W.chars.filter(c => c !== S && c !== L && here(c) && dist(c, S) < 16).map(head), t: fast() || +(document.getElementById('fade')?.style.opacity || 0) > .99 ? 0 : orbit.talking ? TALK.glide : .8 }; /* T26 B3: under black the shot is simply there; from the open picture (the first line, after a cue) it glides in slowly; between two speakers the quick .35 s */ slow = base.t > .5;
       /* T16: the shot's candidates in order of preference (the kept side, the other side, a two, …); the first whose camera sees the speaker's face (addressed lines) and
          whose line of sight to the speaker's head is not blocked by a tree / awning / stall (clear()) wins; a wide must also stay within WIDE_CAP m. None clear: the least bad. */
       const seen = x => Math.abs(wrap(x.az - fy)), fg = r => { if (r.kind !== 'ots' || !L) return 0; const q = ots(r, hl, hs); return (q.cov > OTS_COV ? 3 : 0) + (q.ov > 0 ? 3 : 0); },
@@ -242,6 +242,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
       const k2 = kd, s2 = sd; sc.again = () => { /* T23b: the live frame lost the speaker (people still walking in, a turn): the same kind of shot, framed again from where everyone is now */
         const hs = head(S), hl = L ? head(L) : hs.clone().add(new THREE.Vector3(Math.sin(S.g.rotation.y) * 1.6, 0, Math.cos(S.g.rotation.y) * 1.6)), b = { ...base, group: g.filter(c => c !== S && c !== L).map(head), others: W.chars.filter(c => c !== S && c !== L && here(c) && dist(c, S) < 16).map(head) };
         const r = orbit.talkShot(hs, hl, k2, { ...b, side: s2, dry: true }), q = refine(r, hs, L ? hl : null, S, room(), fy, true); orbit.talkShot(hs, hl, k2, { ...b, side: s2, free: q?.shot ?? null }); }; }
+      if (slow && !room() && camAt(r).distanceTo(W.cam.position) > 9) orbit.jump(); // T26 B3: 9 m and more is no glide (it was a whip through the houses): it comes up out of black
       sc.side = r.side; sc.camAz = r.az; if (log.length >= LOG) log.shift(); log.push({ eff: +camAt(r).distanceTo(r.target).toFixed(2), /* where the camera really stands, a wall's pull-in included */ az: r.az, tx: r.target.x, ty: r.target.y, tz: r.target.z, free: !!free, blocked0, blocked: !clear(r, hs), by, replaced, n: sc.n, who: o.who ?? name, to: L?.id ?? null, want: kind, kind: r.kind, pull0: +r.pull0.toFixed(2), pull: +r.pull.toFixed(2), why0: r.why0, fallback: r.fallback, dist: +r.dist.toFixed(2), elev: +r.elev.toFixed(2) });
     }
     // acting: the speaker faces the listener; the rest face the speaker and listen
@@ -255,7 +256,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
       S.anim.play(gn); sc.started.add(S); sc.gesture = { c: S, name: gn };
     }
     if (o.react) for (const c of g) if (c !== S) c.anim.emote(o.react, 1.6);
-    sc.prev = S; sc.last = S; sc.n++; sc.tries = 0; sc.checkAt = sc.lineMs = performance.now();
+    sc.prev = S; sc.last = S; sc.n++; sc.tries = 0; sc.checkAt = sc.lineMs = performance.now() + (slow ? 450 : 0);
   }
   function closed() { open = false; closedAt = W.time(); if (sc?.speaker) sc.speaker.anim.talking = false; }
   function end() { // skip-safe: whatever was cut short, everyone back to themselves and the camera back to you
@@ -265,7 +266,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     orbit?.releaseTalk({ t: fast() ? 0 : .5 });
   }
 
-  let walkedAt = -1e9;
+  let walkedAt = -1e9, slow = false;
   W.tick(() => { if (!hud.loose?.() || !W.steer) return; walkedAt = performance.now(); if (orbit?.talking) { orbit.releaseTalk({ t: .4 }); if (sc) { sc.again = null; sc.prev = null; } } });
   hud.onLine((name, text, o) => o?.closed ? closed() : line(name, text, o));
   W.tick(dt => {
@@ -277,7 +278,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
       const t0 = performance.now(); sc.checkAt = t0; const S = sc.speaker, hs = head(S); if (soup && moved(soup, W.cam.position, hs)) { solidsAt = -1; face = null; } /* (the live frame sees what moved in front) */ const F = faceOf(S, hs); F.bodies = bodiesOf(S); F.heads = headsOf(S); /* (people walk while a line is up) */
       const q = faceCost(W.cam.position, hs, F, W.cam), bad = q.centre || q.hid >= 2 || q.px < minPx() || q.fg > FG_MAX;
       perf.live = Math.max(perf.live, performance.now() - t0); if (bad) { sc.tries++; solidsAt = -1; face = null; sc.again(); sc.lineMs = performance.now(); /* next look once the camera has glided there (it was judged mid-glide and re-framed again and again) */ } }
-    if (sc && !open && closedAt !== null && W.time() > closedAt) { // the box has stayed shut a frame: a cue is playing, or the talk is over
+    if (sc && !open && closedAt !== null && W.time() > closedAt + (hud.busy() ? .3 : 0)) { /* T26 B3: a cue that takes no time (a goal, a sound) does not pull the camera out and in again */ // the box has stayed shut a frame: a cue is playing, or the talk is over
       closedAt = null;
       if (sc.explicit) { if (orbit?.talking) orbit.releaseTalk({ t: fast() ? 0 : .5 }); sc.prev = null; } else end();
     }

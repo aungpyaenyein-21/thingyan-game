@@ -173,7 +173,11 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
     focus(obj, { dist, az: fa, elev: fe, t: ft = .6 } = {}) {
       if (scene?.talk) { const f = talkFrom; talkFrom = null; scene = null; s.locked = !!f?.locked; if (f) s.azGoal = s.az + wrap(f.az - s.az); } // T26 B1: a story shot straight after a line: the talk's own angle and lock go first (they used to stay for good)
       if (fa !== undefined) keep();
-      scene = { obj, dist, elev: fe, k: 3 / Math.max(.05, ft), lock: fa !== undefined }; if (fa !== undefined) o.lock(fa); },
+      scene = { obj, dist, elev: fe, k: 3 / Math.max(.05, ft), lock: fa !== undefined }; if (fa === undefined) return;
+      if (ft <= .05) { o.lock(fa); return; }
+      /* T26 B3: the angle glides with the rest (it was cut while the target was still on its way); from 9 m and more it is a jump, out of black */
+      const T = obj.isObject3D ? obj.getWorldPosition(new THREE.Vector3()) : obj, e = elev(), d = goal(), C = new THREE.Vector3(Math.sin(fa) * Math.cos(e), Math.sin(e), Math.cos(fa) * Math.cos(e)).multiplyScalar(d).add(T);
+      s.locked = true; s.drag = 0; s.azGoal = s.az + wrap(fa - s.az); if (C.distanceTo(cam.position) > 9) o.jump(); else { if (s.el === null) s.el = curEl(); scene.glide = true; } },
     shake(amp = .12, sec = .15) { sh = { amp, t: sec, d: sec }; },
     release() { // the player has it back, on the side they had (B1), in ~.5 s; the previous context comes back by itself
       const wasLocked = scene?.lock; if (scene) { relT = .5; if (s.el === null) s.el = curEl(); } scene = null; if (wasLocked && !ctx.has('room')) s.locked = false; if (!ctx.has('room')) back(); },
@@ -207,6 +211,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
       else { s.locked = false; back(); }
     },
     get talking() { return !!scene?.talk; },
+    jump() { if (!scene) return; s.target.copy(scene.obj.isObject3D ? scene.obj.getWorldPosition(tmp) : scene.obj); s.az = s.azGoal; s.dist = goal(); s.el = null; place(); o.onJump?.(); }, // to where the shot is, at once (T26 B3; main.js: out of black)
     // motion: { dir (ground, normalised, or null), kind: 'walk' | 'jog' | 'run' | 'ride' }
     update(dt, focus, motion = null) {
       clock += dt;

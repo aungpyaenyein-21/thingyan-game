@@ -301,6 +301,11 @@ const five = () => [hero, ...GANG];
 const deliver = k => { if (!S.got.includes(k)) S.got.push(k); mandat.drop(k); if (k === 'speaker') { L.AMP.g.visible = false; L.AMP.solid.x0 = L.AMP.solid.x1 = 1e9; } GANG.forEach(g => g.g.visible && g.anim.emote('heart')); save(); }; // an activity's item to the lot (a pile); the list ticks it
 let huddling = false, murmur = 0, music = false, benchReady = false, benchDone = null, checking = null, thuraP = Promise.resolve(), armed19 = false, lotAllowed = true;
 W.tick(() => { if (huddling && !maythu.anim.one && maythu.g.visible) maythu.anim.play('note'); }); // May Thu keeps writing while the five murmur
+const dark = () => +$('fade').style.opacity > .99, snapNow = W.snapCam;
+W.snapCam = () => { // (T26 B3) in the dark, indoors, at the start: at once. On the open picture: a hop under 6 m glides (the follow camera goes there by itself), a longer one comes up out of black
+  const o = W.orbit?.state; if (!o || dark() || inside || W.time() < .5 || window.zone?.fast) return snapNow(); const p = W.cam.position.clone(), was = { az: o.az, dist: o.dist, el: o.el }, tgt = o.target.clone(); snapNow(); const far = W.cam.position.distanceTo(p); if (far < .05) return;
+  if (far < 6) { Object.assign(o, was); o.target.copy(tgt); W.cam.position.copy(p); return; } hud.fade(true, 0).then(() => hud.fade(false, 300)); };
+if (W.orbit) W.orbit.onJump = () => { if (!dark() && !window.zone?.fast && W.time() > .5) hud.fade(true, 0).then(() => hud.fade(false, 300)); };
 const cut = async (fn, card) => { // T26 B3: the one way a scene changes: out .3 s → everything changes in the dark (a time card ≤ 1.2 s there) → in .3 s
   await hud.fade(true, 300); hud.clear(); const c = card ? day.timecard(card, 1200) : null; fn?.(); W.snapCam(); await c; await hud.fade(false, 300); };
 const toMonastery = () => { put(bwabwa, MONK.x, MONK.z, Math.PI); bwabwa.anim.setLoop('floor'); bwabwa.dry = true; }; // 「ဘုန်းကြီးကျောင်း သွားလိုက်ဦးမယ်」: she is there from the huddle till the evening
@@ -521,8 +526,8 @@ const CUES = {
     await wait(1.2);
   },
   toRoom: async () => { // after the wash: the floor beside Bwa Bwa, the padauk on the shrine shelf
-    await hud.fade(true, 500); const m = ROOMS.home.mat; hide(mom); /* T23c: she has gone back in (at the door she stood in front of Bwa Bwa in row 2's picture) */ put(bwabwa, m.x + .9, m.z + .8, 0, .05); bwabwa.anim.setLoop('floor'); bwabwa.dry = false; /* the two sit across a line that is side-on to the room's camera */
-    hero.g.position.set(m.x + 2.3, .05, m.z - .6); face(bwabwa, hero); face(hero, bwabwa); hero.anim.setLoop('floor'); W.snapCam(); await hud.fade(false, 500);
+    await hud.fade(true, 300); hud.clear(); const m = ROOMS.home.mat; hide(mom); /* T23c: she has gone back in (at the door she stood in front of Bwa Bwa in row 2's picture) */ put(bwabwa, m.x + .9, m.z + .8, 0, .05); bwabwa.anim.setLoop('floor'); bwabwa.dry = false; /* the two sit across a line that is side-on to the room's camera */
+    hero.g.position.set(m.x + 2.3, .05, m.z - .6); face(bwabwa, hero); face(hero, bwabwa); hero.anim.setLoop('floor'); W.snapCam(); await hud.fade(false, 300);
   },
   choice: () => new Promise(r => hud.menu({ title: 'မြေး၊ ဒီနေ့ သင်္ကြန် ဘယ်လို လည်ခဲ့လဲ။', close: null, items: NIGHT.map(([k, label]) => ({ label, on: () => { S.night[S.day - 1] = k; save(); r({ beat: k }); } })) })),
   ears: () => { hero.ch.blushEars(true); hero.anim.face?.('lie', 4); hero.anim.droop = 1; }, // not a lie: he did not dare tell
@@ -557,9 +562,9 @@ const homeLamp = new THREE.PointLight('#ffcf94', 0, 12, 1.1); homeLamp.position.
 function setInside(name, at) { const r = ROOMS[name]; inside = name; homeLamp.intensity = name === 'home' && W.night() > .3 ? 16 : 0; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'none'; /* the bucket stays outside */ W.setRoom(r); hero.g.position.set(at?.x ?? r.spawn.x, .05, at?.z ?? r.spawn.z); hero.g.rotation.y = Math.PI; W.snapCam(); day.range.watch(false); }
 function setOutside(at) { homeLamp.intensity = 0; stand(); W.setRoom(null); inside = null; if (hero.ch.tools.includes('bucket')) hero.ch.tool = 'bucket'; hero.g.position.set(at.x, ground(at.x, at.z), at.z); hero.g.rotation.y = 0; W.snapCam(); day.range.watch(true); }
 async function enter(name) {
-  hud.cinematic(true); await hud.fade(true, 350);
+  hud.cinematic(true); await hud.fade(true, 300); hud.clear();
   backTo = name === 'home' ? HOME_OUT.clone() : W.player.g.position.clone(); setInside(name);
-  await hud.fade(false, 350); hud.cinematic(false); if (ROOM_NAME[name]) hud.area(ROOM_NAME[name]);
+  await hud.fade(false, 300); hud.cinematic(false); if (ROOM_NAME[name]) hud.area(ROOM_NAME[name]);
   if (name === 'tea') greet();
   if (name === 'home' && S.step === '1-11') scene111in(); // night: Mum's towel at the door, Bwa Bwa on the floor …
 }
@@ -722,7 +727,9 @@ const ACTS = {
   '1-7': { who: 'kozaw', label: 'မီးကြိုး — ကိုဇော်', at: () => V(L.LIGHTS.x, L.LIGHTS.z), r: 3.6, stage: () => m3.marks(), mission: m3.mission, cleanup: m3.cleanup },
   '1-8': { who: 'grocer', label: 'စက္ကူအလံ — ကုန်စုံဆိုင်', at: () => V(L.GROCER.x, L.GROCER.z), r: 3.0, press: false, stage: () => SHOP.marks() },
 };
-const acts = createActs({ S, hud, day, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)] });
+const dayCut = Object.create(day, { timecard: { value: async text => { // the hour card at the head of each mission sits on a dark cut; acts.js then sets the scene, and the picture comes back on the first line's shot
+  await hud.fade(true, 300); hud.clear(); await day.timecard(text, 1200); setTimeout(() => { W.snapCam(); hud.fade(false, 300); }, window.zone?.fast ? 0 : 60); } } });
+const acts = createActs({ S, hud, day: dayCut, story, crew, ACTS, SCENES: story.SCENES, PEOPLE, hero, wait, advance: next => { advance(next); }, arm: next => { arm(next); }, goalOf: id => GOALS['list.' + id.slice(2)] });
 
 // ---------- what you can do, where (E prompts; goal() = the goal marker points here) ----------
 const homeOk = () => !building && ['1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-11'].includes(S.step) && !acts.running;
@@ -844,7 +851,7 @@ if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2
   next() {
     if (hud.busy() || story.playing) return 'busy';
     const s = SPOTS.find(s => s.goal() && (s.label() || s.auto)); if (!s) return this.mission?.win() ? 'win' : null; // a mission with no spot to go to (the cat): win() plays it through
-    const at = s.stand?.() ?? s.at().clone().add(V(s.auto ? .4 : .25, s.auto ? .4 : .25)), lab = s.label(); hero.g.position.set(at.x, W.ground(at.x, at.z), at.z); W.snapCam();
+    const at = s.stand?.() ?? s.at().clone().add(V(s.auto ? .4 : .25, s.auto ? .4 : .25)), lab = s.label(); hero.g.position.set(at.x, W.ground(at.x, at.z), at.z); snapNow();
     if (!s.auto) s.run(); return lab ?? 'auto';
   },
   choose(k) { const b = k === 'later' ? $('mclose') : $('mlist').querySelectorAll('button')[m1.debug.right ?? 0]; if (k === 'dots') $('mlist').querySelectorAll('button')[1]?.click(); else b?.click(); } }; // the menus: 'later' = 「ခဏ」 · 'now' / 'yes' = the first button (1-4's cart: the right one) · 'dots' = the second
