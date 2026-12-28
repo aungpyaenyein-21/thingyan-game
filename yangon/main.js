@@ -23,6 +23,7 @@ import { createDirector } from './talk.js?v=9';
 import { createCrew } from './crew.js?v=3';
 import { createList, SHEET, ACT_OF, flowers } from './list.js?v=8';
 import { createActs } from './acts.js?v=7';
+import { createMarbles } from './marbles.js?v=1'; // T26 A6
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=2';
 import { createM2 } from './m2.js?v=4';
@@ -78,6 +79,7 @@ const GANG = [ngazwe, maythu, phoekyaw, chocho];
 const kozaw = npc({ age: 'adult', hair: 'spiky', topStyle: 'jacket', bottom: 'pants', hat: 'none', x: -.5, z: 3.4, ry: Math.PI }); // Ko Zaw brings his string of lights to the lot (M3)
 const PEOPLE = { hero, mom, bwabwa, ngazwe, maythu, phoekyaw, chocho, sayagyi, kozaw, thura }; // (+ the grown-ups of the ward, below)
 const crew = createCrew(W, { members: GANG, hero, ground, inRoom: () => !!inside, busy: () => hud.busy() || !!story?.playing });
+const marbles = createMarbles({ W, S, save, hud, sound, hero }); // T26 A6: five glass marbles off the long walks
 const list = createList({ S, hud, at: id => ({ cloth: BUCKET_SPOT, speaker: L.UNCLE, blossom: L.SCHOOL_TREE, lights: L.LIGHTS, flags: L.GROCER, floor: L.STAGE, ribbon: L.CLOTHES, pipe: L.TEA })[id] ?? null });
 const bowl = cw.item('bowl', 0, 0); // ငွေဖလား — Bwa Bwa's silver bowl
 // T5b: the bamboo bench by the door (set.js L.BENCH) is a carry target like the mandat's seat — the bowl sits on it all of T5b-1, and T5b-2's 「ဖလား ယူ」 lifts it from here
@@ -782,7 +784,7 @@ $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden 
 // ---------- go ----------
 stage(S.step); save();
 W.start();
-if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, m3: m3.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : acts.running === '1-7' ? m3.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES,
+if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, m3: m3.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : acts.running === '1-7' ? m3.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES, marbles,
   talking: () => hud.talking(), mini: () => hud.mini(), stage, bench, bowlOnBench, ARC, pails, bike, BOWL_AT, MONK, HUDDLE, fast: false,
   // tests: do what the goal points at — go there and press E (an auto spot just needs you there)
   next() {

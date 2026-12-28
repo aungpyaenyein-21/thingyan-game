@@ -93,7 +93,11 @@ export function createSound(W, { manual = false } = {}) {
     const s = ctx.createBufferSource(); s.buffer = pickOne(buf[k]); s.playbackRate.value = rate * rr(.96, 1.04); s.connect(o); s.start();
   }
   const FX = { splash: [1], squirt: [.7], hit: [.6], horn: [.8], bike: [.8], bell: [.9], handbell: [.6], icebell: [.6, 'handbell', 1.6] }; // name: [volume, sample?, rate]
-  function fx(name, pos) { if (!vol) return; const f = FX[name]; if (f) shot(f[1] || name, pos, f[0], f[2] || 1); }
+  function clink(pos) { // T26 A6: a glass marble, made here (no sample): three short sine partials
+    if (!started) return; const o = out(pos, .5); if (!o) return; const t = ctx.currentTime;
+    for (const [f, a] of [[2637, 1], [3951, .5], [5274, .25]]) { const s = ctx.createOscillator(), g = ctx.createGain(); s.frequency.value = f * rr(.98, 1.02); g.gain.setValueAtTime(a * .35, t); g.gain.exponentialRampToValueAtTime(.001, t + .28); s.connect(g); g.connect(o); s.start(t); s.stop(t + .3); }
+  }
+  function fx(name, pos) { if (!vol) return; if (name === 'clink') return clink(pos); const f = FX[name]; if (f) shot(f[1] || name, pos, f[0], f[2] || 1); }
   function play(key) { start(); if (ctx.state === 'suspended') ctx.resume(); shot(key, null, 1); } // test page
 
   // e: { phase, night 0..1, inside, market 0..1, crowd 0..1, water 0..1, kyaung 0..1, engine 0..1 }
