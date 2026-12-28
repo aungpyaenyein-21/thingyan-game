@@ -4,7 +4,7 @@
 // bucket; a wrong one she sees from up there (row 7) and only the wrong ones are asked again; then you steer the bucket up (pulley.js)
 // and the cloth comes down. No losing; nothing is saved mid-mission (a reload starts 1-4 again).
 // createM1(deps) → { mission(ctx) (acts.js), cues (story.js), stage(k), spot (the bucket's press point, on the ground), shots (talk.js), debug }
-import { pulley } from './pulley.js?v=2';
+import { pulley } from './pulley.js?v=3';
 import { hang, model } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 
 const VEG = [ // choices in this order; right = the index of the right one

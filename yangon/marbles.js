@@ -2,7 +2,7 @@
 // the market → the grocer). Walk over one: a clink, a glint and 「ဂေါ်လီ ၁/၅」 for 1.5 s. Kept in the save (S.marbles). Not a goal, no marker;
 // four glint now and then so an eye that wanders finds them, the one under the padauk's shade never does.
 // createMarbles({ W, S, save, hud, sound, hero }) → { left(), at, found() }
-import { MM } from './set.js?v=41';
+import { MM } from './set.js?v=42';
 
 const AT = [ // id, x, z (checked against W.collide's grid and the camera), hidden
   ['road', -6.2, 7.6],     // where U Ba Tin's lane meets the main road, by the flats' corner

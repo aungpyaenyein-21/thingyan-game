@@ -4,31 +4,31 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=7'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=36';
-import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=41';
-import { createHud, play } from './hud.js?v=12';
+import { createWorld, PAL, SKINS } from '../world.js?v=37';
+import { buildSet, MM, BOUNDS, LANES, OX, OZ, ground, AREAS, areaAt, shwedagon } from './set.js?v=42';
+import { createHud, play } from './hud.js?v=13';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=18';
-import { buildRooms } from './rooms.js?v=29';
+import { buildRooms } from './rooms.js?v=30';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=43';
-import { createSound } from '../sound.js?v=3';
+import { startLife } from './life.js?v=44';
+import { createSound } from '../sound.js?v=4';
 import { makeCast, earBlush } from '../cast.js?v=28';
 import { createCarry, ITEMS } from '../carry.js?v=4';
 import { makeBike, seatOn } from '../bike.js?v=3';
-import { load as loadSave, save as store, fresh } from './save.js?v=22';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=23';
-import { createStory, GOALS, NIGHT } from './story.js?v=16';
-import { createMandat, PART_NAME } from './mandat.js?v=3';
-import { createDirector } from './talk.js?v=9';
+import { load as loadSave, save as store, fresh } from './save.js?v=23';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=24';
+import { createStory, GOALS, NIGHT } from './story.js?v=17';
+import { createMandat, PART_NAME } from './mandat.js?v=4';
+import { createDirector } from './talk.js?v=10';
 import { createCrew } from './crew.js?v=3';
-import { createList, SHEET, ACT_OF, flowers } from './list.js?v=8';
-import { createActs } from './acts.js?v=7';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=9';
+import { createActs } from './acts.js?v=8';
 import { createMarbles } from './marbles.js?v=1'; // T26 A6
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
-import { createM1 } from './m1.js?v=2';
-import { createM2 } from './m2.js?v=4';
-import { createPadauk } from './padauk.js?v=4';
-import { createM3 } from './m3.js?v=3';
+import { createM1 } from './m1.js?v=3';
+import { createM2 } from './m2.js?v=5';
+import { createPadauk } from './padauk.js?v=5';
+import { createM3 } from './m3.js?v=4';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: { x0: -4, x1: 31, z0: -5, z1: 35.5 } /* T23c: out to the school tree and Htoo Htoo's house */, view: 16, camera: 'orbit', surround: { rects: [ // the main street and the market street carry on past the island
   { x0: -150, x1: BOUNDS.x0, z0: 6.6, z1: 12.2, c: PAL.road }, { x0: 34, x1: 150, z0: 6.6, z1: 12.2, c: PAL.road },

@@ -13,7 +13,7 @@ import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, 
 import { setFaceRenderer } from './gltfchibi.js?v=7'; // T20: the glb hero's face bake draws into a render target with this renderer
 import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=20';
 import { PAL as TONE } from './palette.js?v=1';
-import { createOrbit, TALK, STEP } from './camera.js?v=6';
+import { createOrbit, TALK, STEP } from './camera.js?v=7';
 import { createSky, createSurround } from './sky.js?v=4';
 
 export { THREE };
