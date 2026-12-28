@@ -6,6 +6,7 @@
 // sprig; a miss sways the branch, petals fall and Cho Cho runs under them, no line), climb down. The ladder stays at the tree.
 // Nothing is saved mid-mission (a reload starts 1-6 again: the ladder back at the house). createPadauk(deps) → { mission, cleanup, stage(after), marks(), cues, shots, spot, debug }
 import { pair } from './pair.js?v=1';
+import { M6 } from './layout.js?v=1'; // T27 P0: every place in the ward
 
 const GOAL = { follow: 'ထူးထူးနောက် လိုက် — လှေကား ငှား', lift: 'လှေကား — ငဇွဲနဲ့ မ', carry: 'ပိတောက်ပင်ဆီ သယ်', climb: 'လှေကား တက်', pick: n => `လှေကား တက်ပြီး ခူး ${'၀၁၂၃'[n]}/၃` };
 const LEAN = .17, LEN = 2.3, TOP = .62, CLIMB_V = .45; // the ladder's lean off upright (rad) · its rails (m) · how high he stands on it (W.lift) · m/s up and down it
@@ -16,8 +17,8 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
   const { hero, ngazwe, phoekyaw, chocho, maythu, htoohtoo: htoo, umyint } = PEOPLE;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), T = L.SCHOOL_TREE;
   // ---------- places ----------
-  const HOME_WAY = [[15.3, 34.6], [14.1, 34.6], [14.1, 29.25], [26.5, 29.25], [26.5, 35.0], [L.DAD.x + .8, L.DAD.z + .4]]; // out of the west gate, round the school's south wall, up the 1.2 m gap between the yard and the house (half a metre off every wall)
-  const FOOT = V(T.x, T.z - 1.35), STAND = V(T.x - .9, T.z - 1.9), GATE = V(15.9, 34.6), LIFT = V(L.LADDER_WALL.position.x + .2, L.LADDER_WALL.position.z + 1.1); // the ladder's foot (on the tree's north side, he faces south up it) · where you say 「ထောင်」 · inside the gate · by the ladder at the house
+  const HOME_WAY = [...M6.HOME_WAY, [L.DAD.x + .8, L.DAD.z + .4]]; // out of the west gate, round the school's south wall, up the 1.2 m gap between the yard and the house (half a metre off every wall)
+  const FOOT = V(T.x, T.z - 1.35), STAND = V(T.x - .9, T.z - 1.9), GATE = V(...M6.GATE), LIFT = V(L.LADDER_WALL.position.x + .2, L.LADDER_WALL.position.z + 1.1); // the ladder's foot (on the tree's north side, he faces south up it) · where you say 「ထောင်」 · inside the gate · by the ladder at the house
   // ---------- the ladder: carried flat between the two (rails along the way they walk), and standing against the tree ----------
   const rungs = g => { for (const x of [-.22, .22]) cyl(.035, .035, LEN, '#c9a55a', x, 0, 0, 5, { parent: g }); for (let y = .32; y < LEN - .1; y += .32) box(.5, .04, .05, '#c9a55a', 0, y, 0, { parent: g }); return g; };
   const carried = W.keep(new THREE.Group()), flat = rungs(new THREE.Group()); carried.add(flat); scene.add(carried); carried.visible = false;
@@ -100,7 +101,7 @@ export function createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait, wa
     put(hero, LIFT.x - .35, LIFT.z, Math.PI); crew.put(ngazwe, LIFT.x + .35, LIFT.z); face(ngazwe, V(LIFT.x + .35, LIFT.z - 1)); W.snapCam();
     const lift2 = () => pair(W, hero, ngazwe, carried, { side: 'R', gap: .7, y: .45 }); carry = lift2(); await wait(1.2);
     carry.end(); /* (pair.js would undo a jump through walls) */ await cut(() => { put(hero, GATE.x + .1, GATE.z - .65, Math.PI / 2); crew.put(ngazwe, GATE.x + .1, GATE.z + .05); /* (north of the gate's middle: from .3 m further south, turning towards the tree swung Nga Zwe into the swing and pair.js kept them stuck) */ ngazwe.g.rotation.y = Math.PI / 2; carry = lift2(); swingSolid(false);
-      [[chocho, 16.4, 33.3], [maythu, 17.0, 33.1], [phoekyaw, 16.2, 36.0], [htoo, 18.6, 33.6]].forEach(([m, x, z]) => { put(m, x, z); m.anim.setLoop('idle'); face(m, T); }); });
+      Object.entries(M6.CARRY).forEach(([k, [x, z]]) => { const m = PEOPLE[k]; put(m, x, z); m.anim.setLoop('idle'); face(m, T); }); });
     roam(GOAL.carry); await ctx.press('ထောင်', () => STAND);
     hud.cinematic(true); M.phase = 'stand'; carry.end(); carry = null; swingSolid(true); carried.visible = false; atTree.visible = true; crew.follow(false);
     put(hero, FOOT.x, FOOT.z - .9, 0); put(ngazwe, FOOT.x + 1.1, FOOT.z - .8); face(ngazwe, T); put(phoekyaw, FOOT.x + .5, FOOT.z - .4); face(phoekyaw, FOOT); phoekyaw.anim.setLoop('squat'); // he holds its foot

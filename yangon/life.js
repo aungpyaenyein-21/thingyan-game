@@ -7,7 +7,8 @@
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
 import { PAL, lump } from '../world.js?v=37';
 import { has, hang, place } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
-import { ROAD, glbTrishaw } from './set.js?v=42';
+import { glbTrishaw } from './set.js?v=42';
+import { ROAD, LIFE } from './layout.js?v=1'; // T27 P0: every place in the ward
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
@@ -95,10 +96,10 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     k.who = w; k.ppl.forEach((c, i) => { c.anim.chat = i === w ? 'speak' : 'listen'; }); if (rnd() < .3) k.ppl[w].anim.emote('dots', 1.2);
     k.t = line ? 3.6 + rnd() * 1.2 : 2.4 + rnd() * 3.5;
   }
-  standingKnot(-.5, 2.6, 2, i => ({ age: i ? 'adult' : 'elder', hair: pick(['bun', 'bob', 'long']), topStyle: 'yinphone', bottom: 'htamein', flower: true })); // ① aunties by the lot
-  standingKnot(23.6, 13.1, 2, () => ({ age: 'adult', bottom: pick(['longyi', 'longyi', 'pants']), hat: 'none' }), .5);                                // ② men on the corner
-  const marketKnot = standingKnot(8.7, 23.5, 3, () => ({ age: pick(['adult', 'elder']), hair: pick(['bun', 'short']), bottom: pick(['htamein', 'longyi']) }));        // ③ in the market lane
-  const yardElders = standingKnot(20.4, 15.3, 2, () => ({ age: 'elder', topStyle: 'taikpon', bottom: 'longyi', hat: 'none' }), .5);              // ④ in the kyaung yard
+  standingKnot(...LIFE.KNOTS.aunties, 2, i => ({ age: i ? 'adult' : 'elder', hair: pick(['bun', 'bob', 'long']), topStyle: 'yinphone', bottom: 'htamein', flower: true })); // ① aunties by the lot
+  standingKnot(...LIFE.KNOTS.men, 2, () => ({ age: 'adult', bottom: pick(['longyi', 'longyi', 'pants']), hat: 'none' }), .5);                                // ② men on the corner
+  const marketKnot = standingKnot(...LIFE.KNOTS.market, 3, () => ({ age: pick(['adult', 'elder']), hair: pick(['bun', 'short']), bottom: pick(['htamein', 'longyi']) }));        // ③ in the market lane
+  const yardElders = standingKnot(...LIFE.KNOTS.yard, 2, () => ({ age: 'elder', topStyle: 'taikpon', bottom: 'longyi', hat: 'none' }), .5);              // ④ in the kyaung yard
 
   // ---------- ③ vendors on their low stools: fanning, watching, calling you over ----------
   const CALLS = ['ဝယ်ကြ~ ဝယ်ကြ~', 'လတ်လတ်ဆတ်ဆတ်~', 'ဈေးချိုတယ်နော်~', 'လာ လာ ကြည့်ဦး~', 'သင်္ကြန် ရေသေနတ်~'];
@@ -112,13 +113,13 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   }
   // ③ the mohinga stall's low tables: breakfast eaters (two each, on tiny stools)
   const dayOnly = []; // market folk: gone home after dark
-  for (const tx of [8.0, 10.8]) {
-    for (const [sx, ry] of [[.45, -Math.PI / 2], [-.45, Math.PI / 2]]) { const c = npc({ age: pick(['adult', 'adult', 'elder', 'kid']), x: tx + sx, z: 14.4, ry }); c.anim.setLoop('eat'); c.g.position.y = -.08; dayOnly.push(c); }
-    W.swap(() => { cyl(.1, .1, .16, '#e0574f', tx - .45, .02, 14.4, 8);
-    for (const s of [-1, 1]) { cyl(.1, .07, .07, '#fff6ea', tx + s * .14, .32, 14.4, 10); cyl(.085, .085, .01, '#d9a04a', tx + s * .14, .39, 14.4, 10); } }, () => has('noodle_table') && place(W, 'tea_stool', tx - .45, .02, 14.4, { s: .45 })); // bowls of mohinga (the Blender table has its own)
+  for (const [tx, tz] of LIFE.MOHINGA) {
+    for (const [sx, ry] of [[.45, -Math.PI / 2], [-.45, Math.PI / 2]]) { const c = npc({ age: pick(['adult', 'adult', 'elder', 'kid']), x: tx + sx, z: tz, ry }); c.anim.setLoop('eat'); c.g.position.y = -.08; dayOnly.push(c); }
+    W.swap(() => { cyl(.1, .1, .16, '#e0574f', tx - .45, .02, tz, 8);
+    for (const s of [-1, 1]) { cyl(.1, .07, .07, '#fff6ea', tx + s * .14, .32, tz, 10); cyl(.085, .085, .01, '#d9a04a', tx + s * .14, .39, tz, 10); } }, () => has('noodle_table') && place(W, 'tea_stool', tx - .45, .02, tz, { s: .45 })); // bowls of mohinga (the Blender table has its own)
   }
   // browsers squatting over the trays
-  for (const [x, z, ry] of [[-5.6, 16.45, Math.PI], [2.2, 17.35, 0], [-.4, 23.05, Math.PI], [7.2, 23.95, 0]]) { const c = npc({ age: pick(['adult', 'elder']), hair: pick(['bun', 'long', 'short']), x, z, ry }); c.anim.setLoop('squat'); dayOnly.push(c); }
+  for (const [x, z, ry] of LIFE.BROWSE) { const c = npc({ age: pick(['adult', 'elder']), hair: pick(['bun', 'long', 'short']), x, z, ry }); c.anim.setLoop('squat'); dayOnly.push(c); }
 
   // the big tea shop's terrace by the market street: a few people over tea, talking (gone home after dark like the market)
   const terrace = L.TERRACE.filter((_, i) => i !== 2).map(st => { const c = npc({ age: pick(['adult', 'adult', 'elder']), x: st.x, z: st.z, ry: st.ry }); c.g.position.y = st.y; c.anim.setLoop(rnd() < .4 ? 'eat' : 'sit'); dayOnly.push(c); return c; });
@@ -176,22 +177,22 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   }
   const conductor = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('ဆူးလေ~ ဆူးလေ~'), depthWrite: false }))); conductor.scale.set(2.8, .88, 1); conductor.position.set(1.7, 2.7, .9); conductor.visible = false; bus.add(conductor);
   // waiting on the bench: walk up, sit down; when the bus stops, stand up and get on
-  const BENCH_Y = .36, DOOR = () => V(bus.position.x - 1.7, 6.5);
+  const BENCH_Y = .36, DOOR = () => V(bus.position.x - 1.7, LIFE.STOP.door), PZ = LIFE.STOP.z;
   async function waiter(c, seatX) {
     for (;;) {
       show(c, false); await wait(3 + rnd() * 14);
-      const from = rnd() < .5 ? [[BOUNDS.x0 - .6, 6.05], [.9, 6.05]] : [[BOUNDS.x1 + .6, 6.05], [4.3, 6.05]]; // in along the north pavement from either end of the street
+      const from = rnd() < .5 ? [[BOUNDS.x0 - .6, PZ], [LIFE.STOP.in[0], PZ]] : [[BOUNDS.x1 + .6, PZ], [LIFE.STOP.in[1], PZ]]; // in along the north pavement from either end of the street
       c.g.position.copy(V(...from[0])); show(c, true);
-      await walk(c, [...from.slice(1), [seatX, 6.08]]);
+      await walk(c, [...from.slice(1), [seatX, LIFE.STOP.seat[1]]]);
       c.g.rotation.y = 0; c.anim.setLoop('sit'); c.anim.play('sitdown'); lift(c, BENCH_Y);
       await until(() => BUS.stopped && BUS.wait > 0);
       BUS.boarding++; c.anim.setLoop('idle'); c.anim.play('standup'); lift(c, .14, .55); await wait(.6);
-      await walk(c, [[seatX, 6.45], DOOR()]); BUS.boarding = Math.max(0, BUS.boarding - 1);
+      await walk(c, [[seatX, LIFE.STOP.board], DOOR()]); BUS.boarding = Math.max(0, BUS.boarding - 1);
     }
   }
-  [[2.6, { age: 'elder' }]].forEach(([x, o]) => waiter(npc(o), x));
+  [[LIFE.STOP.seat[0], { age: 'elder' }]].forEach(([x, o]) => waiter(npc(o), x));
   const alighter = npc({ age: 'adult', hair: 'long', topStyle: 'shirt', bottom: 'htamein' }); alighter.ch.hang = shopBag(alighter); show(alighter, false);
-  async function getOff() { const c = alighter; c.g.position.copy(DOOR()); show(c, true); await walk(c, [[-.8, 6.05], [BOUNDS.x0 - .6, 6.05]]); show(c, false); } // off along the pavement, out of the ward
+  async function getOff() { const c = alighter; c.g.position.copy(DOOR()); show(c, true); await walk(c, [[LIFE.STOP.off, PZ], [BOUNDS.x0 - .6, PZ]]); show(c, false); } // off along the pavement, out of the ward
   function stepBus(dt) {
     if (BUS.away > 0) { BUS.away -= dt; return; }
     if (BUS.wait > 0 || BUS.boarding > 0) { BUS.wait -= dt; conductor.visible = BUS.wait > .8; if (BUS.wait < -8) BUS.boarding = 0; return; }
@@ -261,9 +262,9 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     g.visible = false; return v;
   }
   const ROUTES = [
-    [[BOUNDS.x0 - 2, 11.7], [BOUNDS.x1 + 2, 11.7]], [[BOUNDS.x1 + 2, 6.95], [BOUNDS.x0 - 2, 6.95]], // along each kerb
+    [[BOUNDS.x0 - 2, LIFE.KERBS.south], [BOUNDS.x1 + 2, LIFE.KERBS.south]], [[BOUNDS.x1 + 2, LIFE.KERBS.north], [BOUNDS.x0 - 2, LIFE.KERBS.north]], // along each kerb
     // (T12: the loop up the side lane, along the back lane and out by the east lane is gone — the home lane is a quiet zone)
-    [[13.6, BOUNDS.z1 + 1], [13.6, 13.4], [13.8, 11.7], [BOUNDS.x1 + 2, 11.7]],                                            // down the market street (the ice cart keeps to the other side)
+    [[LIFE.BIKES[0][0], BOUNDS.z1 + 1], ...LIFE.BIKES, [BOUNDS.x1 + 2, LIFE.KERBS.south]],                                            // down the market street (the ice cart keeps to the other side)
   ];
   async function cyclist(v, first) {
     for (let k = first; ; k++) {
@@ -282,23 +283,23 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     box(.95, .06, .1, tm, -.05, .5, .4, o); box(.75, .08, .55, tm, -.1, .42, .78, o); box(.08, .38, .55, tm, -.1, .5, .78, o); box(.66, .06, .48, '#c8553d', -.1, .5, .78, o);
     trike.wheels = wheelsOf(g); const glbW = glbTrishaw(g); trike.roll = s => { for (const m of glbW.length ? glbW : trike.wheels) m.rotation.z -= s / .27; };
     trike.rider = npc({ age: 'adult', topStyle: 'tank', shirt: '#fff6ea', bottom: 'longyi', hat: 'bucket' }); rideOn(g, trike.rider); people.push(trike.rider);
-    g.position.set(-2.2, .03, 1.0); g.rotation.y = -Math.PI / 2; // waits on the verge by the side lane (clear of the old car)
+    g.position.set(LIFE.TRIKE[0], .03, LIFE.TRIKE[1]); g.rotation.y = -Math.PI / 2; // waits on the verge by the side lane (clear of the old car)
   }
   const fare = npc({ age: 'adult', hair: 'bun', topStyle: 'yinphone', bottom: 'htamein', flower: true }); fare.ch.hang = basket(fare); people.push(fare); show(fare, false);
   // out: across the westbound lanes through the gap in the median at the side lane, east in the kerb lane, down the market street;
   // back the same way round. Kept far enough off each kerb that the sidecar clears the kids, the walkers and the bus-stop bench
-  const TRIKE_OUT = [[-2.2, 5.0], [-3.0, 7.4], [-3.1, 10.8], [11.6, 10.8], [12.6, 13.8], [12.6, 15.5]], TRIKE_BACK = [[13.4, 14.8], [13.4, 13.1], [12.8, 7.6], [-2.0, 7.6], [-2.2, 5.0], [-2.2, 1.0]];
+  const { TRIKE_OUT, TRIKE_BACK, FARE_OFF } = LIFE;
   async function trishawRun() {
     for (;;) {
       await wait(6 + rnd() * 8); await until(() => !isNight() && !clear); // parked for the night (or while a scene plays)
       const fetch = !fare.g.visible && (morning() || rnd() < .4);
       if (fetch) { // she walks out of the flats, climbs into the sidecar
-        fare.g.position.set(BOUNDS.x0 - .6, 0, 6.05); show(fare, true); await walk(fare, [[-3.1, 6.05], [-3.05, 5.9], [-3.05, 2.8], [-2.95, 1.7]]); // in from the street, up the side lane
+        fare.g.position.set(BOUNDS.x0 - .6, 0, PZ); show(fare, true); await walk(fare, LIFE.FARE_IN); // in from the street, up the side lane
         trike.g.add(fare.g); fare.g.position.set(-.08, .58 - .24, .5); fare.g.rotation.y = Math.PI / 2; /* faces forward, back to the backrest, feet to the footboard */ fare.anim.setLoop('sit'); fare.anim.play('sitdown');
       }
       await drive(trike, TRIKE_OUT);
       if (fetch) { // off at the market lane; she goes shopping and walks home
-        scene.add(fare.g); fare.g.position.set(12.0, ground(12, 15.5), 15.5); fare.anim.setLoop('idle'); fare.anim.play('standup'); await wait(.6);
+        scene.add(fare.g); fare.g.position.set(FARE_OFF[0], ground(...FARE_OFF), FARE_OFF[1]); fare.anim.setLoop('idle'); fare.anim.play('standup'); await wait(.6);
         shopper(fare, 0);
       }
       await until(() => !clear); /* T23b: home is by the side lane, where scenes play: it waits at the market till the scene is over */
@@ -336,20 +337,18 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     cyl(.05, .05, .07, '#c99a4a', .1, .04, -.07, 8, o); cyl(.05, .05, .07, '#c99a4a', .1, .04, .08, 8, o);
     for (let i = 0; i < 4; i++) mesh(new THREE.IcosahedronGeometry(.04, 0), PAL.padauk, .02 + (i % 2) * .05, .1 + (i >> 1) * .04, .02, o); }, () => hang(g, 'offering', 0, 0, 0, { ry: Math.PI / 2, cast: false })); return g;
   }
-  const SIDEWALK = [[-3.2, 12.18], [.2, 12.18], [.6, 12.65], [5.0, 12.65], [5.6, 12.3], [6.2, 12.65], [12.2, 12.65]]; // the south pavement: past the kids' drum on the road edge, round the padauk tree
   // people come into the ward along the main street from either end (off the map), and leave the same way
-  const WEST = [[BOUNDS.x0 - .6, 12.2], ...SIDEWALK], EAST = [[BOUNDS.x1 + .6, 12.2], [14.6, 12.2], [13.4, 12.8]]; // on the pavement's edge, clear of the bikes (z 11.7)
-  const way = () => pick([WEST, EAST]), MARKET_IN = [[12.6, 13.6], [12.6, 16.9]];
-  const LANE_X = [-6.9, -4.3, -1.7, .9, 3.5, 6.1, 8.7];
+  const WEST = [[BOUNDS.x0 - .6, LIFE.EDGE_Z], ...LIFE.SIDEWALK], EAST = [[BOUNDS.x1 + .6, LIFE.EDGE_Z], ...LIFE.FROM_EAST]; // on the pavement's edge, clear of the bikes (z 11.7)
+  const way = () => pick([WEST, EAST]), { MARKET_IN, LANE_X, LANE_Z, LANE_END, STREET_X } = LIFE;
   async function shopper(c, laneI = rnd() < .5 ? 0 : 1) {
-    const lz = laneI ? 23.5 : 16.9;
-    if (laneI) await walk(c, [[12.6, 23.5]]);
+    const lz = LANE_Z[laneI];
+    if (laneI) await walk(c, [[STREET_X, lz]]);
     for (const x of [...LANE_X].sort(() => rnd() - .5).slice(0, 2 + (rnd() * 2 | 0)).sort((a, b) => b - a)) {
       const side = rnd() < .5 ? -1 : 1; await walk(c, [[x, lz], [x, lz + side * .45]]); c.g.rotation.y = side < 0 ? Math.PI : 0;
       c.anim.setLoop('squat'); await wait(2 + rnd() * 3); c.anim.setLoop('idle'); if (rnd() < .4) c.anim.play('laugh');
       await wait(.6);
     }
-    await walk(c, [[11.6, lz], [12.6, lz], [12.6, 13.6], ...back(way())]); show(c, false);
+    await walk(c, [[LANE_END, lz], [STREET_X, lz], MARKET_IN[0], ...back(way())]); show(c, false);
   }
   async function marketGoer(c, delay) {
     for (;;) {
@@ -361,20 +360,20 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   [{ hair: 'bun', topStyle: 'yinphone', bottom: 'htamein' }, { age: 'elder', hair: 'bun', bottom: 'htamein' }, { hair: 'long', topStyle: 'tee', bottom: 'skirt' }]
     .forEach((o, i) => { const c = npc({ age: 'adult', ...o }); c.ch.hang = basket(c); people.push(c); marketGoer(c, i * 7); });
   // offerings to the kyaung: trays held out in front, in at the gate, three bows to the abbot, home again
-  const TO_KYAUNG = [[12.8, 13.6], [12.8, 18.8], [14.4, 18.8], [15.8, 18.8], [17.3, 19.0], [17.4, 21.8]];
+  const { TO_KYAUNG, KADAW } = LIFE;
   async function pilgrim(c, i) {
     show(c, false); await wait(4 + i * 3); await until(morning);
     const w = way(); c.g.position.set(w[0][0] + (w === WEST ? -i : i) * .8, 0, w[0][1]); show(c, true);
-    await walk(c, [...w.slice(1), ...TO_KYAUNG, [20.2 + i * .7, 22.9]], 'carry');
+    await walk(c, [...w.slice(1), ...TO_KYAUNG, [KADAW[0] + i * .7, KADAW[1]]], 'carry');
     c.g.rotation.y = Math.PI; for (let k = 0; k < 3; k++) { c.anim.play('kadaw'); await wait(2.7); }
     c.tray.visible = false; c.dry = false; c.anim.chat = 'listen'; await wait(8 + rnd() * 6); c.anim.chat = null;
-    await walk(c, [[17.4, 21.8], ...back(TO_KYAUNG).slice(1), ...back(way())]); show(c, false);
+    await walk(c, [...back(TO_KYAUNG), ...back(way())]); show(c, false);
   }
   [{ age: 'elder', hair: 'bun', topStyle: 'yinphone', bottom: 'htamein', flower: true }, { age: 'elder', topStyle: 'taikpon', bottom: 'longyi', hat: 'none' }]
     .forEach((o, i) => { const c = npc(o); c.tray = tray(c); c.dry = true; people.push(c); pilgrim(c, i); }); // nobody splashes someone carrying food for the monks
 
   // ---------- ② push cart on the market street: ice lollies, the little bell ----------
-  const lolly = npc({ age: 'adult', topStyle: 'tank', bottom: 'longyi', hat: 'bucket', x: 12.9, z: 13.6 }); people.push(lolly);
+  const lolly = npc({ age: 'adult', topStyle: 'tank', bottom: 'longyi', hat: 'bucket', x: LIFE.LOLLY.x, z: LIFE.LOLLY.z0 }); people.push(lolly);
   const icecart = group(); {
     const o = { parent: icecart }; box(.9, .55, .6, '#f4e6c8', 0, .3, 0, o); box(.95, .06, .65, '#c8553d', 0, .86, 0, o); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.18, .03, 6, 12), '#2b2730', 0, .2, s * .32, o);
     mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshLambertMaterial({ map: textTex('ရေခဲချောင်း', '#c8553d', '#fff6ea', 256, 96, 48) }), 0, .6, .31, { ...o, cast: false });
@@ -382,18 +381,18 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   }
   async function lollyRun() {
     for (let up = true; ; up = !up) {
-      const z0 = up ? 13.6 : 32.1, z1 = up ? 32.1 : 13.6; // up the market street past the market to the tea shop and back
+      const { x, z0: a, z1: b } = LIFE.LOLLY, z0 = up ? a : b, z1 = up ? b : a; // up the market street past the market to the tea shop and back
       for (let z = z0; up ? z < z1 : z > z1; z += up ? 3.7 : -3.7) {
-        await walk(lolly, [[12.9, z + (up ? 3.7 : -3.7)]], 'push'); if (rnd() < .6) { say(lolly, 'ဒင် ဒင်~ ရေခဲချောင်း~', 2.2); W.onFx?.('icebell', lolly.g.position); await wait(2.6); }
+        await walk(lolly, [[x, z + (up ? 3.7 : -3.7)]], 'push'); if (rnd() < .6) { say(lolly, 'ဒင် ဒင်~ ရေခဲချောင်း~', 2.2); W.onFx?.('icebell', lolly.g.position); await wait(2.6); }
       }
     }
   }
   lollyRun();
 
   // ---------- ② kids with a drum of water by the road: they get whoever comes past ----------
-  const DRUM = V(-1.7, 12.65); cyl(.3, .3, .7, PAL.teal, DRUM.x, .14, DRUM.z, 12); mesh(new THREE.CircleGeometry(.27, 12), PAL.water, DRUM.x, .85, DRUM.z, { cast: false }).rotation.x = -Math.PI / 2;
+  const DRUM = V(...LIFE.DRUM); cyl(.3, .3, .7, PAL.teal, DRUM.x, .14, DRUM.z, 12); mesh(new THREE.CircleGeometry(.27, 12), PAL.water, DRUM.x, .85, DRUM.z, { cast: false }).rotation.x = -Math.PI / 2;
   W.solid(DRUM.x, DRUM.z, .6, .6);
-  const roadKids = [npc({ age: 'kid', tool: 'bucket', hat: 'none', x: -2.5, z: 12.6, ry: Math.PI }), npc({ age: 'kid', tool: 'gun', hat: 'goggles', x: -.9, z: 12.6, ry: Math.PI })];
+  const [K1, K2] = LIFE.KIDS, roadKids = [npc({ age: 'kid', tool: 'bucket', hat: 'none', x: K1[0], z: K1[1], ry: Math.PI }), npc({ age: 'kid', tool: 'gun', hat: 'goggles', x: K2[0], z: K2[1], ry: Math.PI })];
   roadKids.forEach(k => { k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; });
   function stepRoadKids(dt) {
     for (const k of roadKids) {

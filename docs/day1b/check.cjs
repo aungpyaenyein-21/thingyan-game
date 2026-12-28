@@ -156,7 +156,7 @@ const idOf = r => (/^[a-z]+$/.test(r.who) ? r.who : WHO[r.who]);
     s = await p.evaluate(() => ({ step: zone.S().step, menu: !document.getElementById('menu').hidden, playing: zone.story.playing, busy: zone.hud.busy() }));
     ok(s.step === '1-9' && !s.menu && !s.playing && !s.busy, '「ခဏ」: still 1-9, free to roam');
     await p.waitForTimeout(1500); s = await p.evaluate(() => !document.getElementById('menu').hidden); ok(!s, 'it does not ask again while you stand there');
-    await p.evaluate(() => { const h = zone.hero.g.position; h.set(-4.5, 0, -2.5); }); await p.waitForTimeout(1500); await p.evaluate(() => { const h = zone.hero.g.position; h.set(2.6, 0, 4.0); });
+    await p.evaluate(() => { const h = zone.hero.g.position; h.set(zone.at.aloof[0], 0, zone.at.aloof[1]); }); await p.waitForTimeout(1500); await p.evaluate(() => { const h = zone.hero.g.position; h.set(zone.at.lotSouth[0], 0, zone.at.lotSouth[1]); });
     s = await drive(p, s => s.menu, 100000, async () => false); ok(!!s, 'it asks again when you come back');
     await p.evaluate(() => zone.choose('yes')); s = await drive(p, s => s.step === '1-10', 400000); ok(!!s, '「ဟုတ်」 → the scene runs into 1-10');
     await p.close();

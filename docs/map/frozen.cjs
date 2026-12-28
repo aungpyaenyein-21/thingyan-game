@@ -22,7 +22,7 @@ module.exports = b => ({
   async open(port, q, o = {}) {
     const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, ...o }), p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     p.on('console', m => { if (m.type() === 'warning' && /unknown cue|not loaded|keeping the stand-in/.test(m.text())) p.errs.push(m.text()); });
-    await p.addInitScript(INIT); await p.goto(`http://127.0.0.1:${port}/yangon.html?${q}&debug&upright`); await p.waitForFunction(() => window.zone?.W, null, { timeout: 120000, polling: 200 });
+    await p.addInitScript(INIT); for (let k = 0; ; k++) { await p.goto(`http://127.0.0.1:${port}/yangon.html?${q}&debug&upright`); try { await p.waitForFunction(() => window.zone?.W, null, { timeout: 40000, polling: 200 }); break; } catch (e) { if (k > 1) throw e; } } // (python's http.server drops a file now and then: load again)
     await p.waitForLoadState('networkidle'); await p.waitForTimeout(1500); await p.evaluate(() => __f.begin()); return p;
   },
 });

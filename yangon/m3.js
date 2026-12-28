@@ -9,9 +9,10 @@
 // Then the three strings light one after another (cue lightsOn). Nothing is saved mid-mission (a reload starts 1-7 again).
 // createM3(deps) → { mission, cleanup, stage(after), cues, shots, debug }
 
+import { M3 } from './layout.js?v=1'; // T27 P0: every place in the ward
 const MY = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 const GOAL = { coil: n => `ကိုဇော် ကူ — မီးကြိုး ယူ ${MY(n)}/၃`, hand: n => `ကိုဇော် ကူ — မီးကြိုး ကမ်းပေး ${MY(n)}/၃`, guard: (s, z) => `ပလပ်ခုံ စောင့် — ${MY(s)} စက္ကန့် ${'⚡'.repeat(z)}` };
-const LADX = [2.4, 5.4, 8.4], LAD_Z = 22.9, LEAN = .17, LEN = 2.3, TOP = .62; // where the ladder stands, one per string (west → east: either side of his stall, then one more) · its foot (north edge of the lane) · its lean · rails · how high he stands
+const { LADX, LAD_Z, STRING_Z } = M3, LEAN = .17, LEN = 2.3, TOP = .62; // where the ladder stands, one per string (west → east: either side of his stall, then one more) · its foot (north edge of the lane) · its lean · rails · how high he stands
 const RING_R = 1.5, SPAWN = 6, WALK = .9, SWING = .7, AIM = 2.8, HIT = 2.6, ROUND = 30, NZ_EVERY = 10; // the ring · they step in this far from the plug · m/s · the bucket's swing · E turns him to one this near · the throw hits one this near in front · s · Nga Zwe's help
 
 // deps: W, hud, day, crew, life, PEOPLE, L, kids (main.js passers.kids), put, face, wait, walk, jet, holdable, take, letGo, look (a coil's look), playing() (a line is on), fast()
@@ -19,7 +20,7 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
   const { THREE, scene, mesh, box, cyl, bubbleTex } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
   const { hero, kozaw, ngazwe, maythu, phoekyaw, chocho } = PEOPLE;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const PLUG = V(L.LIGHTS.x, 24.2), STALL = V(L.LIGHTS.x, 22.85), LANE = V(L.LIGHTS.x, 23.55), HOME = V(L.LIGHTS.x + .9, L.LIGHTS.z + .4); // the plug box · where you take a coil · the lane's middle · where Ko Zaw stands the rest of the day
+  const PLUG = V(...M3.PLUG), STALL = V(...M3.STALL), LANE = V(...M3.LANE), HOME = V(L.LIGHTS.x + .9, L.LIGHTS.z + .4); // the plug box · where you take a coil · the lane's middle · where Ko Zaw stands the rest of the day
 
   // ---------- props: the ladder, the plug box and its ring, the three strings ----------
   const ladder = W.keep(new THREE.Group()); scene.add(ladder); ladder.visible = false;
@@ -33,8 +34,8 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
   const DIM = new THREE.Color(.55, .52, .46), GLOW = [new THREE.Color(3.0, 1.9, .45), new THREE.Color(3.0, .75, .85), new THREE.Color(.65, 1.9, 3.0)]; // (above 1: it is 2 in the afternoon; saturated, or the tone mapping turns them white)
   const strings = LADX.map(cx => { const g = W.keep(new THREE.Group()); g.visible = false; scene.add(g); g.userData.bulbs = [];
     const x0 = cx - 1.35, x1 = cx + 1.35, sag = x => 2.15 - Math.sin((x - x0) / (x1 - x0) * Math.PI) * .25;
-    for (let i = 0; i <= 12; i++) { const x = x0 + (x1 - x0) * i / 12, b = mesh(new THREE.SphereGeometry(.05, 6, 4), new THREE.MeshBasicMaterial({ color: DIM }), x, sag(x) - .05, 22.55, { parent: g, cast: false }); b.userData.glow = GLOW[i % 3]; g.userData.bulbs.push(b); }
-    for (let i = 0; i < 12; i++) { const xa = x0 + (x1 - x0) * i / 12, xb = x0 + (x1 - x0) * (i + 1) / 12, w = mesh(new THREE.CylinderGeometry(.008, .008, Math.hypot(xb - xa, sag(xb) - sag(xa)), 3), '#3a3540', (xa + xb) / 2, 0, 22.55, { parent: g, cast: false });
+    for (let i = 0; i <= 12; i++) { const x = x0 + (x1 - x0) * i / 12, b = mesh(new THREE.SphereGeometry(.05, 6, 4), new THREE.MeshBasicMaterial({ color: DIM }), x, sag(x) - .05, STRING_Z, { parent: g, cast: false }); b.userData.glow = GLOW[i % 3]; g.userData.bulbs.push(b); }
+    for (let i = 0; i < 12; i++) { const xa = x0 + (x1 - x0) * i / 12, xb = x0 + (x1 - x0) * (i + 1) / 12, w = mesh(new THREE.CylinderGeometry(.008, .008, Math.hypot(xb - xa, sag(xb) - sag(xa)), 3), '#3a3540', (xa + xb) / 2, 0, STRING_Z, { parent: g, cast: false });
       w.position.y = (sag(xa) + sag(xb)) / 2; w.rotation.z = Math.PI / 2 - Math.atan2(sag(xb) - sag(xa), xb - xa); }
     return g; });
   const lit = (g, on) => { for (const b of g.userData.bulbs) b.material.color.copy(on ? b.userData.glow : DIM); };
@@ -180,8 +181,8 @@ export function createM3({ W, hud, day, crew, life, PEOPLE, L, kids, put, face, 
     hud.cinematic(true); M.up = false; kozaw.anim.back = true; kozaw.anim.setLoop('climb'); await lift(0); kozaw.anim.back = false; M.phase = 'set';
     crew.follow(false); phoekyaw.paired = false;
     put(kozaw, PLUG.x + .55, PLUG.z - .15, -Math.PI / 2); kozaw.anim.setLoop('idle'); face(kozaw, PLUG); // by the plug box, his hand on the switch
-    for (const [m, x, z] of [[maythu, -.8, 22.85], [chocho, 0, 22.85], [phoekyaw, .8, 22.85]]) { crew.put(m, PLUG.x + x, z); m.anim.setLoop('idle'); face(m, PLUG); } // off the line, in front of the stall
-    crew.put(ngazwe, PLUG.x + 1.3, PLUG.z - .35); ngazwe.anim.setLoop('idle'); face(ngazwe, LANE); put(hero, PLUG.x - .3, 23.1); face(hero, kozaw); /* south of the plug shot's line, not a big head in front of Ko Zaw */
+    for (const [m, x, z] of [[maythu, -.8, M3.FRIENDS_Z], [chocho, 0, M3.FRIENDS_Z], [phoekyaw, .8, M3.FRIENDS_Z]]) { crew.put(m, PLUG.x + x, z); m.anim.setLoop('idle'); face(m, PLUG); } // off the line, in front of the stall
+    crew.put(ngazwe, PLUG.x + 1.3, PLUG.z - .35); ngazwe.anim.setLoop('idle'); face(ngazwe, LANE); put(hero, PLUG.x - .3, M3.HERO_Z); face(hero, kozaw); /* south of the plug shot's line, not a big head in front of Ko Zaw */
     dried = [...[maythu, chocho, phoekyaw, ngazwe, kozaw], ...W.chars.filter(c => c.anim?.loop === 'vend' && dist(c.g.position, PLUG) < 9)].map(c => [c, c.dry]); for (const [c] of dried) c.dry = true; // water stops at the first body it meets: theirs don't count
     W.snapCam();
     await ctx.play('p2'); // row 4 · the ring (cue plugRing)
@@ -201,7 +202,7 @@ W.orbit?.focus(V(PLUG.x, LANE.z, .4), portrait ? { dist: 16, az: -Math.PI / 2, e
     }
     hud.cinematic(true); M.phase = 'won'; ring.visible = false; for (const s of K) if (s.st) { s.st = 'off'; s.k.anim.setLoop('run'); bang[K.indexOf(s)].visible = false; }
     await wait(.6); for (const s of K) away(s); W.orbit?.release();
-    await walk(hero, [[PLUG.x - 1.7, 23.4]], 'walk', 4); face(hero, maythu); // off the plug, to the friends' west end: May Thu's ✓ is said to you (the `tick` shot; where the game left you could stand in its line)
+    await walk(hero, [[PLUG.x - 1.7, M3.END_Z]], 'walk', 4); face(hero, maythu); // off the plug, to the friends' west end: May Thu's ✓ is said to you (the `tick` shot; where the game left you could stand in its line)
     M.phase = 'lit';
     const MYn = n => MY(Math.min(n, 9)); // T26 A2: no shock / one or two / a restart
     return { done: 'done', mark: M.restarts ? 1 : M.shocks ? 2 : 3, why: M.restarts ? `အစက ပြန်စ ${MYn(M.restarts)} ခါ` : M.shocks ? `⚡ ${MYn(M.shocks)} ခါ` : 'ပလပ်ခုံ တစ်ခါမှ မစိုဘူး' }; // acts.js plays the [ပြီးရင်] lines: the strings light (cue lightsOn), row 7, then May Thu's ✓

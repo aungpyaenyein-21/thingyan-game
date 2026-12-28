@@ -33,7 +33,7 @@ const OLD = { widths: { back: 2.0, side: 2.0, east: 1.6 }, calls: { 'home lane (
     const p = await open('new&q=off&day=1&step=1-4');
     const r = await p.evaluate(async () => {
       const W = zone.W, g = W.ground, span = (f, a, b) => { let lo = null, hi = null; for (let t = a; t <= b; t += .01) if (Math.abs(f(t) - .05) < 1e-6) { lo ??= t; hi = t; } return +(hi - lo + .01).toFixed(2); };
-      const widths = { back: span(z => g(4, z), -8, 0), side: span(x => g(x, 2), -9, 0), east: span(x => g(x, -6), 6, 14) };
+      const widths = { back: span(z => g(zone.at.homeLane[0], z), zone.at.homeLane[1] - 5, zone.at.homeLane[1] + 3), side: span(x => g(x, zone.L.STAGE.z), zone.at.prints[0] - 4.6, zone.at.prints[0] + 4.4), east: span(x => g(x, zone.at.eastlane[1]), zone.at.eastlane[0] - 4.2, zone.at.eastlane[0] + 3.8) };
       const calls = {}, door = zone.SPOTS[0].at(), meshes = W.scene.children.filter(m => m.isMesh).length;
       for (const [k, x, z] of [['home lane (door)', door.x, door.z], ['lot', 2.6, 1.9], ['street', 10, 9.4], ['market', 0, 20]]) {
         zone.hero.g.position.set(x, W.ground(x, z), z); W.snapCam(); await gwait(.6); for (const c of [...W.chars, ...W.pets]) c.g.visible = false;
@@ -55,7 +55,7 @@ const OLD = { widths: { back: 2.0, side: 2.0, east: 1.6 }, calls: { 'home lane (
     const p = await open('new&day=1&step=1-4');
     await p.waitForFunction(() => !zone.story.playing && !zone.hud.busy(), null, { timeout: 180000 });
     const r = await p.evaluate(async () => {
-      const W = zone.W, at = new W.THREE.Vector3(2.6, 0, 1.9); zone.hero.g.position.set(at.x, W.ground(at.x, at.z), at.z); W.snapCam(); zone.fast = false;
+      const W = zone.W, at = zone.L.STAGE.clone(); zone.hero.g.position.set(at.x, W.ground(at.x, at.z), at.z); W.snapCam(); zone.fast = false;
       const ex = W.chars.filter(c => c.extra && c.g.parent === W.scene && !c.ch.hang && !c.tray).slice(0, 3); // three free walkers
       [[1.6, .4], [-2.2, 1.2], [.6, -2.6]].forEach(([dx, dz], i) => { const c = ex[i]; c.g.position.set(at.x + dx, .01, at.z + dz); c.g.visible = true; });
       await gwait(.3);
@@ -106,7 +106,7 @@ const OLD = { widths: { back: 2.0, side: 2.0, east: 1.6 }, calls: { 'home lane (
     const fade = on => p.evaluate(on => { zone.W.near.uNearIn.value = on ? 1.5 : 0; zone.W.near.uNearOut.value = on ? 3 : 0; }, on);
     const lz = await p.evaluate(() => zone.SPOTS[0].at().z + .1); // the home lane's flats edge (HOME_OUT is at the door)
     // az 0: the east lane, the padauk at its mouth towards the lens · 90: the pole by the home (p3) · 180: the transformer pole + the padauk by flats A · 270: the corner pole (p1)
-    const SPOT = { 0: [9.8, -5.8], 90: [2.1, lz], 180: [1.9, -2.4], 270: [0.0, lz] };
+    const SPOT = await p.evaluate(lz => { const { padauk, pole3, pole2, pole1 } = zone.at; return { 0: padauk, 90: [pole3[0], lz], 180: pole2, 270: [pole1[0], lz] }; }, lz);
     if (want('lane')) for (const dist of [6, 11]) for (const deg of [0, 90, 180, 270]) {
       const [x, z] = SPOT[deg], r = await view(x, z, dist, deg * Math.PI / 180); await shot(p, `lane-d${dist}-az${deg}`);
       log(`   dist ${dist} az ${deg}: you at (${x.toFixed(1)}, ${z.toFixed(2)}), camera ${JSON.stringify(r.cam)}, ${r.dist} m from you${r.dist < dist - .3 ? ' (pulled in off a wall)' : ''}`);

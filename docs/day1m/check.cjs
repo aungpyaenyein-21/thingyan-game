@@ -150,7 +150,7 @@ const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P
     async 'cat:run'() { // run at her: the warning before she bolts; row 5 once · a reload in the middle
       const p = await open('new&day=1&step=1-5'); await startM2(p);
       for (let i = 0; i < 2; i++) {
-        const [x, z] = await perch(p, i); for (const q of i ? [[x + 4.5, z]] : [[-4, -2.6], [.5, -2.6], [.5, 2.3]]) await steer(p, q, { r: .5 }); /* (round the cart, to just outside her circle) */
+        const [x, z] = await perch(p, i); for (const q of i ? [[x + 4.5, z]] : await p.evaluate(() => zone.at.toCat)) await steer(p, q, { r: .5 }); /* (round the cart, to just outside her circle) */
         await p.waitForFunction(() => zone.m2.state().perched && !zone.hud.busy() && !zone.story.playing, null, { timeout: 30000 });
         await p.evaluate(() => { const z = zone, t = window.__W = { sign: 0, up: 0, bolt: 0 }; (function f() { const s = z.m2.state(), n = performance.now() / 1000;
           if (!t.sign && z.m2.sign.visible) t.sign = n; if (!t.up && s.alarm >= .4) t.up = n; if (!t.bolt && s.out === 'bolt') t.bolt = n; if (!t.bolt) requestAnimationFrame(f); })(); });
@@ -179,10 +179,10 @@ const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P
     async 'padauk:phone'() { padaukOk('phone', await padaukPlay('phone', { width: 390, height: 780 }, true, null, { misses: 1 }), 1); },
     async 'padauk:away'() { // walk the other way while Htoo Htoo runs home: the fade brings you there · a reload mid-carry: the ladder back at the house, the tree bare
       const p = await open('new&day=1&step=1-6', { viewport: { width: 1000, height: 600 } }); await p.evaluate(() => { zone.fast = false; });
-      await p.evaluate(() => { zone.hero.g.position.set(16.4, 0, 34.6); zone.crew.snap?.(); zone.W.snapCam?.(); });
+      await p.evaluate(() => { zone.hero.g.position.set(zone.at.schoolGate[0], 0, zone.at.schoolGate[1]); zone.crew.snap?.(); zone.W.snapCam?.(); });
       await steer(p, SPOT, { r: 2.0, stop: () => p.evaluate(() => !!zone.acts.running) }); if (!await p.evaluate(() => zone.acts.running)) await press(p);
       await until(p, () => zone.padauk.state().follow === 'htoo' && !zone.hud.busy(), null, 60000);
-      const t0 = Date.now(); await steer(p, [5, 36], { run: true, r: .5, max: 50000, stop: () => p.evaluate(() => !zone.padauk.state().follow) });
+      const t0 = Date.now(); await steer(p, '() => zone.at.farWest', { run: true, r: .5, max: 50000, stop: () => p.evaluate(() => !zone.padauk.state().follow) });
       await until(p, () => zone.acts.pressing?.label === 'မ', null, 150000).catch(async e => { log('   away:', JSON.stringify(await p.evaluate(() => ({ s: zone.padauk.state(), M: zone.padauk.M, h: zone.hero.g.position, run: zone.acts.running, pl: zone.story.playing, busy: zone.hud.busy(), goal: document.getElementById('gtext').textContent, n: __L.length, last: __L.at(-1)?.text })))); throw e; }); const a = await p.evaluate(() => ({ faded: zone.padauk.M.faded, h: zone.hero.g.position, d: zone.padauk.DAD }));
       ok(a.faded && Math.hypot(a.h.x - a.d.x, a.h.z - a.d.z) < 4, `padauk:away: walked off the other way → a fade to the house after ${((Date.now() - t0) / 1000).toFixed(0)} s (hero ${Math.hypot(a.h.x - a.d.x, a.h.z - a.d.z).toFixed(1)} m from the porch)`);
       await toSpot(p, 'မ'); await p.waitForFunction(() => zone.padauk.state().carry, null, { timeout: 20000 });

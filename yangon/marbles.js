@@ -3,14 +3,8 @@
 // four glint now and then so an eye that wanders finds them, the one under the padauk's shade never does.
 // createMarbles({ W, S, save, hud, sound, hero }) → { left(), at, found() }
 import { MM } from './set.js?v=42';
+import { MARBLES as AT } from './layout.js?v=1'; // where they lie
 
-const AT = [ // id, x, z (checked against W.collide's grid and the camera), hidden
-  ['road', -6.2, 7.6],     // where U Ba Tin's lane meets the main road, by the flats' corner
-  ['lane', -9.5, 12.8],    // the corner where the walk south turns down the west lane
-  ['mohinga', 7.0, 17.6],  // by the mohinga stall's stools, where kids eat
-  ['passage', 12.0, 10.6], // the gap between the two roads, on the way back to the grocer
-  ['shade', 22.0, 36.0, true], // under the school's padauk, in its shade: the hard one (no glint)
-];
 const COL = ['#5fb3e0', '#e0574f', '#5fe08a', '#f2c14e', '#b48ad8'];
 
 export function createMarbles({ W, S, save, hud, sound, hero }) {

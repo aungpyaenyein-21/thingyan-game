@@ -12,7 +12,6 @@ export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇�
 // T27 P0: every place comes from layout.js: the lanes, roads, areas, the island and the landmarks as they stand in the world; the buildings below are drawn on the sheet
 // (layout.js, the top) and block() puts each one down with its district. A number in a block is a place on the sheet; outside the blocks everything is in the world
 export { LANES, BOUNDS, ROAD, CROSSINGS, AREAS };
-export const { OX, OZ } = EDGE;
 
 export const ground = (x, z) => { for (const r of RECTS) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return r.h; return .01; };
 export const areaAt = (x, z) => AREAS.find(a => x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1);
@@ -88,7 +87,7 @@ export function buildSet(W) {
   // ---------- the blocks ----------
   // block(name): from here on we build this one (layout.js BLOCKS): on the sheet, with dice of its own. The next block() (block(null): none) puts it down: everything it added to
   // the scene, its solids, the see-through boxes and the blossoms move by its district's shift (SH). What a block hands out (L.SEATS …) goes through out()
-  const { EX } = EDGE, SH = { x: 0, z: 0 }, out = p => { p.x += SH.x; p.z += SH.z; return p; }, blocks = []; let cur = null;
+  const { OX, OZ, EX } = EDGE, SH = { x: 0, z: 0 }, out = p => { p.x += SH.x; p.z += SH.z; return p; }, blocks = []; let cur = null;
   function block(name) {
     if (cur) { const { x, z } = SH; cur.solids.push(W.solids.length); if (x || z) {
       for (const o of scene.children) if (!cur.had.has(o)) { o.position.x += x; o.position.z += z; }

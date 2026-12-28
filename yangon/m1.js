@@ -6,28 +6,25 @@
 // createM1(deps) → { mission(ctx) (acts.js), cues (story.js), stage(k), spot (the bucket's press point, on the ground), shots (talk.js), debug }
 import { pulley } from './pulley.js?v=3';
 import { hang, model } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
+import { M1 } from './layout.js?v=1'; // T27 P0: every place in the ward
 
 const VEG = [ // choices in this order; right = the index of the right one
   { title: 'ချဉ်… 🚗ပီ ပီ! …ရွက်', items: ['🥬 ကန်စွန်းရွက်', '🌿 ချဉ်ပေါင်ရွက်'], right: 1 },
   { title: 'ခရမ်း… 🚗ပီ ပီ! …သီး', items: ['🍅 ခရမ်းချဉ်သီး', '🍆 ခရမ်းသီး'], right: 0 },
   { title: '🛺ကလင် ကလင်! …ဥ', items: ['🦆 ဘဲဥ', '🐔 ကြက်ဥ'], right: 1 },
 ];
-const MARKS = { // (x, z) of the five
-  bucket: { hero: [.7, -4.1], ngazwe: [-.5, -3.9], maythu: [1.75, -3.9], chocho: [.1, -3.2], phoekyaw: [1.6, -3.0] },
-  cart: { hero: [-1.6, -2.1], ngazwe: [-.6, -1.5], maythu: [-.1, -2.0], chocho: [-2.4, -2.2], phoekyaw: [-3.4, -2.6] },
-};
 const GOAL = { money: 'ပုံးထဲက ပိုက်ဆံ ယူ', cart: 'ဟင်းသီးဟင်းရွက်သည် ဆီ သွား', back: 'ဟင်းရွက် ပုံးထဲ ထည့်', swap: 'လဲပေးရမယ် — ဟင်းသီးဟင်းရွက်သည်' };
 const WRONG = ['wrong', 'wrong:fruit', 'wrong:egg'];
 const MY = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 
-// deps: W, hud, day, crew, sound, PEOPLE, AB (her balcony, set.js bal()), cart (the cart's centre), put, face, wait, jet, holdable, take, letGo
-export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face, wait, jet, holdable, take, letGo }) {
+// deps: W, hud, day, crew, sound, PEOPLE, AB (her balcony, set.js bal()), cart (the cart's centre), cartFront (its customers' side), put, face, wait, jet, holdable, take, letGo
+export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, cartFront, put, face, wait, jet, holdable, take, letGo }) {
   const { THREE, scene, mesh, box, cyl, stripeTex } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
   const { hero, auntsein: auntie, vendor, ngazwe } = PEOPLE;
-  const shots = { balcony: { target: V(.6, -5.0, 1.7), dist: 7.2, az: .1, elev: .05 }, cart: { target: V(-1.6, -1.5, .8), dist: 4.6, az: Math.PI - .55, elev: .32 } };
+  const shots = { balcony: { target: V(...M1.balconyCam, 1.7), dist: 7.2, az: .1, elev: .05 }, cart: { target: V(...M1.cartCam, .8), dist: 4.6, az: Math.PI - .55, elev: .32 } };
   // ---------- the rope bucket (the 2026-10-28 one): hangs empty at the balcony, comes down and goes up ----------
   const TOP = AB.at(.55, .2, .6), BOT = .06, WHEEL = TOP.y + 1.0; // (.6 out: clear of the rail) · the wheel on its bracket, under the balcony above
-  const BUCKET = V(TOP.x, TOP.z + .33), CART = V(-1.7, -2.0); // press points on the ground (r 1.7): up on the balcony nobody reaches (BUCKET: where T23a's BUCKET_SPOT was, to the cm) · the customers' side of the cart
+  const BUCKET = V(TOP.x, TOP.z + .33), CART = cartFront; // press points on the ground (r 1.7): up on the balcony nobody reaches (BUCKET: where T23a's BUCKET_SPOT was, to the cm) · the customers' side of the cart
   const bucket = W.keep(new THREE.Group()); scene.add(bucket);
   const NEW = hang(bucket, 'bucket', 0, 0, 0, { s: 1.65, tint: '#2f6fb0' }), RIM = NEW ? .665 : .42; // where the rope is tied: the top of its handle
   if (!NEW) cyl(.27, .2, .42, '#3f8fd0', 0, 0, 0, 12, { parent: bucket });
@@ -57,7 +54,7 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face
   const P = id => id === 'hero' ? hero : PEOPLE[id];
   function stage(k) { // the five on their marks, facing the bucket / the cart
     const to = k === 'bucket' ? V(TOP.x, TOP.z) : cart;
-    for (const [id, [x, z]] of Object.entries(MARKS[k])) { const c = P(id); if (c === hero) put(c, x, z); else crew.put(c, x, z); c.anim.setLoop('idle'); face(c, to); }
+    for (const [id, [x, z]] of Object.entries(M1[k])) { const c = P(id); if (c === hero) put(c, x, z); else crew.put(c, x, z); c.anim.setLoop('idle'); face(c, to); }
   }
   const roam = g => { W.orbit?.release(); crew.follow(true); hud.cinematic(false); day.goal(g); };
   async function stageAt(k) {
@@ -99,7 +96,7 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face
     bucketDown: () => { fill('money'); down = send(true); }, // (not awaited: it comes down while row 3 plays)
     clothDown: async () => { await send(true); fill(null); hero.anim.play('pick'); send(false); }, // row 8: the cloth comes down, the bucket goes back up empty
     vendorSplash: async () => { // 💦 she sprinkles her greens over the kids; Nga Zwe scoops with the bowl and splashes her back; she laughs
-      jet(V(cart.x + .2, cart.z, 1.0), V(-1.1, -1.9, 1.1), { n: 30, t: .5, spread: .35, own: vendor.g }); await wait(.7);
+      jet(V(cart.x + .2, cart.z, 1.0), V(...M1.splash, 1.1), { n: 30, t: .5, spread: .35, own: vendor.g }); await wait(.7);
       face(ngazwe, vendor); ngazwe.anim.play('splash'); await wait(.35);
       jet(V(ngazwe.g.position.x, ngazwe.g.position.z, 1.0), V(vendor.g.position.x, vendor.g.position.z, 1.3), { n: 24, t: .45, own: ngazwe.g }); await wait(.5);
       vendor.anim.play('laugh'); await wait(.8);

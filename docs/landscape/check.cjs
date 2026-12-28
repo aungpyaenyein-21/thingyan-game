@@ -79,7 +79,7 @@ const LOCK = () => { window.__lock = 0; try { Object.defineProperty(navigator, '
     for (let i = 0; i < 12; i++) { const n = await p.evaluate(() => document.getElementById('dname').textContent); if (n && n !== first) break; await tap(p); await p.waitForTimeout(400); await waitDlg(p); }
     await layout(p, tag + ' Scene B gang line'); await shot(p, `B-${tag}`);
     await p.context().close();
-    p = await open('day=1&step=1-4', { width: w, height: h }, true); await p.evaluate(() => { zone.hero.g.position.set(-4.5, 0, -2.6); }); await p.waitForTimeout(1500); /* away from the home door's prompt */
+    p = await open('day=1&step=1-4', { width: w, height: h }, true); await p.evaluate(() => { zone.hero.g.position.set(zone.at.aloof[0], 0, zone.at.aloof[1]); }); await p.waitForTimeout(1500); /* away from the home door's prompt */
     await layout(p, tag + ' roaming HUD + the pinned list'); await shot(p, `list-pinned-${tag}`);
     await p.evaluate(() => { zone.list.open(); }); await p.waitForTimeout(400);
     { const o = await p.evaluate(() => { const r = document.getElementById('paper').getBoundingClientRect(), hit = ['where', 'opt', 'tool', 'splash', 'jump', 'rotl', 'rotr'].filter(id => { const e = document.getElementById(id); if (!e || e.hidden || getComputedStyle(e).display === 'none') return false; const q = e.getBoundingClientRect(); return q.width > 2 && r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1; });
