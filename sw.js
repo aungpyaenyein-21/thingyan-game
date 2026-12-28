@@ -12,7 +12,7 @@ const CORE = [
   'cast.js', 'carry.js', 'bike.js', 'rules.js', // T5: the named cast, carrying (the bowl), Phoe Kyaw's bike, the water-fight rules
   'art/home.glb', 'art/teashop.glb', 'art/stalls.glb', 'art/bike.glb', 'art/gun.glb', 'art/tap.glb', 'art/trishaw.glb', 'art/bus.glb', 'art/flat-balcony.glb', 'art/flat-lattice.glb', 'art/flat-dish.glb', // T2 hero buildings (the town shows code-built stand-ins until these load)
   'fonts/fonts.css', 'fonts/NotoSansMyanmar-myanmar.woff2', 'fonts/NotoSansMyanmar-latin.woff2', 'fonts/NotoSansMyanmar-latin-ext.woff2',
-  ...['boot', 'main', 'hud', 'icons', 'life', 'rooms', 'save', 'set', 'wardrobe', 'brew', 'pulley', 'day', 'story', 'mandat', 'talk', 'acts', 'crew', 'list', 'm1', 'm2', 'pair', 'padauk', 'm3'].map(f => `yangon/${f}.js`),
+  ...['boot', 'main', 'hud', 'icons', 'life', 'rooms', 'save', 'set', 'wardrobe', 'brew', 'pulley', 'day', 'story', 'mandat', 'talk', 'acts', 'crew', 'list', 'm1', 'm2', 'pair', 'padauk', 'm3', 'marbles'].map(f => `yangon/${f}.js`),
   'audio/credits.json',
   ...['bell', 'bike', 'crow1', 'crow2', 'crow3', 'crow4', 'crowd', 'dog', 'gecko', 'handbell', 'hit', 'horn', 'night', 'pagoda',
     'sparrow1', 'sparrow2', 'sparrow3', 'sparrow4', 'splash', 'squirt', 'stadium', 'traffic'].map(f => `audio/${f}.mp3`),
