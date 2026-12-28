@@ -4,7 +4,7 @@
 //   meet    1-2: you stroll about, the friends come and stay with you; a splashed friend flinches and laughs
 //   build   1-9: the six things by hand, the finished mandat clear in the hold, a reload half way
 //   chase   1-10: run · still · jump (three pages)
-//   d14 d15 d16 d17 d18 d19   that step with real walking: hero behind a building < 5 % of the control time; exactly one marked place when control comes back; no hard cut on a lit picture
+//   d14 d15 d16 d17 d18 d19   that step with real walking: hero behind a building < 5 % of the control time (or under 2 s in all); exactly one marked place when control comes back; no hard cut on a lit picture
 // OUT=<folder>: frames of build and chase there. The server must take ~10 connections at once (python's http.server drops some: run parts one by one with it).
 const { chromium } = require('playwright'), fs = require('fs');
 const URL = `http://127.0.0.1:${process.env.PORT || 8000}/yangon.html`, OUT = process.env.OUT, READ = 1, errs = []; let bad = 0, P, b;
@@ -69,7 +69,7 @@ const cat = async (p, s) => { // 1-5: look at every perch in turn (she is not th
   await P.walk(p, `() => { const q = zone.m2.PERCH[${p.__i}].base; return { x: q.x, z: q.z }; }`, { r: 1.2, run: true, max: 7000 }); p.__i++; return true; };
 const day = (from, to) => async () => {
   const p = await page(`new&day=1&step=${from}`); const e = await P.drive(p, s => s.step === to || s.end, { max: 300000, read: .2, free: cat }); const R = await P.rec(p); if (OUT) fs.writeFileSync(`${OUT}/t26b-${from}.json`, JSON.stringify(R)); ok(!!e, `${from} → ${to}`);
-  const C = R.filter(s => control(s) && !s.inside && s.step !== 'pro'), H = C.filter(s => s.hid); ok(H.length / C.length < .05, `behind a building ${(H.length / C.length * 100).toFixed(1)} % of ${C.length} control samples`);
+  const C = R.filter(s => control(s) && !s.inside && s.step !== 'pro'), H = C.filter(s => s.hid); ok(H.length / C.length < .05 || H.length < 40 /* 2 s: 1-4 and 1-8 have only 5-8 s of walking */, `behind a building ${(H.length / C.length * 100).toFixed(1)} % of ${C.length} control samples`);
   const back = []; for (let i = 1; i < R.length; i++) if (control(R[i]) && !control(R[i - 1])) { const s = R.slice(i).find(q => q.t > R[i].t + 1500); if (s && control(s) && s.goal === (R.slice(i).find(q => q.t > R[i].t + 700) ?? s).goal) back.push(s); }
   const none = back.filter(s => s.goals !== 1 || !s.goal), known = s => s.goal.startsWith('ပလပ်ခုံ') || s.goal.startsWith('ကိုဇော် ကူ') || s.goals === 0 && s.run === '1-5'; // m2 / m3 (part A): the cat to be found, the plug's ring to be guarded: no one place by design
   ok(!none.filter(s => !known(s)).length, `one marked place and a goal line at ${back.length} hand-backs${none.length ? ' — not: ' + [...new Set(none.map(s => `${s.step} 「${s.goal}」 ${s.goals}`))].join(' · ') : ''}`);
