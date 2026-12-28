@@ -241,3 +241,35 @@ Proofs, against the item 3 commit:
 **Not verified:** no real phone (counts only, nothing timed). The glb hero (`art/private` is not in this worktree). The new bodies at night beyond what `matrix.cjs` covers. 1-7 to 1-11 by `day1b`, whose bot gets stuck in 1-7 on the start commit too.
 
 **At the merge:** `lean.js` and `atlas.js` are new files for `sw.js`; `?v=` and `VERSION` are not bumped.
+
+### Review (P1) — Fable 5.2, 2026-12-29
+Read: the Results, both sheets, the whole diff (`lean.js`, `atlas.js`, `chibi.js`, `world.js`, `critters.js`, `life.js`, `main.js`, `talk.js`). Nothing run by me except the start commit's p90 from the builder's saved frames.
+
+**Verdict: the four items are accepted as built; P1 is not done.** The work is good and honestly reported: draws p95 2,131 → 1,022, geometry 208 → 88 MB, heap 272 → 136 MB, and nothing in `data`. Not to be merged before P1b below.
+
+1. **The limits were written from wrong numbers** (the blind review's "today's median" was 800 draws / 1.2 M triangles; measured on the start commit it is 1,233 / 1.36 M, p90 2,042 / 2.71 M). The rule stays (p95 no more than today's median, the heaviest frame no more than today's p90); with the measured numbers that is **p95 ≤ 1,233 draws and 1.36 M triangles, max ≤ 2,042 and 2.71 M**. Against it only one fails now: triangles p95, 1.73 M. The review's 800 / 1.2 M stays the goal for the finished ward, where the far cells give the room.
+2. **Bug (read in the code, not run): the gang can sleep.** `nap()` spares `c.star` only; the five have `c.full`, not `c.star` (`main.js` 199). Beyond the sixtieth nearest, or 40 m off, one of the gang is taken off the scene. This may be part of what 1-6 shows.
+3. **The cap hides people who are in the picture** (a sleeper 19 m off). Off-screen people cost nothing already, so the cap only ever removes somebody visible; on today's ward it should never bite.
+4. **Auntie Sein's head at .83** came in with item 3 or item 4 (`day1b` was not run on item 3). Not acceptable unexplained.
+5. **`day1b` stuck in 1-7 on the start commit**: P0's results had `day1b` at 1 failure, as on main. One of the two runs is wrong, or the machine was loaded (two builders ran at once). To settle first, on a quiet machine.
+6. `sleep()` empties `c.g.children` while somebody sleeps. It works, but anything that removes a limb from a sleeper is lost on waking; keep it, with one line in the comment saying so.
+7. The colours at 16 bits, the custom opaque order and the merged vehicles are fine as reasoned. 4 views with 11 edge values over 8: accepted.
+8. The sheets: at 14 m and beyond I cannot tell the simple body from the full one; at 10 m I can (the print, the glasses). The signs are the same to the eye. Both go to the creator.
+
+## Part P1b: what P1 left (the same branch, `claude/map-perf`)
+One builder, one headless browser at a time, `nice -n 15`, nobody else is building tonight. One commit an item, the game runs after each. Counts, never milliseconds.
+
+0. **Settle `day1b` first, on a quiet machine:** main (`ed5c0a8`), the start commit (`e0de803`) and this branch's head, the boy's run. If the start commit sticks in 1-7 where main does not, that is P0's: find it and fix it here, and say what it was. If all three stick, say what the bot waits for.
+1. **The gang never sleeps**, nor anybody `farOf` calls full (talking, `W.talkWith`). `docs/map/nap.cjs` gets the proof: with `W.far.cap = 5` the five are awake and drawn wherever they are, at 1-4 and while they roam in 1-6.
+2. **Auntie Sein's first balcony line.** Find which item brought the .83 (run `day1b` to that line on the item 3 commit) and why: the director's line of sight (`talk.js clear()`), `bodyBox`, or what a ray meets in the merged town (pages, tiles, the see-through buildings' materials, bounding boxes of welded pieces). Fix the cause. Proof: that line 12 times on the start commit and 12 times here: the same framings in about the same share, her head never over .80.
+3. **The cap is a net, not a tool.** `cap: 90` (73 are outdoors today), so on today's ward nobody in the picture is ever missing; sleeping beyond 40 m stays. Then `same.cjs play` again: the cast and the gang must be the same at every step, 1-6 too; only passers-by may differ. If 1-6 still goes apart because a sleeper is not splashed, let the drops test sleepers by the old rule (on screen, `seen(c)`): a projection for a few people while water flies is nothing.
+4. **Triangles: full people are too dear for what a phone shows** (15,080 + 13,736 for an adult).
+   - The outline hull of a full body is made of the coarse parts (`coarse()`), not the full ones, for everybody but the hero, the gang and whoever talks or is in a story shot. Sheet for the creator and me: three people at 2.5, 4, 6 and 9 m, before | after, at phone size. If an edge shows facets at 2.5 or 4 m, keep the fine hull inside 5 m and say so.
+   - The simple body from 12 m (back at 10.5), the outline gone at the same step. Add 12 m to `people-far.jpg` (full | simple).
+   - Hair: try the full hair at 48 × 32 (cover, spiky) and 36 × 24. Keep it only if the sheet at 2.5 m shows no difference to the eye.
+5. **Draws, for the room the bigger town needs:** every blob shadow of people and pets in one instanced mesh; the simple body's face as colours in the simple mesh (two dark eyes) if the 16 m and 20 m cells of the sheet hold, else leave the face.
+6. `same.cjs`: `LOOK=mean,max` sets the limits of a run, so a pass prints PASS.
+
+**Done when** `budget.cjs` holds p95 ≤ 1,233 draws and ≤ 1.36 M triangles, max ≤ 2,042 and ≤ 2.71 M (put these in `LIMIT`, with the rule in a comment), and prints how far the review's 800 / 1.2 M still is; `same.cjs data` and `play` hold as item 3 says; `matrix`, `first`, `crew`, `mood` (only the failure the start has) and `day1b` (only what item 0 found on main) pass; Results (P1b) at the end of this file say what moved, what differs from this brief and what was not verified.
+
+**Not in this part:** far cells, any position, new places, `docs/TASKS.md`, `?v=` and `sw.js` (bumped at the merge).
