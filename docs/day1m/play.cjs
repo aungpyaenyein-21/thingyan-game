@@ -168,8 +168,8 @@ function helpers({ b, URL, errs, log, ok }) {
     const w = await p.evaluate(() => __pair);
     ok(w.n > 30 && !w.inside && w.lo >= .75 && w.hi <= 1.05, `cat ${tag}: the carry: ${w.n} frames, neither inside a solid (${w.inside}), apart ${w.lo.toFixed(2)}–${w.hi.toFixed(2)} m (gap .9 ± .15)`);
     const L = await p.evaluate(() => __L), st = await p.evaluate(() => ({ step: zone.S().step, got: zone.S().got, m: zone.m2.state() }));
-    const exp = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map(row6);
-    ok(L.length === exp.length && exp.every((e, i) => L[i].who === e[1] && L[i].text === e[2]), `cat ${tag}: rows 1-4, 6-11 verbatim, row 5 never — ${L.length} lines` + (L.length !== exp.length ? ' ' + JSON.stringify(texts(L)) : ''));
+    const exp = [1, 2, 3, 4, 6, 7, 9, 10, 11].map(row6); /* row 8 is a bubble (T26 A4): docs/t26/a.cjs wait */
+    ok(L.length === exp.length && exp.every((e, i) => L[i].who === e[1] && L[i].text === e[2]), `cat ${tag}: rows 1-4, 6, 7, 9-11 verbatim, row 5 never — ${L.length} lines` + (L.length !== exp.length ? ' ' + JSON.stringify(texts(L)) : ''));
     ok(st.step === '1-6' && st.got.includes('speaker') && !st.m.ring && !st.m.prints && !st.m.carry, `cat ${tag}: step ${st.step}, got ${st.got}, nothing of the mission left`);
     await snap('14-done');
     if (!page) await p.close();

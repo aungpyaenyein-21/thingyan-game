@@ -1,7 +1,7 @@
 // yangon/mandat.js — the kids' mandat on the empty lot (SCENARIO v6 §0 "the mandat grows"): every part has a fixed place on
 // the lot, so day after day you watch it fill in. Day 1: floor · cloth · speaker · blossom · lights · flags. Day 2: sign. Day 3: drum + ice.
 // Day 4: the bowl, back on its seat. add(part) lifts a part up into place; drop(part) leaves a mission's haul on the ground
-// by the lot until five o'clock. The seat at the front is a carry.js target (Bwa Bwa sets the bowl there in 1-6, and 4-7).
+// by the lot until 1-9, where the player puts them up one by one (main.js cue 'build'). The seat at the front is a carry.js target (Bwa Bwa sets the bowl there in 1-6, and 4-7).
 // Around it: rules.js's mandat zone (rule 4, no splashing within 2 m).
 import { createRules } from '../rules.js?v=1';
 import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
@@ -60,12 +60,14 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
   { const o = part('bowl'); mesh(new THREE.RingGeometry(.2, .26, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe7a3' }), SX + .9, H + .35, SZ + .62, { ...o, cast: false }); } // day 4: a garland round the seat
 
   // ---------- today's hauls, waiting on the ground at the lot's edge until five o'clock ----------
-  const PX = SX - 2.6, PZ = SZ + 1.6; // the corner by the lane
-  { const o = pile('cloth'); mesh(new THREE.BoxGeometry(.5, .2, .36), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6) }), PX, .1, PZ, o); }
-  { const o = pile('speaker'); for (const dx of [-.22, .22]) W.swap(() => box(.36, .55, .32, '#26222b', PX + .9 + dx, .02, PZ, o), () => hang(o.parent, 'amp', PX + .9 + dx, .02, PZ, { s: .85 })); }
-  { const o = pile('blossom'); W.swap(() => { for (let i = 0; i < 12; i++) mesh(new THREE.SphereGeometry(.06, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', PX + 3.1 + Math.cos(i * .9) * .16, .1 + (i % 4) * .09, PZ + Math.sin(i * .9) * .12, { ...o, cast: false }); }, () => [0, 1, 2, 3, 4].map(i => hang(o.parent, 'padauk_sprig', PX + 2.95 + i * .07, .08 + (i % 3) * .05, PZ + .1 - i * .05, { rz: -1.45, ry: i * .35 - .7 }))[0]); }
-  { const o = pile('flags'); for (let i = 0; i < 7; i++) mesh(new THREE.PlaneGeometry(.17, .2), FLAG[i % 3], PX + 4.2 + i * .06, .12 + i * .01, PZ, { ...o, cast: false }).rotation.x = -1.3; }
-  { const o = pile('lights'); W.swap(() => { for (let i = 0; i < 10; i++) mesh(new THREE.SphereGeometry(.05, 6, 5), i % 2 ? '#ffd23f' : '#ff8ad8', PX + 1.9 + Math.cos(i * .63) * .22, .07, PZ + Math.sin(i * .63) * .22, { ...o, cast: false }); }, () => hang(o.parent, 'coil', PX + 1.9, .02, PZ, { s: 1.35 })); }
+  // T26 B4: each lies in a place of its own round the south and east of the lot, 1.4–2.4 m apart (they were in one row): in 1-9 you go from one to the next and put it up with your own hands
+  const AT = { floor: [SX + 2.85, SZ - .5], cloth: [SX + 3.4, SZ + 2.4], speaker: [SX + 1.1, SZ + 2.35], lights: [SX - .75, SZ + 2.35], blossom: [SX - 2.4, SZ + 1.8], flags: [SX - 3.2, SZ + .5] };
+  { const o = pile('floor'), [x, z] = AT.floor; for (let i = 0; i < 7; i++) { const top = i > 3, c = cyl(.055, .055, 1.9, i % 3 ? BAMBOO : '#b8924a', 0, 0, 0, 6, o); c.rotation.set(Math.PI / 2, 0, i % 2 ? .06 : -.05); c.position.set(x + (top ? i - 5 : i - 1.5) * .13, top ? .17 : .075, z + (i % 3 - 1) * .08); } } // the old bamboo thrown on the lot (DAY1 correction 7): there all day
+  { const o = pile('cloth'); mesh(new THREE.BoxGeometry(.5, .2, .36), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6) }), AT.cloth[0], .1, AT.cloth[1], o); }
+  { const o = pile('speaker'), [x, z] = AT.speaker; for (const dx of [-.22, .22]) W.swap(() => box(.36, .55, .32, '#26222b', x + dx, .02, z, o), () => hang(o.parent, 'amp', x + dx, .02, z, { s: .85 })); }
+  { const o = pile('blossom'), [x, z] = AT.blossom; W.swap(() => { for (let i = 0; i < 12; i++) mesh(new THREE.SphereGeometry(.06, 6, 5), i % 3 ? '#ffc83d' : '#ffe27a', x + Math.cos(i * .9) * .16, .1 + (i % 4) * .09, z + Math.sin(i * .9) * .12, { ...o, cast: false }); }, () => [0, 1, 2, 3, 4].map(i => hang(o.parent, 'padauk_sprig', x - .15 + i * .07, .08 + (i % 3) * .05, z + .1 - i * .05, { rz: -1.45, ry: i * .35 - .7 }))[0]); }
+  { const o = pile('flags'), [x, z] = AT.flags; for (let i = 0; i < 7; i++) mesh(new THREE.PlaneGeometry(.17, .2), FLAG[i % 3], x - .18 + i * .06, .12 + i * .01, z, { ...o, cast: false }).rotation.x = -1.3; }
+  { const o = pile('lights'), [x, z] = AT.lights; W.swap(() => { for (let i = 0; i < 10; i++) mesh(new THREE.SphereGeometry(.05, 6, 5), i % 2 ? '#ffd23f' : '#ff8ad8', x + Math.cos(i * .63) * .22, .07, z + Math.sin(i * .63) * .22, { ...o, cast: false }); }, () => hang(o.parent, 'coil', x, .02, z, { s: 1.35 })); }
 
   // ---------- the bowl's seat: a carry target on the stand ----------
   const socket = new THREE.Object3D(); socket.position.set(SX + .9, H + .34, SZ + .62); root.add(socket);
@@ -77,17 +79,20 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
 
   // ---------- add: up it comes — from below the ground, a little overshoot, settle ----------
   const lifts = []; let lastGlow = -1;
-  function add(k, { instant = false } = {}) {
+  const MID = { cloth: new THREE.Vector3(SX, 1.6, SZ), speaker: new THREE.Vector3(SX, .8, SZ - .6), lights: new THREE.Vector3(SX, 2.8, SZ + .95), blossom: new THREE.Vector3(SX, 2.4, SZ), flags: new THREE.Vector3(SX, 2.7, SZ) }; // the middle of each part, up
+  const pose = (L, t) => { const e = 1 - (1 - t) ** 3, s = .22 + .78 * e, k = 1 - e; L.g.scale.setScalar(s); L.g.position.copy(L.C).multiplyScalar(1 - s).addScaledVector(L.d, k); L.g.position.y += Math.sin(Math.min(1, t * 1.15) * Math.PI) * .55; }; // from its pile, small, in an arc up to its place
+  function add(k, { instant = false, fly = false } = {}) { // fly (T26 B4): from where it lies, not out of the ground
     const g = parts[k]; if (!g) return Promise.resolve();
     if (piles[k]) piles[k].visible = false;
     if (k === 'floor') { W.solid(SX, SZ, 3.3, 2.1); if (!rules.zones.includes(zone)) rules.zones.push(zone); }
     g.visible = true;
     if (instant) { g.position.y = 0; g.scale.setScalar(1); return Promise.resolve(); }
+    if (fly && AT[k] && k !== 'floor') { const C = MID[k], d = new THREE.Vector3(AT[k][0], .2, AT[k][1]).sub(C); const L = { g, t: 0, r: null, C, d }; pose(L, 0); return new Promise(r => { L.r = r; lifts.push(L); }); }
     g.position.y = -1.2; return new Promise(r => lifts.push({ g, t: 0, r }));
   }
   W.tick(dt => {
     for (let i = lifts.length - 1; i >= 0; i--) {
-      const L = lifts[i]; L.t += dt / 1.1; const t = Math.min(1, L.t), e = 1 - (1 - t) ** 3, over = Math.sin(t * Math.PI) * .12;
+      const L = lifts[i]; L.t += dt / 1.1; if (L.C) { if (L.t < 1) { pose(L, L.t); continue; } L.g.position.set(0, 0, 0); L.g.scale.setScalar(1); lifts.splice(i, 1); L.r(); continue; } const t = Math.min(1, L.t), e = 1 - (1 - t) ** 3, over = Math.sin(t * Math.PI) * .12;
       L.g.position.y = -1.2 * (1 - e) + over * (t > .6 ? 1 : 0); L.g.scale.y = .4 + .6 * e;
       if (t >= 1) { L.g.position.y = 0; L.g.scale.y = 1; lifts.splice(i, 1); L.r(); }
     }
@@ -98,7 +103,7 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
     parts, add, has: k => !!parts[k]?.visible && !lifts.some(l => l.g === parts[k]),
     drop: (k, on = true) => { if (piles[k]) piles[k].visible = on; },
     seat, zone, rules, centre: at.clone(), front: new THREE.Vector3(SX, 0, SZ + 1.9),
-    pileAt: new THREE.Vector3(PX + 1, 0, PZ), seatAt: socket.position.clone(), // root sits at the origin
+    pileAt: k => new THREE.Vector3(AT[k][0], 0, AT[k][1]), seatAt: socket.position.clone(), // root sits at the origin
     // rule 4: may you splash here? (only once the floor is up)
     canFire: p => rules.canFire(p),
   };

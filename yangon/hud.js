@@ -3,8 +3,9 @@
 const $ = id => document.getElementById(id);
 
 export function createHud(W) {
-  let talking = null, menuOpen = null, mini = null, scene = false, paperOpen = false, flashes = [];
-  const sync = () => { W.frozen = !!(talking || menuOpen || mini || scene || paperOpen); document.body.classList.toggle('busy', !!(talking || menuOpen || mini || scene)); document.body.classList.toggle('paper', paperOpen); }; // busy: phones tuck the HUD away
+  let talking = null, menuOpen = null, mini = null, scene = false, paperOpen = false, flashes = [], loose = false;
+  const lo = () => loose && !menuOpen && !mini && !paperOpen; // T26 B2, a loose scene (1-1, the friends' coming in 1-2, the first lines of 1-3): lines are up and you can still walk about and splash
+  const sync = () => { const held = !lo() && !!(talking || menuOpen || mini || scene), c = document.body.classList; W.frozen = held || paperOpen; W.looseTalk = lo() && !!talking; c.toggle('busy', held); c.toggle('cine', scene && !lo()); c.toggle('loose', lo() && !!(talking || scene)); c.toggle('paper', paperOpen); }; // busy: phones tuck the HUD away
 
   // phones: tap the little map to open it big (with your bag); ⚙ holds sound / graphics / install / credits
   const stop = e => e.stopPropagation();
@@ -46,22 +47,25 @@ export function createHud(W) {
   });
   const say = lines => new Promise(r => talk(lines, r));
   const tap = () => { if (talking && !finish()) next(); };
+  W.onTap = () => { if (W.looseTalk) tap(); }; // a short tap on the picture moves a loose line on, like anywhere else (a drag walks / turns the view)
   $('dlg').addEventListener('pointerdown', e => { e.stopPropagation(); tap(); });
 
   // ---------- toast + area banner ----------
   let toastT = 0, areaT = 0;
+  const clear = () => { toastT = areaT = 0; $('toast').hidden = true; $('area').classList.remove('on'); }; // T26 B3: nothing of the old place is left on the screen of the new one
   const toast = t => { $('toast').textContent = t; $('toast').hidden = false; toastT = 2.6; };
-  const area = (t, tries = 0) => { /* T23a: not over a time card: wait (real time, ≤ 6 s) until it has faded, then the banner */
+  const area = (t, tries = 0) => { /* T26 B7: a small strip under the goal line for 1.2 s (it was a big banner over the middle) · T23a: not over a time card: wait (real time, ≤ 6 s) until it has gone */
     const card = $('title'); if (card && !card.classList.contains('gone') && tries < 20) { setTimeout(() => area(t, tries + 1), 300); return; }
-    if (card && tries > 0) { setTimeout(() => { $('area').textContent = t; $('area').classList.add('on'); areaT = 2.2; }, 1200); return; } /* (the card's own fade is 1.2 s) */
-    $('area').textContent = t; $('area').classList.add('on'); areaT = 2.2; };
+    const g = $('goal').getBoundingClientRect(), pin = $('pin')?.getBoundingClientRect(), a = $('area'); // right of May Thu's pinned list, when it is there
+    a.style.left = (pin?.width ? pin.right + 8 : g.height ? g.left : 14) + 'px'; a.textContent = t; a.classList.add('on'); areaT = 1.2; };
+  new ResizeObserver(() => { const g = $('goal').getBoundingClientRect(); document.documentElement.style.setProperty('--goalb', (g.height ? g.bottom : 0) + 'px'); }).observe($('goal')); // T26 B7: the list's pin hangs under the goal line, however many lines that has
 
   // ---------- menus: one list of choices; an item's on() returning true keeps the menu open (live previews) ----------
   const later = []; // pictures still to draw, one per frame so nothing stalls
   W.tick(() => { const f = later.shift(); if (f) f(); });
   function menu({ title, items, close = 'ပိတ်မယ်', onClose, side = false }) {
     later.length = 0; // side: dock to the right so you can see yourself (wardrobe)
-    menuOpen = { onClose, forced: close === null, at: performance.now() }; sync(); $('menu').classList.toggle('side', side);
+    menuOpen = { onClose, forced: close === null, at: performance.now() }; sync(); $('menu').classList.toggle('side', side); $('menu').classList.toggle('low', !side && items.length <= 3 && !items.some(i => i.img || i.swatch || i.head)); /* T26 B7: a story's question sits in the lower third: the faces stay in the picture */
     $('mtitle').textContent = title;
     const list = $('mlist'); list.innerHTML = '';
     for (const it of items) {
@@ -83,16 +87,18 @@ export function createHud(W) {
   $('mclose').addEventListener('click', e => { e.stopPropagation(); closeMenu(true); });
 
   // ---------- timing mini-game: tap when the cursor is in the gold band; the band narrows each hit ----------
-  function timing({ title, need = 3, band = .26, speed = 1.6, tighten = .75, faster = 1.25, widen = 1, onHit, onMiss, onDone }) { // T23c: tighten / faster: what a hit does to the band and the speed · widen: what a miss does to the band
-    mini = { need, hits: 0, band, speed, tighten, faster, widen, T: 0, onHit, onMiss, onDone }; sync();
+  function timing({ title, need = 3, band = .26, speed = 1.6, tighten = .75, faster = 1.25, widen = 1, within = 0, resets = 2, hold = 0, onHit, onMiss, onReset, onDone }) { // T23c: tighten / faster: what a hit does to the band and the speed · widen: what a miss does to the band · T26 A3 within: `need` hits inside this many presses, or the count, band and speed start again (onReset; at most `resets` times, then the count just goes on: never stuck) · hold: a miss stops the cursor this long (the branch sways: rushing costs time)
+    mini = { need, hits: 0, band, speed, tighten, faster, widen, within, resets, hold, held: 0, tries: 0, band0: band, speed0: speed, T: 0, onHit, onMiss, onReset, onDone }; sync();
     $('mtitle2').textContent = title; $('mini').hidden = false; drawMini();
   }
   function drawMini() { $('mcount').textContent = `${mm(mini.hits)}/${mm(mini.need)}`; $('mband').style.width = `${mini.band * 100}%`; $('mband').style.left = `${(1 - mini.band) / 2 * 100}%`; }
   const cur = () => (Math.sin(mini.T * mini.speed - Math.PI / 2) + 1) / 2; // T23c: the cursor starts at the left edge, so the press that opened the game can't score
   function snap() {
-    if (mini.T < .3) return; // T23c: that press (or a double tap) is not a try
+    if (mini.T < .3 || mini.held > 0) return; // T23c: that press (or a double tap) is not a try · T26: nor one while the branch sways
     const x = cur();
-    if (Math.abs(x - .5) < mini.band / 2) { mini.hits++; mini.band *= mini.tighten; mini.speed *= mini.faster; mini.onHit?.(); } else { mini.band = Math.min(.8, mini.band * mini.widen); mini.onMiss?.(); }
+    mini.tries++;
+    if (Math.abs(x - .5) < mini.band / 2) { mini.hits++; mini.band *= mini.tighten; mini.speed *= mini.faster; mini.onHit?.(); } else { mini.band = Math.min(.8, mini.band * mini.widen); mini.held = mini.hold; mini.onMiss?.(); }
+    if (mini.within && mini.resets > 0 && mini.hits < mini.need && mini.tries >= mini.within) { Object.assign(mini, { hits: 0, tries: 0, band: mini.band0, speed: mini.speed0, resets: mini.resets - 1 }); mini.onReset?.(); }
     drawMini();
     if (mini.hits >= mini.need) { const f = mini.onDone; mini = null; $('mini').hidden = true; sync(); f?.(); }
   }
@@ -114,7 +120,7 @@ export function createHud(W) {
     if (mini) { snap(); return true; }
     if (paperOpen) { paperClose?.(); return true; } // T23a: E closes May Thu's paper
     if (menuOpen) return true; // menus take clicks / taps
-    if (scene) return true;
+    if (scene) return !lo();
     return false;
   }
   addEventListener('keydown', e => { // T23b: a menu by keyboard — arrows move the focus, Enter presses it (not the Enter that opened the menu: 250 ms)
@@ -126,8 +132,9 @@ export function createHud(W) {
 
   // ---------- minimap: areas + roads painted once, then you and the gold goal dots on top ----------
   let mapBase = null, mapK = 1, B = null;
-  function initMap(areas, roads, bounds) {
-    B = bounds; const c = $('map'), w = c.width, h = c.height; mapK = Math.min(w / (B.x1 - B.x0), h / (B.z1 - B.z0));
+  let names = [], bigBase = null;
+  function initMap(areas, roads, bounds, places = []) { // places: [{ label, x, z }], written on the opened map (T26 B6)
+    B = bounds; names = places; const c = $('map'), w = c.width, h = c.height; mapK = Math.min(w / (B.x1 - B.x0), h / (B.z1 - B.z0));
     mapBase = document.createElement('canvas'); mapBase.width = w; mapBase.height = h; const g = mapBase.getContext('2d');
     g.fillStyle = '#9cc58a'; g.fillRect(0, 0, w, h);
     for (const a of areas) { g.fillStyle = a.c; g.fillRect(...rect(a)); }
@@ -135,11 +142,19 @@ export function createHud(W) {
     g.fillStyle = '#3d2a44'; g.font = `bold ${Math.round(11 * w / 180)}px "Noto Sans Myanmar",Padauk,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const a of areas) if (a.label) g.fillText(a.label, ...pt((a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2));
   }
+  const BIG = 2.6; // the opened map is drawn this much finer, so its names can be read
+  function openMap() { // the same map, finer, with the names on it
+    if (bigBase) return bigBase; const w = Math.round(mapBase.width * BIG), h = Math.round(mapBase.height * BIG); bigBase = document.createElement('canvas'); bigBase.width = w; bigBase.height = h; const g = bigBase.getContext('2d');
+    g.imageSmoothingEnabled = false; g.drawImage(mapBase, 0, 0, w, h); g.font = '27px "Noto Sans Myanmar",Padauk,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(255,246,232,.95)'; g.fillStyle = '#5a3550';
+    for (const n of names) { const [x, y] = pt(n.x, n.z).map(v => v * BIG), half = g.measureText(n.label).width / 2 + 5, X = Math.max(half, Math.min(w - half, x)); g.strokeText(n.label, X, y); g.fillText(n.label, X, y); }
+    return bigBase;
+  }
   const pt = (x, z) => [(x - B.x0) * mapK, (z - B.z0) * mapK];
   const rect = r => [(r.x0 - B.x0) * mapK, (r.z0 - B.z0) * mapK, (r.x1 - r.x0) * mapK, (r.z1 - r.z0) * mapK];
   let mapT = 0;
   function drawMap(player, goals, T) {
-    const c = $('map'), g = c.getContext('2d'); g.drawImage(mapBase, 0, 0);
+    const c = $('map'), g = c.getContext('2d'), big = $('where').classList.contains('big'), base = big ? openMap() : mapBase, k = big ? BIG : 1;
+    if (c.width !== base.width) { c.width = base.width; c.height = base.height; } g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(k, 0, 0, k, 0, 0);
     for (const p of goals) { const [x, y] = pt(p.x, p.z); g.fillStyle = '#f2c14e'; g.strokeStyle = '#5a3550'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 4 + Math.sin(T * 4) * .8, 0, 7); g.fill(); g.stroke(); }
     for (const f of flashes) { const [x, y] = pt(f.x, f.z), k = (T * 2.2) % 1; g.strokeStyle = '#c8553d'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 5 + k * 16, 0, 7); g.stroke(); g.fillStyle = '#c8553d'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
     const [x, y] = pt(player.x, player.z);
@@ -147,20 +162,21 @@ export function createHud(W) {
       const a = Math.atan2(-Math.cos(W.orbit.az), -Math.sin(W.orbit.az)), r = 26; g.fillStyle = 'rgba(255,246,232,.55)';
       g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a - .55, a + .55); g.closePath(); g.fill();
     }
-    g.fillStyle = '#3fd3e0'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill(); g.stroke();
+    g.save(); g.translate(x, y); g.rotate(-W.player.g.rotation.y); g.scale(big ? .8 : 1, big ? .8 : 1); g.fillStyle = '#1fb6c6'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, 8); g.lineTo(6, -6); g.lineTo(0, -3); g.lineTo(-6, -6); g.closePath(); g.stroke(); g.fill(); g.restore(); // you: an arrow the way you face (T26 B6)
   }
 
   W.tick((dt, T) => {
     for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i].t -= dt) <= 0) flashes.splice(i, 1);
-    if (mini) { mini.T += dt; $('mcur').style.left = `${cur() * 100}%`; }
+    if (mini) { if (mini.held > 0) mini.held -= dt; else mini.T += dt; $('mini').classList.toggle('sway', mini.held > 0); $('mcur').style.left = `${cur() * 100}%`; }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').hidden = true;
     if (areaT > 0 && (areaT -= dt) <= 0) $('area').classList.remove('on');
   });
 
   const tool = t => { $('tool').innerHTML = t === 'gun' ? '<i>🔫</i><b>ရေသေနတ်</b><small>R · ပြောင်း</small>' : t === 'balloon' ? '<i>🎈</i><b>ပူဖောင်း</b><small>R · ပြောင်း</small>' : '<i>🪣</i><b>ရေပုံး</b><small>R · ပြောင်း</small>'; $('tool').classList.toggle('gun', t === 'gun' || t === 'balloon'); };
   tool(W.player?.ch.tool ?? 'bucket');
-  return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, menu, closeMenu, timing, fade, paper, flash, cinematic, action, initMap, tool,
+  return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, clear, menu, closeMenu, timing, fade, paper, flash, cinematic, action, initMap, tool,
     map: (p, goals, T, dt) => { if ((mapT -= dt) <= 0 && mapBase) { mapT = .1; drawMap(p, goals, T); } },
+    loose: on => { if (on !== undefined) { loose = !!on; sync(); } return loose; },
     talking: () => !!talking, menuOpen: () => !!menuOpen, mini: () => mini, busy: () => !!(talking || menuOpen || mini || scene || paperOpen) };
 }
 // play(): the "what can I do here" loop both maps share. spots: [{ at() → Vector3, r, label() → text | null, goal() → bool, run() }];
@@ -177,13 +193,13 @@ export function play(W, hud, { spots, goals, areaAt, mapAt }) { // mapAt: where 
       const pp = PP.copy(W.player.g.position).setY(0);
       for (const s of spots) { const l = s.label(); if (!l) continue; const d = s.at().distanceTo(pp) - s.r; if (d >= 0) continue; const score = d - (s.goal() ? 10 : 0); if (score < best) { best = score; here = s; label = l; } }
     }
-    const busy = hud.busy(), ui = `${label}|${busy}`;
+    const busy = hud.busy() && !hud.loose(), ui = `${label}|${busy}`;
     if (ui !== lastUI) { lastUI = ui; PROMPT.hidden = !label; if (label) PTEXT.textContent = label; SPLASH.classList.toggle('act', !!label || busy); SPLASH.innerHTML = label || busy ? '<b>👋</b>လုပ်' : '<b>💦</b>ရေပက်'; }
     const g = goals();
     markers.forEach((m, i) => { const p = g[i]; m.visible = !!p && !busy; if (p) { const k = Math.min(1, W.cam.position.distanceTo(p) / 10); m.scale.setScalar(k); /* close to the camera (a room): no bigger on screen than 10 m away */ m.position.set(p.x, (p.y || 0) + 2.2 + Math.sin(T * 3 + i) * .12 * k, p.z); m.rotation.y = T * 1.5; } });
     hud.map(mapAt?.() ?? W.player.g.position, g, T, dt);
     const a = areaAt(W.player.g.position.x, W.player.g.position.z);
-    if (a && a.name !== lastArea) { if (lastArea) hud.area(a.name); lastArea = a.name; }
+    if (a && a.name !== lastArea) { if (lastArea && !W.quiet) hud.area(a.name); lastArea = a.name; }
   });
   return { here: () => here?.label() };
 }

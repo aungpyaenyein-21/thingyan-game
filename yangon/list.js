@@ -1,7 +1,7 @@
 // yangon/list.js — May Thu's paper (T23a · docs/script/DAY1.md §၃ 「မေသူ့ စာရွက်」): the day's list on a torn notebook page.
 // States: hidden (before 1-2's list) → open (the world stands still: hud.paper) → pinned (a small paper at the screen side, tap to open again).
 // Ticks are not stored: an item is ticked when it is in S.got or S.parts. Tapping an item on the open paper flashes its place on the minimap.
-import { MM } from './set.js?v=41';
+import { MM } from './set.js?v=42';
 
 // the sheet, word for word (DAY1 §၃). id = the part / item it ticks; at = where the minimap flash goes (main.js gives positions); q = 「?」: nobody knows yet
 export const SHEET = {
@@ -15,6 +15,9 @@ export const SHEET = {
     ['drum', 'ရေစည်', '၁ လုံး', '?'], ['ice', 'ရေခဲ', '၁ တုံး', '?']]],
 };
 
+// T26 A2: the four missions' items carry their padauk flowers (S.marks) beside the tick; marks(n, why) pops the three up when a mission ends
+export const ACT_OF = { cloth: '1-4', speaker: '1-5', blossom: '1-6', lights: '1-7' };
+export const flowers = (n, el = document.createElement('span')) => { el.className = 'fl'; el.replaceChildren(...[0, 1, 2].map(i => { const f = document.createElement('i'); f.textContent = '🌼'; if (i >= n) f.className = 'no'; return f; })); el.setAttribute('aria-label', `ပိတောက်ပန်း ${MM(n)}/၃`); return el; };
 export function createList({ S, hud, at = () => null }) {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const paper = el('div', 'panel'); paper.id = 'paper'; paper.hidden = true; paper.setAttribute('role', 'dialog'); paper.setAttribute('aria-label', 'မေသူ့ စာရင်း');
@@ -25,6 +28,7 @@ export function createList({ S, hud, at = () => null }) {
   const li = (id, name, qty, who, later) => {
     const q = who === '?', r = el('li', (later ? 'later ' : '') + (q ? 'q' : '')); r.dataset.id = id; r.tabIndex = 0; r.setAttribute('role', 'button');
     const num = ++n; r.append(el('b', '', MM(num) + '။ '), name + ' ', el('i', '', qty), ' — ' + who, el('u', 'tick', '✓')); rows.set(id, r);
+    if (ACT_OF[id]) { r.classList.add('m'); r.append(el('s', 'fl')); }
     const go = () => pick(id); r.addEventListener('click', e => { e.stopPropagation(); go(); }); r.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     return r;
   };
@@ -41,7 +45,7 @@ export function createList({ S, hud, at = () => null }) {
   const done = id => S.got.includes(id) || S.parts.includes(id);
   const TODAY = ['cloth', 'speaker', 'blossom', 'lights', 'flags', 'floor'];
   function refresh(newId) {
-    let k = 0; for (const id of TODAY) { const d = done(id), r = rows.get(id); r.classList.toggle('done', d); if (d) k++; if (d && id === newId) { const t = r.querySelector('.tick'); t.classList.remove('new'); void t.offsetWidth; t.classList.add('new'); } }
+    let k = 0; for (const id of TODAY) { const d = done(id), r = rows.get(id), m = S.marks?.[ACT_OF[id]]; r.classList.toggle('done', d); if (d) k++; if (ACT_OF[id]) { const f = r.querySelector('.fl'); f.hidden = !m; if (m) flowers(m, f); } if (d && id === newId) { const t = r.querySelector('.tick'); t.classList.remove('new'); void t.offsetWidth; t.classList.add('new'); } }
     count.textContent = `${MM(k)}/${MM(TODAY.length)}`; pin.hidden = !S.listed || isOpen; return k;
   }
   function pick(id) { const p = at(id); if (rows.get(id)?.classList.contains('q') || !p) { const r = rows.get(id); r?.classList.add('shake'); setTimeout(() => r?.classList.remove('shake'), 500); return; } hud.flash(p, 2.5); }
@@ -51,6 +55,12 @@ export function createList({ S, hud, at = () => null }) {
   paper.addEventListener('pointerdown', e => { if (e.target === paper) close(); });
   pin.addEventListener('click', e => { e.stopPropagation(); open(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && isOpen) close(); });
+  let card = null, cardT = 0;
+  function marks(n, why = '') { // three flowers pop in (≤ 1.5 s), the reason under them; it goes by itself, no tap
+    if (!card) { card = el('div', 'panel'); card.id = 'marks'; card.setAttribute('role', 'status'); document.body.append(card); }
+    card.replaceChildren(flowers(n), el('p', '', why)); card.hidden = false; card.classList.remove('go'); void card.offsetWidth; card.classList.add('go');
+    clearTimeout(cardT); cardT = setTimeout(() => { card.hidden = true; }, 3600); refresh();
+  }
   refresh();
-  return { open, close, refresh, tick(id) { refresh(id); pin.classList.add('wiggle'); setTimeout(() => pin.classList.remove('wiggle'), 1000); }, pick, get isOpen() { return isOpen; }, el: { paper, pin } };
+  return { open, close, refresh, marks, tick(id) { refresh(id); pin.classList.add('wiggle'); setTimeout(() => pin.classList.remove('wiggle'), 1000); }, pick, get isOpen() { return isOpen; }, el: { paper, pin } };
 }

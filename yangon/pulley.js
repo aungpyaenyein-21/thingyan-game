@@ -4,7 +4,7 @@
 const $ = (t, cls, html = '') => { const e = document.createElement(t); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 
-const FLOOR = 1, TOP = 4.35, RISE = .17;  // floors (world units of this little scene), where she stands, how fast it comes up (/s)
+const FLOOR = 1, TOP = 4.35, RISE = { normal: .20, easy: .13 }, STALL = 1.8;  // floors (world units of this little scene), where she stands, how fast it comes up (/s) by level (T26 A3), how long a knock holds it
 // what's in the way, floor by floor: x0..x1 across the facade (0 = left edge, 1 = right), y its height
 const STUFF = [ // spaced so there's always room to swing across between one and the next
   { k: 'pot', x0: .55, x1: .85, y: .8 }, { k: 'line', x0: 0, x1: .5, y: 1.45 },
@@ -27,8 +27,9 @@ const CSS = `#pulley{position:fixed;inset:0;z-index:7;display:flex;flex-directio
 #pulley .kb{display:block;font-size:13px;opacity:.6}
 #pulley .side.wait{animation:pwait .9s ease-in-out infinite alternate} @keyframes pwait{to{background:#f2c14e;transform:scale(1.06)}} @media (pointer:coarse){#pulley .kb{display:none}}`;
 
-// opts: { onDone(eggs), sound } — returns { close, auto, eggs, done, state } (auto: tests steer it perfectly). Still until the first press (T23b).
-export function pulley({ onDone, sound } = {}) {
+// opts: { onDone(eggs, secs), sound, easy } — returns { close, auto, eggs, done, state } (auto: tests steer it perfectly). Still until the first press (T23b).
+// T26 A3: easy = slower, no wind, a knock breaks one egg; on both levels a knock holds the bucket STALL s (careless costs time too)
+export function pulley({ onDone, sound, easy = false } = {}) {
   if (!document.getElementById('pulleyCss')) { const s = $('style'); s.id = 'pulleyCss'; s.textContent = CSS; document.head.appendChild(s); }
   const root = $('div'); root.id = 'pulley';
   const cv = $('canvas'), hud = $('div', 'hud'), msg = $('div', 'msg off'), pads = $('div', 'pads');
@@ -38,7 +39,7 @@ export function pulley({ onDone, sound } = {}) {
   pads.append(L, mid, R); root.append(cv, hud, msg, pads); document.body.appendChild(root);
   const g = cv.getContext('2d');
 
-  let y = .25, x = .4, started = false, vx = 0, swing = 0, sv = 0, wind = 0, windT = 3, eggs = 10, cool = 0, msgT = 0, done = false, auto = false, T = 0, raf = 0, last = performance.now();
+  let y = .25, x = .4, started = false, vx = 0, swing = 0, sv = 0, wind = 0, windT = 3, stall = 0, eggs = 10, cool = 0, msgT = 0, done = false, auto = false, T = 0, raf = 0, last = performance.now();
   const hold = { l: false, r: false }, hit = new Set(); // hit: each thing knocks the bucket once
   const say = (t, s = 1.8) => { msg.textContent = t; msg.classList.remove('off'); msgT = s; };
   say('◀ ▶ နှိပ်ပြီး ရှောင်ပေး — ကြက်ဥ မကွဲစေနဲ့ 🥚', 1e9);
@@ -92,16 +93,16 @@ export function pulley({ onDone, sound } = {}) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
     if (auto) go();
     if (!done && started) {
-      if ((windT -= dt) < 0) { windT = 2.5 + Math.random() * 2.5; wind = (Math.random() - .5) * .5; if (Math.abs(wind) > .15) say(wind > 0 ? 'လေတိုက်လာပြီ ➡' : '⬅ လေတိုက်လာပြီ', 1.2); }
+      if (!easy && (windT -= dt) < 0) { windT = 2.5 + Math.random() * 2.5; wind = (Math.random() - .5) * .5; if (Math.abs(wind) > .15) say(wind > 0 ? 'လေတိုက်လာပြီ ➡' : '⬅ လေတိုက်လာပြီ', 1.2); }
       const want = auto ? autoSteer() : (hold.r ? 1 : 0) - (hold.l ? 1 : 0);
       vx += (want * 1.6 + wind - vx * 2.2) * dt; x = Math.min(.94, Math.max(.06, x + vx * dt));
       sv += (-swing * 9 - sv * 1.5 + (want * -.6 + wind) * 1.5) * dt; swing = Math.max(-.6, Math.min(.6, swing + sv * dt)); // the bucket sways behind your pull
-      y += RISE * dt; cool = Math.max(0, cool - dt);
+      if (stall > 0) stall -= dt; else y += RISE[easy ? 'easy' : 'normal'] * dt; cool = Math.max(0, cool - dt);
       { const b = hitBox(), bx = x + swing * .04;
         for (const s of STUFF) { const [d0, d1] = BAND[s.k], sy0 = s.y + d0, sy1 = s.y + d1; if (!hit.has(s) && b.y1 > sy0 && b.y0 < sy1 && bx + .06 > s.x0 && bx - .06 < s.x1) {
-          hit.add(s); cool = 1; const lost = s.k === 'wire' ? 1 : 2; eggs = Math.max(0, eggs - lost); vx = (s.x0 > 1 - s.x1 ? -1 : 1) * .5; sv += 3; // knocked towards the open side
+          hit.add(s); cool = 1; stall = STALL; const lost = easy || s.k === 'wire' ? 1 : 2; eggs = Math.max(0, eggs - lost); vx = (s.x0 > 1 - s.x1 ? -1 : 1) * .5; sv += 3; // knocked towards the open side
           say(eggs ? `ဒုံး! ကြက်ဥ ${MM(lost)} လုံး ကွဲသွားပြီ 🥚` : 'ကြက်ဥတွေ အကုန် ကွဲကုန်ပြီ… 😅'); sound?.fx?.('hit'); break; } } }
-      if (y >= TOP - .1) { done = true; say(eggs >= 10 ? 'ရောက်ပြီ! ကြက်ဥတွေ မကွဲဘူး ✨' : 'ရောက်ပြီ!', 1.6); setTimeout(() => { close(); onDone?.(eggs); }, 1300); }
+      if (y >= TOP - .1) { done = true; say(eggs >= 10 ? 'ရောက်ပြီ! ကြက်ဥတွေ မကွဲဘူး ✨' : 'ရောက်ပြီ!', 1.6); setTimeout(() => { close(); onDone?.(eggs, T); }, 1300); }
     }
     hud.textContent = `🥚 ×${MM(eggs)}`;
     if (msgT > 0 && (msgT -= dt) <= 0) msg.classList.add('off');
@@ -113,5 +114,5 @@ export function pulley({ onDone, sound } = {}) {
   }
   raf = requestAnimationFrame(frame);
   function close() { cancelAnimationFrame(raf); removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true); removeEventListener('blur', blur); removeEventListener('resize', size); root.remove(); }
-  return { close, auto: () => { auto = true; }, eggs: () => eggs, done: () => done, state: () => ({ x, y, swing, eggs, started, hold: { ...hold } }) };
+  return { close, auto: () => { auto = true; }, eggs: () => eggs, done: () => done, state: () => ({ x, y, swing, eggs, started, T, stall, hold: { ...hold }, next: STUFF.find(s => s.y + BAND[s.k][1] > y - .07) ?? null }) };
 }

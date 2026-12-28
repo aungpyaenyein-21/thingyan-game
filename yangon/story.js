@@ -11,7 +11,7 @@
 // its own file (1-4 m1.js · 1-5 m2.js · 1-6 padauk.js · 1-7 m3.js); T23c removed T23a's stand-ins (stubs.js).
 // Each line waits for the player (E / tap) — T16. ?autotalk brings back the timer.
 
-import { clusters } from './hud.js?v=12';
+import { clusters, mm } from './hud.js?v=13';
 
 export const NAMES = { hero: '{name}', mom: 'အမေ', bwabwa: 'ဘွားဘွား', ngazwe: 'ငဇွဲ', maythu: 'မေသူ', phoekyaw: 'ဖိုးကျော်', chocho: 'ချိုချို',
   sayagyi: 'ဆရာကြီး', kozaw: 'ကိုဇော်', auntsein: 'အန်တီစိန်', ubatin: 'ဦးဘတင်', vendor: 'ဟင်းသီးဟင်းရွက်သည်', htoohtoo: 'ထူးထူး', umyint: 'ဦးမြင့်', grocer: 'ကုန်စုံဆိုင် ဦးလေး' };
@@ -19,8 +19,8 @@ export const NAMES = { hero: '{name}', mom: 'အမေ', bwabwa: 'ဘွား�
 // the goal line by name (cue 'goal:<name>'): between activities it is the next item on May Thu's list (DAY1 「ရည်မှန်းချက်」)
 export const GOALS = { build: 'ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်', bowl: 'ဖလား — အိမ်ရှေ့ ဝါးခုံပေါ်က ယူ',
   'list.4': 'မေသူ့ စာရင်း — ပိတ်စ (အန်တီစိန်)', 'list.5': 'မေသူ့ စာရင်း — အသံချဲ့စက် (ဦးဘတင်)', 'list.6': 'မေသူ့ စာရင်း — ပိတောက်ပန်း (မူလတန်းကျောင်း)',
-  'list.7': 'မေသူ့ စာရင်း — မီးကြိုး (ကိုဇော်)', 'list.8': 'မေသူ့ စာရင်း — စက္ကူအလံ (ကုန်စုံဆိုင်)', 'list.9': 'မေသူ့ စာရင်း — ကြမ်းပြင် (ကွက်လပ်က ဝါးတွေ → ဆောက်)',
-  bowlspot: 'ဖလား — ချထားခဲ့တဲ့ နေရာ', chase: 'ဟို ကလေး — လိုက်', nobody: 'ဖလား… ဘယ်သူမှ မပြောရ' };
+  'list.7': 'မေသူ့ စာရင်း — မီးကြိုး (ကိုဇော်)', 'list.8': 'မေသူ့ စာရင်း — စက္ကူအလံ (ကုန်စုံဆိုင်)', 'list.9': 'ကွက်လပ် — မဏ္ဍပ် ဆောက်ဖို့ ပြန်သွား',
+  wait: { ngazwe: 'အိမ်ရှေ့မှာ — ငဇွဲကို စောင့်', maythu: 'အိမ်ရှေ့မှာ — မေသူနဲ့ ချိုချိုကို စောင့်', phoekyaw: 'အိမ်ရှေ့မှာ — ဖိုးကျော်ကို စောင့်' }, build9: n => `မဏ္ဍပ် ဆောက် — ${mm(n)}/၆`, bowlspot: 'ဖလား — ချထားခဲ့တဲ့ နေရာ', chase: 'ဟို ကလေး — လမ်းအတိုင်း လိုက်ပြေး', nobody: 'အိမ် — ပြန်ဝင်' };
 
 export const SCENES = {
   // pro: the Prologue — morning at the house front, the bowl on the bamboo bench, Bwa Bwa polishes it and goes in. No lines (a tap skips).
@@ -231,24 +231,26 @@ export const SCENES = {
     ],
   }, then: '1-9' },
   '1-9': { when: 'day', hour: 16, lines: [
-    ['maythu', 'ခြောက်ခု — ပြည့်ပြီ။ ဆောက်ရမယ်။', { act: 'closebook' }],
-    ['hero', 'ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်!', { face: 'joy', act: 'cheer' }],
+    ['maythu', 'ခြောက်ခု — ပြည့်ပြီ။ ဆောက်ရမယ်။', { act: 'closebook', shot: 'lot' }],
+    ['hero', 'ငါတို့ ဘာသာ ငါတို့ ဆောက်မယ်!', { face: 'joy', act: 'cheer', shot: 'lot' }],
     [null, null, { cue: 'setdown' }],
+    [null, null, { cue: 'build' }], // T26 B4: the player puts the six things up, one by one (a FREE cue)
+    [null, null, { cue: 'holdMandat' }],
     [null, null, { cue: 'cardHour' }],
     [null, null, { cue: 'thura' }],
     [null, null, { cue: 'fiveSplash' }],
     [null, null, { cue: 'whistle' }],
     ['sayagyi', 'ဟွန်း… မဆိုးဘူး။', { shot: 'close' }],
     [null, null, { cue: 'longBell' }],
-    ['ngazwe', '「မဆိုးဘူး」 တဲ့ကွာ။', { to: 'hero', face: 'pout' }],
-    ['chocho', 'ချိုချို သိတယ်၊ ဘိုးဘိုး 「မဆိုးဘူး」 ဆိုရင် အရမ်းကောင်းတာ။', { to: 'ngazwe', face: 'sly' }],
+    ['ngazwe', '「မဆိုးဘူး」 တဲ့ကွာ။', { to: 'hero', face: 'pout', shot: 'lot' }],
+    ['chocho', 'ချိုချို သိတယ်၊ ဘိုးဘိုး 「မဆိုးဘူး」 ဆိုရင် အရမ်းကောင်းတာ။', { to: 'ngazwe', face: 'sly', shot: 'lot' }],
     [null, null, { cue: 'sayaLeave' }],
   ], then: '1-10' },
   '1-10': { when: 'five', hour: 17, lines: [
-    ['hero', 'ငဇွဲ၊ ဖလား ပြန်ပေး။ အိမ်ရှေ့ ပြန်ထားရမယ်။', { to: 'ngazwe' }],
+    ['hero', 'ငဇွဲ၊ ဖလား ပြန်ပေး။ အိမ်ရှေ့ ပြန်ထားရမယ်။', { to: 'ngazwe', shot: 'lot' }],
     [null, null, { cue: 'patdown' }],
     [null, null, { cue: 'pointSet' }],
-    ['ngazwe', '…ဟိုမှာ ချထားခဲ့တာ။', { to: 'hero', face: 'lie', act: 'point' }],
+    ['ngazwe', '…ဟိုမှာ ချထားခဲ့တာ။', { to: 'hero', face: 'lie', act: 'point', shot: 'lot' }],
     [null, null, { cue: 'goal:bowlspot' }],
     [null, null, { cue: 'checkBowl' }],
     [null, null, { cue: 'startle' }],
@@ -283,6 +285,7 @@ export const SCENES = {
   }, then: 'done' },  // stepping out of Mum's range (day 2+)
   out: { lines: [['mom', '{name}!', { voice: true }]] },
 };
+{ const L = SCENES['1-9'].lines; SCENES['1-9'].beats = { again: L.slice(L.findIndex(l => l[2]?.cue === 'build')) }; } // T26 B4: a reload with the mandat half up: straight on with it
 // 1-11's two answers (hud.menu): 「ပျော်တယ်」 / 「…」 — then Bwa Bwa says 「အင်း」 either way
 export const NIGHT = [['yes', 'ပျော်တယ်'], ['dots', '…']];
 
@@ -291,7 +294,7 @@ export const NIGHT = [['yes', 'ပျော်တယ်'], ['dots', '…']];
 export const hold = text => { const n = clusters(text).length; return Math.min(8, n / 28 + Math.max(1.6, n * .06)); };
 export const budget = (id, beat) => { const sc = SCENES[id], ls = (beat ? sc.beats[beat] : sc.lines) ?? []; return ls.reduce((s, [, t]) => s + (t ? hold(t) : 0), 0); }; // reading time only (cues add their own)
 
-const FREE = new Set(['checkBowl', 'chase', 'followHtoo']); // cues that hand the player the controls until they finish (the 1-10 walk to the spot and the chase)
+const FREE = new Set(['checkBowl', 'chase', 'followHtoo', 'build', 'ngazwe', 'maythuchocho', 'bike']); // cues that hand the player the controls until they finish (the 1-10 walk to the spot and the chase)
 const ALL = ['hero', 'mom', 'bwabwa', 'ngazwe', 'maythu', 'chocho', 'phoekyaw']; // mood: { all: … }
 const EMOTE = { shock: 'bang', joy: 'heart', worry: 'drop', lie: 'dots', sly: 'dots', mad: 'bang', pout: 'dots', wet: 'drop', cry: 'drop' };
 

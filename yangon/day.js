@@ -2,7 +2,7 @@
 // five o'clock at the mandat → night at home with one question. This file owns the parts every day shares: the phase
 // (and its light), the range Mum allows today, the goal line on the HUD, the 「ရက် N」 title and the end-of-day card, and
 // the ?day=&step= debug start. What happens in each scene is story.js (lines) and main.js (play).
-import { MM } from './set.js?v=41';
+import { MM } from './set.js?v=42';
 
 // W.setTime (world.js): −1 early morning · 0 midday · .6 the golden five o'clock · 1.7 night. T23a: the sky follows the clock (skyOf).
 export const PHASES = { morning: -.85, day: 0, five: .6, night: 1.7 };
@@ -43,7 +43,8 @@ const $ = id => document.getElementById(id);
 const inside = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 
 // hud: yangon/hud.js · S: the save · opts.out(): Mum's call when you step out of range (main.js says the line)
-export function createDay(W, hud, S, { out = () => {}, busy = () => false } = {}) {
+export function createDay(W, hud, S, opts = {}) {
+  const { out = () => {}, busy = () => false } = opts;
   const { THREE } = W;
   let at = null, poly = RANGES[S.day] ?? null, watching = false, steer = null, outFn = null, skyTo = null, skyNow = 0, hour = null;
   const last = new THREE.Vector3(), mid = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -78,7 +79,19 @@ export function createDay(W, hud, S, { out = () => {}, busy = () => false } = {}
     t.innerHTML = ''; t.append(a); const s = document.createElement('small'); s.textContent = b; t.append(s);
     t.classList.remove('gone'); return new Promise(r => setTimeout(() => { t.classList.add('gone'); r(); }, ms));
   }
-  function card(head, body = '') { $('ehead').textContent = head; $('ebody').textContent = body; $('end').hidden = false; }
+  let onCard = null; // T26 A5: main.js fills the rest of the end card (the page, the picture, the marbles, the replays)
+  function card(head, body = '') { $('ehead').textContent = head; $('ebody').textContent = body; onCard?.(); $('end').hidden = false; }
+  // T26 A5: the finished pandal for the end card — the canvas read in a frame callback queued after the world's own, so right after its draw (no preserveDrawingBuffer);
+  // a blank read (the order missed) tries the next frame, five at most · stored ≤ 60 KB (a jpeg data URL) in the save · silent if it fails
+  const photo = { take: (tries = 5) => new Promise(res => requestAnimationFrame(() => {
+    try {
+      const c = [...document.body.children].find(e => e.tagName === 'CANVAS'), w = 360, h = Math.round(w * c.height / c.width), o = document.createElement('canvas'); o.width = w; o.height = h;
+      const g = o.getContext('2d'); g.drawImage(c, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data; let lit = 0; for (let i = 0; i < px.length; i += 4 * 97) lit += px[i] + px[i + 1] + px[i + 2] > 30;
+      if (lit < 20) { if (tries > 1) return photo.take(tries - 1).then(res); return res(''); }
+      let q = .75, u = o.toDataURL('image/jpeg', q); while (u.length > 80000 && q > .3) u = o.toDataURL('image/jpeg', q -= .1); /* (80 000 base64 characters ≈ 60 KB) */
+      S.photo = u; opts.save?.(); res(u);
+    } catch (e) { res(''); }
+  })) };
 
   // ---------- range: step out and Mum calls your name, and you walk yourself back 2 m (no teleport) ----------
   function walkTo(to, done) { // the player walks there on their own (a cutscene); the world's input can't turn the walk off meanwhile
@@ -104,7 +117,7 @@ export function createDay(W, hud, S, { out = () => {}, busy = () => false } = {}
   });
 
   return {
-    hourName, get at() { return at; }, get hour() { return hour; }, get sky() { return skyNow; }, phase, clock, timecard, goal, title, card, walkTo,
+    hourName, get at() { return at; }, get hour() { return hour; }, get sky() { return skyNow; }, phase, clock, timecard, goal, title, card, walkTo, photo, set onCard(f) { onCard = f; },
     get steering() { return !!steer; },
     range: { get poly() { return poly; }, set(p, o = {}) { poly = p; outFn = o.out ?? null; }, watch(on) { watching = on; }, inside: (x, z) => !poly || inside(poly, x, z) },
   };

@@ -44,9 +44,9 @@
   @media (prefers-reduced-motion:reduce){#dlg.ready small{animation:none;opacity:.9}}
   #dlg.say #dtext{font-style:italic;opacity:.85}
   #toast{left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 18px;font-size:16px;background:var(--gold);z-index:4}
-  #area{left:50%;top:32%;transform:translate(-50%,-50%);padding:10px 26px;font-size:22px;opacity:0;transition:opacity .5s;pointer-events:none;background:rgba(90,53,80,.82);color:#fff6ea}
-  #area.on{opacity:1}
-  #title{left:50%;top:38%;transform:translate(-50%,-50%);padding:14px 28px;text-align:center;font-size:24px;line-height:1.6;pointer-events:none;transition:opacity 1.2s}
+  #area{left:14px;top:calc(var(--goalb,6px) + 8px);padding:2px 12px;font-size:13px;line-height:1.7;opacity:0;transition:opacity .25s;pointer-events:none;border-radius:10px} /* T26 B7: a strip under the goal line (hud.js area() places it) */
+  #area.on{opacity:1} body:is(.busy,.cine) #area{opacity:0} body:is(.busy,.loose) #hint{visibility:hidden}
+  #title{left:50%;top:38%;transform:translate(-50%,-50%);padding:14px 28px;text-align:center;font-size:24px;line-height:1.6;pointer-events:none;transition:opacity .3s}
   #title.gone{opacity:0}
   #title small{display:block;font-size:14px;opacity:.7}
   #menu{left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));max-height:calc(100% - 120px);overflow:auto;box-sizing:border-box;padding:14px 16px;z-index:4}
@@ -71,9 +71,14 @@
   @media (max-width:640px){#menu.side{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));right:16px;max-height:52%}}
   #mlist button:disabled{cursor:default;opacity:.55}
   #mlist button:focus-visible,#mclose:focus-visible,#end button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+  #menu.low{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(560px,calc(100% - 32px));padding:10px 14px} /* T26 B7: a story's question, in the lower third */
+  #menu.low:not([hidden]){display:flex;flex-wrap:wrap;gap:8px} #menu.low #mtitle{flex-basis:100%;margin:0} #menu.low #mlist{flex:1 1 60%;flex-wrap:nowrap} #menu.low #mlist button{flex:1 1 0;justify-content:center;min-height:44px}
+  #menu.low #mclose{flex:0 1 28%;margin-top:0;min-height:44px}
+  #where.big #map{width:320px;height:263px} /* T26 B6: a click opens it on a desktop too */ #where{cursor:pointer} body:has(#where.big) #goal{max-width:calc(100% - 340px)}
   #mclose{margin-top:10px;justify-content:center;background:var(--ink);color:#fff6ea;border-color:var(--ink)}
   #mini{left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:10px 16px 12px;cursor:pointer;text-align:center;font-size:15px;z-index:4}
   #mini small{display:block;font-size:12px;opacity:.65;margin-top:6px}
+  #mini.sway #mbar{animation:shk .4s 2} /* T26: a miss sways the branch, the cursor waits */
   #mbar{position:relative;height:18px;margin-top:8px;border-radius:9px;background:var(--line);overflow:hidden}
   #mband{position:absolute;top:0;bottom:0;background:var(--gold)}
   #mcur{position:absolute;top:-2px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:var(--accent)}
@@ -90,6 +95,19 @@
   #confirm button.alt,#pick button.alt{background:#fff;color:var(--ink);border:2px solid var(--line)}
   #pick button.on{box-shadow:0 0 0 2px var(--accent)}
   #end button.alt{background:#fff;color:var(--ink);border:2px solid var(--line)}
+  /* T26 A5: the end card — the pandal's picture and the marbles on the left, May Thu's page on the right; 「တစ်ခု ပြန်ကစားမယ်」 turns the four missions on the page into buttons */
+  #end:has(#eday:not([hidden])){width:min(600px,calc(100% - 32px))}
+  #end .two{display:grid;grid-template-columns:1fr 1fr;gap:8px} #end .two button[hidden]{display:none} #end .two:has(button[hidden]){grid-template-columns:1fr}
+  #eday{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start;margin:6px 0 2px;text-align:left}
+  #ephoto{margin:0;padding:6px 6px 2px;background:#fff;border-radius:4px;box-shadow:0 3px 0 rgba(90,53,80,.15);transform:rotate(-1.5deg)}
+  #ephoto img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:2px} #ephoto:has(img[hidden])::before{content:"🏮";display:grid;place-items:center;aspect-ratio:16/9;font-size:40px;background:#fde9cf;border-radius:2px}
+  #ephoto figcaption{font-size:14px;text-align:center}
+  #epage{padding:6px 10px 6px 30px;border-radius:3px 5px 4px 6px;background:#fbf6ea repeating-linear-gradient(transparent 0 25px,rgba(122,143,208,.32) 25px 26px);color:#3d3a63;position:relative;transform:rotate(.6deg)}
+  #epage::before{content:"";position:absolute;left:22px;top:0;bottom:0;width:2px;background:rgba(200,85,61,.55)}
+  #end #epage>*{display:flex;align-items:center;gap:4px;width:100%;margin:0;padding:0;min-height:26px;border:0;background:none;color:inherit;font:inherit;font-size:15px;line-height:26px;text-align:left;box-shadow:none;cursor:default}
+  #epage .fl{margin-left:auto;font-size:13px;letter-spacing:-1px} #epage u{width:18px;text-decoration:none;color:var(--accent);font-weight:bold;text-align:right} #epage li:not(:has(.fl)) u{margin-left:auto}
+  #end.pick #epage>button{padding:0 6px;width:calc(100% + 12px);cursor:pointer;border-radius:8px;outline:2px dashed var(--accent);outline-offset:-1px;margin:2px 0 2px -6px;background:#fff8ef} #end.pick #epage>button:hover,#end.pick #epage>button:focus-visible{background:#ffe7cf}
+  #end.pick #epage li{opacity:.35}
   #splash{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;border:0;
     background:#7ec8e3;color:#fff;font:inherit;font-size:15px;box-shadow:0 4px 0 #4f9fbd;display:none}
   #splash.act{background:#f2a65a;box-shadow:0 4px 0 #c97f3a}
@@ -97,20 +115,40 @@
   #turn{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));display:flex;gap:8px} /* T2: turn the view 45° (also Z / C, a sideways drag on the right half, right mouse drag) */
   #turn button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,246,232,.92);color:#5a3550;font:inherit;font-size:22px;line-height:1;box-shadow:0 3px 0 #e9c9a8;cursor:pointer;touch-action:manipulation}
   #tool{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));min-width:84px;padding:6px 10px;border:0;border-radius:14px;background:#4fb3d9;color:#fff;font:inherit;font-size:13px;line-height:1.3;box-shadow:0 3px 0 #2f8ab0;cursor:pointer}
-  #snd{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));min-width:84px;padding:5px 10px;border:0;border-radius:14px;background:#b39bd1;color:#fff;font:inherit;font-size:12px;box-shadow:0 3px 0 #8a74a8;cursor:pointer} #snd.off{background:#8f8794;box-shadow:0 3px 0 #6b6470}
-  @media (pointer:coarse){#snd{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
-  #cred{position:fixed;z-index:3;right:calc(108px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));padding:5px 9px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:11px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer}
   #inst,#upd{position:fixed;z-index:5;max-width:calc(100vw - 200px);text-align:left;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(62px + env(safe-area-inset-bottom,0px));padding:6px 12px;border:0;border-radius:14px;background:#fff6ea;color:#5a3550;font:inherit;font-size:13px;box-shadow:0 3px 0 #d9c9b8;cursor:pointer}
   #upd{bottom:calc(106px + env(safe-area-inset-bottom,0px));background:#f2c14e;box-shadow:0 3px 0 #c99a2e}
   @media (pointer:coarse){#inst{bottom:calc(18px + env(safe-area-inset-bottom,0px))}#upd{bottom:calc(62px + env(safe-area-inset-bottom,0px))}}
-  :is(#dlg,#menu,#mini,#end):not([hidden])~:is(#upd,#opts>#inst){display:none}
-  #opt{display:none} #opts{display:contents}
-  #redo,#scn{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));min-width:84px;min-height:32px;padding:5px 10px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:12px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap}
-  #mdl,#mdr{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));min-height:40px;padding:5px 12px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:12px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap} #mdr{right:calc(190px + env(safe-area-inset-right,0px))} #mdr[hidden]{display:none}
-  #redo,#scn{bottom:calc(156px + env(safe-area-inset-bottom,0px))} #redo{right:calc(122px + env(safe-area-inset-right,0px))} /* desktop: one row between the sound/credit row and the turn buttons */
-  #gfx{position:fixed;z-index:3;right:calc(164px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));padding:5px 9px;border:0;border-radius:12px;background:#fff6ea;color:#5a3550;font:inherit;font-size:11px;box-shadow:0 2px 0 #d9c9b8;cursor:pointer;white-space:nowrap}
-  @media (pointer:coarse){#gfx{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
-  @media (pointer:coarse){#cred{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
+  :is(#dlg,#menu,#mini,#end):not([hidden])~#upd{display:none}
+  /* T26 A7: ⚙ opens one card (the game stands still under it): sound, picture, level, controls, credits, restart; the scene and model pickers only with ?debug */
+  #opt{position:fixed;z-index:4;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--paper);color:var(--ink);font-size:22px;line-height:42px;box-shadow:0 3px 0 rgba(90,53,80,.18);cursor:pointer}
+  #cfg,#ctls{left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(400px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:14px 18px 16px;line-height:1.6;box-shadow:0 3px 0 rgba(90,53,80,.18),0 0 0 100vmax rgba(58,33,64,.32)}
+  #cfg h3,#ctls h3{margin:0 0 6px;font-size:18px;font-weight:normal;text-align:center}
+  #cfg .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border-top:1px dashed var(--line)}
+  #cfg .row>span{font-size:15px;white-space:nowrap}
+  #cfg input[type=range]{flex:1;max-width:190px;height:28px;accent-color:var(--accent);cursor:pointer}
+  #cfg button,#ctls button{font:inherit;font-size:14px;min-height:38px;padding:5px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+  #cfg .seg{display:flex;gap:6px} #cfg .seg button{padding:5px 9px}
+  #cfg .seg button.on{border-color:var(--accent);background:#fff1e6;box-shadow:0 0 0 2px var(--accent)}
+  #cfg .two{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px;border-top:1px dashed var(--line)}
+  #cfg .two button{width:100%}
+  #cfg .go,#ctls .go{display:block;width:100%;margin-top:10px;border:0;background:var(--ink);color:#fff6ea}
+  #cfg .dbg{margin-top:8px;padding:6px 8px;border-radius:10px;background:rgba(90,53,80,.07);font-size:12px} #cfg .dbg>b{display:block;font-weight:normal;opacity:.6}
+  #cfg .dbg button{font-size:12px;min-height:32px;margin:2px 2px 0 0}
+  #cfg small{display:block;font-size:11px;opacity:.6;text-align:right;margin-top:-4px}
+  #ctls dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:4px 0 0;font-size:14px} #ctls dt{white-space:nowrap} #ctls dd{margin:0;opacity:.85}
+  #ctls .sym{font-family:system-ui,sans-serif}
+  #ctls .k{display:inline-block;min-width:16px;padding:0 6px;border-radius:6px;background:var(--ink);color:#fff6ea;font:bold 12px/20px monospace;text-align:center}
+  @media (pointer:coarse){#ctls .kb{display:none}} @media not (pointer:coarse){#ctls .tp{display:none}}
+  :is(body.cfg,body:has(:is(#mode,#end):not([hidden]))) :is(#goal,#where,#splash,#jump,#tool,#turn,#stick,#prompt,#pin,#opt,#hint,#toast){display:none!important}
+  /* T26 A1: a fresh save asks the level once, before the prologue */
+  #mode{left:50%;top:56%;transform:translate(-50%,-50%);z-index:8;width:min(440px,calc(100% - 32px));box-sizing:border-box;padding:14px 18px 10px;text-align:center;box-shadow:0 3px 0 rgba(90,53,80,.18),0 0 0 100vmax rgba(58,33,64,.22)}
+  body:has(#mode:not([hidden])) #title{top:20%} /* the game's name above the question, not under it */
+  #mode h3{margin:0 0 10px;font-size:20px;font-weight:normal}
+  #mode .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #mode button{font:inherit;font-size:16px;min-height:96px;padding:8px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--line)}
+  #mode button b{display:block;font-size:34px;font-weight:normal;line-height:1.3} #mode button:hover,#mode button:focus-visible{border-color:var(--accent);outline:none}
+  #mode small{display:block;margin-top:8px;font-size:12px;opacity:.6}
+  @media (orientation:landscape) and (max-height:500px){#mode{top:58%;padding:10px 16px 6px} #mode h3{margin-bottom:6px;font-size:17px} #mode button{min-height:76px} #mode button b{font-size:28px}}
   #credits{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 32px));max-height:80vh;overflow:auto;padding:16px 18px;font-size:13px;line-height:1.7}
   #credits ul{padding-left:18px;margin:8px 0} #credits a{color:#7a4a9a;word-break:break-word} #credits p{margin:4px 0;color:#7a6f86}
   #credits button{font:inherit;border:0;border-radius:10px;padding:6px 14px;background:#5a3550;color:#fff;cursor:pointer}
@@ -137,12 +175,8 @@
     #where{right:calc(60px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));padding:4px 6px 6px;font-size:10px;line-height:1.4;border-radius:12px;cursor:pointer}
     #map,#where #map{width:96px;height:79px;margin-top:3px}
     #where:not(.big) :is(#bag,#stage){display:none}
-    #where.big{z-index:6} #where.big #map{width:200px;height:164px}
-    #opt{display:block;position:fixed;z-index:4;right:max(10px,env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--paper);color:var(--ink);font-size:22px;line-height:42px;box-shadow:0 3px 0 rgba(90,53,80,.18)}
-    #opts{display:none}
-    body.opts #opts{display:flex;flex-direction:column;gap:8px;position:fixed;z-index:6;right:max(10px,env(safe-area-inset-right,0px));top:calc(60px + env(safe-area-inset-top,0px));width:190px;padding:10px;border-radius:14px;background:var(--paper);box-shadow:0 3px 0 rgba(90,53,80,.18)}
-    body.opts #opts>button{position:static;width:100%;max-width:none;min-width:0;padding:9px 12px;font-size:14px;text-align:left;border-radius:10px}
-    body.opts #opts>:is(#mdl,#mdr){min-height:40px;white-space:normal} body.opts #opts>#mdr[hidden]{display:none}
+    #where.big{z-index:6} #where.big #map{width:240px;height:197px}
+    #opt{right:max(10px,env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
     #splash{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:86px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:12px;line-height:1.25}
     #splash b,#jump b,#tool i{display:block;font-weight:normal;font-style:normal;font-size:28px;line-height:1.1}
     #jump{right:calc(116px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:60px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.2}
@@ -157,6 +191,7 @@
     #upd{left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));bottom:auto;max-width:calc(100vw - 40px)}
     body.busy :is(#splash,#jump,#tool,#stick,#prompt,#goal,#where,#opt,#opts,#turn,#pin){display:none!important}
   }
+  body.loose :is(#jump,#where,#turn,#opt,#opts,#tool,#pin,#prompt){display:none!important} /* T26 B2: lines are up and you can walk: the stick, the jump and the water stay */
   body.cine :is(#where,#turn,#opt,#opts,#tool,#splash,#jump,#stick,#hint,#prompt,#pin){display:none!important} /* a cinematic (the Prologue, every story line): nothing but the picture and the box */
   @media (prefers-reduced-motion:reduce){#area,#title{transition:none}}
   /* the turn-your-phone card: a phone held upright (pwa.js); it covers everything and only turning the phone takes it away */
@@ -173,15 +208,17 @@
     #dlg{left:50%;right:auto;width:min(560px,calc(100% - 300px));margin:0;transform:translateX(-50%);padding:6px 14px 4px;font-size:14px;line-height:1.6}
     #dname{font-size:13px}
     #toast{top:calc(10px + env(safe-area-inset-top,0px))}
-    body.opts #opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(380px,calc(100vw - 100px));max-height:calc(100% - 70px);overflow:auto;box-sizing:border-box}
-    body.opts #opts>button{padding:6px 10px;font-size:13px;min-height:36px}
+    #cfg{width:min(640px,calc(100% - 24px));padding:8px 16px 10px} #cfg h3{margin:0 0 2px;font-size:16px}
+    #cfg .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:18px} #cfg .row{min-height:40px} #cfg .go{margin-top:6px}
+    #ctls{width:min(560px,calc(100% - 24px));padding:8px 16px 10px} #ctls dl{grid-template-columns:auto 1fr auto 1fr;font-size:13px;gap:2px 10px} #ctls .go{margin-top:6px}
     #end,#confirm,#pick{padding:10px 18px;line-height:1.6;max-height:calc(100% - 20px);overflow:auto}
     #end h2{font-size:18px} #end p{font-size:14px} #end button,#confirm button,#pick button{margin-top:6px;min-height:40px;padding:6px}
+    #eday{gap:10px;margin:2px 0 0} #end #epage>*{min-height:22px;line-height:22px;font-size:13px} #epage{background-size:100% 23px;padding:3px 8px 3px 26px} #ephoto figcaption{font-size:12px} #end .two button{margin-top:6px} #end h2{margin:0}
     #mini{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
     #menu{max-height:calc(100% - 20px)}
+    #mini{left:16px;right:auto;transform:none;width:min(300px,36vw);padding:8px 12px 10px;font-size:14px} /* T26 B7: beside the climber (1-6), not over him */
     #credits{max-height:calc(100vh - 20px)}
     #turn{bottom:calc(190px + env(safe-area-inset-bottom,0px))} /* under the map, above the tool button */
-    body.opts :is(#where,#turn){display:none!important} /* the ⚙ list takes the right column; any tap closes it */
     body:has(:is(#end,#pick,#confirm):not([hidden])) :is(#goal,#where,#opt,#opts,#splash,#jump,#tool,#turn,#stick,#prompt,#pin){display:none!important} /* a card (end / scene picker / restart confirm) owns the screen */
   }
   /* T23a May Thu's list (yangon/list.js): a torn notebook page, open = the world stands still, pinned = a small paper at the left under the goal line */
@@ -197,20 +234,28 @@
   #paper li b{font-weight:normal;opacity:.7} #paper li i{font-style:normal;opacity:.75}
   #paper li.later{opacity:.45} #paper li.q{cursor:default}
   #paper li .tick{display:none;position:absolute;right:6px;top:-2px;text-decoration:none;color:var(--accent);font-size:24px;font-weight:bold}
-  #paper li.done{opacity:.55;text-decoration:line-through;text-decoration-color:rgba(61,58,99,.6)} #paper li.done .tick{display:block}
+  #paper li.done{color:rgba(61,58,99,.6);text-decoration:line-through;text-decoration-color:rgba(61,58,99,.6)} #paper li.done .tick{display:block} /* (T26: colour, not opacity, so the flowers beside it stay bright) */
+  #paper li.m{padding-right:92px} #paper li .fl{position:absolute;right:30px;top:1px;font-size:14px;letter-spacing:-1px;text-decoration:none}
   #paper li .tick.new{animation:tickin .35s ease-out} @keyframes tickin{from{transform:scale(2.4) rotate(-20deg);opacity:0}}
   #paper li.shake{animation:shk .4s} @keyframes shk{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
   #paper li:focus-visible,#paper .x:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
   #paper .blot{position:absolute;right:-18px;top:-12px;width:120px;height:104px;pointer-events:none;mix-blend-mode:multiply;border-radius:46% 54% 50% 50%;
     background:radial-gradient(ellipse at 50% 50%,rgba(110,160,210,.35) 0 38%,rgba(110,160,210,.18) 39% 62%,transparent 64%)}
   #paper .x{display:block;position:sticky;bottom:12px;box-shadow:0 2px 10px rgba(90,53,80,.35);margin:10px 0 0 auto;min-height:44px;padding:6px 18px;border:0;border-radius:10px;background:var(--ink);color:#fff6ea;font:inherit;font-size:15px;cursor:pointer}
-  #pin{left:max(10px,env(safe-area-inset-left,0px));top:calc(86px + env(safe-area-inset-top,0px));z-index:3;width:52px;height:64px;padding:6px 4px;border:0;border-radius:3px 3px 3px 14px;box-sizing:border-box;cursor:pointer;color:#3d3a63;font:inherit;font-size:13px;
+  #pin{left:max(10px,env(safe-area-inset-left,0px));top:max(86px,calc(var(--goalb,0px) + 8px));z-index:3;width:52px;height:64px;padding:6px 4px;border:0;border-radius:3px 3px 3px 14px;box-sizing:border-box;cursor:pointer;color:#3d3a63;font:inherit;font-size:13px;
     background:#fbf6ea repeating-linear-gradient(transparent 0 11px,rgba(122,143,208,.35) 11px 12px);transform:rotate(-3deg);display:flex;align-items:flex-end;justify-content:center}
   #pin b{font-weight:normal;background:var(--gold);border-radius:8px;padding:0 5px}
   #pin.drop{animation:pdrop .45s ease-out} @keyframes pdrop{from{transform:translate(160px,120px) scale(5) rotate(0)}}
   #pin.wiggle{animation:pwig 1s} @keyframes pwig{10%,50%,90%{transform:rotate(-12deg)}30%,70%{transform:rotate(8deg)}}
-  @media (prefers-reduced-motion:reduce){#pin.drop,#pin.wiggle,#paper li .tick.new{animation:none}}
-  @media (pointer:coarse){#pin{top:calc(56px + env(safe-area-inset-top,0px))}}
+  .fl i{font-style:normal;display:inline-block} .fl i.no{filter:grayscale(1);opacity:.3}
+  #marks{left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:5;padding:6px 18px 4px;text-align:center;pointer-events:none;border:2px solid var(--gold)}
+  #marks .fl{font-size:34px;letter-spacing:4px;line-height:1.1} #marks p{margin:0;font-size:14px;white-space:nowrap}
+  #marks.go{animation:mkin .3s ease-out,mkout .5s ease-in 3.1s forwards} #marks.go .fl i:not(.no){animation:pop .45s cubic-bezier(.3,1.6,.5,1) backwards}
+  #marks.go .fl i:nth-child(2){animation-delay:.35s} #marks.go .fl i:nth-child(3){animation-delay:.7s} #marks.go p{animation:mkin .3s ease-out .9s backwards}
+  @keyframes pop{from{transform:scale(0) rotate(-40deg)}} @keyframes mkin{from{opacity:0}} @keyframes mkout{to{opacity:0}}
+  @media (orientation:landscape) and (max-height:500px){#marks{top:8px;padding:2px 14px 2px} #marks .fl{font-size:26px} #marks p{font-size:13px}}
+  @media (prefers-reduced-motion:reduce){#pin.drop,#pin.wiggle,#paper li .tick.new,#marks.go,#marks.go *{animation:none}}
+  @media (pointer:coarse){#pin{top:max(56px,calc(var(--goalb,0px) + 8px))}}
   @media (max-width:640px){#paper{top:calc(112px + env(safe-area-inset-top,0px));transform:translate(-50%,0) rotate(-.4deg);max-height:calc(100% - 128px)} #paper .sheet{font-size:15px;padding-right:12px}}
   @media (orientation:landscape) and (max-height:500px){#paper{left:10px;top:10px;transform:rotate(-.3deg);width:calc(100% - 215px);max-height:calc(100% - 20px)} #paper .sheet{padding:14px 12px 8px 38px;font-size:14px;line-height:24px}}
 </style>
@@ -231,9 +276,10 @@
 <div id="menu" class="panel" hidden><h3 id="mtitle"></h3><div id="mlist"></div><button id="mclose" type="button">ပိတ်မယ်</button></div>
 <div id="mini" class="panel" hidden><span id="mtitle2"></span> <b id="mcount"></b><div id="mbar"><div id="mband"></div><div id="mcur"></div></div><small>E / တို့ — အနီရောင်တံ ရွှေရောင်ထဲ ရောက်မှ နှိပ်</small></div>
 <div id="fade"></div>
-<div id="end" class="panel" hidden><h2 id="ehead"></h2><p id="ebody"></p><!-- the end-of-day card (day.js card()) -->
+<div id="end" class="panel" hidden><h2 id="ehead"></h2><p id="ebody"></p><!-- the end-of-day card (day.js card(); T26 A5: main.js day.onCard fills the page, the picture, the marbles) -->
+  <div id="eday" hidden><figure id="ephoto"><img alt="မဏ္ဍပ်" hidden><figcaption id="emarb"></figcaption></figure><div id="epage"></div></div>
   <button id="ewalk" type="button" hidden>လမ်းလျှောက်ကြည့်</button>
-  <button id="eagain" type="button" class="alt">အစက ပြန်ကစားမယ်</button></div>
+  <div class="two"><button id="eagain" type="button" class="alt">🔁 ရက် ၁ ပြန်ကစားမယ်</button><button id="eone" type="button" hidden>🌼 တစ်ခု ပြန်ကစားမယ်</button></div></div>
 <button id="splash" type="button" aria-label="ရေပက် / လုပ်"><b>💦</b>ရေပက်</button>
 <button id="jump" type="button" aria-label="ခုန်"><b>⏫</b>ခုန်</button>
 <div id="turn"><button id="rotl" type="button" aria-label="ဘယ်ဘက် လှည့်" hidden>⟲</button><button id="rotr" type="button" aria-label="ညာဘက် လှည့်" hidden>⟳</button></div>
@@ -241,22 +287,36 @@
 <button id="opt" type="button" aria-label="ဆက်တင်">⚙️</button>
 <div id="confirm" class="panel" hidden><p>save ဖျက်ပြီး အစက ပြန်စမလား</p><button id="cyes" type="button">ပြန်စမယ်</button><button id="cno" type="button" class="alt">မလုပ်တော့ဘူး</button></div>
 <div id="pick" class="panel" hidden><h3 id="phead"></h3><div id="plist"></div><button id="pno" type="button" class="alt">ပိတ်မယ်</button></div>
-<div id="opts">
-<button id="redo" type="button">🔄 အစက ပြန်စ</button>
-<button id="scn" type="button">🎬 အခန်း ရွေး</button>
-<button id="mdl" type="button">🧍 မော်ဒယ်ဖိုင် ဖွင့်</button>
-<button id="mdr" type="button" hidden>↩ မူလရုပ်</button>
-<input id="mdf" type="file" accept=".glb,model/gltf-binary" hidden>
-<button id="snd" type="button" aria-label="အသံ ဖွင့် / ပိတ်"></button>
-<button id="cred" type="button" aria-label="အသံ credit">credit</button>
-<button id="gfx" type="button" aria-label="ရုပ်ထွက် ပြောင်း"></button>
-<button id="inst" type="button" hidden>📲 ဖုန်းထဲ ထည့်မယ်</button>
-</div>
+<div id="cfg" class="panel" hidden role="dialog" aria-label="ဆက်တင်"><h3>⚙️ ဆက်တင်</h3>
+  <div class="rows">
+    <label class="row" id="volrow"><span>🔊 အသံ</span><input id="vol" type="range" min="0" max="100" step="5" aria-label="အသံ အကျယ်"></label>
+    <div class="row"><span>🎨 ရုပ်ထွက်</span><button id="gfx" type="button" aria-label="ရုပ်ထွက် ပြောင်း"></button></div>
+    <div class="row"><span>🧒 ကစားပုံ</span><div class="seg"><button id="lvE" type="button" data-mode="easy">ကလေး — လွယ်လွယ်</button><button id="lvN" type="button" data-mode="normal">ပုံမှန်</button></div></div>
+    <div class="two"><button id="ctl" type="button">🎮 ကစားနည်း</button><button id="cred" type="button">💐 ကျေးဇူးတင်စကား</button></div>
+  </div>
+  <small id="lvnote" hidden>နောက် အလုပ် ကစပြီး ပြောင်းမယ်</small>
+  <div class="two"><button id="redo" type="button">🔄 အစက ပြန်စ</button><button id="inst" type="button" hidden>📲 ဖုန်းထဲ ထည့်မယ်</button></div>
+  <div class="dbg" id="cfgdbg" hidden><b>debug</b><button id="scn" type="button">🎬 အခန်း ရွေး</button><button id="mdl" type="button">🧍 မော်ဒယ်ဖိုင် ဖွင့်</button><button id="mdr" type="button" hidden>↩ မူလရုပ်</button><input id="mdf" type="file" accept=".glb,model/gltf-binary" hidden></div>
+  <button id="cfgx" type="button" class="go">▶ ဆက်ကစားမယ်</button></div>
+<div id="mode" class="panel" hidden role="dialog" aria-label="ဘယ်လို ကစားမလဲ"><h3>ဘယ်လို ကစားမလဲ</h3><!-- T26 A1 -->
+  <div class="two"><button type="button" data-mode="easy"><b>🧒</b>ကလေး — လွယ်လွယ်</button><button type="button" data-mode="normal"><b>🌼</b>ပုံမှန်</button></div>
+  <small>⚙️ ထဲမှာ နောက်မှ ပြောင်းလို့ ရတယ်</small></div>
+<div id="ctls" class="panel" hidden role="dialog" aria-label="ကစားနည်း"><h3>🎮 ကစားနည်း</h3>
+  <dl>
+    <dt>🚶 လမ်းလျှောက်</dt><dd><span class="tp">ဘယ်ဘက်အောက်ကို လက်နဲ့ ဖိဆွဲ</span><span class="kb"><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> / မြှား</span></dd>
+    <dt>🏃 ပြေး</dt><dd><span class="tp">အဝေးကြီး ဆွဲ (လိမ္မော်ရောင်)</span><span class="kb"><span class="k">Shift</span> ဖိထား</span></dd>
+    <dt>⏫ ခုန်</dt><dd><span class="tp">⏫ ခလုတ်</span><span class="kb"><span class="k">Space</span></span></dd>
+    <dt>💦 ရေပက်</dt><dd><span class="tp">💦 ခလုတ်</span><span class="kb"><span class="k">E</span></span></dd>
+    <dt>👋 လုပ်</dt><dd><span class="tp">ခလုတ်က 👋 ဖြစ်နေရင် နှိပ် (စကားပြော၊ ယူ)</span><span class="kb">စာတန်းပေါ်လာရင် <span class="k">E</span> (စကားပြော၊ ယူ)</span></dd>
+    <dt>💬 စကား ဆက်</dt><dd><span class="tp">စာကွက်ကို တို့</span><span class="kb"><span class="k">E</span> / ကလစ်</span></dd>
+    <dt>🔄 ဘေးလှည့်ကြည့်</dt><dd><span class="tp"><span class="sym">⟲ ⟳</span> / ညာဘက်ကို ဘေးတိုက် ဆွဲ</span><span class="kb"><span class="k">Z</span> <span class="k">C</span> / ညာကလစ် ဆွဲ</span></dd>
+  </dl>
+  <button id="ctlx" type="button" class="go">နားလည်ပြီ</button></div>
 <div id="rot" hidden role="dialog" aria-label="ဖုန်း စောင်း"><div id="rotc" class="panel"><svg id="rotico" viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="6" width="26" height="52" rx="5" fill="none" stroke="#5a3550" stroke-width="4"/><circle cx="32" cy="50" r="2.5" fill="#5a3550"/><path d="M26 11h12" stroke="#c8553d" stroke-width="3" stroke-linecap="round"/></svg>
   <p>ဖုန်းကို အလျားလိုက် လှည့်ပြီး ကစားပါ</p><p class="sm">လှည့်လို့ မရရင် ဖုန်းရဲ့ မျက်နှာပြင်လှည့်သော့ 🔒 ကို ဖြုတ်ပါ</p></div></div>
 <button id="upd" type="button" hidden>✨ ဗားရှင်းအသစ် ရပြီ · ပြန်ဖွင့်မယ်</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./yangon/boot.js?v=65"></script>
+<script type="module" src="./yangon/boot.js?v=66"></script>
 <script type="module" src="./pwa.js?v=4"></script>
 </body>
 </html>

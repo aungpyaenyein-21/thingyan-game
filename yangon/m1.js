@@ -4,7 +4,7 @@
 // bucket; a wrong one she sees from up there (row 7) and only the wrong ones are asked again; then you steer the bucket up (pulley.js)
 // and the cloth comes down. No losing; nothing is saved mid-mission (a reload starts 1-4 again).
 // createM1(deps) → { mission(ctx) (acts.js), cues (story.js), stage(k), spot (the bucket's press point, on the ground), shots (talk.js), debug }
-import { pulley } from './pulley.js?v=2';
+import { pulley } from './pulley.js?v=3';
 import { hang, model } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
 
 const VEG = [ // choices in this order; right = the index of the right one
@@ -18,6 +18,7 @@ const MARKS = { // (x, z) of the five
 };
 const GOAL = { money: 'ပုံးထဲက ပိုက်ဆံ ယူ', cart: 'ဟင်းသီးဟင်းရွက်သည် ဆီ သွား', back: 'ဟင်းရွက် ပုံးထဲ ထည့်', swap: 'လဲပေးရမယ် — ဟင်းသီးဟင်းရွက်သည်' };
 const WRONG = ['wrong', 'wrong:fruit', 'wrong:egg'];
+const MY = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 
 // deps: W, hud, day, crew, sound, PEOPLE, AB (her balcony, set.js bal()), cart (the cart's centre), put, face, wait, jet, holdable, take, letGo
 export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face, wait, jet, holdable, take, letGo }) {
@@ -81,9 +82,9 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face
     }
     return true;
   }
-  function haul() { // the pulley over the town (paused underneath); zone.fast steers it
+  function haul(easy) { // the pulley over the town (paused underneath); zone.fast steers it · → [eggs, seconds]
     return new Promise(res => { hud.cinematic(true); W.paused = true;
-      const h = debug.pulley = pulley({ sound, onDone: eggs => { W.paused = false; debug.pulley = null; res(eggs); } });
+      const h = debug.pulley = pulley({ sound, easy, onDone: (eggs, secs) => { W.paused = false; debug.pulley = null; res([eggs, secs]); } });
       if (window.zone?.fast) h.auto(); });
   }
 
@@ -109,7 +110,7 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face
     await down; roam(GOAL.money); await ctx.press('ပိုက်ဆံ ယူ', () => BUCKET);
     fill(null); hero.anim.play('pick'); hud.toast('+ ပိုက်ဆံ');
     await ctx.play('mid1');
-    const pick = debug.pick = [null, null, null]; let hinted = false, swap = false;
+    const pick = debug.pick = [null, null, null]; let hinted = false, swap = false, swaps = 0; // swaps: wrong ones taken back (T26 A2)
     for (;;) {
       roam(swap ? GOAL.swap : GOAL.cart); await ctx.press(swap ? 'လဲမယ်' : 'ဈေးဝယ်', () => CART);
       await stageAt('cart'); if (!hinted) { hinted = true; await ctx.play('mid2'); hud.cinematic(true); }
@@ -118,10 +119,11 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, put, face
       await stageAt('bucket'); basket(false); fill('veg');
       const bad = pick.findIndex(p => !p.right); if (bad < 0) break;
       await ctx.play(WRONG[bad]); hud.cinematic(true); // she names the first; every wrong one is asked again
-      pick.forEach((p, i) => { if (!p.right) pick[i] = null; }); fill(null); basket(true); swap = true;
+      pick.forEach((p, i) => { if (!p.right) { pick[i] = null; swaps++; } }); fill(null); basket(true); swap = true;
     }
-    const eggs = await haul(); BK.y = BK.to = TOP.y; fill('cloth'); W.orbit?.release();
-    return { done: eggs === 10 ? 'done:ok' : 'done:broken' };
+    const [eggs, secs] = await haul(ctx.easy); BK.y = BK.to = TOP.y; fill('cloth'); W.orbit?.release();
+    const mark = eggs === 10 && !swaps ? 3 : eggs >= 7 && swaps <= 1 ? 2 : 1; // T26 A2: 10 eggs, nothing taken back / ≥ 7 and at most one / else
+    return { done: eggs === 10 ? 'done:ok' : 'done:broken', mark, why: `ကြက်ဥ ${MY(eggs)}/၁၀` + (swaps ? ` · ဟင်းရွက် လဲ ${MY(swaps)} ခါ` : ''), extra: secs }; // extra: the pulley runs with the world paused
   }
   return { mission, cues, stage, spot: BUCKET, shots, debug };
 }
