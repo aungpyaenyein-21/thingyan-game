@@ -150,3 +150,17 @@ Base: `claude/map-layout`. Design: `docs/MAP.md` §12–§13: what makes a Yango
 - Results: the triangle count of each part, the file size, what you are not sure looks like Yangon (the creator is the judge; nothing here was checked against photographs unless you did so).
 
 **Not in this part:** placing anything in the ward, the other parts of §12, landmarks beyond the banyan.
+
+### Results (P1)
+
+**1. The budget check: `docs/map/budget.cjs`.** 36 spots (the free spot nearest the middle of each 8 m square of the ward) × 8 turns = 288 frames, clock and dice held; it counts and never times. `Q=high,low`, `ARGS='crowd=3'`, `JSON=`/`BASE=` (not worse than a saved run), `SOFT=1` (print only), `FAR=0` (from item 2 on: everybody full and awake). The start commit (e0de803); `q=low` gives the same counts:
+
+| | min | median | p95 | max | limit |
+|---|---|---|---|---|---|
+| draws | 298 | 1,233 | 2,131 | 2,485 | p95 800, max 1,572 |
+| triangles | 304,200 | 1,356,518 | 2,825,033 | 3,094,337 | p95 1.2 M, max 2.33 M |
+| … shadow draws | 123 | 400 | 637 | 689 | |
+| … shadow triangles | 131,797 | 296,435 | 444,618 | 470,170 | |
+| people seen | 1 | 26 | 68 | 77 | |
+
+Geometry 208.0 MB (town 92.4, people 115.6), 411 textures 118.5 MB (town 17.7), 1,226 materials (with a map: town 106, people 463), heap 272 MB. The start commit fails all four limits: today's heaviest frame is 2,485 draws, not the 1,572 the limit was written from (worst: (9, 1) looking 180°).
