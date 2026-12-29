@@ -289,7 +289,7 @@ export const MARBLES = [ // T26 A6, T27 D5 (twelve): id, x, z (checked against W
   ['mohinga', ...P('market', 7.0, 17.6)],             // by the mohinga stall's stools, where kids eat
   ['passage', ...PP('cross', 12.0, 'street', 10.6)],  // the gap between the two roads, on the way back to the grocer
   ['shade', ...P('school', 22.0, 36.0), true],        // under the school's padauk, in its shade: the hard one (no glint)
-  ['stand', ...P('band', 19.25, 30.5)],               // T27 D5, on the new ground: at the foot of the water-pot stand by the stupa
+  ['stand', ...P('band', 18.4, 31.75)],               // T27 D5, on the new ground: at the foot of the water-pot stand by the stupa
   ['sleepers', ...P('north', 26.5, -50.05)],          // the end of the halt's platform, by the sleepers (nobody can walk on the line)
   ['goal', ...P('band', -18.65, 25.4)],               // behind the west goal
   ['mango', ...P('north', -5.4, -30.9)],              // on the mango path
