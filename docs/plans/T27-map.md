@@ -340,3 +340,56 @@ Checked by me: the Results above, the whole diff `3b9a91b..13015d5`, both sheets
 **At the merge** (as before): bump the `?v=` chain and `sw.js`, add `lean.js`, `atlas.js` and `yangon/layout.js` to the `sw.js` list, correct the limits in `docs/MAP.md` §8 to the measured ones (p95 1,233 / 1.36 M, max 2,042 / 2.71 M; 800 / 1.2 M as the goal).
 
 **Next** is MAP.md §9 step 4 (day 1 re-staged on the larger ward), which needs the creator's choice of size first. Nothing is being built until then.
+
+---
+
+## Part R: the ward at ×2.4 — its outline, and day 1 put down on it (branch `claude/map-ward`, base main e81798c)
+**Why.** The creator walked the graybox and chose **×2.4 in length** (about 110 × 120 m, MAP.md §11). This part gives the ward its final outline and puts today's nine districts where they will stay. The ground between them is bare until Part D builds on it, one district at a time. At the end day 1 plays through on the big ward, every place still from `yangon/layout.js`. Nothing of this reaches players before the bare ground is built on.
+
+Rules: "Rules for both" at the top of this file (one commit per item, trailer `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, no push, no `?v=` / `sw.js` / `docs/TASKS.md`, **one headless browser at a time with `nice -n 15`**, counts not milliseconds, Results at the end of this file). Read first: `yangon/layout.js`, `docs/map/move.cjs`, MAP.md §3–§5 and §9, the Reviews above.
+
+### The plan (world metres, x east, z south; the pandal stays at (2.6, 1.9))
+- **The ward:** x −48…62, z −56…64.
+- **The core does not move:** `home`, `yards`, `shops`, and everything on the main street (`street`) keep `at` = `sheet`.
+- **The main street** keeps its z and its width and runs the whole ward, x −48…62: road, kerbs, pavements, the centre blocks, the poles, wires and pavement trees at the rhythm they have today. Nothing else new on it.
+- **The south town moves 27 m south as one piece:** `market`, `tea`, `monastery`, `school`: `at` = `sheet` + (0, 27). The market street keeps its x and its width and runs from the main street to the ward's south edge, z 13…64.
+- **Six new districts, boxes only, nothing built:** `north` [−11, −56, 34, −11] · `west` [−48, −56, −11, 5.8] · `east` [34, −56, 62, 5.8] · `band` [−48, 13, 62, 40] (between the main street and the south town; the market street crosses it) · `southwest` [−48, 40, −11, 64] · `southeast` [34, 40, 62, 64]. Their ground is the island's plain ground. No building, prop, person, name or sound of their own. Part D fills them.
+- The ward's edge behaves as the island's edge does today.
+
+If a number here cannot hold (two things would overlap, a way has no room), keep the idea, change the number, and say so in the Results.
+
+### R1. The outline
+Change the table, then make everything that leaned on the old island follow. What I know of; find the rest (`docs/map/literals.cjs` helps):
+- `BOUNDS`, `CAM_BOUNDS` (the margins +7 / −3 / +6 / −1.5 were cut for the old island: say what each is for and what it should be now; stand in the four corners and look), `SURROUND`, the sky's town below the horizon, the fog (30…115 stays: the far end of a 110 m street may fade), the sun's shadow box, the camera's far plane.
+- `AREAS`: a named area keeps to its own district; no name stretches over new ground (several reach "the island's edge" today). New ground has no name and no toast; on the minimap it is plain ground. No new on-screen words at all.
+- The minimap draws the whole ward. Do not redesign it; put one phone-size picture of it in the Results (Part D decides).
+- Ways that join two districts: `LIFE.TRIKE_OUT`, `TRIKE_BACK`, `FARE_IN`, `FARE_OFF`, `TO_KYAUNG`, `LOLLY`, `MARKET_IN`, `SIDEWALK`, `FROM_EAST`, `BIKES`, `BUNTING`'s line across the market street, `WIRES`, `TREES.ward`, the traffic and the bus (where they come in and go out), `M6.HOME_WAY` and the like. Nobody may teleport, stall, stand in the road or walk through a wall. The same number of people as today, not more: those on the street spread over its length.
+- Proof, `docs/map/ward.cjs` (new): against main e81798c, every solid, landmark, person's start place and mission mark of a district is main's plus that district's shift, to 1 mm; nothing of a moved district is left behind; `zone.next()` plays the day through. And for my eye: one picture of the whole ward from above, and the 18 spots of `same.cjs` old | new on one sheet.
+
+### R2. Day 1, step by step
+Go through 1-1 … 1-11 (`docs/script/DAY1.md`, `yangon/main.js`, the mission files) and write a table into the Results: every move of a person, a vehicle or the camera that goes from one district to another or to the ward's edge, in metres and seconds, before → after. Then:
+- **A leg the player walks** may be any length up to 60 s at a jog. That is what the bigger ward is for. Longest today → longest now, in the table.
+- **A walk the player only watches** (control taken away, or the camera following somebody else) over 8 s: start the person nearer or cut with the fade the game already has. Say which, per case.
+- **Friends who come along** (1-6 to the school, 1-7 to the market, and back) keep up at a jog and at a run over the new legs, never through a wall, never popping into view. Extend `docs/crew/check.cjs` to those legs.
+- The gold arrows, the goal dots on the minimap and the list's flash point the right way over the long legs.
+- Timers and patience that assumed a small ward (a scene that starts when someone "arrives", a bot's time-out, a hint that fires after N seconds): list them, fix those that now misfire.
+- No new spoken line, no changed line. If a line no longer fits where it is said ("just over there"), list it for the creator; do not rewrite it.
+
+### R3. The four old bugs (P0 Results, "Left as they are")
+Fix all four, each its own commit, each with a before | after picture: the rider's place in `talk.js`, the turn to a picked-up thing in `carry.js` (1-3), Bwa Bwa's glance (1-1, `L.BENCH.at`), the ice-lolly cart's overshoot at the north end.
+
+### R4. Checks that must mean something on the big ward
+- `docs/map/budget.cjs`: its spots cover the whole ward (it reads the bounds: check the count and say it). `LIMIT` stays as it is. Print the table; I expect lower numbers than main's 957 / 1.34 M because less is in view. If a spot is over, say what is in the picture.
+- Add a part to `budget.cjs`: the same counts during every story shot of day 1 (`orbit.shot`), frozen clock. No limit yet; print them.
+- `docs/map/measure.cjs` (the camera acceptance of MAP.md §5): run it, print the four numbers. The core is unchanged, so they stay poor; that is Part D's work. Do not fix.
+- `same.cjs play`: teach it what the P1b review says: the cast, the gang, the camera and the steps must be equal; passers-by and pets are reported, not failed.
+- The usual: `day1b` (every part), `day1m`, `talkcam`, `t26/a`, `t26/b`, `crew`, `first`, `mood`, `landscape`, `matrix`. Pass, or fail exactly as main e81798c does (run main only for what fails).
+- How long the day takes a bot that walks every leg at a jog (game seconds), main → now.
+
+### R5. Two things the P1b review left, if R1–R4 are done
+- **The talk camera's head rule** (`talk.js`, `> .79`): for every spoken line of day 1, frozen clock, the framing chosen on `b64f11a^` and on this branch's base; list the lines that differ, a picture pair for each.
+- **Shadows from the simple body:** people who are not `whole()` cast from the simple body. Measure the shadow pass before | after in `budget.cjs`; a sheet at 3, 6 and 10 m. Keep it only if the sheet shows no difference to the eye.
+
+**Done when** the day plays through on the big ward by the bots, `ward.cjs` and `budget.cjs` pass, the usual checks are as R4 says, and the Results (R) hold the R2 table, the pictures named above, what differs from this brief and what was not verified.
+
+**Not in this part:** any new building, prop, person, sign, sound, word or line; widening a lane or a street (the home lane is Part D's first job); the town kit; the minimap's design; `chibi.js` `hairGeo()`'s comment bug.
