@@ -337,29 +337,30 @@ export function buildSet(W) {
   block('yards');
   // ---------- behind the shops: walled compounds (ခြံဝင်း), a small chinlone lot, a condo going up ----------
   const wallM = '#e9e1d2';
-  const compound = (...a) => W.occluder(() => compound0(...a)); // tall: see-through when you walk behind it
-  function compound0(x0, x1, z0, z1, house) {
+  function compound(x0, x1, z0, z1, house) {
     const gx = (x0 + x1) / 2 + .6, seg = (a, b, z) => { box(b - a, .95, .18, wallM, (a + b) / 2, .02, z); solid((a + b) / 2, z, b - a, .18); };
     seg(x0, gx - .8, z1); seg(gx + .8, x1, z1); seg(x0, x1, z0);
     for (const x of [x0, x1]) { box(.18, .95, z1 - z0, wallM, x, .02, (z0 + z1) / 2); solid(x, (z0 + z1) / 2, .18, z1 - z0); }
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), gx, .5, z1 + .02).rotation.y = .5;      // iron gate, left ajar
+    /* T27 D3: what goes see-through is the house, and the tree by itself: not the walls round them, or the whole compound ghosts when you walk along one */
     const hx = house.x ?? (x0 + x1) / 2 - .4, hz = (z0 + z1) / 2 - .3, hw = house.w ?? (x1 - x0 - 2.2), hd = z1 - z0 - 2.4;
+    W.occluder(() => {
     box(hw, 1.3, hd, house.c, hx, .02, hz); mesh(new THREE.BoxGeometry(hw + .2, 1.2, hd + .2), plankM, hx, 1.94, hz); gable(hx, 2.95, hz, hw + .6, hd * .62, .45);
     box(.7, 1.0, .06, '#6b4a32', hx - hw / 4, .02, hz + hd / 2 + .01); for (const wx of [.3, hw / 2 - .5]) { box(.5, .45, .06, '#3b2a24', hx + wx, .55, hz + hd / 2 + .01); box(.5, .45, .06, '#3b2a24', hx + wx, 1.8, hz + hd / 2 + .11); }
-    backs(W, frame(W, hx, hz), hw, hd, 2.5, { y0: .02, wash: .35 });
+    backs(W, frame(W, hx, hz), hw, hd, 2.5, { y0: .02, wash: .35 }); });
     solid(hx, hz, hw, hd);
-    if (house.tree) { const tx = x1 - .9, tz = z1 - 1; cyl(.12, .16, 1.3, PAL.trunk, tx, .02, tz, 6); for (const [ox, oy, oz, r] of [[0, 1.8, 0, .8], [.4, 1.5, .3, .55], [-.4, 1.6, -.2, .6]]) mesh(new THREE.IcosahedronGeometry(r, 0), PAL.leaf, tx + ox, oy, tz + oz); solid(tx, tz, .4, .4); } // a mango tree
+    if (house.tree) W.occluder(() => { const tx = x1 - .9, tz = z1 - 1; cyl(.12, .16, 1.3, PAL.trunk, tx, .02, tz, 6); for (const [ox, oy, oz, r] of [[0, 1.8, 0, .8], [.4, 1.5, .3, .55], [-.4, 1.6, -.2, .6]]) mesh(new THREE.IcosahedronGeometry(r, 0), PAL.leaf, tx + ox, oy, tz + oz); solid(tx, tz, .4, .4); }); // a mango tree
     return out(new THREE.Vector3(gx, 0, z1 + .6));
   }
   compound(11 + EX, 17.2, -9.6, -2.6, { c: PAL.pink, tree: true }); // T12: its lane wall .8 m further east (the east lane is 2.4 m); the east wall stays (the chinlone lot)
-  { // T5: ④'s side (SCENARIO v6 1-7) — the pink compound across the east lane is where the ④ kids are: a tall fence of zinc sheets on
+  W.occluder(() => { // T5: ④'s side (SCENARIO v6 1-7) — the pink compound across the east lane is where the ④ kids are: a tall fence of zinc sheets on
     // bamboo along its lane side, so from the lot you can't see in. The silver bowl goes over it in 1-7 and lands in the yard (L.LAND4)
     const X = 11.14 + EX, z0 = -9.4, z1 = -2.75, n = 9, w = (z1 - z0) / n;
     for (let i = 0; i < n; i++) { const sh = mesh(new THREE.BoxGeometry(.04, 1.05, w + .04), zinc, X, 1.38, z0 + w * (i + .5)); sh.rotation.x = (i % 2 ? .03 : -.03); }
     for (let i = 0; i <= n; i += 3) cyl(.05, .05, 2.0, PAL.bamboo, X - .06, .02, z0 + w * i, 5);
     box(.06, .06, z1 - z0, PAL.bamboo, X - .06, 1.92, (z0 + z1) / 2);
     /* T23a: the painted ④ on the fence is gone (a quarter marker; quarter ④ is a future quarter) */
-  }
+  });
   compound(22.8, 27.4, -9.6, -2.6, { c: PAL.teal, w: 2.6 });
   box(5, .02, 5.2, '#c99a6b', 20, 0, -5.6, { cast: false });   // the chinlone lot (L.FIELD): a patch of beaten earth between two compound walls
   W.occluder(() => { // the condo going up (2015–19): concrete frame, bamboo scaffolding, green netting, a tower crane
@@ -654,11 +655,12 @@ export function buildSet(W) {
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), x0 - .5, .55, gz - .6).rotation.y = Math.PI / 2 + 1.1;  // the iron gate, left open a crack
     mesh(new THREE.PlaneGeometry(.9, .5), new THREE.MeshLambertMaterial({ map: textTex('သင်္ကြန် ကျောင်းပိတ်ရက်', '#fff6ea', '#c8553d', 256, 140, 30), side: THREE.DoubleSide }), x0 - .05, .8, gz, { cast: false }).rotation.y = -Math.PI / 2;
     const bx0 = 15.6, bx1 = 24.6, cx = (bx0 + bx1) / 2, bw = bx1 - bx0, bz = 31.5, bd = 2.4, H = 1.6, fz = bz + bd / 2;  // the classroom block, its front on the yard
+    W.occluder(() => { // T27 D3: along its front you were behind it in six turns of eight
     box(bw, H, bd, '#fbf4e6', cx, .02, bz); box(bw + .02, .7, bd + .02, '#4f8f5a', cx, .02, bz);
     for (let i = 0; i < 7; i++) { const x = bx0 + .8 + i * 1.2; if (i === 3) continue; box(.62, .55, .06, '#3b5a4a', x, .8, fz + .01); box(.66, .06, .1, '#d9cdb8', x, .76, fz + .04); } // windows with green shutters
     box(.8, 1.15, .07, '#6b4a32', cx, .02, fz + .01);                                                                 // the door
     box(bw + .5, .06, .9, '#c8553d', cx, H + .02, fz + .3); gable(cx, H + .05, bz, bw + .5, bd * .62, .3, M('#c8553d', { flatShading: true }));
-    mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, H - .26, fz + .03, { cast: false });
+    mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, H - .26, fz + .03, { cast: false }); });
     solid(cx, bz, bw, bd);
     { // the swing (ဒန်း) and a little slide
       const sx = 17.4, sz = 35.2;
@@ -724,12 +726,12 @@ export function buildSet(W) {
   block('stop');
   // ---------- bus stop (ဘတ်စ်ကားမှတ်တိုင်) on the main street ----------
   {
-    const [X, Z] = DRAWN.STOP;
+    const [X, Z] = DRAWN.STOP; W.occluder(() => { // T27 D3: the panel and the roof go see-through
     box(2.6, 1.7, .08, '#3f6fa8', X, .14, Z - .3); box(2.4, .9, .1, '#9fc4e8', X, .7, Z - .29);
     for (const px of [-1.25, 1.25]) cyl(.05, .05, 2.1, '#d9dde3', X + px, .14, Z + .25, 6);
     const rf = box(2.9, .1, 1.0, '#3f6fa8', X, 2.2, Z); rf.rotation.x = -.08;
     box(2, .1, .35, '#d9dde3', X, .5, Z - .1); box(2, .4, .06, '#d9dde3', X, .14, Z - .1);
-    mesh(new THREE.PlaneGeometry(2.3, .4), new THREE.MeshLambertMaterial({ map: textTex('ဘတ်စ်ကားမှတ်တိုင်', '#3f6fa8', '#fff6ea', 512, 90, 52) }), X, 2.04, Z + .51, { cast: false });
+    mesh(new THREE.PlaneGeometry(2.3, .4), new THREE.MeshLambertMaterial({ map: textTex('ဘတ်စ်ကားမှတ်တိုင်', '#3f6fa8', '#fff6ea', 512, 90, 52) }), X, 2.04, Z + .51, { cast: false }); });
     cyl(.04, .04, 2.4, F('#d9dde3'), X + 1.9, .14, Z + .2, 6); // the route sign on its post
     mesh(new THREE.PlaneGeometry(.6, .6), W.furniture(new THREE.MeshLambertMaterial({ map: textTex('၃၆ · ၄၃', '#c8553d', '#fff6ea', 256, 256, 70), side: THREE.DoubleSide })), X + 1.9, 2.25, Z + .2, { cast: false });
     solid(X, Z - .2, 2.7, .5);

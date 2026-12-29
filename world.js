@@ -430,7 +430,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     keys[e.code] = true; if (e.repeat) return;
     if (e.code === 'KeyE' || e.code === 'Enter') { action(); e.preventDefault(); return; }
     if (e.code === 'KeyR') { swapTool(); return; }
-    if (ORBIT && (e.code === 'KeyZ' || e.code === 'KeyC')) { orbit.rotate(e.code === 'KeyZ' ? -1 : 1); return; } // Q is the wave, E the action: turn on Z / C
+    if (ORBIT && (e.code === 'KeyZ' || e.code === 'KeyC')) { turnBy(e.code === 'KeyZ' ? -1 : 1); return; } // Q is the wave, E the action: turn on Z / C
     if (W.frozen) return;
     const m = { Space: 'jump', KeyQ: 'wave', Digit1: 'dance', Digit2: 'kadaw' }[e.code];
     if (m) { act(m); e.preventDefault(); }
@@ -475,11 +475,11 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     if (fingers.size === 2 && pinch) { const d = spread(); if (d > 10) { zoom(pinch / d); pinch = d; } }
   });
   const endTouch = e => { { const q = [touch, turn].find(q => q?.t0 && q.id === e.pointerId); if (q && e.type === 'pointerup' && e.timeStamp - q.t0 < 260 && Math.hypot(e.clientX - q.x0, e.clientY - (q.y0 ?? e.clientY)) < 10) W.onTap?.(); }
-    if (turn && e.pointerId === turn.id) { orbit.dragEnd(); turn = null; } fingers.delete(e.pointerId); if (fingers.size < 2) pinch = 0; if (touch && e.pointerId === touch.id) { touch = null; if (!PHONE) stick.style.display = 'none'; home(); } };
+    if (turn && e.pointerId === turn.id) { const a = orbit.state.azGoal; orbit.dragEnd(); turn = null; clearTurn(Math.sign(Math.round((orbit.state.azGoal - a) / STEP))); } fingers.delete(e.pointerId); if (fingers.size < 2) pinch = 0; if (touch && e.pointerId === touch.id) { touch = null; if (!PHONE) stick.style.display = 'none'; home(); } };
   addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTouch);
   document.getElementById('splash')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (W.looseTalk) act('splash'); else action(); }); // (T26 B2: in a loose scene the round button is water, a tap on the picture moves the line on)
   document.getElementById('jump')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (!W.frozen) act('jump'); });
-  for (const [id, d] of [['rotl', -1], ['rotr', 1]]) { const b = document.getElementById(id); if (!b) continue; b.hidden = !ORBIT; b.addEventListener('pointerdown', e => { e.stopPropagation(); orbit?.rotate(d); }); }
+  for (const [id, d] of [['rotl', -1], ['rotr', 1]]) { const b = document.getElementById(id); if (!b) continue; b.hidden = !ORBIT; b.addEventListener('pointerdown', e => { e.stopPropagation(); turnBy(d); }); }
 
   // ---------- post (T24): the scene into one target -> the glow from it -> one pass to the screen: depth of field round you, + glow, grade, grain, sRGB ----------
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q === 'off' ? 0 : 4, resolveDepthBuffer: false });
@@ -845,6 +845,9 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   // to the nearest 45° from which you are clear, at most once in SWING s. (See-through or not: a faded house still fills the picture.)
   const HID = 1, SWING = 4; let hidT = 0, swingAt = -99; const eyeP = new THREE.Vector3(), eyeD = new THREE.Vector3();
   const hidden = eye => { const p = W.player.g.position; for (const y of [.25, 1.1]) { RAY.origin.set(p.x, p.y + y, p.z); eyeD.copy(eye).sub(RAY.origin); const d = eyeD.length(); RAY.direction.copy(eyeD.divideScalar(d)); for (const o of occluders) if (RAY.intersectBox(o.box, rayHit) && rayHit.distanceTo(RAY.origin) < d) return true; } return false; };
+  // T27 D3: your own turn (the buttons, Z / C, a drag let go) does not stop at a side from which you would be hidden: on, the same way round, to the next clear one, two further at most; when there is none it stops where it always did
+  function clearTurn(d) { if (!d || !orbit?.free || !W.player) return; for (let k = 0; k < 3; k++) if (!hidden(orbit.eye(orbit.state.azGoal + d * k * STEP, eyeP))) { while (k-- > 0) orbit.rotate(d); return; } }
+  function turnBy(d) { orbit?.rotate(d); clearTurn(d); }
   function unhide(dt) {
     if (W.frozen || !orbit.free) { hidT = HID - .3; swingAt = -99; return; } // (behind a house the moment the view comes back to you: .3 s is enough)
     if (turn || W.player.arrive || W.camFocus || !hidden(cam.position)) { hidT = 0; return; }
