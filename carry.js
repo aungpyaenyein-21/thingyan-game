@@ -124,7 +124,7 @@ export function createCarry(scene, { onThrow = null, onMessage = () => {}, onBur
       pick(it = this.near(1)) {
         if (!it || this.item || this.busy) return false;
         if (it.at) { it.at.item = null; it.at = null; }
-        it.state = 'lift'; it.by = this; this.item = it; anim.play('pick'); faceTo(ch.root, it.g.position);
+        it.state = 'lift'; it.by = this; this.item = it; anim.play('pick'); faceTo(ch.root, it.g.getWorldPosition(new THREE.Vector3())); /* (the bowl on the bench is the bench's child) */
         const from = it.g.getWorldPosition(new THREE.Vector3()), fromQ = it.g.getWorldQuaternion(new THREE.Quaternion());
         this.busy = { kind: 'pick', t: 0, it, from, fromQ };
         anim.reach.R = { target: it.def.size === 'hand' ? it.g : it.grips.R, w: 0 };
