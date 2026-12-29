@@ -4,31 +4,31 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=38';
-import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=43';
+import { createWorld, PAL, SKINS } from '../world.js?v=39';
+import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=44';
 import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, DAY1, CHECKS } from './layout.js?v=1'; // T27 P0: every place in the ward
-import { createHud, play } from './hud.js?v=13';
+import { createHud, play } from './hud.js?v=14';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=19';
-import { buildRooms } from './rooms.js?v=31';
+import { buildRooms } from './rooms.js?v=32';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=45';
+import { startLife } from './life.js?v=46';
 import { createSound } from '../sound.js?v=4';
 import { makeCast, earBlush } from '../cast.js?v=29';
 import { createCarry, ITEMS } from '../carry.js?v=5';
-import { makeBike, seatOn } from '../bike.js?v=4';
+import { makeBike, seatOn } from '../bike.js?v=5';
 import { load as loadSave, save as store, fresh } from './save.js?v=24';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=25';
-import { createStory, GOALS, NIGHT } from './story.js?v=17';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=26';
+import { createStory, GOALS, NIGHT } from './story.js?v=18';
 import { createMandat, PART_NAME } from './mandat.js?v=5';
 import { createDirector } from './talk.js?v=11';
 import { createCrew } from './crew.js?v=3';
-import { createList, SHEET, ACT_OF, flowers } from './list.js?v=10';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=11';
 import { createActs } from './acts.js?v=8';
-import { createMarbles } from './marbles.js?v=2'; // T26 A6
+import { createMarbles } from './marbles.js?v=3'; // T26 A6
 import { hang } from '../props.js?v=2'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=4';
-import { createM2 } from './m2.js?v=6';
-import { createPadauk } from './padauk.js?v=6';
+import { createM2 } from './m2.js?v=7';
+import { createPadauk } from './padauk.js?v=7';
 import { createM3 } from './m3.js?v=5';
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] })) } });
@@ -327,7 +327,7 @@ let chasing = null; const chaseEye = new THREE.Object3D(); chaseEye.position.cop
 const puddle = W.keep(new THREE.Group()); puddle.visible = false; scene.add(puddle); puddle.position.set(CHASE.puddle.x, W.ground(CHASE.puddle.x, CHASE.puddle.z) + .012, CHASE.puddle.z);
 for (const [r, c, o, y] of [[1, '#6f8f9c', .55, 0], [.86, '#8fd3e0', .75, .004]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.position.y = y; m.scale.set(.75, 1, 1.15); puddle.add(m); }
 W.tick(dt => {
-  const C = chasing, h = hero.g.position; if (!C) return; C.t += dt;
+  const C = chasing, h = hero.g.position; W.guided = !!C; if (!C) return; C.t += dt; // (guided: the slide into the gap below, not world.js roundCorner)
   chaseEye.position.set(h.x + 1.6, .9, DAY1.LANE_MID + (h.z - DAY1.LANE_MID) * .6); // a little ahead of him, along the lane
   if (W.steer?.x > .3 && h.x > DAY1.GAP.x0 && h.x < DAY1.GAP.x1) { const e = DAY1.GAP.z - h.z; h.z += Math.sign(e) * Math.min(Math.abs(e), 3 * dt); } // the gap between the melon stall and the tree is .8 m wide: running at it is enough, you slide in
   const p = thura.g.position, gap = p.x - h.x > -1 ? D2(p, h) : 0;

@@ -2,7 +2,7 @@
 // the market → the grocer). Walk over one: a clink, a glint and 「ဂေါ်လီ ၁/၅」 for 1.5 s. Kept in the save (S.marbles). Not a goal, no marker;
 // four glint now and then so an eye that wanders finds them, the one under the padauk's shade never does.
 // createMarbles({ W, S, save, hud, sound, hero }) → { left(), at, found() }
-import { MM } from './set.js?v=43';
+import { MM } from './set.js?v=44';
 import { MARBLES as AT } from './layout.js?v=1'; // where they lie
 
 const COL = ['#5fb3e0', '#e0574f', '#5fe08a', '#f2c14e', '#b48ad8'];

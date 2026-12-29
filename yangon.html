@@ -28,6 +28,7 @@
   #gtext .ok{opacity:.5}
   #gtext .now b{color:var(--accent)}
   #gtext .more{display:none;font-size:12px;opacity:.6}
+  #edge{position:fixed;left:-24px;top:-24px;width:48px;height:48px;pointer-events:none;z-index:2;will-change:transform} #edge svg{display:block;animation:edge 1s ease-in-out infinite alternate} @keyframes edge{to{transform:translateY(-6px)}} #edge[hidden]{display:none} /* T28 */
   #where{right:max(16px,env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));padding:8px 10px 10px;font-size:13px;text-align:right;line-height:1.6}
   #where i{font-style:normal;display:inline-block;min-width:18px;padding:0 6px;margin-left:3px;border-radius:8px;background:var(--gold)}
   #map{width:180px;height:148px;margin-top:6px;border-radius:8px;image-rendering:pixelated}
@@ -262,6 +263,7 @@
 </head>
 <body>
 <div id="goal" class="panel" hidden><b>ရည်မှန်းချက်</b><div id="gtext"></div></div>
+<div id="edge" hidden><svg viewBox="0 0 40 40" width="48" height="48"><path d="M20 4 34 32 20 25 6 32Z" fill="#f2c14e" stroke="#5a3550" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div id="where" class="panel">ရက် ၁ · မနက်
   <div id="stage" hidden>ကလေးမဏ္ဍပ် ပစ္စည်း<i id="scount"></i></div>
   <canvas id="map" width="180" height="148" aria-label="မြေပုံ"></canvas>
@@ -316,7 +318,7 @@
   <p>ဖုန်းကို အလျားလိုက် လှည့်ပြီး ကစားပါ</p><p class="sm">လှည့်လို့ မရရင် ဖုန်းရဲ့ မျက်နှာပြင်လှည့်သော့ 🔒 ကို ဖြုတ်ပါ</p></div></div>
 <button id="upd" type="button" hidden>✨ ဗားရှင်းအသစ် ရပြီ · ပြန်ဖွင့်မယ်</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./yangon/boot.js?v=67"></script>
+<script type="module" src="./yangon/boot.js?v=68"></script>
 <script type="module" src="./pwa.js?v=4"></script>
 </body>
 </html>
