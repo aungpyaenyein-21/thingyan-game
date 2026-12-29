@@ -182,3 +182,11 @@ Pictures: `docs/town/sheet-5.jpg` … `sheet-12.jpg`; `docs/town/in-game-12…35
 - `fence_bamboo`: the weave is much bigger than a real one. `rail_track`: the ballast is pale and reads as sand in the evening light.
 
 **Not done:** nothing is placed in the ward; no `?v=`, no `sw.js`; no real phone; `docs/map/same.cjs` not run (the brief says it is not needed).
+
+### Review (K2) — Fable 5.2, 2026-12-29
+**Accepted as built; the creator judges whether it is Yangon.** Looked at `sheet-5`, `sheet-6`, `sheet-9` (stupa, hall, halt, timber house, mango, row house, tailor, lottery, flowers) and the two in-game pictures of the stupa and the hall; read the Results. Not run by me: `kit.html`, `shots.cjs`, the export.
+- The stupa and the hall read as Burmese at phone size (gilded bell and hti on white terraces; tiered roof with the leaf-edged gable and a small pyatthat). The timber house and the row unit are the two the ward leans on most, and both read at once; the row unit's mixed zinc sheets are the right kind of detail.
+- 853 kB of 900: the file is full. A third batch means lighter parts or a higher limit (the whole download added stays under MAP.md §8's 1.5 MB).
+- Seven small parts are over the aim and inside the budget: left as they are; Part D counts triangles per plot with `budget.cjs` and takes parts out there if a plot does not fit.
+- For Part D (from the Results): occluders for `dhamma_hall`, `timber_house`, `row_house`, `mango_tree`, `bench_shade`, `banyan_shrine`; `near: true` for `goal_post`, `swing_set`, `rail_gate`, `bamboo_barrier`; `rail_halt` expects the track on its −z side; `tyre_swing` hangs at (0, 2.3, 0) of `swing_bough`; `drain_slab` is a 25 cm step; walking onto the hall's floor (.36) or the halt (.42) needs `RECTS` heights.
+- Open, for the creator: the stupa's pink coping and how much of it is gold; whether the hall is too grand for a ward; the halt's eave board and yellow hut; the coarse bamboo weave.
