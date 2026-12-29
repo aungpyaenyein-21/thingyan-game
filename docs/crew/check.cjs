@@ -3,6 +3,8 @@
 //   walk     the hero walks a real route (a flood-filled path round the corners to the school, 1-6), driven by the keyboard. Every frame:
 //            a friend's step that crosses a solid box (a wall, a block) · two people closer than 0.45 m · a teleport (> 1.5 m in a frame)
 //   stop     he stops: within 3 s the four stand round him (≤ 3.5 m), ≥ 0.55 m apart, all on screen
+//   legs     (T27 R) the walks between the districts, on the big ward's long market street: lot → school (1-6), school → the lights (1-7), the lights → the grocer (1-8) and the lot → school → lot in one go, each at a jog and at a run (Shift):
+//            nobody through a wall, nobody popping in the picture, never more than 14 m behind   (LEGS=0: without them)
 // run: python3 -m http.server 8797 &  NODE_PATH=$(npm root -g) node docs/crew/check.cjs   (PORT=; GPU=1 on a Mac: Metal instead of swiftshader; OUT= for shots)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -58,6 +60,19 @@ const fails = [], ok = (c, m) => { console.log(c ? '  ok  ' : '  FAIL', m); if (
   ok(s.v.every(c => c.d <= 3.5 && c.on), 'stop: all four round him (≤ 3.5 m) and on screen');
   ok(s.m >= .55, 'stop: nobody inside anybody (nearest ' + s.m.toFixed(2) + ' m)');
   await p.screenshot({ path: path.join(OUT, 'crew-stop.jpg'), type: 'jpeg', quality: 65 });
+  if (process.env.LEGS !== '0') {
+    await p.evaluate(() => { const W = zone.W, last = new Map(__crew.map(c => [c, c.g.position.clone()])), q = new W.THREE.Vector3(), on = g => { q.copy(g); q.y += .7; q.project(W.cam); return q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1; };
+      window.__leg = { wall: [], pop: [], far: 0, frames: 0 }; W.tick(() => { const h = zone.hero.g.position; for (const c of __crew) { const a = last.get(c), g = c.g.position, d = Math.hypot(g.x - a.x, g.z - a.z); if (window.__legOn) { __leg.far = Math.max(__leg.far, Math.hypot(g.x - h.x, g.z - h.z)); if (d > 1.2) { if (on(g) || on(a)) __leg.pop.push(c.id + ' ' + d.toFixed(1) + ' m'); } else if (d > .01 && !__clear(a.x, a.z, g.x, g.z)) __leg.wall.push(c.id + ' ' + g.x.toFixed(1) + ',' + g.z.toFixed(1)); } a.copy(g); } if (window.__legOn) __leg.frames++; });
+      window.__go = (from, tos, sp) => { const G = .5, key = (i, j) => i + ',' + j, h = zone.hero.g.position, path = []; let at = from; for (const to of tos) { const s = [Math.round(at[0] / G), Math.round(at[1] / G)], prev = new Map([[key(...s), null]]), Q = [s]; let end = null;
+          for (let n = 0; n < Q.length && !end; n++) { const [i, j] = Q[n]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const a = i + di, b = j + dj, k = key(a, b); if (prev.has(k) || !__free(a * G, b * G) || !__free((i + di / 2) * G, (j + dj / 2) * G)) continue; prev.set(k, key(i, j)); if (Math.hypot(a * G - to[0], b * G - to[1]) < 1.5) { end = k; break; } Q.push([a, b]); } }
+          const l = []; for (let k = end; k; k = prev.get(k)) l.unshift(k.split(',').map(v => v * G)); path.push(...l); at = l.at(-1); }
+        zone.acts.arm(null); h.set(path[0][0], 0, path[0][1]); zone.crew.snap(); W.snapCam(); let i = 1; window.__done = false; const m0 = path.reduce((a, q, k) => a + (k ? Math.hypot(q[0] - path[k - 1][0], q[1] - path[k - 1][1]) : 0), 0);
+        window.__drive = dt => { let s = sp * dt; while (s > 0 && i < path.length) { const dx = path[i][0] - h.x, dz = path[i][1] - h.z, d = Math.hypot(dx, dz); if (d <= s) { h.x = path[i][0]; h.z = path[i][1]; i++; s -= d; } else { h.x += dx / d * s; h.z += dz / d * s; s = 0; } zone.hero.g.rotation.y = Math.atan2(dx, dz); } if (i >= path.length) { window.__done = true; window.__drive = null; } }; return +m0.toFixed(0); };
+      W.tick(dt => window.__drive?.(dt)); });
+    const AT = await p.evaluate(() => { const L = zone.L, v = q => [q.x, q.z]; return { lot: zone.at.lot, school: zone.at.schoolGate, lights: zone.at.stallWest, grocer: zone.at.grocer }; });
+    for (const [name, from, ...tos] of [['lot → school', 'lot', 'school'], ['school → lights', 'school', 'lights'], ['lights → grocer', 'lights', 'grocer'], ['lot → school → lot', 'lot', 'school', 'lot']]) for (const [how, sp] of [['jog', 2.62], ['run', 3.81]]) {
+      const m = await p.evaluate(([f, t, s]) => __go(f, t, s), [AT[from], tos.map(k => AT[k]), sp]); await p.waitForTimeout(700); await p.evaluate(() => { __leg = { wall: [], pop: [], far: 0, frames: 0 }; window.__legOn = true; });
+      await p.waitForFunction(() => window.__done, null, { timeout: 180000 }); const r = await p.evaluate(() => { window.__legOn = false; return __leg; }); ok(!r.wall.length && !r.pop.length && r.far < 14 && r.frames > 30, `legs: ${name}, ${m} m at a ${how}: farthest ${r.far.toFixed(1)} m behind, ${r.pop.length} pops in the picture ${r.pop.slice(0, 3)}, ${r.wall.length} through a wall ${r.wall.slice(0, 3)} (${r.frames} frames)`); } }
   ok(errs.length === 0, 'console errors: ' + errs.length + ' ' + errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(fails.length ? `\n${fails.length} FAIL` : '\nALL PASS'); process.exit(fails.length ? 1 : 0);

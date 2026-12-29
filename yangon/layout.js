@@ -60,7 +60,7 @@ export const LANES = {
 // street — the zebra crossings are there. west / east: lane centres (westbound kerb/inner, eastbound inner/kerb) · lines: between them · walk: its pavements' outer edges
 const sz = z => Z('street', z);
 export const ROAD = { z0: sz(6.6), z1: sz(12.2), mid: sz(9.4), west: [7.25, 8.55].map(sz), east: [10.25, 11.55].map(sz), lines: [7.9, 10.9].map(sz), walk: [5.8, 13.0].map(sz) };
-export const CROSSINGS = [X('home', -3.4), X('cross', 13.0)];
+export const CROSSINGS = [X('street', -22), X('home', -3.4), X('cross', 13.0), X('street', 40)]; // west to east (T27 R: the outer two are where Part D brings two new streets down; the median is solid between crossings)
 export const MARKET_ST = { x0: X('cross', 11.8), x1: X('cross', 14.2), mid: X('cross', 13), z0: ROAD.walk[1], dash: sz(13.6) }; // the market street, on past the market to the tea shop and the school
 const { x0: BX0, x1: BX1, z0: BZ0, z1: BZ1 } = BOUNDS, M0 = MARKET_ST.x0, SOUTH = ROAD.walk[1];
 
@@ -109,11 +109,11 @@ export const PUDDLES = [[...P('home', -3.6, -2.2), .45], [...P('home', 6.2, -2.6
 const tree = (d, x, z, size) => [...P(d, x, z), size, (x * 7 + z * 3) % 6.28];                      // …, size, turned (by its place on the sheet: a moved tree keeps its look)
 export const TREES = { home: [tree('home', 2.2, -4.4 + OZ, .8), tree('home', 9.8, -2.4, .95)],
   ward: [tree('street', -6.5, 12.65, .8), tree('street', 5.6, 12.65, .75), tree('street', 17.5, 12.65, .8), tree('street', 29.5, 12.65, .8), tree('shops', 12.4, .6, .8), tree('market', -9.4, 14.6, .8), tree('monastery', 21.9, 25.7, .8)],
-  road: [[-18.5, .75], [-30.5, .8], [-40.5, .8], [43.5, .8], [53.5, .75]].map(([x, k]) => tree('street', x, 12.65, k)) }; // T27 R: the main street's new ends, one every 12 m or so as before, between the poles
+  road: [[-17, .75], [-30, .8], [-43.5, .8], [45.3, .8], [55.3, .75]].map(([x, k]) => tree('street', x, 12.65, k)) }; // T27 R: the main street's new ends, one every 12 m or so as before, between the poles
 export const WIRES = { poles: way('home', [-5.0 + OX, -3.85 + OZ], [1.6, -3.85 + OZ], [7.1, -3.85 + OZ], [-5.0 + OX, 1.4], [-5.0 + OX, 5.4]),
   drops: [[0, [-6.2, -5.0 + OZ, 4.2], .3], [1, [-.4, -5.0 + OZ, 3.8], .35], [1, [.9, -5.0 + OZ, 4.6], .25], [2, [4.2, -4.75 + OZ, 2.9], .3], [2, [6.6, -4.75 + OZ, 2.9], .2], [3, [-5.75 + OX, .6, 3.7], .25], [4, [-5.75 + OX, 3.4, 4.4], .3], [2, [7.6, 1.4, 3.1], .6]].map(([i, [x, z, y], d]) => [i, [...P('home', x, z), y], d]), // from pole i into the flats and the home, how much it sags
   north: [-8, -1, 6, 11, 16, 21, 26, 31].map(x => P('street', x, 6.3)), south: [-8, -1, 6, 11, 16, 21, 26, 31].map(x => P('street', x + .4, 12.7)),
-  road: [[-15, -22, -29, -36, -43], [36, 41, 46, 51, 56, 61]].map(l => l.map(x => [P('street', x, 6.3), P('street', x + .4, 12.7)])) }; // T27 R: the poles on from the first and from the last of those, [north, south], as far apart as at that end
+  road: [[-15, -20, -27, -34, -41], [36, 42.5, 47.5, 52.5, 57.5]].map(l => l.map(x => [P('street', x, 6.3), P('street', x + .4, 12.7)])) }; // T27 R: the poles on from the first and from the last of those, [north, south], about as far apart as at that end, and none in front of a crossing
 export const BUNTING = { post: P('home', -1.1, -.5), lines: [[[...P('home', -5.75 + OX, 2.4), 3.4], [...P('home', -1.1, -.5), 3.1], .5], [[...P('market', 11.4, 15.4), 3.0], [...P('monastery', 14.6, 19.2), 2.8], .4] /* over the market street, from the market's sign to the monastery's gate (T27 R: it hung from the main street's corner, 33 m off now) */,
   [[...P('market', -8, 15.6), 2.4], [...P('market', 10, 15.6), 2.4], .3], [[...P('market', -8, 22.2), 2.4], [...P('market', 10, 22.2), 2.4], .3]] };
 export const SHED2_IN = way('market', [-8.9, 29.5], [-8.9, 27.2], [-5.2, 27.2]); // the porters: round the back lane into shed 2's aisle
@@ -186,6 +186,7 @@ export const LIFE = {
   TRIKE_BACK: [PP('cross', 13.4, 'market', 14.8), PP('cross', 12.3, 'market', 12), PP('cross', 12.3, 'street', 15), PP('cross', 12.7, 'street', 13.1), PP('cross', 12.8, 'street', 7.6), PP('home', -2.0, 'street', 7.6), P('home', -2.2, 5.0), P('home', -2.2, 1.0)],
   FARE_IN: [PP('home', -3.1, 'street', 6.05), PP('home', -3.05, 'street', 5.9), P('home', -3.05, 2.8), P('home', -2.95, 1.7)], FARE_OFF: PP('cross', 12.0, 'market', 15.5),
   SIDEWALK: way('street', [-3.2, 12.18], [.2, 12.18], [.6, 12.65], [5.0, 12.65], [5.6, 12.3], [6.2, 12.65], [12.2, 12.65]), // the south pavement: past the kids' drum on the road edge, round the padauk tree
+  ENDS: [X('home', WEST), X('shops', EAST)], FARTHER: SOUTHWARD, // T27 R: where the built street begins and ends (people and traffic come and go from there on, out of the picture: life.js) · how much farther the market and the monastery are than they were
   EDGE_Z: sz(12.2), FROM_EAST: [PP('cross', 14.6, 'street', 12.2), PP('cross', 13.4, 'street', 12.8)],
   MARKET_IN: [PP('cross', 11.9, 'street', 13.3), PP('cross', 11.4, 'street', 15), PP('cross', 11.4, 'market', 12), [CX, Z('market', 13.8)], [CX, M1Z]], MARKET_OUT: [[CX, Z('market', 13.8)], PP('cross', 10.9, 'market', 12), PP('cross', 10.9, 'street', 15)], // from the main street to the first lane · and back
   LANE_X: [-6.9, -4.3, -1.7, .9, 3.5, 6.1, 8.7].map(x => X('market', x)), LANE_Z: [M1Z, M2Z], LANE_END: PP('cross', 11.6, 'market', 0)[0], STREET_X: CX, // LANE_Z: the first, the second

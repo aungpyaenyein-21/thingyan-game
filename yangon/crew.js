@@ -68,7 +68,8 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       if (Math.hypot(p.x - hp().x, p.z - hp().z) > 16 || s.stuck > 3) { at(Math.max(trail[0].s, sHead() - (LAG[m.id] ?? 2)), w); put(m, w.x, w.z); s.s = sHead() - (LAG[m.id] ?? 2); s.stuck = 0; continue; } // lost: back on the trail behind him
       if (d > .35) {
         const want = d > 3 || behind > 2.5 ? 'run' : 'walk'; if (a.loop !== want) a.setLoop(want);
-        const sp = Math.min(d / dt, Math.max(.2, a.speed || 1.2)), px = p.x, pz = p.z;
+        const far = Math.hypot(p.x - hp().x, p.z - hp().z), hurry = 1 + .35 * Math.min(1, Math.max(0, (far - 8) / 4)); /* T27 R: the small ones run slower than he does; on a long street they would drop back until they were lost */
+        const sp = Math.min(d / dt, Math.max(.2, a.speed || 1.2) * hurry), px = p.x, pz = p.z;
         p.x += (w.x - p.x) / d * sp * dt; p.z += (w.z - p.z) / d * sp * dt; W.collide(p); p.y = ground(p.x, p.z);
         s.stuck = Math.hypot(p.x - px, p.z - pz) < sp * dt * .2 ? s.stuck + dt : 0;
         face(m, w.x, w.z, Math.min(1, dt * 10));

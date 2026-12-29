@@ -116,7 +116,7 @@ export function buildSet(W) {
   { // the median: short white concrete blocks with gaps between, one solid strip per run so you cross at the zebras
     const gap = 1.3, runs = []; let a = B.x0;
     for (const cx of CROSSINGS) { runs.push([a, cx - gap]); a = cx + gap; } runs.push([a, B.x1]);
-    for (const [x0, x1] of runs) { for (let x = x0 === B.x0 ? onGrid(sx0 - .2, .85, B.x0 + .3) : x0 + .4; x < x1 - .2; x += .85) box(.6, .26, .3, '#f3f1ea', x, .045, ROAD.mid, { cast: false }); solid((x0 + x1) / 2, ROAD.mid, x1 - x0, .34); }
+    for (const [x0, x1] of runs) { for (let x = x0 < sx0 ? onGrid(sx0 - .2, .85, x0 + .3) : x0 + .4; x < x1 - .2; x += .85) box(.6, .26, .3, '#f3f1ea', x, .045, ROAD.mid, { cast: false }); solid((x0 + x1) / 2, ROAD.mid, x1 - x0, .34); }
   }
   { const [mx, mz] = P('market', .9, 21.1), [yx, yz] = P('monastery', 20.3, 19.4);
   box(21.6, .02, 15.8, '#cfae86', mx, 0, mz, { cast: false });    // ③ market: packed earth
