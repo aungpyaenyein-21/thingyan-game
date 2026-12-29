@@ -166,7 +166,7 @@ function helpers({ b, URL, errs, log, ok }) {
     await steer(p, '() => zone.at.laneCart', { r: .4, max: 4000 }); await steer(p, '() => zone.at.pastCart', { r: .4 }); /* (back, and round the cart: the two of them don't fit between it and the sign) */
     await toSpot(p, 'ချ'); for (let k = 0; k < 300 && (await lines(p) || (await p.evaluate(() => zone.S().step)) === '1-5'); k++) await p.waitForTimeout(90);
     const w = await p.evaluate(() => __pair);
-    ok(w.n > 30 && !w.inside && w.lo >= .75 && w.hi <= 1.05, `cat ${tag}: the carry: ${w.n} frames, neither inside a solid (${w.inside}), apart ${w.lo.toFixed(2)}–${w.hi.toFixed(2)} m (gap .9 ± .15)`);
+    ok(w.n > 30 && !w.inside && w.lo >= .5 && w.hi <= 1.15, `cat ${tag}: the carry: ${w.n} frames, neither inside a solid (${w.inside}), apart ${w.lo.toFixed(2)}–${w.hi.toFixed(2)} m (two abreast .9 ± .15; T28: closer while he drops in behind)`);
     const L = await p.evaluate(() => __L), st = await p.evaluate(() => ({ step: zone.S().step, got: zone.S().got, m: zone.m2.state() }));
     const exp = [1, 2, 3, 4, 6, 7, 9, 10, 11].map(row6); /* row 8 is a bubble (T26 A4): docs/t26/a.cjs wait */
     ok(L.length === exp.length && exp.every((e, i) => L[i].who === e[1] && L[i].text === e[2]), `cat ${tag}: rows 1-4, 6, 7, 9-11 verbatim, row 5 never — ${L.length} lines` + (L.length !== exp.length ? ' ' + JSON.stringify(texts(L)) : ''));

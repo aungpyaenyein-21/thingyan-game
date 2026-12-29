@@ -99,7 +99,7 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
     return best;
   };
   const cRay = new THREE.Ray(), cHit = new THREE.Vector3(), oMove = new THREE.Vector3();
-  const orbit = ORBIT ? createOrbit(cam, { base: innerWidth < innerHeight ? 12 : 11, storageKey: 'thingyan.zoom', collide: camCollide }) : null;
+  const orbit = ORBIT ? createOrbit(cam, { base: innerWidth < innerHeight ? 12 : innerHeight < 500 ? 9 : 11, tune: innerHeight < 500 ? { run: 1.5 } : {}, /* T28: a phone on its side: closer, or the hero is 30 px tall */ storageKey: 'thingyan.zoom', collide: camCollide }) : null;
   if (orbit) orbit.collide = camCollide; // (talk.js scores a shot where the camera will really stand)
   const ISO = new THREE.Vector3(1, 0.95, 1).normalize().multiplyScalar(60);
   const camTarget = new THREE.Vector3();
@@ -158,16 +158,18 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
 float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const float B[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.); return (B[k] + .5) / 16.; }
 `;
-  function furniture(mt) {
+  function furniture(mt, u = NEAR) {
     mt.userData.near = true;
     mt.onBeforeCompile = sh => {
-      sh.uniforms.uNearIn = NEAR.uNearIn; sh.uniforms.uNearOut = NEAR.uNearOut;
+      sh.uniforms.uNearIn = u.uNearIn; sh.uniforms.uNearOut = u.uNearOut;
       sh.fragmentShader = NEAR_GLSL + sh.fragmentShader.replace('#include <clipping_planes_fragment>',
         '#include <clipping_planes_fragment>\n  if (smoothstep(uNearIn, uNearOut, length(vViewPosition)) < nearBayer(gl_FragCoord.xy)) discard;');
     };
     mt.customProgramCacheKey = () => 'near1';
     return mt;
   }
+  // T28: the low town outside the island is not walked in, only looked at: what of it stands nearer the camera than you do is left out (at the map's edge its roofs filled the picture)
+  const YOU = { uNearIn: { value: 0 }, uNearOut: { value: 0 } }; town?.group.traverse(o => { if (o.isInstancedMesh) furniture(o.material, YOU); });
   const nearCache = {};
   const nearM = (c, o = {}) => nearCache[c + JSON.stringify(o)] ??= furniture(new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o }));
   const statics = [], LOD = 26; // LOD: |dx| + |dz| from the camera beyond which people and pets stop animating
@@ -256,6 +258,18 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         if (m === dx0) p.x = s.x0 - .3; else if (m === dx1) p.x = s.x1 + .3; else if (m === dz0) p.z = s.z0 - .3; else p.z = s.z1 + .3;
       }
     }
+  }
+
+  // T28: pushing at a wall gets you round it when its corner is near (EDGE m): you slide along the side towards the corner the stick leans to, else the nearer
+  // one. `side` is kept while you push, so you never dither in the middle. A long wall, or a pocket between two things, still stops you.
+  const EDGE = 1.3; let side = 0, block = null;
+  function roundCorner(p, x0, z0, step, dt) {
+    if (Math.hypot(p.x - x0, p.z - z0) > step * .6) { if (block && (block.t -= dt) < 0) { block = null; side = 0; } return; }
+    const x = p.x + oMove.x * .06, z = p.z + oMove.z * .06, s = solids.find(s => x > s.x0 - .3 && x < s.x1 + .3 && z > s.z0 - .3 && z < s.z1 + .3); if (!s) return;
+    const k = p.x <= s.x0 - .299 || p.x >= s.x1 + .299 ? 'z' : 'x', a = p[k] - (s[k + '0'] - .3), b = s[k + '1'] + .3 - p[k], lean = oMove[k]; // the way along the side · how far to its two ends
+    if (block?.s !== s) { side = Math.abs(lean) > .12 ? Math.sign(lean) : a < b ? -1 : 1; } block = { s, t: .3 };
+    if ((side < 0 ? a : b) > EDGE) return; const px = p.x, pz = p.z; p[k] += side * step * .85; collide(p);
+    if (Math.hypot(p.x - px, p.z - pz) < step * .2) side = -side; // something else is in that way: try the other end
   }
 
   // padauk trees: their blossom spots feed the instanced flowers + falling petals (built in start())
@@ -643,7 +657,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     else if (top > vMove) vMove = Math.min(top, vMove + dt * top / MOVE.accel);
     else vMove = Math.max(top, vMove - dt * Math.max(vTop, top) / MOVE.stop);
     if (top) vTop = top;
-    if (vMove > 0) { player.g.position.addScaledVector(oMove, vMove * dt); collide(player.g.position); }
+    if (vMove > 0) { const p = player.g.position, x0 = p.x, z0 = p.z; p.addScaledVector(oMove, vMove * dt); collide(p); if (moving && !W.guided) roundCorner(p, x0, z0, vMove * dt, dt); }
     let turnLeft = 0;
     if (moving && top) { // face the stick: ~95% of the way in MOVE.turn s
       let d = Math.atan2(oMove.x, oMove.z) - player.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -660,6 +674,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     for (const f of ticks) f(dt, T);
     if (occluders.length) fadeOccluders(dt);
     if (ORBIT && occluders.length) unhide(dt);
+    if (ORBIT) seeHero(dt);
     // people off screen: no animation, and their whole body is skipped by the renderer and the matrix update (a big crowd stays cheap)
     nap(player);
     for (const c of chars) {
@@ -850,6 +865,18 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     if (turn || W.player.arrive || W.camFocus || !hidden(cam.position)) { hidT = 0; return; }
     if ((hidT += dt) < HID || T - swingAt < SWING) return; hidT = 0; swingAt = T;
     for (const k of [1, -1, 2, -2, 3, -3, 4]) if (!hidden(orbit.eye(orbit.state.azGoal + k * STEP, eyeP))) { orbit.swing(k); W.onSwing?.(k); return; }
+  }
+  // T28: whatever still stands in front of you (a parasol, the bus, a trishaw) your shape shows through it, in the colour of your arrow on the map. Each mesh of the
+  // hero has a twin drawn only where the picture there is at least BEHIND m nearer the camera than he is: never his own arm, nor a friend beside him.
+  const BEHIND = .7, SHAPE = new THREE.MeshBasicMaterial({ color: '#1fb6c6', depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false }); let shapeT = 0;
+  SHAPE.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n  mvPosition.xyz *= 1. - ${BEHIND} / length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;`); };
+  function seeHero(dt) {
+    const d = cam.position.distanceTo(W.player.g.position); YOU.uNearIn.value = d - 1.5; YOU.uNearOut.value = d + .5;
+    SHAPE.visible = !!orbit.free && !W.frozen && !W.camFocus; if (!SHAPE.visible || (shapeT -= dt) > 0) return; shapeT = .5; // (the wardrobe and the .glb hero swap meshes: looked at twice a second)
+    const ms = []; W.player.g.traverse(o => { if (o.isMesh && o.material !== SHAPE && !o.material.transparent && !Array.isArray(o.material)) ms.push(o); });
+    for (const m of ms) { let t = m.children.find(c => c.material === SHAPE); if (t?.geometry === m.geometry) continue; if (t) m.remove(t);
+      if (m.isSkinnedMesh) { t = new THREE.SkinnedMesh(m.geometry, SHAPE); t.bind(m.skeleton, m.bindMatrix); } else t = new THREE.Mesh(m.geometry, SHAPE);
+      t.morphTargetInfluences = m.morphTargetInfluences; t.renderOrder = 5; t.castShadow = t.receiveShadow = false; t.frustumCulled = false; m.add(t); }
   }
   // T24: a fading material is see-through only while it is below 1 (an opaque one is drawn once, front to back, and early-z
   // skips what it hides). The see-through switch changes its shader (three's OPAQUE define), so it is set only when it changes.

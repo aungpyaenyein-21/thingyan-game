@@ -89,6 +89,7 @@ cam.context(name, on)                            // run/ride/war/talk — day.js
 ## ၇။ ဖုန်း
 
 - portrait FOV 52° · dist base 11 → **12** (မြင်ကွင်း ကျဉ်းလို့)
+- ဖုန်း အလျားလိုက် (အမြင့် < 500 px) · dist base **9** · run **+1.5** (T28: ၁၁ မှာ hero က ၃၀–၄၀ px ပဲ ရှိလို့)
 - pixel ratio ≤ 1.5 · elevation curve တူ
 - joystick ဘယ် / rotate drag ညာ / pinch ၂ ချောင်း — ဘယ်ခြမ်း drag ကို rotate အဖြစ် **မယူ**
 - ဖုန်း testing: iPhone Safari (ဖန်တီးသူ) — ၆၀ fps မဟုတ်လည်း ကင်မရာ lerp dt-based မို့ ပုံ တူ

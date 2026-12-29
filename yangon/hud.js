@@ -184,6 +184,7 @@ export function createHud(W) {
 export function play(W, hud, { spots, goals, areaAt, mapAt }) { // mapAt: where to put your dot when you're in a room
   const { THREE } = W, PP = new THREE.Vector3();
   const markers = Array.from({ length: 12 }, () => { const m = W.keep(W.mesh(new THREE.ConeGeometry(.2, .42, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, .95, .16) }), 0, 0, 0, { cast: false })); m.rotation.x = Math.PI; return m; });
+  const EDGE = $('edge'), VP = new THREE.Vector3(); // T28: no goal in the picture: an arrow at its edge, the way to push the stick
   const PROMPT = $('prompt'), PTEXT = $('ptext'), SPLASH = $('splash');
   let here = null, lastUI = '', lastArea = null;
   W.onAction = () => { if (hud.action()) return true; if (here) { here.run(); return true; } return false; };
@@ -197,6 +198,10 @@ export function play(W, hud, { spots, goals, areaAt, mapAt }) { // mapAt: where 
     if (ui !== lastUI) { lastUI = ui; PROMPT.hidden = !label; if (label) PTEXT.textContent = label; SPLASH.classList.toggle('act', !!label || busy); SPLASH.innerHTML = label || busy ? '<b>👋</b>လုပ်' : '<b>💦</b>ရေပက်'; }
     const g = goals();
     markers.forEach((m, i) => { const p = g[i]; m.visible = !!p && !busy; if (p) { const k = Math.min(1, W.cam.position.distanceTo(p) / 10); m.scale.setScalar(k); /* close to the camera (a room): no bigger on screen than 10 m away */ m.position.set(p.x, (p.y || 0) + 2.2 + Math.sin(T * 3 + i) * .12 * k, p.z); m.rotation.y = T * 1.5; } });
+    let near = null, nd = 1e9, seen = busy || !W.orbit || !!mapAt?.(); for (const p of seen ? [] : g) { VP.set(p.x, (p.y || 0) + 1.2, p.z).project(W.cam); if (VP.z < 1 && Math.abs(VP.x) < .92 && Math.abs(VP.y) < .88) { seen = true; break; } const d = Math.hypot(p.x - W.player.g.position.x, p.z - W.player.g.position.z); if (d < nd) { nd = d; near = p; } }
+    EDGE.hidden = seen || !near;
+    if (!EDGE.hidden) { const h = W.player.g.position, az = W.orbit.az, dx = near.x - h.x, dz = near.z - h.z, r = dx * Math.cos(az) - dz * Math.sin(az), f = -(dx * Math.sin(az) + dz * Math.cos(az)), n = Math.hypot(r, f) || 1; // on an oval clear of the panels and buttons
+      EDGE.style.transform = `translate(${(innerWidth * (.5 + .27 * r / n)).toFixed(1)}px,${(innerHeight * (.5 - .3 * f / n)).toFixed(1)}px) rotate(${Math.atan2(r, f).toFixed(3)}rad)`; }
     hud.map(mapAt?.() ?? W.player.g.position, g, T, dt);
     const a = areaAt(W.player.g.position.x, W.player.g.position.z);
     if (a && a.name !== lastArea) { if (lastArea && !W.quiet) hud.area(a.name); lastArea = a.name; }
