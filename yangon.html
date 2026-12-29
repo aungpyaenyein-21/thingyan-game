@@ -74,7 +74,7 @@
   #menu.low{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(560px,calc(100% - 32px));padding:10px 14px} /* T26 B7: a story's question, in the lower third */
   #menu.low:not([hidden]){display:flex;flex-wrap:wrap;gap:8px} #menu.low #mtitle{flex-basis:100%;margin:0} #menu.low #mlist{flex:1 1 60%;flex-wrap:nowrap} #menu.low #mlist button{flex:1 1 0;justify-content:center;min-height:44px}
   #menu.low #mclose{flex:0 1 28%;margin-top:0;min-height:44px}
-  #where.big #map{width:320px;height:263px} /* T26 B6: a click opens it on a desktop too */ #where{cursor:pointer} body:has(#where.big) #goal{max-width:calc(100% - 340px)}
+  #where.big #map{width:300px;height:327px} /* T26 B6: a click opens it on a desktop too */ #where{cursor:pointer} body:has(#where.big) #goal{max-width:calc(100% - 340px)}
   #mclose{margin-top:10px;justify-content:center;background:var(--ink);color:#fff6ea;border-color:var(--ink)}
   #mini{left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:10px 16px 12px;cursor:pointer;text-align:center;font-size:15px;z-index:4}
   #mini small{display:block;font-size:12px;opacity:.65;margin-top:6px}
@@ -139,7 +139,7 @@
   #ctls .sym{font-family:system-ui,sans-serif}
   #ctls .k{display:inline-block;min-width:16px;padding:0 6px;border-radius:6px;background:var(--ink);color:#fff6ea;font:bold 12px/20px monospace;text-align:center}
   @media (pointer:coarse){#ctls .kb{display:none}} @media not (pointer:coarse){#ctls .tp{display:none}}
-  :is(body.cfg,body:has(:is(#mode,#end):not([hidden]))) :is(#goal,#where,#splash,#jump,#tool,#turn,#stick,#prompt,#pin,#opt,#hint,#toast){display:none!important}
+  :is(body.cfg,body:has(:is(#mode,#end):not([hidden]))) :is(#goal,#where,#splash,#jump,#tool,#turn,#stick,#prompt,#pin,#opt,#hint,#toast,#edge){display:none!important}
   /* T26 A1: a fresh save asks the level once, before the prologue */
   #mode{left:50%;top:56%;transform:translate(-50%,-50%);z-index:8;width:min(440px,calc(100% - 32px));box-sizing:border-box;padding:14px 18px 10px;text-align:center;box-shadow:0 3px 0 rgba(90,53,80,.18),0 0 0 100vmax rgba(58,33,64,.22)}
   body:has(#mode:not([hidden])) #title{top:20%} /* the game's name above the question, not under it */
@@ -175,7 +175,7 @@
     #where{right:calc(60px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));padding:4px 6px 6px;font-size:10px;line-height:1.4;border-radius:12px;cursor:pointer}
     #map,#where #map{width:96px;height:79px;margin-top:3px}
     #where:not(.big) :is(#bag,#stage){display:none}
-    #where.big{z-index:6} #where.big #map{width:240px;height:197px}
+    #where.big{z-index:6} #where.big #map{width:240px;height:262px}
     #opt{right:max(10px,env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
     #splash{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:86px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:12px;line-height:1.25}
     #splash b,#jump b,#tool i{display:block;font-weight:normal;font-style:normal;font-size:28px;line-height:1.1}
@@ -219,7 +219,7 @@
     #mini{left:16px;right:auto;transform:none;width:min(300px,36vw);padding:8px 12px 10px;font-size:14px} /* T26 B7: beside the climber (1-6), not over him */
     #credits{max-height:calc(100vh - 20px)}
     #turn{bottom:calc(190px + env(safe-area-inset-bottom,0px))} /* under the map, above the tool button */
-    body:has(:is(#end,#pick,#confirm):not([hidden])) :is(#goal,#where,#opt,#opts,#splash,#jump,#tool,#turn,#stick,#prompt,#pin){display:none!important} /* a card (end / scene picker / restart confirm) owns the screen */
+    body:has(:is(#end,#pick,#confirm):not([hidden])) :is(#goal,#where,#opt,#opts,#splash,#jump,#tool,#turn,#stick,#prompt,#pin,#edge){display:none!important} /* a card (end / scene picker / restart confirm) owns the screen */
   }
   /* T23a May Thu's list (yangon/list.js): a torn notebook page, open = the world stands still, pinned = a small paper at the left under the goal line */
   #paper{left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.5deg);z-index:5;width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;border-radius:3px 5px 4px 6px;padding:0;

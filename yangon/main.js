@@ -787,8 +787,8 @@ function goalsAt() {
   const g = SPOTS.filter(s => s.goal() && (s.label() || s.auto || s.hold)).map(s => s.mark?.() ?? s.at()), A = ACTS[acts.running];
   return g.length || !A || S.goal !== GOALS['list.' + acts.running.slice(2)] ? g : [A.at()]; // (T26 B6: the mission is on but its first press is not up yet: the mark stays where the goal line says)
 }
-hud.initMap(AREAS.map(a => ({ ...a, label: a.short })), [{ x0: BOUNDS.x0, x1: BOUNDS.x1, z0: ROAD.z0, z1: ROAD.z1 }, { x0: MARKET_ST.x0, x1: MARKET_ST.x1, z0: MARKET_ST.z0, z1: BOUNDS.z1 }], BOUNDS,
-  [{ label: 'အိမ်', x: DAY1.MAP_HOME[0], z: DAY1.MAP_HOME[1] }, { label: 'ကွက်လပ်', x: L.STAGE.x, z: L.STAGE.z + 1.2 }, { label: 'ဈေး', x: DAY1.MAP_MARKET[0], z: DAY1.MAP_MARKET[1] }, { label: 'ဘုန်းကြီးကျောင်း', x: L.MONASTERY.x + 1, z: L.MONASTERY.z }, { label: 'မူလတန်းကျောင်း', x: DAY1.MAP_SCHOOL[0], z: DAY1.MAP_SCHOOL[1] }]); // T26 B6: the names on the opened map
+hud.initMap([...AREAS, ...MAP.patches, ...MAP.streets], BOUNDS,
+  [{ label: 'အိမ်', x: DAY1.MAP_HOME[0], z: DAY1.MAP_HOME[1] - 7 }, { label: 'ကွက်လပ်', x: L.STAGE.x, z: L.STAGE.z + 7.5 }, { label: 'ဈေး', x: DAY1.MAP_MARKET[0], z: DAY1.MAP_MARKET[1] - 8 }, { label: 'ဘုန်းကြီးကျောင်း', x: L.MONASTERY.x + 19, z: L.MONASTERY.z - 7 }, { label: 'မူလတန်းကျောင်း', x: DAY1.MAP_SCHOOL[0] + 18, z: DAY1.MAP_SCHOOL[1] - 6 }]); // T26 B6: the names on the opened map
 
 // ---------- the ward's own ticks: the vendor's call, the gang at play, lamps, shutters, the market roofs, the sound ----------
 let roofA = 1, roofA0 = 1, wasClosed = null, lampK = -1;

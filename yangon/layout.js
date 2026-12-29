@@ -127,6 +127,12 @@ export const AREAS = [ // for the minimap and the "you are here" toast (first ma
   area(4, KYAUNG_NAME, '#f6e7b8', { ...rect('school', 0, EAST, 29.3, 37), x0: MARKET_ST.x1 }), // Htoo Htoo's house, behind the school
   area(3, 'ဈေးလမ်း', '#b8a8c8', { x0: M0, x1: MARKET_ST.x1, z0: MARKET_ST.z0, z1: BZ1 }),
 ];
+// T27 D5, what else the maps draw: every street (the asphalt last), and the new places as plain patches of colour, without a name
+export const MAP = {
+  streets: [...RECTS.filter(r => !r.bare && r.h <= .05 && ['#cdc2b6', '#bdb2a6', WORN].includes(r.c)).map(r => ({ ...r, c: r.c === WORN ? '#c9a67c' : '#ddd3c8' })), { x0: BX0, x1: BX1, z0: ROAD.z0, z1: ROAD.z1, c: '#7d7085' }, { x0: M0, x1: MARKET_ST.x1, z0: MARKET_ST.z0, z1: BZ1, c: '#7d7085' }],
+  patches: [{ ...rect('band', -18, 10, 16, 34), c: '#cf8f5a' }, { ...rect('band', 16.4, 36, 15.6, 34.6), c: '#fbf4e6' }, { ...rect('band', 19.6, 25.2, 22.2, 27.8), c: '#e2b45a' }, // the football ground · the stupa's platform, the stupa
+    { x0: BX0, x1: BX1, z0: Z('north', -53), z1: Z('north', -51), c: '#8f8794' }, { ...rect('north', 13, 27, -50.4, -47.6), c: '#e9845f' }, { ...rect('west', -41, -33.6, -28.5, -21.6), c: '#cf8f5a' }, { ...rect('west', -40.2, -35, -28.2, -23), c: '#4f8f5a' }], // the railway, the halt's platform · the banyan on its square
+};
 export const MARKET = { x0: X('market', WEST), x1: M0, z0: Z('market', 13.0), z1: Z('tea', 37) }; // in here you are in the market (the roofs fade, the sound); the tea shop's side too, as always
 
 // ---------- what stands between the districts: puddles, trees, poles, wires, paper flags ([x, z, y] where a height is needed) ----------
@@ -283,12 +289,6 @@ export const MARBLES = [ // T26 A6, T27 D5 (twelve): id, x, z (checked against W
   ['mohinga', ...P('market', 7.0, 17.6)],             // by the mohinga stall's stools, where kids eat
   ['passage', ...PP('cross', 12.0, 'street', 10.6)],  // the gap between the two roads, on the way back to the grocer
   ['shade', ...P('school', 22.0, 36.0), true],        // under the school's padauk, in its shade: the hard one (no glint)
-];
-// ---------- where the checks under docs/ stand (zone.at) ----------
-export const CHECKS = {
-  // docs/map/same.cjs: every district seen twice
-  // T27 R: the ward's corners and the ends of its two streets
-  nw: P('west', -46.5, -54.5), ne: P('east', 60.5, -54.5), sw: P('southwest', -46.5, 62.5), se: P('southeast', 60.5, 62.5), farWestEnd: P('street', -46.5, 9.4), farEastEnd: P('street', 60.5, 9.4), southEnd: P('cross', 13, 62.5), bandMid: P('cross', 13, 26),
   ['stand', ...P('band', 19.25, 30.5)],               // T27 D5, on the new ground: at the foot of the water-pot stand by the stupa
   ['sleepers', ...P('north', 26.5, -50.05)],          // the end of the halt's platform, by the sleepers (nobody can walk on the line)
   ['goal', ...P('band', -18.65, 25.4)],               // behind the west goal
@@ -296,6 +296,12 @@ export const CHECKS = {
   ['banyan', ...P('west', -39.35, -26.3)],            // by the banyan's roots
   ['mural', ...P('north', -4.4, -10.6)],              // behind the painted wall
   ['outfall', ...P('southeast', 57.2, 59.1)],         // at the drain's outfall
+];
+// ---------- where the checks under docs/ stand (zone.at) ----------
+export const CHECKS = {
+  // docs/map/same.cjs: every district seen twice
+  // T27 R: the ward's corners and the ends of its two streets
+  nw: P('west', -46.5, -54.5), ne: P('east', 60.5, -54.5), sw: P('southwest', -46.5, 62.5), se: P('southeast', 60.5, 62.5), farWestEnd: P('street', -46.5, 9.4), farEastEnd: P('street', 60.5, 9.4), southEnd: P('cross', 13, 62.5), bandMid: P('cross', 13, 26),
   ...all('home', { door: [4.4, -4.0], bench: [6.6, -3.2], lot: [.2, .6], uncle: [-4.6, -.6], eastlane: [10.2, -6] }), ...all('yards', { court: [20, -5.4], condo: [27.9, -1.4] }), ...all('street', { stop: [2.6, 7.0], shops: [15, 6.1], pharmacy: [29, 6.0] }),
   ...all('market', { mohinga: [6.2, 16.9], shed: [3.4, 23.5] }), ...all('monastery', { yard: [18.6, 21.6], stand: [16.4, 28.4] }), ...all('school', { school: [18.6, 34.0], htoo: [27.3, 34.4] }), ...all('tea', { terrace: [12.6, 33], kitchen: [-3.6, 33.6] }),
   // the missions' bots (docs/day1m, t26, talkcam, day1b, landscape)

@@ -130,39 +130,29 @@ export function createHud(W) {
     else if (/^Arrow/.test(e.code)) { e.preventDefault(); bs[(i + (/Up|Left/.test(e.code) ? -1 : 1) + bs.length) % bs.length]?.focus({ preventScroll: true }); }
   });
 
-  // ---------- minimap: areas + roads painted once, then you and the gold goal dots on top ----------
-  let mapBase = null, mapK = 1, B = null;
-  let names = [], bigBase = null;
-  function initMap(areas, roads, bounds, places = []) { // places: [{ label, x, z }], written on the opened map (T26 B6)
-    B = bounds; names = places; const c = $('map'), w = c.width, h = c.height; mapK = Math.min(w / (B.x1 - B.x0), h / (B.z1 - B.z0));
-    mapBase = document.createElement('canvas'); mapBase.width = w; mapBase.height = h; const g = mapBase.getContext('2d');
-    g.fillStyle = '#9cc58a'; g.fillRect(0, 0, w, h);
-    for (const a of areas) { g.fillStyle = a.c; g.fillRect(...rect(a)); }
-    g.fillStyle = '#7d7085'; for (const r of roads) g.fillRect(...rect(r));
-    g.fillStyle = '#3d2a44'; g.font = `bold ${Math.round(11 * w / 180)}px "Noto Sans Myanmar",Padauk,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const a of areas) if (a.label) g.fillText(a.label, ...pt((a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2));
+  // ---------- minimap: the ward in plain colours. Small: 30 m round you, a goal farther off held at its edge; opened: the whole ward with its names (T27 D5) ----------
+  let ground = null, B = null, names = [], bigBase = null, mapT = 0; const ROUND = 30, SMALL = [$('map').width, $('map').height], BIGW = 468;
+  function initMap(rects, bounds, places = []) { ground = rects; B = bounds; names = places; } // rects: { x0, x1, z0, z1, c }, the later over the earlier · places: [{ label, x, z }], written on the opened map (T26 B6)
+  function paint(g, w, h, k, ox, oz) { g.fillStyle = '#d3a877'; g.fillRect(0, 0, w, h); for (const r of [{ ...B, c: '#9cc58a' }, ...ground]) { const x = Math.round((r.x0 - ox) * k), z = Math.round((r.z0 - oz) * k); g.fillStyle = r.c; g.fillRect(x, z, Math.max(1, Math.round((r.x1 - ox) * k) - x), Math.max(1, Math.round((r.z1 - oz) * k) - z)); } }
+  function openMap() { // painted once, the names on it: main.js puts each beside its place, clear of where you and the goal's dot stand; here they are pushed apart until no two touch
+    if (bigBase) return bigBase; const k = BIGW / (B.x1 - B.x0), c = bigBase = document.createElement('canvas'); c.width = BIGW; c.height = Math.round((B.z1 - B.z0) * k); const g = c.getContext('2d'); paint(g, c.width, c.height, k, B.x0, B.z0);
+    g.font = '24px "Noto Sans Myanmar",Padauk,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(255,246,232,.95)'; g.fillStyle = '#5a3550';
+    const L = names.map(n => { const m = g.measureText(n.label); return { label: n.label, x: (n.x - B.x0) * k, y: (n.z - B.z0) * k, w: m.width / 2 + 6, up: m.actualBoundingBoxAscent + 5, dn: m.actualBoundingBoxDescent + 5 }; });
+    for (let i = 0; i < 40; i++) for (const a of L) { a.x = Math.max(a.w, Math.min(c.width - a.w, a.x)); a.y = Math.max(a.up, Math.min(c.height - a.dn, a.y)); for (const b of L) { if (a === b || a.y > b.y || Math.abs(a.x - b.x) >= a.w + b.w) continue; const over = a.y + a.dn - (b.y - b.up); if (over > 0) { a.y -= over / 2 + .5; b.y += over / 2 + .5; } } }
+    c.labels = L; for (const n of L) { g.strokeText(n.label, n.x, n.y); g.fillText(n.label, n.x, n.y); } return c;
   }
-  const BIG = 2.6; // the opened map is drawn this much finer, so its names can be read
-  function openMap() { // the same map, finer, with the names on it
-    if (bigBase) return bigBase; const w = Math.round(mapBase.width * BIG), h = Math.round(mapBase.height * BIG); bigBase = document.createElement('canvas'); bigBase.width = w; bigBase.height = h; const g = bigBase.getContext('2d');
-    g.imageSmoothingEnabled = false; g.drawImage(mapBase, 0, 0, w, h); g.font = '27px "Noto Sans Myanmar",Padauk,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(255,246,232,.95)'; g.fillStyle = '#5a3550';
-    for (const n of names) { const [x, y] = pt(n.x, n.z).map(v => v * BIG), half = g.measureText(n.label).width / 2 + 5, X = Math.max(half, Math.min(w - half, x)); g.strokeText(n.label, X, y); g.fillText(n.label, X, y); }
-    return bigBase;
-  }
-  const pt = (x, z) => [(x - B.x0) * mapK, (z - B.z0) * mapK];
-  const rect = r => [(r.x0 - B.x0) * mapK, (r.z0 - B.z0) * mapK, (r.x1 - r.x0) * mapK, (r.z1 - r.z0) * mapK];
-  let mapT = 0;
   function drawMap(player, goals, T) {
-    const c = $('map'), g = c.getContext('2d'), big = $('where').classList.contains('big'), base = big ? openMap() : mapBase, k = big ? BIG : 1;
-    if (c.width !== base.width) { c.width = base.width; c.height = base.height; } g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(k, 0, 0, k, 0, 0);
-    for (const p of goals) { const [x, y] = pt(p.x, p.z); g.fillStyle = '#f2c14e'; g.strokeStyle = '#5a3550'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 4 + Math.sin(T * 4) * .8, 0, 7); g.fill(); g.stroke(); }
-    for (const f of flashes) { const [x, y] = pt(f.x, f.z), k = (T * 2.2) % 1; g.strokeStyle = '#c8553d'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 5 + k * 16, 0, 7); g.stroke(); g.fillStyle = '#c8553d'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
-    const [x, y] = pt(player.x, player.z);
+    const c = $('map'), g = c.getContext('2d'), big = $('where').classList.contains('big'), base = big ? openMap() : null, w = big ? base.width : SMALL[0], h = big ? base.height : SMALL[1], k = w / (big ? B.x1 - B.x0 : ROUND * 2), ox = big ? B.x0 : player.x - w / 2 / k, oz = big ? B.z0 : player.z - h / 2 / k, u = big ? 2.4 : 1.5;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } if (big) g.drawImage(base, 0, 0); else paint(g, w, h, k, ox, oz);
+    const E = 6 * u, pt = p => [Math.max(E, Math.min(w - E, (p.x - ox) * k)), Math.max(E, Math.min(h - E, (p.z - oz) * k))]; // what is farther off than the map stands at its edge
+    const [x, y] = [(player.x - ox) * k, (player.z - oz) * k];
     if (W.orbit) { // north stays up; a soft wedge shows which way the camera looks (T2)
-      const a = Math.atan2(-Math.cos(W.orbit.az), -Math.sin(W.orbit.az)), r = 26; g.fillStyle = 'rgba(255,246,232,.55)';
+      const a = Math.atan2(-Math.cos(W.orbit.az), -Math.sin(W.orbit.az)), r = 22 * u; g.fillStyle = 'rgba(255,246,232,.55)';
       g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a - .55, a + .55); g.closePath(); g.fill();
     }
-    g.save(); g.translate(x, y); g.rotate(-W.player.g.rotation.y); g.scale(big ? .8 : 1, big ? .8 : 1); g.fillStyle = '#1fb6c6'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, 8); g.lineTo(6, -6); g.lineTo(0, -3); g.lineTo(-6, -6); g.closePath(); g.stroke(); g.fill(); g.restore(); // you: an arrow the way you face (T26 B6)
+    for (const p of goals) { if (p.x > B.x1 + 20) continue; /* (inside a room, which stands off the island) */ const [x, y] = pt(p); g.fillStyle = '#f2c14e'; g.strokeStyle = '#5a3550'; g.lineWidth = 1.5 * u; g.beginPath(); g.arc(x, y, (4 + Math.sin(T * 4) * .8) * u, 0, 7); g.fill(); g.stroke(); }
+    for (const f of flashes) { const [x, y] = pt(f), q = (T * 2.2) % 1; g.strokeStyle = g.fillStyle = '#c8553d'; g.lineWidth = 2.5 * u; g.beginPath(); g.arc(x, y, (5 + q * 16) * u, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 5 * u, 0, 7); g.fill(); }
+    g.save(); g.translate(x, y); g.rotate(-W.player.g.rotation.y); g.scale(.85 * u, .85 * u); g.fillStyle = '#1fb6c6'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, 8); g.lineTo(6, -6); g.lineTo(0, -3); g.lineTo(-6, -6); g.closePath(); g.stroke(); g.fill(); g.restore(); // you: an arrow the way you face (T26 B6)
   }
 
   W.tick((dt, T) => {
@@ -174,8 +164,8 @@ export function createHud(W) {
 
   const tool = t => { $('tool').innerHTML = t === 'gun' ? '<i>🔫</i><b>ရေသေနတ်</b><small>R · ပြောင်း</small>' : t === 'balloon' ? '<i>🎈</i><b>ပူဖောင်း</b><small>R · ပြောင်း</small>' : '<i>🪣</i><b>ရေပုံး</b><small>R · ပြောင်း</small>'; $('tool').classList.toggle('gun', t === 'gun' || t === 'balloon'); };
   tool(W.player?.ch.tool ?? 'bucket');
-  return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, clear, menu, closeMenu, timing, fade, paper, flash, cinematic, action, initMap, tool,
-    map: (p, goals, T, dt) => { if ((mapT -= dt) <= 0 && mapBase) { mapT = .1; drawMap(p, goals, T); } },
+  return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, clear, menu, closeMenu, timing, fade, paper, flash, cinematic, action, initMap, openMap, tool,
+    map: (p, goals, T, dt) => { if ((mapT -= dt) <= 0 && ground) { mapT = .1; drawMap(p, goals, T); } },
     loose: on => { if (on !== undefined) { loose = !!on; sync(); } return loose; },
     talking: () => !!talking, menuOpen: () => !!menuOpen, mini: () => mini, busy: () => !!(talking || menuOpen || mini || scene || paperOpen) };
 }
@@ -184,6 +174,18 @@ export function createHud(W) {
 export function play(W, hud, { spots, goals, areaAt, mapAt }) { // mapAt: where to put your dot when you're in a room
   const { THREE } = W, PP = new THREE.Vector3();
   const markers = Array.from({ length: 12 }, () => { const m = W.keep(W.mesh(new THREE.ConeGeometry(.2, .42, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, .95, .16) }), 0, 0, 0, { cast: false })); m.rotation.x = Math.PI; return m; });
+  // T27 D5: no goal's cone in the picture: a gold arrow at the edge of the screen, on the way to the nearest one. It stands clear of the panels and buttons (farther in where one is in the way)
+  const edge = document.createElement('div'), HUD = '#goal,#pin,#where,#turn,#splash,#jump,#tool,#opt,#stick,#prompt,#toast,#area.on', ep = new THREE.Vector3(), er = new THREE.Vector3(), ef = new THREE.Vector3(); let boxes = [], boxT = 0, ea = 0, eat = null;
+  edge.id = 'edge'; edge.hidden = true; edge.setAttribute('aria-hidden', 'true'); edge.style.cssText = 'position:fixed;left:-20px;top:-20px;width:40px;height:40px;z-index:2;pointer-events:none'; edge.innerHTML = '<svg viewBox="-20 -20 40 40" width="40" height="40"><path d="M16 0L-10-13L-4 0L-10 13Z" fill="#f2c14e" stroke="#5a3550" stroke-width="2.5" stroke-linejoin="round"/></svg>'; document.body.appendChild(edge);
+  function pointTo(g, busy, dt, T) {
+    const inView = p => { ep.set(p.x, (p.y || 0) + 2.2, p.z).project(W.cam); return ep.z < 1 && Math.abs(ep.x) < .96 && Math.abs(ep.y) < .94; }, h = W.player.g.position;
+    if (busy || !W.orbit || !W.orbit.free && !W.orbit.state.drag || !g.length || g.some(inView)) { edge.hidden = true; eat = null; return; }
+    const p = g.reduce((a, b) => Math.hypot(b.x - h.x, b.z - h.z) < Math.hypot(a.x - h.x, a.z - h.z) ? b : a), dx = p.x - h.x, dz = p.z - h.z; W.orbit.right(er); W.orbit.forward(ef); const sx = dx * er.x + dz * er.z, sy = -(dx * ef.x + dz * ef.z), l = Math.hypot(sx, sy) || 1, ux = sx / l, uy = sy / l, w = innerWidth, H = innerHeight;
+    if ((boxT -= dt) <= 0) { boxT = .3; boxes = [...document.querySelectorAll(HUD)].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height); }
+    let r = Math.min((w / 2 - 30) / (Math.abs(ux) || 1e-6), (H / 2 - 30) / (Math.abs(uy) || 1e-6)); const at = r => [w / 2 + ux * r, H / 2 + uy * r], bad = ([x, y]) => boxes.some(b => x > b.left - 24 && x < b.right + 24 && y > b.top - 24 && y < b.bottom + 24);
+    while (r > 90 && bad(at(r))) r -= 6;
+    const [x, y] = at(r + Math.sin(T * 5) * 4), k = eat ? Math.min(1, dt * 12) : 1; eat = eat ? [eat[0] + (x - eat[0]) * k, eat[1] + (y - eat[1]) * k] : [x, y]; ea = Math.atan2(uy, ux); edge.hidden = false; edge.style.transform = `translate(${eat[0].toFixed(1)}px,${eat[1].toFixed(1)}px) rotate(${ea.toFixed(3)}rad)`;
+  }
   const PROMPT = $('prompt'), PTEXT = $('ptext'), SPLASH = $('splash');
   let here = null, lastUI = '', lastArea = null;
   W.onAction = () => { if (hud.action()) return true; if (here) { here.run(); return true; } return false; };
@@ -197,7 +199,7 @@ export function play(W, hud, { spots, goals, areaAt, mapAt }) { // mapAt: where 
     if (ui !== lastUI) { lastUI = ui; PROMPT.hidden = !label; if (label) PTEXT.textContent = label; SPLASH.classList.toggle('act', !!label || busy); SPLASH.innerHTML = label || busy ? '<b>👋</b>လုပ်' : '<b>💦</b>ရေပက်'; }
     const g = goals();
     markers.forEach((m, i) => { const p = g[i]; m.visible = !!p && !busy; if (p) { const k = Math.min(1, W.cam.position.distanceTo(p) / 10); m.scale.setScalar(k); /* close to the camera (a room): no bigger on screen than 10 m away */ m.position.set(p.x, (p.y || 0) + 2.2 + Math.sin(T * 3 + i) * .12 * k, p.z); m.rotation.y = T * 1.5; } });
-    hud.map(mapAt?.() ?? W.player.g.position, g, T, dt);
+    pointTo(g, busy, dt, T); hud.map(mapAt?.() ?? W.player.g.position, g, T, dt);
     const a = areaAt(W.player.g.position.x, W.player.g.position.z);
     if (a && a.name !== lastArea) { if (lastArea && !W.quiet) hud.area(a.name); lastArea = a.name; }
   });
