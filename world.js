@@ -923,9 +923,11 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       if (!m.parent || kept(m) || Array.isArray(m.material) || !m.visible) continue;
       let g = m.geometry; if (!g.attributes.normal) { g = g.index ? g.toNonIndexed() : g.clone(); g.computeVertexNormals(); }
       const mt = m.material, flags = (m.castShadow ? 'c' : '') + (m.receiveShadow ? 'r' : '');
-      let key = mt.uuid + flags;
+      m.getWorldPosition(ctr); // T27 D4: every family is cut into squares, or the timber and zinc of the whole ward would be drawn from anywhere (a see-through building stays one)
+      if (m.parent === scene && !m.position.lengthSq()) { g.boundingSphere ?? g.computeBoundingSphere(); ctr.copy(g.boundingSphere.center); } // a cable, a palm's trunk: drawn where it is, round the world's middle
+      const cut = n => `|${Math.floor(ctr.x / n)},${Math.floor(ctr.z / n)}`; let key = mt.uuid + flags + (owner.has(mt) || mt.transparent || W.fades?.includes(mt) ? '' : cut(mt.userData.near ? 16 : 8)); // (…and what is or turns see-through: one mesh keeps its order)
       if (plain(mt)) {
-        const o = owner.get(mt); m.getWorldPosition(ctr);
+        const o = owner.get(mt);
         const near = mt.userData.near ? 'n' : '';
         const sq = near ? 16 : 8; /* thin furniture: bigger squares, fewer draw calls */
         key = `vc${near}${mt.flatShading ? 'f' : ''}${mt.side}${flags}|` + (o ?? `${Math.floor(ctr.x / sq)},${Math.floor(ctr.z / sq)}`);
@@ -935,15 +937,15 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         groups.set(key, groups.get(key) ?? { mat: vm, dye: true, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
       }
       let uvm; const cell = onPage.get(m);
-      if (cell) { moved.add(mt); const o = owner.get(mt), near = mt.userData.near ? 'n' : ''; m.getWorldPosition(ctr); uvm = cell.uv.clone().multiply(mt.map.matrix);
+      if (cell) { moved.add(mt); const o = owner.get(mt), near = mt.userData.near ? 'n' : ''; uvm = cell.uv.clone().multiply(mt.map.matrix);
         const fam = `pg${cell.page}${near}${mt.flatShading ? 'f' : ''}${mt.side}|${o ?? ''}`, sq = near ? 16 : 8;
         const pm = pageMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ map: pages[cell.page], flatShading: mt.flatShading, side: mt.side }));
         if (o !== undefined && !occluders[o].mats.includes(pm)) { pm.userData.base = {}; occluders[o].mats.push(pm); }
-        key = fam + flags + (o ?? `|${Math.floor(ctr.x / sq)},${Math.floor(ctr.z / sq)}`); if (!groups.has(key)) groups.set(key, { mat: pm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
+        key = fam + flags + (o ?? cut(sq)); if (!groups.has(key)) groups.set(key, { mat: pm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
       else if (mt.map?.isTexture && mt.isMeshLambertMaterial && !mt.vertexColors && !mt.emissiveMap && mt.map.wrapS === THREE.RepeatWrapping && mt.map.wrapT === THREE.RepeatWrapping && !W.fades?.includes(mt)) { // a picture that tiles: how often is said by the uv, so one material does for every size of it
         moved.add(mt); if (mt.map.matrixAutoUpdate) mt.map.updateMatrix(); uvm = mt.map.matrix.clone(); const o = owner.get(mt), fam = ['tile', mt.map.source.uuid, mt.side, mt.flatShading, mt.alphaTest, mt.transparent, mt.opacity, mt.depthWrite, mt.color.getHex(), mt.emissive.getHex(), mt.userData.near, o].join();
         const tm = pageMats[fam] ??= (() => { const t = mt.map.clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.center.set(0, 0); t.rotation = 0; t.needsUpdate = true; const k = mt.clone(); k.map = t; k.userData = { ...mt.userData, at: mt.id }; return mt.userData.near ? furniture(k) : k; })();
-        if (o !== undefined && !occluders[o].mats.includes(tm)) occluders[o].mats.push(tm); key = fam + flags; if (!groups.has(key)) groups.set(key, { mat: tm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
+        if (o !== undefined && !occluders[o].mats.includes(tm)) occluders[o].mats.push(tm); key = fam + flags + (o === undefined ? cut(mt.userData.near ? 16 : 8) : ''); if (!groups.has(key)) groups.set(key, { mat: tm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
       if (!groups.has(key)) groups.set(key, { mat: mt, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
       groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color, uvm }); m.parent.remove(m);
     }
