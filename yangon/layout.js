@@ -157,7 +157,6 @@ export const DAY1 = {
   LANE_IN: all('home', { ngazwe: [-5.0, -2.4], maythu: [-5.1, -2.0], chocho: [-4.7, -2.7] }),      // 1-2: the west end of the home lane
   AT5: all('home', { ngazwe: [5.1, 4.4], maythu: [4.7, 3.25], phoekyaw: [5.3, 2.6], chocho: [4.45, 3.95] }), // the five at the lot's east side, open to the south-east (T26 B4)
   WATCH: Object.entries(all('home', { hero: [5.5, 3.3], ngazwe: [4.7, 4.3], maythu: [6.3, 2.5], chocho: [5.6, 4.4], phoekyaw: [6.5, 3.5] })).map(([k, p]) => [k, ...p]), // …looking at the finished pandal
-  GLANCE: P('home', 5.7, 0),                                                                       // T27 P0: a glance meant for the bowl on the bench (z −4.7), which goes the other way, over the lot: V()'s last two numbers were the wrong way round. As it was; L.BENCH.at would be right
   BWABWA_WAY: way('home', [-3.0, -1.9], [-4.2, -2.3], [-4.0, 1.5]), DOOR_Z: Z('home', -1.9),        // to the monastery: across to the lane's middle, west, out by the side lane
   GANG_WAY: way('home', [-1.2, -2.5], [-4.4, -2.6]),
   SAYA: { in: P('home', 9.6, -2.0), lot: P('home', 7.6, -.2), stand: P('home', 7.0, 1.8), off: way('home', [8.2, -1.6], [9.8, -2.0]) }, // the headmaster (1-9)

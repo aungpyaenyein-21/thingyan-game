@@ -416,7 +416,7 @@ const CUES = {
   bwabwaOut: async () => {
     put(bwabwa, HOME_OUT.x + .2, HOME_OUT.z - .8, Math.PI); bwabwa.ch.umbrellaOpen?.(false); bwabwa.anim.setLoop('idle');
     await walk(bwabwa, [[HOME_OUT.x - .4, HOME_OUT.z + .5]], 'walk', 5);
-    face(bwabwa, V(...DAY1.GLANCE)); await wait(.7); face(bwabwa, hero); // a glance at the bowl on the bench: still there
+    face(bwabwa, L.BENCH.at); await wait(.7); face(bwabwa, hero); // a glance at the bowl on the bench: still there
   },
   bwabwaLeave: () => { walk(bwabwa, [[HOME_OUT.x - .8, DAY1.DOOR_Z], ...DAY1.BWABWA_WAY], 'walk', 24).then(() => { if (ix(S, S.step) <= ix(S, '1-4')) toMonastery(); }); },
   card15: () => day.timecard('၁၅ မိနစ် အကြာ', 1400),
