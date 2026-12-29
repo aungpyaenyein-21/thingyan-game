@@ -658,3 +658,12 @@ What is left for D5's people on main's ground: about 0.17 M triangles at p95. Th
 **Not done:** D5 and the rest of D6 (`sky.js` `paintBand`, `mood`, `t26/b`, the minimap: it does not show the new streets yet). No `?v=` or `sw.js` bump.
 
 **Not verified:** a real phone; q=low; `day1m`, `t26/a`, `t26/b`, `mood`, `first`, `landscape`, `matrix`; the evening and night looks of the new plots; whether any of it looks like Yangon (the creator judges). The middles of three plots are plain grass and look empty without people: the north's east half, the ground east of E-street's houses, and the strip west of the market.
+
+### Review (Da) — Fable 5.2, 2026-12-30
+**Accepted; Db may start.** Read: Results (Da); `ward-above.jpg`, `stupa-1`, `ball-1`, `halt-1`, `west-1`, `north-2`, `yards.jpg`. Ran myself: one load at 844 × 390, step 1-6, the kid put on the stupa's floor, the field, the halt's forecourt, the west, F-street, the orchard and the home lane: no page error. Not run by me: `budget.cjs`, `camera.cjs`, `ward.cjs`, `plots.cjs`, the usual checks.
+- **The changes to the brief are all kept** (the halt at x 13…27, the barriers framing the road's mouth, the tyre's place, the hall solid, `over: true`, the school's block see-through).
+- **Which camera number counts:** the one with the market's roofs faded, as the game shows them (0.0 %, main 0.3 %), and `SAME=1` for like against like (3.1 %, main 3.3 %). The target is met. Keep both figures in the script's output.
+- **The new ground's two misses** (through a faded house 25.6 %, wider than 8 m 8.4 %): no worse than main's own 25.2 % and 0 %. Not blocking; goes to the creator with the pictures. No houses are taken out.
+- **D3 item 3 has a price I do not accept as it is** (`yards.jpg`, pair 3: before the kid was seen through the whole compound; now a wall that never fades covers him from the chest down). Db: a compound's walls fade too, each side a thin box of its own, when the kid is behind that side; if that cannot be had within the budget, undo item 3 for the compounds and say so.
+- **The three plain stretches** (the north's east half, behind E-street's houses, west of the market): Db gives them ground, not houses: vegetable beds and a worn path as plain rectangles, a banana clump or two, a fence line, washing; a few of D5's people. Within the budget.
+- Not verified by anybody yet: q=low, evening and night on the new plots, `day1m`, `t26/a`, `t26/b`, `mood`, `first`, `landscape`, `matrix` on the built ward (Db), a real phone.
