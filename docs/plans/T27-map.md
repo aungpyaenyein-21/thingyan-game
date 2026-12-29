@@ -573,3 +573,88 @@ Then run Part R's `docs/map/camera.cjs` before | after (main's ground and the wh
 **Done when** day 1 plays through on the built ward, every check above passes or fails only as main does, and the pictures show six places that look different from each other.
 
 **Not in this part:** the home lane's width; trains; anything for days 2–4 beyond May Thu's yard; new words, lines, signs or mechanics.
+
+### Results (Da)
+Base for comparison a2e38fb (served beside this tree); main is e81798c. Commits: D4 `d64e525` · D1 `c5a6cf4` · D2 `d030d11` … `8965b8e` (one per plot, its `budget.cjs` numbers in the message) and the fixes after the checks · D3 its own commit. Pictures in `docs/map/ward/`: `ward-above.jpg`, two of each plot (`north-1` … `southeast-2`), `band-street.jpg`, `junctions.jpg` (eleven junctions), `yards.jpg` (before | after D3, the view held at that turn). All on the creator's Mac, one headless browser at a time; no real phone, nobody has played it by hand.
+
+**New files:** `yangon/plots.js` (the new ground, called by `set.js` at its end, one `block()` a plot) and `docs/map/plots.cjs` + `plots.json` (the pictures, the top view, a bot down every new street). At the merge `plots.js` and the changed `world.js`, `set.js`, `layout.js`, `main.js` need their `?v=`.
+
+**D1.** `STREETS` in `layout.js`, all of the table. The pavement is split where W- and E-street cross and its kerb dropped to .09. The bot walks 15 ways both ways: nowhere stuck, largest step 4 cm, longest time behind a see-through house before the view swings 2.7 s (station lane into the east lane).
+
+**D2. What stands where** (triangles as put down, before the shadow pass)
+
+| plot (`block`) | houses and landmarks | small things | triangles | solids | see-through |
+|---|---|---|---|---|---|
+| `north` | 6 `timber_house` behind walls, 5 `row_house` | 7 mangoes, playground (swings, tyre on its bough, shelter), water point, mural, 6 washing lines, 15 fences, 6 pot rows, 2 tanks | 64,047 | 96 | 17 |
+| `halt` | `rail_halt`, platform, `rail_gate`, 19 `rail_track` | 31 fences, fritters, shelter, `pole_tangle`, 2 trishaws | 20,773 | 43 | 1 |
+| `west` | `banyan_shrine`, 4 `timber_house` (May Thu's among them), 3 `row_house` | pump, drums, 6 washing lines, tyre, back wall, trees | 47,840 | 66 | 8 |
+| `strip` | 4 `row_house` | fritters, 2 washing lines, tank, drums | 5,627 | 12 | 2 |
+| `ball` | the ground, 2 goals | 2 shelters, pots | 6,498 | 8 | 2 |
+| `rows` | 8 `row_house` round the court | 4 washing lines, 2 mangoes, tank, drums | 12,452 | 26 | 6 |
+| `stupa` | `stupa` on two steps, `dhamma_hall` | water-pot stand, flowers, pots | 17,320 | 15 | 2 |
+| `front` | – | bicycle, tailor, ice, rice, lottery, flowers, books; 4 lines of flags | 4,394 | 15 | 0 |
+| `eastend` | 9 `row_house` | rice, books, generator, barrier, trees | 15,602 | 28 | 6 |
+| `fareast` | 7 `row_house` | 5 `drain_slab`, generator, ice, bicycle, barrier | 12,337 | 31 | 5 |
+| `southwest` | the frond and bamboo yard | pickup, `bamboo_barrier`, drums, trees | 15,354 | 23 | 2 |
+| `southeast` | the orchard | 2 mangoes, 5 bananas, tyre, 3 `drain_slab`, outfall | 7,676 | 26 | 2 |
+
+Every plot fitted `LIMIT` when it was added; nothing had to be taken out.
+
+**`budget.cjs`** (q=high; draws / triangles). q=low was not run this time.
+
+| | median | p95 | max | before (a2e38fb) p95 · max |
+|---|---|---|---|---|
+| limit | – | 1,233 / 1.36 M | 2,042 / 2.71 M | |
+| the whole ward, 210 spots × 8 | 376 / 0.43 M | 690 / 0.95 M | 1,049 / 1.41 M | 614 / 0.89 M · 922 / 1.32 M |
+| main's 36 spots × 8 | 579 / 0.81 M | 897 / 1.19 M | 1,011 / 1.39 M | 819 / 1.12 M · 897 / 1.30 M |
+| zoomed in, main street, 28 frames | 633 / 0.83 M | 881 / 1.10 M | 962 / 1.15 M | 619 / 0.92 M · 709 / 0.99 M |
+| every story shot, 175 frames | 470 / 0.69 M | 869 / 1.40 M | 1,141 / 1.81 M | 704 / 1.34 M · 868 / 1.62 M |
+
+What is left for D5's people on main's ground: about 0.17 M triangles at p95. The town's geometry went from 23.3 to 32.3 MB.
+
+**D3 and `camera.cjs`.** Into `W.occluder`: the bus stop's panel and roof, the zinc fence, and (not in the brief) the school's classroom block, which hid you in five or six turns of eight along its front. A compound's box is its house, its tree a second one. The player's own turn (buttons, Z / C, a drag let go) goes on past a side that hides you, 90° further at most.
+
+| | limit | main | a2e38fb | before D3 | now |
+|---|---|---|---|---|---|
+| **main's ground:** hidden | ≤ 3 % | 15.6 | 13.6 | 13.8 | 12.8 |
+| seen through a faded house | ≤ 15 % | 25.2 | 25.7 | 26.3 | 28.0 |
+| **places hidden in more than 4 of 8 turns** | 0 | 3.3 % | 5.3 % | 5.3 % | **4.1 %** |
+| … the south town sampled at main's own places (`SAME=1`) | | 3.3 % | 3.0 % | – | **3.1 %** |
+| … and with the market's roofs faded, as they are in the game | | 0.3 % | 1.2 % | – | **0.0 %** |
+| places wider than 8 m | ≥ 25 % | 0.0 | 0.0 | 0.0 | 0.0 |
+| **the whole ward:** hidden | ≤ 3 % | | 2.1 | 3.9 | 3.8 |
+| seen through a faded house | ≤ 15 % | | 4.3 | 25.6 | 25.6 |
+| places hidden in more than 4 turns | 0 | | 0.7 % | 0.9 % | 0.7 % |
+| places wider than 8 m | ≥ 25 % | | 65.6 | 8.4 | 8.4 |
+
+- **By the script as it was, the target (under 3.3 %) is not met: 4.1 %.** All 14 places left are in the market's sheds and lanes. Two things make that number: the south town moved 27 m, an odd number, so the 2 m grid now falls on other places there than on main; and the script does not know that the market's roofs, tarps and umbrellas fade while you are in the market. I added both as extra figures and left the old ones as they were. You decide which one counts.
+- **The new ground misses two limits:** seen through a faded house 25.6 % (≤ 15) and wider than 8 m 8.4 % (≥ 25). Fixing either means fewer houses or more distance.
+- **A price of the smaller boxes** (`yards.jpg`, fourth pair): the compounds' walls no longer ghost, so close behind one the wall covers you from the chest down until the view swings, about a second later.
+
+**Checks**
+
+| Check | Result |
+|---|---|
+| `same.cjs look` after D4 | the same picture, difference 0 at 18 spots × 2 |
+| `ward.cjs` data | PASS: nothing of the old ward moved (204 solids, 84,403 corners); 391 new solids. The script measures shifts against its base now |
+| `ward.cjs` life, 6 min at the lot | PASS, the same as the base in every number |
+| `ward.cjs` play, day (jog) | PASS: every step plays through (1-10 stops at the script's one-minute limit, as the base does), the day to its end in 531.6 game seconds (base 529.1); longest leg 26.5 s; 1 pop in the picture, as in the base; 0 through a wall |
+| `day1b`, all parts | PASS (before the last two small fixes; not run again) |
+| `crew` | first FAIL twice: a friend stuck between a goal's post and net and popped 11 m. The goals are one block now: all legs clean. That run's only FAIL is 5 dropped connections of the local server |
+| `talkcam` | FAIL in `play:desk`, `play:phone`, `play7:desk`, `desk:b`, `phone:a`, `phone:b`, 1–3 lines each, in one full run. The lines change from run to run: `desk:b` failed here in 2 of 5 runs and on the base in 2 of 4; `play7:desk` and `phone:a` here in 1 of 3, on the base in 0 of 1; `play:desk` once on each. Mostly Auntie Sein's balcony, as in Part R. `play:phone` and `phone:b` were not run on the base; Part R has them failing on main |
+
+**Different from the brief**
+- **The halt stands at x 13…27, not 0…20.** Station lane (8.4–12) would have run into the platform and the gate would have had no place. Now the lane ends on the shut gate, the keeper's hut left of it, the platform right.
+- **The bamboo barriers frame the main street's mouth and do not close it:** cars, the bus and bicycles drive out there and would go through them.
+- The tyre in the west hangs at (−42.2, 3.8), not (−42, 0): there it would block the loop. The banyan stands at (−37.6, −25.6). The fritter seller by the core is at (−14, 4.3), beside the four units.
+- **You can stand on the platform and the stupa's floor, not in the hall:** it is one block.
+- Nobody can walk north of z −50.5: the line is behind fences and one long solid.
+- `empty: true` is now `over: true` (the box lies over the south town's place on the sheet), and `move.cjs` reads that.
+- The flags over the band hang on bamboo posts of their own at the verges' outer edges.
+- `SURROUND` takes plain colours too, for the ballast and the rails outside.
+
+**Left free for D5:** the stations' places (−18, −17), (−26, 25), (40, −13.5); May Thu's yard 6 × 5 m (`MAYTHU_YARD`); in `layout.js` also `BANYAN`, `BALL`, `COURT`, `STUPA`, `STUPA_GATE`, `HALL`, `HALT`, `SWINGS`, `WATER_POINT`, `YARD`, `ORCHARD`.
+
+**Not done:** D5 and the rest of D6 (`sky.js` `paintBand`, `mood`, `t26/b`, the minimap: it does not show the new streets yet). No `?v=` or `sw.js` bump.
+
+**Not verified:** a real phone; q=low; `day1m`, `t26/a`, `t26/b`, `mood`, `first`, `landscape`, `matrix`; the evening and night looks of the new plots; whether any of it looks like Yangon (the creator judges). The middles of three plots are plain grass and look empty without people: the north's east half, the ground east of E-street's houses, and the strip west of the market.
