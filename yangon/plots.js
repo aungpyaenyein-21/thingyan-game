@@ -65,5 +65,19 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     put('fritter_stall', 5.0, -41.6, 0, [.75, .35]); shelter(15.6, -41.0); trishaw(3.6, -43.7, .5, .03); trishaw(6.0, -43.9, -.3, .03); put('pole_tangle', 13.0, -44.2, 0, [.15, .15], { near: true }); pots(17.2, -43.6, E);
     for (const [s, x, y, z] of [[1, 19.4, 2.95, -49.3], [-1, .2, 3.6, -41.2]]) sag(new THREE.Vector3(13 + s * .9, 3.14, -44.1), new THREE.Vector3(x, y, z), .5);
   }
+  // ---------- west: the banyan square, the loop, May Thu's house ----------
+  block('west');
+  { const [bx, bz] = D.BANYAN, [mx, mz] = D.MAYTHU_HOME;
+    earth(-41, -33.6, -28.5, -21.6, '#c99a6b'); tall(() => put('banyan_shrine', bx, bz, 0, [1.3, 1.3])); pump(-34.8, -26.8, WEST); drums(-34.6, -23.4, E); pots(-39.9, -22.4, 0);
+    compound(-40.2, -33.2, -39.6, -32, S, 3, '#dfe6d6'); compound(-32.4, -25.4, -39.6, -32, S, 1, '#f0d9cc');                                         // north side of the loop
+    row(-38.0, -16, WEST, 3, 1); wash(-35.0, -18.6, E, 2); wash(-35.0, -14.4, E, 0); tank(-35.2, -11.8); pots(-39.8, -9.4, WEST);                      // along its west lane
+    compound(-32.6, -25.0, -26.6, -18.8, E, 0, '#e9e1d2');                                                                                            // on W-street
+    // May Thu's: a timber house facing south; her yard before it stays open, the washing hangs along its sides
+    earth(-34.6, -25.4, -12.4, -1.9, '#d8bf98'); walled(-34.6, -25.4, -1.9, true, [[mx + 1.4, 1.9]], '#f1c2b8'); wall(-34.6, -12.4, -25.4, -12.4, '#f1c2b8'); wall(-34.6, -12.4, -34.6, -1.9, '#f1c2b8'); wall(-25.4, -12.4, -25.4, -1.9, '#f1c2b8'); for (const s of [-1, 1]) post(mx + 1.4 + s * 1.05, -1.9);
+    house(mx, mz, S, 2); wash(-33.8, -4.6, E, 0); wash(-26.2, -4.6, E, 1); wash(-33.8, -8.6, E, 2); drums(-26.6, -7.4, 0, '#e0574f'); pots(-32.9, -7.2);
+    tyre(-42.2, 3.8); tree(-38.0, 3.6, .95); pots(-34.4, 3.9); tree(-28.6, 3.4, .8); fence(-31.6, -15.2, 0, 3, 1);
+    // the west edge: one long back wall, trees over it
+    wall(-45.4, -48.6, -45.4, 5.6); for (const [z, s] of [[-43, .9], [-33.5, 1], [-24, .9], [-13, 1.05], [-4, .9]]) tree(-46.8, z, s); tree(-38.6, -44.4, 1); mango(-31.0, -44.2, 1); fence(-29.9, -41.2, 0, 3); wash(-26.6, -44.4, 0, 1);
+  }
   block(null);
 }
