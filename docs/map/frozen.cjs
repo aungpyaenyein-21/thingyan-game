@@ -16,7 +16,7 @@ const INIT = () => {
     async step(n = 1, each) { for (let i = 0; i < n; i++) { t += 1000 / 60;
       for (const x of timers.filter(x => x.at <= t).sort((a, b) => a.at - b.at || a.id - b.id)) { if (!timers.includes(x)) continue; if (x.every) x.at += x.every; else timers = timers.filter(y => y !== x); x.f(); }
       const q = raf; raf = []; for (const [, f] of q) f(t); await breathe(); if (await each?.(i)) break; } },
-    blind(on = true) { const R = zone.W.renderer, S = zone.W.scene; if (on) R.render = s => { if (s === S) { S.updateMatrixWorld(); zone.W.cam.updateMatrixWorld(); } }; else delete R.render; }, // play on without drawing
+    blind(on = true) { const R = zone.W.renderer, S = zone.W.scene; R.__own ??= R.render; if (on) R.render = s => { if (s === S) { S.updateMatrixWorld(); zone.W.cam.updateMatrixWorld(); } }; else R.render = R.__own; }, // play on without drawing
   };
 };
 module.exports = b => ({
