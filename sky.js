@@ -53,7 +53,8 @@ export function createSky(scene, { paintSky = null, sunBearing = new THREE.Vecto
   function paintBand(dusk) {
     if (!band || Math.abs(dusk - bandDusk) < .04) return; bandDusk = dusk;
     const gc = bandC.getContext('2d'), W = bandC.width; gc.clearRect(0, 0, W, bandC.height);
-    gc.save(); gc.translate(W / 2 - Math.max(W * .1, 70), 0); paintSky(gc, W, bandC.height, dusk); gc.restore(); // set.js draws its centrepiece at max(W·.1, 70): move it to the middle band.material.map.needsUpdate = true;
+    gc.save(); gc.translate(W / 2 - Math.max(W * .1, 70), 0); paintSky(gc, W, bandC.height, dusk); gc.restore(); // set.js draws its centrepiece at max(W·.1, 70): move it to the middle
+    band.material.map.needsUpdate = true;
   }
 
   let horizon = C(SKY[3][0]);
