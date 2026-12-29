@@ -115,3 +115,70 @@ The creator chose the size (×2.4) and asked for the ward to be built and merged
 - **Results (K2)** at the end of this file: per part triangles in the file / drawn / budget, its foot (w × d × h in metres, and where its origin is), its `tint` names, the file's size, what you are not sure looks like Yangon.
 
 **Not in this part:** placing anything in the ward, animals, people, `yangon/` files other than `kit.js`, `?v=` and `sw.js`.
+
+### Results (K2)
+
+**Made: all 24 parts (the 22 of the list, `fence_gap`, `swing_bough`), inside their budgets.** `art/town.glb` with K1's eleven: 873,288 bytes (853 kB; limit 900), 25,527 triangles, 35 parts. K1's parts are the same geometry and colours, number for number (compared in the file); `art/props.glb` and `art/props_day1.py` are untouched. The script run twice gives the same `.glb`, byte for byte.
+
+Pictures: `docs/town/sheet-5.jpg` … `sheet-12.jpg`; `docs/town/in-game-12…35-*.jpg` (near, the kid beside it); `docs/town/in-game-play-{stupa,dhamma_hall,rail_halt,timber_house,row_house,ice_cart}.jpg` (the player's own camera). `kit.html` shows all 35 (`?at=stupa`). K1's pictures are the old ones.
+
+"Drawn" counts two-sided materials twice, as in K1. Size = the whole part, w (x) × d (z) × h (y). Origin y = the ground, unless said.
+
+| part | in the file | drawn / budget | aim | size, m | origin and which way | `tint` names |
+|---|---|---|---|---|---|---|
+| `stupa` | 3276 | 3276 / 4000 | – | 3.8 × 4.0 × 5.6 | middle; steps and niche look at +z | band, bell |
+| `dhamma_hall` | 2475 | 2491 / 4000 | – | 7.1 × 5.1 × 4.5 | middle of the roof; open side +z; floor .36 | roof, wall |
+| `rail_halt` | 1185 | 1273 / 4000 | – | 8.0 × 1.8 × 3.0 | middle; ramp at −x (−4 … −3), track side −z (yellow line), top .42 | board |
+| `timber_house` | 1972 | 2034 / 2500 | – | 5.1 × 4.2 × 4.0 | middle of the roof; veranda +z, steps at x 1.4 | shut, wall |
+| `mango_tree` | 783 | 800 / 1200 | – | 4.2 × 4.3 × 5.1 | trunk's foot | – |
+| `row_house` | 488 | 500 / 500 | – | 4.0 × 4.2 × 3.0 | unit's middle in x (±2 exactly); wall front z 1.0, back −1.9; units join | door, wall |
+| `rail_track` | 300 | 300 / 600 | 300 | 6.0 × 2.2 × 0.3 | middle of the length; along x, ends join; rail tops .30 | – |
+| `rail_gate` | 394 | 398 / 600 | 500 | 6.6 × 1.8 × 2.3 | **foot of the arm's post**; arm down along +x to 4.1; hut x −2.35 … −.95 | hut |
+| `goal_post` | 198 | 306 / 600 | 250 | 3.1 × 1.1 × 1.8 | middle of the goal line; net behind (−z) | – |
+| `swing_set` | 424 | 424 / 600 | 350 | 2.9 × 1.6 × 2.1 | middle | frame |
+| `bench_shade` | 477 | 477 / 600 | 400 | 2.7 × 1.9 × 2.7 | middle; open to +z | roof |
+| `cycle_repair` | 597 | 597 / 600 | 600 | 2.4 × 1.3 × 1.3 | middle | bike |
+| `tailor_table` | 427 | 427 / 600 | 400 | 1.1 × 1.0 × 1.1 | middle of the table; tailor sits at −z | cloth |
+| `lottery_table` | 291 | 291 / 600 | 350 | 1.7 × 1.7 × 2.2 | middle of the table; seller at −z | shade, shadeb |
+| `flower_stall` | 576 | 597 / 600 | 500 | 1.6 × 1.0 × 1.3 | middle | – |
+| `ice_cart` | 591 | 597 / 600 | 600 | 1.8 × 0.9 × 2.0 | middle; handle at −x, seller at −z | awn, cart |
+| `book_rack` | 234 | 234 / 600 | 250 | 1.5 × 1.1 × 1.5 | middle; covers to +z, stool in front | – |
+| `rice_bins` | 587 | 587 / 600 | 350 | 1.8 × 1.4 × 1.2 | middle | – |
+| `drain_slab` | 158 | 182 / 600 | 200 | 4.0 × 1.0 × 0.3 | middle; along x, ends join; lies on the ground (kerbs .17), water .05, slab x ±.5 top .25 | – |
+| `mural_wall` | 235 | 235 / 600 | 400 | 4.0 × 0.2 × 1.6 | middle; painted on +z only; walls join | – |
+| `bamboo_barrier` | 488 | 598 / 600 | 400 | 3.2 × 1.6 × 1.2 | middle; trestle at z .3, heap behind | tarp |
+| `fence_bamboo` | 180 | 180 / 600 | 200 | 3.0 × 0.1 × 1.3 | middle; rails on +z; lengths join | – |
+| `fence_gap` | 156 | 162 / 600 | 200 | 3.0 × 0.3 × 1.3 | same; hole x ±.45 to y .72 | – |
+| `swing_bough` | 224 | 224 / 600 | 300 | 4.0 × 1.6 × 3.8 | **ground under the knot**; hang `tyre_swing` at (0, 2.3, 0) | – |
+
+**Over the aim, under the budget:** `goal_post` 306 (250), `swing_set` 424 (350), `bench_shade` 477 (400), `tailor_table` 427 (400), `flower_stall` 597 (500), `rice_bins` 587 (350), `bamboo_barrier` 598 (400). Half the budget was reached only by the book rack, lottery table, drain, mural, fences, track and bough.
+
+**How the file stayed under 900 kB:** a third of it was the table of contents (three buffer views and long names for every mesh). `slim()` in `props_town.py` packs that after `squeeze()`; no position, normal or colour is touched. About 27 kB are left: a third batch needs a higher limit or lighter parts.
+
+**For whoever places them**
+- `drain_slab` lies on the ground and needs no hole; it stands .17 up (the slab .25), so it is a small step.
+- `rail_gate`'s arm is down and part of the one mesh: it cannot be raised without splitting the part.
+- `swing_set`'s seats and `rail_halt`'s bell do not move either.
+- `rail_halt` faces the player at +z with the track behind it (−z), as for a railway along the north edge; turn it by π if the track is to the south.
+- You can walk into `dhamma_hall` (floor .36, two steps) and onto `rail_halt` (.42, ramp) and the veranda (.6), if the ground function says so; in `kit.js` they are plain boxes to bump into.
+- Occluders: `dhamma_hall`, `timber_house`, `row_house`, `mango_tree`, `bench_shade` hide a kid behind or under them. `stupa` tint `bell` gilds or whitewashes everything from the bell up, `band` the lighter bands.
+- `near: true` for the thin ones: `goal_post`, `swing_set`, `rail_gate`, `bamboo_barrier`.
+
+**Redone after looking**
+- `dhamma_hall`: two plain hipped tiers looked East Asian: a small pyatthat on the ridge, a leaf-edged gable over the steps, no turned-up corners.
+- `mango_tree`: a copper-red lump, then tufts, for the young leaves read as a rock and as birds: left out; greener, bigger fruit.
+- `row_house`: the rust patch did not sit on the waves, the open door floated, the back was a blank box (now a door and a window).
+- `fence_*`: read as a chessboard, then too dark: finer and paler. `flower_stall`: the eugenia pail looked empty. Gold is lighter than on the sheets' first version: the evening light turns it orange.
+- `lottery_table`, `ice_cart`: their cloth ignored `tint` (a two-sided material hides the name); fixed.
+
+**Checks:** `docs/town/shots.cjs`: every part found, no page errors; with `town.glb` answered 404 the page opens and day 1's props are there.
+
+**Not sure it is Yangon** (no photographs were used; the creator judges)
+- `stupa`: gilded from the bell up on whitewashed terraces; many ward stupas are gold or white all over. The pink coping. The image's niche on the front.
+- `dhamma_hall`: painted red-brown zinc and gilded eaves may be grander than a ward's hall; the pyatthat on a one-storey hall; the monk's chair and fan beside the image.
+- `rail_halt`: the toothed eave board, green posts, back-to-back benches, the hanging bell. `rail_gate`: the yellow hut, the hanging chains.
+- `flower_stall`: eugenia (သပြေ) is a bushy bunch with copper tips; it can be taken for a pot plant. Jasmine strings are plain white rods up close.
+- `ice_cart`: the iron shaver's shape. `cycle_repair`: the board of tubes. `bench_shade`: gilded eaves on a small ဇရပ်.
+- `fence_bamboo`: the weave is much bigger than a real one. `rail_track`: the ballast is pale and reads as sand in the evening light.
+
+**Not done:** nothing is placed in the ward; no `?v=`, no `sw.js`; no real phone; `docs/map/same.cjs` not run (the brief says it is not needed).

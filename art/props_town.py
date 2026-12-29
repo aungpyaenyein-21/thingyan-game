@@ -1,4 +1,4 @@
-"""ရပ်ကွက် ပစ္စည်းများ, first batch (docs/plans/T27-map.md K1 · docs/MAP.md §၁၂) → art/town.glb + art/src/props_town.blend
+"""ရပ်ကွက် ပစ္စည်းများ (docs/plans/T27-kit.md K1, K2 · docs/MAP.md §၁၂) → art/town.glb + art/src/props_town.blend
 
 Run:   blender -b -P art/props_town.py [-- --preview DIR [--only a,b]]     (--preview: DIR/sheet-1.jpg …, each part from two sides, a 1 m post beside it)
 
@@ -564,7 +564,7 @@ def mini_pandal():
 # ===================================================================================================================== the second batch (K2)
 K1 = list(D.PROPS)
 # From here on the parts of the ×2.4 ward (docs/plans/T27-kit.md, Part K2). They come after K1's so that K1's dice fall as before.
-GOLD, GOLD_L, GOLD_D = "#eabf5c", "#f6d98a", "#c9953f"
+GOLD, GOLD_L, GOLD_D = "#f4d06c", "#fbe6a4", "#d6a64c"      # (lighter than it looks right here: the game's evening light is orange)
 LIME, LIME_D = "#fbf4e6", "#e6d8c0"      # whitewash, and the same in need of a new coat
 ZINC, ZINC_R = "#b4bcc4", "#b06a55"
 GREEN_P, DARK = "#6f9a78", "#4a3b46"      # railway green paint; the inside of a room
@@ -611,6 +611,9 @@ def rect(w, d):
 
 def face(pts, col, two=False, to=None):
     """one flat polygon; to = a direction it should look (three axes)"""
+    if two and col.startswith("tint"):      # (a "leaf…" name would hide the tint from props.js: two faces, back to back)
+        face(pts, col)
+        return face(pts[::-1], col)
     bm = bmesh.new()
     f = bm.faces.new([bm.verts.new(V(*p)) for p in pts])
     bm.normal_update()
@@ -707,7 +710,7 @@ def vase(x, y, z, s=1, cols=(PADAUK, "#e0574f", WHITE), pot=LIME):
 @prop
 def stupa():
     """foot 4 × 4, 5.6 high; the gap in the low wall, the step and the niche look at +z · tint name: bell (everything gilded from the bell up)"""
-    G, GL = "tintbell" + GOLD, "tintbell" + GOLD
+    G = "tintbell" + GOLD
     box(3.84, .22, 3.84, LIME_D, 0, 0, 0, bevel=0)
     box(1.1, .11, .2, LIME_D, 0, 0, 1.98, bevel=0)
     # the low wall: a coping, posts with a lotus bud
@@ -825,7 +828,7 @@ def dhamma_hall():
         box(.5, .62, .06, "#8a5a3a", 0, .1, -.2, bevel=0)
         box(.42, .05, .36, "#d98a3c", 0, .28, .02, bevel=0)
         disc(.17, "#e2b45a", 0, 8, x=-.36, y=.5, z=.2, rx=PI / 2 - .2)
-    # the roof in two steps: a wide hipped skirt, a band of small windows, a hipped top with a ridge
+    # the roof in two steps: a wide hipped skirt, a pale band, a hipped top with a ridge
     def hip(x0, z0, y0, x1, z1, y1, nx, nz):
         zinc((-x1, y1, z1), (x1, y1, z1), (x0, y0, z0), (-x0, y0, z0), T, nx)
         zinc((x1, y1, -z1), (-x1, y1, -z1), (-x0, y0, -z0), (x0, y0, -z0), T, nx)
@@ -838,9 +841,6 @@ def dhamma_hall():
             teeth((s * x0, y0 + .03, -z0), (s * x0, y0 + .03, z0), .13, int(z0 * 7), GOLD, (s, 0, 0), .07)
     hip(3.5, 2.45, 2.52, 2.2, 1.15, 3.12, 40, 26)
     loft(rect(1, .5), [(2.2, 3.05), (2.2, 3.36)], W, cap=False)
-    for i in range(5):
-        for s in (-1, 1):
-            face([(x, y, s * 1.115) for x, y in ((-1.8 + i * .8, 3.16), (-1.4 + i * .8, 3.16), (-1.4 + i * .8, 3.29), (-1.8 + i * .8, 3.29))], DARK, to=(0, 0, s))
     hip(2.6, 1.5, 3.3, 1.75, .02, 3.8, 30, 16)
     box(3.6, .1, .1, GOLD_D, 0, 3.77, 0, bevel=0)
     for x in (-1.78, 1.78):
@@ -1020,7 +1020,7 @@ def mango_tree():
         tube([(.3 * math.cos(a), .32, .3 * math.sin(a)), (.62 * math.cos(a), -.03, .62 * math.sin(a))], [.12, .06], BD, 4, cap=False)
     for a, y in ((.5, 3.0), (2.5, 2.9), (4.2, 3.1), (5.6, 2.8)):
         tube([(0, 1.7, 0), (.5 * math.cos(a), 2.25, .5 * math.sin(a)), (1.25 * math.cos(a), y, 1.25 * math.sin(a))], [.17, .13, .08], BD, 5, cap=False)
-    G = ("#4f8448", "#5c9450", "#457a45")
+    G = ("#62985a", "#73aa60", "#578c54")
     # a dense round head: one big ball, lumps grown together round it
     ball(1.72, G[0], 0, 3.45, 0, sy=.82, sub=2, noise=.08, angle=180)
     for i in range(7):
@@ -1028,7 +1028,7 @@ def mango_tree():
         ball(1.0, G[i % 3], math.cos(a) * 1.28, 3.0 + .2 * (i % 2), math.sin(a) * 1.28, sy=.8, noise=.12, angle=180, ry=i)
     for i in range(3):
         a = i * 2.1 + .9
-        ball(.95, "#6b9f58", math.cos(a) * .72, 4.25, math.sin(a) * .72, sy=.76, noise=.12, angle=180, ry=i)
+        ball(.95, "#82b868", math.cos(a) * .72, 4.25, math.sin(a) * .72, sy=.76, noise=.12, angle=180, ry=i)
     # the fruit hangs on long stalks, clear of the leaves
     for i in range(17):
         a = i * 2.4 + .3
@@ -1106,9 +1106,9 @@ def rail_track():
         z = (1.1, .72, 0, -.72, -1.1)[round(v * 4)]
         i = round(u * 8)
         return (-3 + 6 * u, max(0, 1.1 - abs(z)) * .42 * (0 if abs(z) > 1 else 1) * (1 if abs(z) > .5 else .36) + (0 if i in (0, 8) or abs(z) > 1 else (dy[i * 4 + round(v * 4)] - .5) * .03), z)
-    sheet(lambda u, v: bed(u, 1 - v), 8, 4, "#a9988c", False)
+    sheet(lambda u, v: bed(u, 1 - v), 8, 4, "#c9beb6", False)
     for i in range(16):      # loose stones
-        nugget(.09 + .05 * R.random(), ("#8a7a74", "#cdbfb0")[i % 2], -2.75 + 5.5 * R.random(), .1, (-1) ** i * (.72 + .2 * R.random()), ry=i, n=3)
+        nugget(.09 + .05 * R.random(), ("#9a8c88", "#e2d8cc")[i % 2], -2.75 + 5.5 * R.random(), .1, (-1) ** i * (.72 + .2 * R.random()), ry=i, n=3)
     for i in range(9):
         box(.2, .1, 1.7, (WOOD_D, "#7a5a44")[i % 2], -3 + 6 * (i + .5) / 9, .13, 0, bevel=0)
     for s in (-1, 1):
@@ -1259,7 +1259,7 @@ def bench_shade():
 # ------------------------------------------------------------------------------------------------------------- ၂၃ စက်ဘီးပြင်ဆိုင်
 @prop
 def cycle_repair():
-    """2.1 × 1.2; the upturned bicycle along x at the back (its wheels to 1.12), the basin in front on the right, the board of tubes on the left, 1.35 high · tint name: bike"""
+    """2.4 × 1.3; the upturned bicycle along x at the back (its wheels to 1.12), the basin in front on the right, the board of tubes on the left, 1.35 high · tint name: bike"""
     B, K = "tintbike#5f9a4a", "#4a4350"
     with put(.35, 0, -.2, ry=.08):
         # upside down: it stands on saddle and handlebar, the wheels up
@@ -1285,7 +1285,7 @@ def cycle_repair():
     with put(-.78, 0, -.38, ry=.3):
         for x in (-.3, .3):
             rod((x, 0, -.12), (x, 1.28, -.05), .025, WOOD_D)
-        box(.72, .72, .03, "#e2b45a", 0, .6, -.01, bevel=0)
+        box(.72, .72, .03, "#f4dc9c", 0, .6, -.01, bevel=0)
         for x, y, c, r in ((-.18, 1.07, K, .14), (.17, 1.05, "#c8553d", .14)):
             ring(r, .03, c, x, y - .1, .035, seg=7, tseg=3, rx=PI / 2, sz=1.8)
     # the pump, the tool box, the basin a tube is drowned in to find the hole
@@ -1525,7 +1525,7 @@ def book_rack():
 # -------------------------------------------------------------------------------------------------------------------- ၂၉ ဆန်ဆိုင်
 @prop
 def rice_bins():
-    """1.9 × 1.15: three open sacks in front (to .5), two wooden bins behind on legs (.72), a tin measure and scoops standing in the rice"""
+    """1.9 × 1.4: three open sacks in front (to .5), two wooden bins behind on legs (.72), a tin measure and scoops standing in the rice"""
     def rice(x, y, z, r, c, h, n=8, sz=1):
         lathe([(r, y), (r * .5, y + h * .7), (0, y + h)], c, n, x, 0, z, close=False, sz=sz, angle=70)
 
@@ -1659,7 +1659,7 @@ def bamboo_barrier():
 # ---------------------------------------------------------------------------------------------------------------- ၃၃ ဝါးခြံစည်းရိုး
 def fence(gap):
     """3 m (x ±1.5) of woven split bamboo, 1.15 high; gap = (x0, x1, y): nothing woven there"""
-    C = ("#d9bb7c", "#bf9a5a")
+    C = ("#f2d9a0", "#dcb878")
     n, m = 12, 5
     w, h = 3 / n, 1.0 / m
     y0 = .08
