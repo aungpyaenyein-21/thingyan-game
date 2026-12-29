@@ -4,9 +4,10 @@
 // They have dice of their own, so the people and the street that were there before go on as they did.
 import { LIFE } from './layout.js?v=1';
 
-export function startFolk(W, { npc, knot, walk, drive, show, bike, basket, isNight, ground, people, roadKids, bikes, dayOnly }) {
+export function startFolk(W, { npc: person, knot, walk, drive, show, bike, basket, isNight, ground, people, roadKids, bikes, dayOnly }) {
   const { THREE, mesh, scene } = W, F = LIFE.FOLK, was = W.seed(); W.seed(20270530);
   let s = 4711; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = a => a[(rnd() * a.length) | 0];
+  const npc = o => Object.assign(person(o), { crowd: true }); // crowd: only ever in the background, so far off they are drawn lean in a story shot too (world.js farOf)
   const LOOK = { // hat: none under a roof; the sun's hats are for the beds and the road
     boy: { age: 'kid', hair: 'short', bottom: 'shorts', topStyle: 'tee', hat: 'none' }, girl: { age: 'kid', hair: 'pigtails', bottom: 'skirt', topStyle: 'tee', hat: 'none' }, man: { age: 'adult', hair: 'short', bottom: 'longyi', hat: 'none' }, lad: { age: 'adult', hair: 'spiky', bottom: 'shorts', topStyle: 'tank', hat: 'none' },
     woman: { age: 'adult', hair: 'bun', topStyle: 'yinphone', bottom: 'htamein', hat: 'none' }, miss: { age: 'adult', hair: 'long', topStyle: 'tee', bottom: 'htamein', hat: 'none' }, grower: { age: 'adult', hair: 'bun', topStyle: 'tee', bottom: 'htamein', hat: 'bucket' }, worker: { age: 'adult', hair: 'short', topStyle: 'tank', bottom: 'longyi', hat: 'bucket' },
@@ -23,7 +24,7 @@ export function startFolk(W, { npc, knot, walk, drive, show, bike, basket, isNig
   // ---------- round the streets, for ever ----------
   const LAPS = 40, from = (l, i) => Array.from({ length: LAPS * l.length }, (_, k) => l[(i + k) % l.length]);
   F.ROUNDS.forEach(({ look, way, at, night, bag }) => { const [x, z] = way[at], c = npc({ ...LOOK[look], x, z }); if (bag) c.ch.hang = basket(c); people.push(c); if (!night) dayOnly.push(c); (async () => { for (;;) await walk(c, from(way, at + 1)); })(); });
-  F.RIDES.forEach(({ look, way, at, colour }) => { const [x, z] = way[at], v = bike(colour, LOOK[look]), b = way[(at + 1) % way.length]; v.giveUp = 12; v.g.position.set(x, .03, z); v.g.rotation.y = Math.atan2(b[0] - x, b[1] - z) - Math.PI / 2; v.g.visible = true; bikes.push(v); (async () => { for (;;) await drive(v, from(way, at + 1)); })(); });
+  F.RIDES.forEach(({ look, way, at, colour }) => { const [x, z] = way[at], v = bike(colour, LOOK[look]), b = way[(at + 1) % way.length]; v.giveUp = 12; v.rider.crowd = true; v.g.position.set(x, .03, z); v.g.rotation.y = Math.atan2(b[0] - x, b[1] - z) - Math.PI / 2; v.g.visible = true; bikes.push(v); (async () => { for (;;) await drive(v, from(way, at + 1)); })(); });
 
   // ---------- the kick-about: a loose ring, the ball low across it; who has played it on now and then jogs to another place of his ----------
   const [KX, KZ] = F.KICK.at, side = F.KICK.looks.map((look, i, l) => { const a = i / l.length * Math.PI * 2 + .3, c = npc({ ...LOOK[look], x: KX + Math.sin(a) * F.KICK.r, z: KZ + Math.cos(a) * F.KICK.r, ry: a + Math.PI }); c.anim.setLoop('ready'); c.spot = [c.g.position.x, c.g.position.z]; people.push(c); dayOnly.push(c); return c; });

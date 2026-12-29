@@ -744,7 +744,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const whole = c => c === W.player || c.full || c.anim.talking || c === W.talkWith;
   const placeOf = c => c.g.parent === scene ? c.g.position : c.g.getWorldPosition(fp);
   function farOf(c) {
-    if (!FAR.on || whole(c) || orbit?.shot) return 0;
+    if (!FAR.on || whole(c) || orbit?.shot && !c.crowd) return 0; /* (crowd: folk.js) */
     const p = placeOf(c), h = W.player.g.position, e = p.distanceTo(cam.position), l = c.ch.far;
     const d = Math.min(Math.hypot(p.x - h.x, p.z - h.z), e); return d > FAR.eyes[l > 2 ? 1 : 0] ? 3 : d > FAR.lite[l > 1 ? 1 : 0] ? 2 : e < FAR.fine[l ? 0 : 1] ? 0 : 1;
   }
