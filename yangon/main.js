@@ -76,7 +76,7 @@ const GANG = [ngazwe, maythu, phoekyaw, chocho];
 const kozaw = npc({ age: 'adult', hair: 'spiky', topStyle: 'jacket', bottom: 'pants', hat: 'none', x: AT0.kozaw[0], z: AT0.kozaw[1], ry: Math.PI }); // Ko Zaw brings his string of lights to the lot (M3)
 const PEOPLE = { hero, mom, bwabwa, ngazwe, maythu, phoekyaw, chocho, sayagyi, kozaw, thura }; // (+ the grown-ups of the ward, below)
 const crew = createCrew(W, { members: GANG, hero, ground, inRoom: () => !!inside, busy: () => hud.busy() || !!story?.playing });
-const marbles = createMarbles({ W, S, save, hud, sound, hero }); // T26 A6: five glass marbles off the long walks
+const marbles = createMarbles({ W, S, save, hud, sound, hero }); // T26 A6: glass marbles off the long walks
 const list = createList({ S, hud, at: id => ({ cloth: BUCKET_SPOT, speaker: L.UNCLE, blossom: L.SCHOOL_TREE, lights: L.LIGHTS, flags: L.GROCER, floor: L.STAGE, ribbon: L.CLOTHES, pipe: L.TEA })[id] ?? null });
 const bowl = cw.item('bowl', 0, 0); // ငွေဖလား — Bwa Bwa's silver bowl
 // T5b: the bamboo bench by the door (set.js L.BENCH) is a carry target like the mandat's seat — the bowl sits on it all of T5b-1, and T5b-2's 「ဖလား ယူ」 lifts it from here
@@ -840,7 +840,7 @@ day.onCard = () => {
     if (ACT_OF[id]) { li.type = 'button'; li.dataset.act = ACT_OF[id]; li.append(flowers(S.marks[ACT_OF[id]] ?? 0)); li.addEventListener('click', ev => { ev.stopPropagation(); if (!$('end').classList.contains('pick')) return; S.replay = li.dataset.act; save(); const P = keep(); location.search = P.size ? '?' + P : '?'; }); }
     const t = document.createElement('u'); t.textContent = ok(id) ? '✓' : ''; li.append(t); return li; }));
   $('ephoto').querySelector('img').hidden = !S.photo; if (S.photo) $('ephoto').querySelector('img').src = S.photo;
-  $('emarb').textContent = `🔵 ဂေါ်လီ ${MM(S.marbles?.length ?? 0)}/၅`; $('end').classList.remove('pick'); $('eday').hidden = false; $('eone').hidden = false;
+  $('emarb').textContent = `🔵 ဂေါ်လီ ${MM(S.marbles?.length ?? 0)}/${MM(marbles.total)}`; $('end').classList.remove('pick'); $('eday').hidden = false; $('eone').hidden = false;
 };
 $('eone').addEventListener('click', e => { e.stopPropagation(); const on = $('end').classList.toggle('pick'); $('eone').textContent = on ? '← နောက်သို့' : '🌼 တစ်ခု ပြန်ကစားမယ်'; $('ebody').textContent = on ? 'ဘယ်ဟာ ပြန်ကစားမလဲ' : ''; if (on) $('epage').querySelector('button')?.focus({ preventScroll: true }); });
 $('end').addEventListener('pointerdown', e => e.stopPropagation());

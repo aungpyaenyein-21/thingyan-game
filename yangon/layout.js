@@ -277,7 +277,7 @@ export const M3 = { // 1-7, Ko Zaw's lights, on the market's second lane: the la
 export const M6 = { // 1-6, the padauk: out of the west gate, round the school's south wall, up the 1.2 m gap between the yard and Htoo Htoo's house (half a metre off every wall) · inside the gate · who stands where as the ladder comes in
   HOME_WAY: way('school', [15.3, 34.6], [14.1, 34.6], [14.1, 29.25], [26.5, 29.25], [26.5, 35.0]), GATE: P('school', 15.9, 34.6), CARRY: all('school', { chocho: [16.4, 33.3], maythu: [17.0, 33.1], phoekyaw: [16.2, 36.0], htoohtoo: [18.6, 33.6] }),
 };
-export const MARBLES = [ // T26 A6: id, x, z (checked against W.collide's grid and the camera), hidden
+export const MARBLES = [ // T26 A6, T27 D5 (twelve): id, x, z (checked against W.collide's grid and the camera), hidden
   ['road', ...PP('home', -6.2, 'street', 7.6)],       // where U Ba Tin's lane meets the main road, by the flats' corner
   ['lane', ...P('street', -9.5, 12.8)],               // the corner where the walk south turns down the west lane
   ['mohinga', ...P('market', 7.0, 17.6)],             // by the mohinga stall's stools, where kids eat
@@ -289,6 +289,13 @@ export const CHECKS = {
   // docs/map/same.cjs: every district seen twice
   // T27 R: the ward's corners and the ends of its two streets
   nw: P('west', -46.5, -54.5), ne: P('east', 60.5, -54.5), sw: P('southwest', -46.5, 62.5), se: P('southeast', 60.5, 62.5), farWestEnd: P('street', -46.5, 9.4), farEastEnd: P('street', 60.5, 9.4), southEnd: P('cross', 13, 62.5), bandMid: P('cross', 13, 26),
+  ['stand', ...P('band', 19.25, 30.5)],               // T27 D5, on the new ground: at the foot of the water-pot stand by the stupa
+  ['sleepers', ...P('north', 26.5, -50.05)],          // the end of the halt's platform, by the sleepers (nobody can walk on the line)
+  ['goal', ...P('band', -18.65, 25.4)],               // behind the west goal
+  ['mango', ...P('north', -5.4, -30.9)],              // on the mango path
+  ['banyan', ...P('west', -39.35, -26.3)],            // by the banyan's roots
+  ['mural', ...P('north', -4.4, -10.6)],              // behind the painted wall
+  ['outfall', ...P('southeast', 57.2, 59.1)],         // at the drain's outfall
   ...all('home', { door: [4.4, -4.0], bench: [6.6, -3.2], lot: [.2, .6], uncle: [-4.6, -.6], eastlane: [10.2, -6] }), ...all('yards', { court: [20, -5.4], condo: [27.9, -1.4] }), ...all('street', { stop: [2.6, 7.0], shops: [15, 6.1], pharmacy: [29, 6.0] }),
   ...all('market', { mohinga: [6.2, 16.9], shed: [3.4, 23.5] }), ...all('monastery', { yard: [18.6, 21.6], stand: [16.4, 28.4] }), ...all('school', { school: [18.6, 34.0], htoo: [27.3, 34.4] }), ...all('tea', { terrace: [12.6, 33], kitchen: [-3.6, 33.6] }),
   // the missions' bots (docs/day1m, t26, talkcam, day1b, landscape)

@@ -5,7 +5,7 @@
 //   play:1-4 … play:1-7   each mission played by bots on both levels (perfect, careless, idle, child — see BOT): everyone finishes, careful = 3 flowers, careless / idle = 1 flower and ≥ 20 % longer (game time) · J= pages at once (4)
 //   mode     A1: the level card on a fresh save (?askmode under ?debug), saved, asked once, kept over a restart
 //   end      A5: the picture from cardHour, the end card, a real replay of 1-6 and back (better mark kept, pandal untouched), a reload, a worse try
-//   marbles  A6: walk over all five: clink, toast 1.5 s, saved over a reload
+//   marbles  A6: walk over all twelve: clink, toast 1.5 s, saved over a reload
 //   fail     A8: main.js 404 → the card, its button reloads
 //   shots    pictures at 844×390 and 1280×800 into SHOTS (default the system's temp folder, t26a-shots): mode card, flowers, list, ⚙, controls, end card
 //   teach    1-7: the first kid comes at half speed, stops ~1 m outside the ring under 「💦 ပက်လိုက်!」 until splashed (or 6 s)
@@ -158,7 +158,7 @@ const P = require('../day1m/play.cjs');
       await p.evaluate(ph => { const S = zone.S(); Object.assign(S, { step: 'done', photo: ph, marks: { '1-4': 3, '1-5': 2, '1-6': 1, '1-7': 2 }, marbles: ['road', 'lane'] }); localStorage.setItem('thingyan.v6', JSON.stringify(S)); }, ph);
       const q = p; await q.goto(URL + '?x&debug&q=low'); await reloaded(q); // (same page, the save as it is: ?step= would set it up afresh, a new context has no save) await q.waitForFunction(() => !document.getElementById('end').hidden, null, { timeout: 60000 }); await q.waitForTimeout(400);
       const c = await q.evaluate(() => ({ head: document.getElementById('ehead').textContent, rows: [...document.querySelectorAll('#epage>*')].map(e => e.textContent), won: [...document.querySelectorAll('#epage .fl')].map(f => f.querySelectorAll('i:not(.no)').length).join(''), img: !document.querySelector('#ephoto img').hidden && document.querySelector('#ephoto img').naturalWidth, marb: document.getElementById('emarb').textContent, one: !document.getElementById('eone').hidden, again: !document.getElementById('eagain').hidden }));
-      ok(c.head === 'ရက် ၂ — မကြာခင်' && c.rows.length === 6 && c.rows.every(r => r.endsWith('✓')) && c.img > 0 && c.marb.includes('၂/၅') && c.one && c.again, `end: the card — 「${c.head}」, six rows all ✓, the picture (${c.img}px), 「${c.marb}」, both buttons`);
+      ok(c.head === 'ရက် ၂ — မကြာခင်' && c.rows.length === 6 && c.rows.every(r => r.endsWith('✓')) && c.img > 0 && c.marb.includes('၂/၁၂') && c.one && c.again, `end: the card — 「${c.head}」, six rows all ✓, the picture (${c.img}px), 「${c.marb}」, both buttons`);
       ok(c.won === '3212', `end: the four missions carry their flowers (${c.won}, want 3212)`);
       await q.screenshot({ path: path.join(SHOTS, 'end-1000.jpg'), type: 'jpeg', quality: 80 });
       // one mission again: 1-6 (zone.fast picks the three: 3 flowers over the 1 on the card)
@@ -179,18 +179,18 @@ const P = require('../day1m/play.cjs');
       ok(await q.evaluate(() => zone.S().marks['1-6']) === 3, 'end: a worse try (careless) leaves the 3 flowers');
       await q.context().close();
     },
-    async marbles() { // A6: walk over each of the five: clink, 「ဂေါ်လီ n/၅」, gone and saved; after a reload they stay found
+    async marbles() { // A6: walk over each of the twelve: clink, 「ဂေါ်လီ n/၁၂」, gone and saved; after a reload they stay found
       const p = await open('new&day=1&step=1-4', { viewport: { width: 844, height: 390 } }); const at = await p.evaluate(() => zone.marbles.at); const got = [];
       for (const [i, m] of at.entries()) {
         await p.evaluate(m => { const h = zone.hero.g.position; h.set(m.x - 1.6, zone.W.ground(m.x - 1.6, m.z), m.z); zone.W.collide(h); zone.W.snapCam(); }, m); await p.waitForTimeout(1300);
         await p.screenshot({ path: path.join(SHOTS, `marble-${m.id}.jpg`), type: 'jpeg', quality: 80 });
         await steer(p, [m.x, m.z], { r: .2, max: 6000 }); await p.waitForTimeout(400);
         const r = await p.evaluate(() => ({ n: zone.S().marbles.length, toast: document.getElementById('toast').hidden ? '' : document.getElementById('toast').textContent, left: zone.marbles.left() }));
-        got.push(`${m.id}: ${r.toast || '—'}`); ok(r.n === i + 1 && r.toast === `ဂေါ်လီ ${'၁၂၃၄၅'[i]}/၅` && r.left === 4 - i, `marbles: walked over 「${m.id}」 → ${r.toast || 'no toast'}, ${r.left} left`);
+        got.push(`${m.id}: ${r.toast || '—'}`); ok(r.n === i + 1 && r.toast === `ဂေါ်လီ ${String(i + 1).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d])}/၁၂` && r.left === 11 - i, `marbles: walked over 「${m.id}」 → ${r.toast || 'no toast'}, ${r.left} left`);
       }
       await p.waitForTimeout(1300); ok(await p.evaluate(() => document.getElementById('toast').hidden), 'marbles: the toast goes after 1.5 s');
       await p.evaluate(() => { window.__old = 1; }); await p.reload(); await reloaded(p);
-      ok(await p.evaluate(() => zone.marbles.left() === 0 && zone.S().marbles.length === 5), 'marbles: after a reload all five stay found');
+      ok(await p.evaluate(() => zone.marbles.left() === 0 && zone.S().marbles.length === 12), 'marbles: after a reload all twelve stay found');
       await p.context().close();
     },
     async shots() { // pictures to look at: the mode card, the flowers, the list, the end card, ⚙, the controls page — 844×390 (touch) and 1280×800
