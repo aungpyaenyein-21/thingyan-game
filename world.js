@@ -346,10 +346,10 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     shop: { r: 1, rest: ['sit', 'sit', 'idle', 'sleep'], t: [6, 14] }, walker: { r: 0, rest: ['idle', 'sit'], t: [2, 5], run: .25 },
     park: { r: .6, rest: ['sleep', 'sleep', 'sit'], t: [15, 30] }, house: { r: .8, rest: ['sit', 'sleep', 'sleep', 'idle'], t: [8, 20] },
   };
-  function petSpot(c) {
-    const h = c?.home, R = c ? ROLES[c.role].r : 0;
+  function petSpot(c, roam = c?.roam) { // roam: { x0, x1, z0, z1 }, a walker's own piece of the ward (none: all of it)
+    const h = c?.home, R = c ? ROLES[c.role].r : 0, Q = roam ?? B;
     for (let k = 0; k < 60; k++) {
-      const x = h && R ? h.x + (rnd() * 2 - 1) * R : B.x0 + 1 + rnd() * (B.x1 - B.x0 - 2), z = h && R ? h.z + (rnd() * 2 - 1) * R : B.z0 + 1 + rnd() * (B.z1 - B.z0 - 2);
+      const x = h && R ? h.x + (rnd() * 2 - 1) * R : Q.x0 + 1 + rnd() * (Q.x1 - Q.x0 - 2), z = h && R ? h.z + (rnd() * 2 - 1) * R : Q.z0 + 1 + rnd() * (Q.z1 - Q.z0 - 2);
       if (openAt(x, z)) return new THREE.Vector3(x, 0, z);
     }
     return h ? h.clone() : new THREE.Vector3(0, 0, 0);
@@ -357,8 +357,8 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const pets = [];
   function addPet(kind, role, hx, hz, opts = {}) {
     const ch = makeCritter({ kind, coat: pick(kind === 'dog' ? DOG_COATS : CAT_COATS), ears: pick(['point', 'point', 'floppy']), socks: rnd() < .4, size: .9 + rnd() * .2, outline: true, ...opts });
-    const c = { g: ch.root, ch, role, home: new THREE.Vector3(hx, 0, hz), anim: new CritterAnimator(ch, (t, o) => emitFx(t, o, ch.root)), cool: rnd(), rest: 3 + rnd() * 8, target: null, near: false, stuck: 0 };
-    const at = role === 'walker' ? petSpot() : c.home;
+    const c = { g: ch.root, ch, role, home: new THREE.Vector3(hx, 0, hz), anim: new CritterAnimator(ch, (t, o) => emitFx(t, o, ch.root)), cool: rnd(), rest: 3 + rnd() * 8, target: null, near: false, stuck: 0, roam: opts.roam };
+    const at = role === 'walker' ? petSpot(null, c.roam) : c.home;
     ch.root.position.set(at.x, ground(at.x, at.z), at.z); ch.root.rotation.y = rnd() * 6.28; scene.add(ch.root);
     c.anim.setLoop(pick(ROLES[role]?.rest ?? ['idle']));
     c.flee = from => { const a = Math.atan2(c.g.position.x - from.x, c.g.position.z - from.z), t = c.g.position.clone().add(new THREE.Vector3(Math.sin(a) * 2.5, 0, Math.cos(a) * 2.5));

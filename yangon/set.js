@@ -108,13 +108,15 @@ export function buildSet(W) {
   box(sx - .6, .5, sz - .6, PAL.soilDark, cx, -1.9, cz, { cast: false });
   box(sx - .02, .06, sz - .02, PAL.grass, cx, -0.05, cz, { cast: false });
   for (const r of [...RECTS].reverse()) box(r.x1 - r.x0, r.h, r.z1 - r.z0, PAL[r.c] ?? r.c, (r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2, { cast: false });
-  for (const lz of ROAD.lines) for (let x = B.x0 + .6; x < B.x1; x += 1.4) if (!CROSSINGS.some(c => Math.abs(x - c) < 1.3)) box(.7, .05, .1, PAL.roadLine, x, 0, lz, { cast: false }); // lane lines
+  const onGrid = (x, d, x0) => x - Math.floor((x - x0) / d) * d; // the first place ≥ x0 of a row that has one at x, d apart: a longer street keeps the marks it had
+  const [sx0] = P('street', -10.4, 0);
+  for (const lz of ROAD.lines) for (let x = onGrid(sx0, 1.4, B.x0 + .3); x < B.x1; x += 1.4) if (!CROSSINGS.some(c => Math.abs(x - c) < 1.3)) box(.7, .05, .1, PAL.roadLine, x, 0, lz, { cast: false }); // lane lines
   for (let z = MARKET_ST.dash; z < B.z1; z += 1.4) box(.1, .05, .7, PAL.roadLine, MARKET_ST.mid, 0, z, { cast: false });
   for (const cx of CROSSINGS) for (let z = ROAD.z0 + .35; z < ROAD.z1 - .2; z += .55) if (Math.abs(z - ROAD.mid) > .35) box(2.0, .05, .3, '#f3f1ea', cx, 0, z, { cast: false }); // zebra (မြင်းကျား)
   { // the median: short white concrete blocks with gaps between, one solid strip per run so you cross at the zebras
     const gap = 1.3, runs = []; let a = B.x0;
     for (const cx of CROSSINGS) { runs.push([a, cx - gap]); a = cx + gap; } runs.push([a, B.x1]);
-    for (const [x0, x1] of runs) { for (let x = x0 + .4; x < x1 - .2; x += .85) box(.6, .26, .3, '#f3f1ea', x, .045, ROAD.mid, { cast: false }); solid((x0 + x1) / 2, ROAD.mid, x1 - x0, .34); }
+    for (const [x0, x1] of runs) { for (let x = x0 === B.x0 ? onGrid(sx0 - .2, .85, B.x0 + .3) : x0 + .4; x < x1 - .2; x += .85) box(.6, .26, .3, '#f3f1ea', x, .045, ROAD.mid, { cast: false }); solid((x0 + x1) / 2, ROAD.mid, x1 - x0, .34); }
   }
   { const [mx, mz] = P('market', .9, 21.1), [yx, yz] = P('monastery', 20.3, 19.4);
   box(21.6, .02, 15.8, '#cfae86', mx, 0, mz, { cast: false });    // ③ market: packed earth
@@ -728,6 +730,11 @@ export function buildSet(W) {
     mesh(new THREE.PlaneGeometry(.6, .6), W.furniture(new THREE.MeshLambertMaterial({ map: textTex('၃၆ · ၄၃', '#c8553d', '#fff6ea', 256, 256, 70), side: THREE.DoubleSide })), X + 1.9, 2.25, Z + .2, { cast: false });
     solid(X, Z - .2, 2.7, .5);
   }
+  block('road');
+  // ---------- T27 R: the main street's new ends: its pavement trees, poles, wires and lamps carry on as they were (no paper flags: those are the old street's) ----------
+  for (const [x, z, s, turn] of TREES.road) padauk(x, z, s, false, turn);
+  WIRES.road.forEach((run, e) => { let [a, b] = e ? [north.at(-1), south.at(-1)] : [north[0], south[0]], i = e ? north.length : -1;
+    for (const [n, s] of run) { const c = poleAt(n), d = poleAt(s, 3.3); sag(a, c, .6); sag(off(a, 0, -.12), off(c, 0, -.12), .85); sag(b, d, .5); if (i % 2) lamp(d, 0, -1); else lamp(c, 0, 1); a = c; b = d; i += e ? 1 : -1; } });
   block(null); W.seed(PEOPLE_SEED); L.blocks = blocks.map(b => ({ name: b.name, in: b.in, solids: b.solids })); // (which solids are whose: docs/map/move.cjs)
   return L;
 }

@@ -340,7 +340,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   }
   // people come into the ward along the main street from either end (off the map), and leave the same way
   const WEST = [[BOUNDS.x0 - .6, LIFE.EDGE_Z], ...LIFE.SIDEWALK], EAST = [[BOUNDS.x1 + .6, LIFE.EDGE_Z], ...LIFE.FROM_EAST]; // on the pavement's edge, clear of the bikes (z 11.7)
-  const way = () => pick([WEST, EAST]), { MARKET_IN, LANE_X, LANE_Z, LANE_END, STREET_X } = LIFE;
+  const way = () => pick([WEST, EAST]), { MARKET_IN, MARKET_OUT, LANE_X, LANE_Z, LANE_END, STREET_X } = LIFE;
   async function shopper(c, laneI = rnd() < .5 ? 0 : 1) {
     const lz = LANE_Z[laneI];
     if (laneI) await walk(c, [[STREET_X, lz]]);
@@ -349,7 +349,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       c.anim.setLoop('squat'); await wait(2 + rnd() * 3); c.anim.setLoop('idle'); if (rnd() < .4) c.anim.play('laugh');
       await wait(.6);
     }
-    await walk(c, [[LANE_END, lz], [STREET_X, lz], MARKET_IN[0], ...back(way())]); show(c, false);
+    await walk(c, [[LANE_END, lz], [STREET_X, lz], ...MARKET_OUT, ...back(way())]); show(c, false);
   }
   async function marketGoer(c, delay) {
     for (;;) {

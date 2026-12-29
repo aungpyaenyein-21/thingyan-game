@@ -184,7 +184,7 @@ const boyBack = () => { doorBoy.asking = false; const gen = ++rounds; life.walk(
 
 W.addPet('dog', 'house', ...DAY1.PETS.house); // home dog on the porch step
 const stray = W.addPet('cat', 'house', ...DAY1.PETS.stray); // cat at the stairwell (hidden in 1-5: Shwe Wa has a ginger coat too)
-W.addPet('dog', 'walker', ...DAY1.PETS.walker);
+W.addPet('dog', 'walker', ...DAY1.PETS.walker, { roam: DAY1.PETS.roam });
 W.addPet('dog', 'shop', ...DAY1.PETS.tea);      // waiting by the tea shop for scraps
 W.addPet('dog', 'shop', ...DAY1.PETS.mohinga);  // and by the mohinga pot
 W.addPet('dog', 'park', ...DAY1.PETS.stand);    // asleep in the shade at the trishaw stand
@@ -794,13 +794,13 @@ const KIDS_AT = L.STAGE.clone();
 W.tick((dt, T) => {
   const p = hero.g.position;
   VD.callT -= dt; if (VD.callT < 0 && vendor.g.visible) { call.visible = !call.visible; VD.callT = call.visible ? 2.6 : 5 + rnd() * 3; if (call.visible && !vendor.anim.one) vendor.anim.play('call'); }
-  const inMarket = !inside && p.x < MARKET.x1 && p.z > MARKET.z0; roofA += ((inMarket ? .15 : 1) - roofA) * Math.min(1, dt * 4); if (Math.abs(roofA - (inMarket ? .15 : 1)) < .01) roofA = inMarket ? .15 : 1;
+  const offMarket = Math.max(MARKET.x0 - p.x, p.x - MARKET.x1, MARKET.z0 - p.z, p.z - MARKET.z1), inMarket = !inside && offMarket < 0; /* (metres outside it) */ roofA += ((inMarket ? .15 : 1) - roofA) * Math.min(1, dt * 4); if (Math.abs(roofA - (inMarket ? .15 : 1)) < .01) roofA = inMarket ? .15 : 1;
   if (roofA !== roofA0) { roofA0 = roofA; for (const m of L.roofFade) W.fadeTo(m, roofA); } // T24: see-through only while fading
   const lit = THREE.MathUtils.clamp((W.dusk() - .7) / .3, 0, 1) * (.5 + .5 * W.night());
   if (Math.abs(lit - lampK) > .005) { lampK = lit; const bk = W.orbit ? .55 : 1; L.lamp.bulb.color.setRGB(.85 + 2.0 * lit * bk, .82 + 1.5 * lit * bk, .77 + .6 * lit * bk); L.lamp.glow.opacity = .5 * lit; }
   const shut = W.night() > .3; if (shut !== wasClosed) { wasClosed = shut; for (const n of [vendor, frondMan, mohingaLady, betelMan, phoneGirl]) n.g.visible = !shut; call.visible = false; for (const sh of L.shutters) sh.visible = shut; }
   { let crowd = 0; for (const ch of W.chars) if (ch.on && ch !== hero && ch.g.parent === scene && Math.abs(ch.g.position.x - p.x) + Math.abs(ch.g.position.z - p.z) < 7) crowd++;
-    const mk = p.x < MARKET.x1 && p.z > MARKET.z0 ? 1 : THREE.MathUtils.clamp(1 - Math.max(p.x - MARKET.x1, MARKET.z0 - p.z) / 6, 0, 1);
+    const mk = THREE.MathUtils.clamp(1 - offMarket / 6, 0, 1);
     let engine = 0; for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
     sound.env({ phase: { morning: 'morning', day: 'day', five: 'late', night: 'evening' }[day.at] ?? 'day', night: W.night(), inside, engine, market: shut ? 0 : mk, crowd: Math.max(murmur, music ? .6 : 0, Math.min(1, crowd / 10)),
       water: THREE.MathUtils.clamp(1 - p.distanceTo(KIDS_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - p.distanceTo(L.MONASTERY) / 14, 0, 1) }); }
