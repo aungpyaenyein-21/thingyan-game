@@ -393,3 +393,102 @@ Fix all four, each its own commit, each with a before | after picture: the rider
 **Done when** the day plays through on the big ward by the bots, `ward.cjs` and `budget.cjs` pass, the usual checks are as R4 says, and the Results (R) hold the R2 table, the pictures named above, what differs from this brief and what was not verified.
 
 **Not in this part:** any new building, prop, person, sign, sound, word or line; widening a lane or a street (the home lane is Part D's first job); the town kit; the minimap's design; `chibi.js` `hairGeo()`'s comment bug.
+
+### Results (R)
+Base e81798c. Commits: e179109 (R1), 8c8720b (R2, and the coordinator's six extra points), 1a13ca8, 7af573b, 479d3cc, f6b929f (R3), then R4's scripts and this text. Pictures: `docs/map/ward/`. All checks ran on the creator's Mac, one headless browser at a time. No real phone, and nobody has played it by hand.
+
+**R1. The outline**
+- `layout.js`: bounds x −48…62, z −56…64; `street` and `cross` run the whole ward; `market`, `tea`, `monastery`, `school` have `at` = sheet + (0, 27); six new districts with `empty: true` (their boxes lie over the south town's *sheet* places, so a script that asks "whose box is this in" must skip them; `move.cjs` does).
+- **`CAM_BOUNDS` is now the ward itself, no margins.** The +7 / −3 / +6 / −1.5 dated from the fixed view from the south-east. With a view that turns they only pushed the child out of the picture (looked at in the four corners). What they also did, keeping the outside houses from before the lens, `sky.js` does now: 8 m of open ground instead of 2.5, and no house near the edge taller than the line from the camera down to you.
+- Outside town: 190 houses → as many as keep the old spacing round a longer edge. Outside streets go 150 m on, past where the fog ends (115). Fog, the sun's shadow box (it follows you) and the far plane (260) are unchanged.
+- `AREAS` keep to their district. New ground has no name, no toast, and is plain on the minimap. The yard behind the tea kitchen keeps the name it had (the market's), Htoo Htoo's house the monastery's.
+- **Minimap** (`minimap-small.jpg`, `minimap-open.jpg`): draws the whole ward, code untouched. For Part D: the names now crowd each other on the opened map, and the market's is covered. The strip to the right of the street's end is the canvas being wider than the ward; main has it too.
+- Street: poles every 5–7 m and trees every 10–13 m carry on to both ends, moved a little so that none stands in front of a crossing. No new paper flags. The flags over the market street hung from the main street's corner; they now go from the market's sign to the monastery's gate (else 33 m long).
+- The ice-lolly cart goes from the market's corner to the tea shop, not over the bare 27 m. The wandering dog keeps to the core.
+
+**The coordinator's six points**
+1. "In the market" now tests the market's own box (with the tea shop's side, as before): roofs and sound. Done in R1.
+2. People and traffic no longer cross the whole street. Whoever comes in starts as many metres from their place as on main, at the first spot from there back that the camera does not see; on the way out they are gone after the same distance, once unseen (`life.js` `comeIn`, `leave`, `gate`, `gone`). Out on the street per minute, over 6 minutes: main 7.2–8.0, now 8.2–9.2; core and south town within 1.5 people of main.
+3. No scripted walk got longer. All 28 ways in the table that a story walk uses lie inside one district (compared point by point with main); the ways that cross are the extras' own (trishaw, shoppers, pilgrims), which have no time-out.
+4. Margins: above. Crossings added at x −22 and 40, with the gap in the centre blocks.
+5. `budget.cjs` holds main's 36 spots, moved with their districts, to `LIMIT` by themselves.
+6. Zoomed-in pass along the main street: table below. Far plane not changed.
+
+**R2. Day 1, before → after** (`ward.cjs day`: a bot walks every leg, lines at reading time)
+
+| Step | Move | Who | main | now |
+|---|---|---|---|---|
+| 1-5 | four legs inside the core | you | 4–9 m, 2–5 s | same |
+| 1-6 | U Ba Tin → school | you, the gang | 42 m, 18.7 s | 69 m, 26.5 s (**the longest leg**; 18.2 s at a run) |
+| 1-6 | after Htoo Htoo → his house | you, the gang | 24 m, 11.9 s | same |
+| 1-6 | to the monastery, and back | a cut | – | same |
+| 1-7 | monastery → the lights | you, the gang | 15 m, 6.0 s | same |
+| 1-8 | the lights → grocer | you, the gang | 21 m, 8.1 s | 48 m, 18.4 s |
+| 1-9 | grocer → the lot | you, the gang | 9 m, 3.6 s | same |
+| all | shoppers, pilgrims, fare, waiter, bus, cars, bikes | extras | from the ward's edge | from near by, unseen (point 2) |
+| all | trishaw to the market and back | extras | about 2 × 32 m | about 2 × 59 m, 16 s more each way |
+
+- The whole day: **513 → 530 game seconds** at a jog, 499 → 511 at a run.
+- Watched walks: none is longer than on main and none leaves its district, so nothing was cut or moved. One is over 8 s, as on main: Bwa Bwa in 1-2, 9.1 s.
+- **The gang.** Smaller kids run slower than you, so on a long run they dropped back: 15.9 m at worst, and at 16 m they count as lost and pop. A friend more than 8 m behind now goes up to 35 % faster (`crew.js`). `crew` has the new legs, at a jog and at a run: farthest 10.5 m, no pop in the picture, nobody through a wall.
+- Timers that know a distance or a time: Htoo Htoo's 40 s / 25 m, the cat's hint at 25 s, the 9 s of `walk()`. All inside one district; none misfires, none changed.
+- Lines that no longer fit: I found none in `story.js`. Nothing says the market or the school is close by. For the creator to judge, not changed.
+
+**R3. The four bugs** (`bug-carry.jpg`, `bug-glance.jpg`, `bug-lolly.jpg`)
+- Turn to the thing picked up, Bwa Bwa's glance, the lolly cart: fixed, pictures before | after. On main the cart went on to z 10.0, out in the main street; now it turns at the market's corner. (At the new numbers the rounding happens not to overshoot; it counts its steps now, so it cannot.)
+- **The rider's place in `talk.js`: fixed, but no picture.** With and without it the camera is the same on every compared frame of 1-2 … 1-11, so there is nothing to show.
+- `move.cjs` no longer patches these, and finds the south town where it stands now. Two lines FAIL:
+  - *whole*, 1-2: at frame 474 the camera takes another side when the ward is moved. Main does the same, same frame and same number, at a shift of (4, 8); it passes at the script's (3, 5). An old close call between two shots, not from this part. The other nine steps are the same to the millimetre.
+  - *parts*: the lolly man counts as "wrong". He starts at the market's corner now, so he moves with the market though he stands on the market street. As meant; the script does not know it.
+
+**R4. Checks**
+
+| Check | Result |
+|---|---|
+| `ward.cjs` data | PASS. 195 solids and every other place where it was plus its district's shift, 0 wrong to 1 mm; 78,768 mesh corners, 0 lost (96 of the re-hung flags and 2 longer runs of the middle blocks are listed as exceptions); 7 new solids; the new districts bare |
+| `ward.cjs` life, play | PASS. 6 minutes at the lot: 59.1 → 59.2 people out on average; 0 jumps, 0 came or went in the picture, 0 stood in the road; walls brushed 34 → 17. Every step plays through; 1-10 stops at the script's one-minute limit exactly as on main, the day bot plays it whole. (From the bus stop as well, earlier: bikes wait for you there, as on main. The market street's middle was only run before two exemptions went into the check, bus door and bikes held by you, and not again) |
+| `ward.cjs` day | PASS, jog and run: nothing over 60 s, 1 pop in the picture each (main 2), 0 through a wall |
+| `budget.cjs` | PASS, table below; `q=low` counts the same |
+| `same.cjs play`, `WARD=1` | FAIL in 11 of 15 runs as it stands: see below |
+| `crew` (with the new legs) | PASS |
+| `day1b` (all parts), `t26/a`, `first`, `landscape`, `matrix` | PASS |
+| `day1m` | FAIL, the same 4 lines as main (`cat:run` time-out, the ladder's band on desk and phone, one hand-driven run that sticks at the gate). A second run here had 3 of them |
+| `talkcam` | FAIL, the same two parts as main (`play:phone`, `phone:b`): 4 and 5 bad lines in two runs, main 3 in its one run. Those I looked at are Auntie Sein's balcony and the cat's cart, in the core |
+| `mood` | **FAIL in 3 of 10 runs, main in 0 of 6.** Too few runs to tell chance from a real change. Only at 375 × 667 upright, a size the game no longer lets you play in: the listener's head touches the speaker's (overlap .001–.021 in screen units, where the screen is 2 × 2). The shots differ from run to run on both builds. Not explained further |
+| `t26/b` | **FAIL in 1 of 8 runs of part `d14`, main in 0 of 7:** one hard cut of 12.5 m on a lit picture in 1-4. I could not make it come back and do not know the cause. The other parts pass |
+
+| `budget.cjs`, draws / triangles | median | p95 | max |
+|---|---|---|---|
+| limit | – | 1,233 / 1.36 M | 2,042 / 2.71 M |
+| the whole ward, 210 spots × 8 | 254 / 0.35 M | 614 / 0.89 M | 922 / 1.32 M |
+| main's 36 spots × 8 | 470 / 0.75 M | 819 / 1.12 M | 897 / 1.30 M |
+| zoomed all the way in (6.6 m), main street, 28 frames | 450 / 0.71 M | 619 / 0.92 M | 709 / 0.99 M |
+| every story shot of day 1, 176 frames | 366 / 0.61 M | 704 / 1.34 M | 868 / 1.62 M |
+
+- **`same.cjs play`.** Steps and frame counts are equal in all 15 runs. The cast and the camera differ because of changes made on purpose: the camera's margins, three of R3's fixes, the friends' hurry. `PLAIN=1` takes those out of the new build, and the passers-by's heads out of the talk camera's sums in both. Then 8 of 15 are the same all the way and 7 still differ:
+  - 1-7, 1-8: camera ≤ 0.03 m. 1-5 slow (both ways) and 1-7 slow: camera ≤ 1.5 m. 1-6 slow: the gang up to 6.1 m apart for 20 s. 1-9: Saya Gyi waits a second for somebody in his way on main, and not here.
+  - **It is the passers-by, who are elsewhere now, not the story code.** Main against *itself* with only `?shift=` 27 m for the south town goes apart in the four of these I tried with it: 1-9 (Saya Gyi 1.5 m), 1-7 (camera .015), 1-5 tiptoe (camera 1.2 m), 1-6 slow (gang .18 m). With the passers-by standing still (`STILL=1`) 1-6 slow is the same all the way; 1-7 slow drops to .008 m; 1-7, 1-8, 1-9 and 1-5 tiptoe still differ, and for 1-8 and 1-7 slow I have no such control run.
+- To compare at all, `frozen.cjs` now gives each file its own random numbers.
+- **Camera acceptance** (MAP.md §5) had no script; `docs/map/camera.cjs` is new. My definitions may differ from the first reviewer's (15 / 31 / 7 / 2 %), so compare main with now:
+
+| | limit | main | main's ground now | whole ward now |
+|---|---|---|---|---|
+| child hidden | ≤ 3 % | 15.6 | 13.6 | 2.1 |
+| seen through a faded house | ≤ 15 % | 25.2 | 25.7 | 4.3 |
+| places hidden in more than 4 of 8 turns | 0 | 3.3 % | 5.3 % | 0.7 % |
+| places wider than 8 m | ≥ 25 % | 0.0 | 0.0 | 65.6 |
+
+  The whole ward does well only because it is bare. Part D will change that.
+- `measure.cjs`: 13,200 m², 12,050 m² can be walked to, 204 solids. It takes `PORT` now and writes `now.json` only when `OUT` is given.
+
+**R5**
+- **The talk camera's head rule:** 134 lines, with and without the rule, at three sizes. **At the phone's 844 × 390 none differs.** At the sizes of a computer window two do:
+  - 1-5, U Ba Tin 「ညောင်သံတော့ ကြားနေရတယ်။ ရှာပေးကြပါဦး။」: 800 × 520 (1.0 m, 8°) and 1280 × 800 (1.7 m, 50° when played on from 1-2; 0.7 m, 29° from 1-4).
+  - 1-4, Nga Zwe 「ဘာတဲ့… ဘာရွက်တဲ့လဲကွ။」: 800 × 520 (0.5 m, 9°) and 1280 × 800 (1.1 m, 27°).
+  - Pairs: `lines-800x520.jpg`, `lines-1280x800.jpg` (labels there: the step the run began at, and the line's number in that run). To my eye the rule is better at 1280 × 800 from 1-2, where U Ba Tin was out of the picture without it. It is worse at 800 × 520, where your head now covers his mouth. The other pairs are even. Not changed: for the reviewer.
+  - Compared by taking the rule out of this branch's base, not by running `b64f11a^` itself.
+- **Shadows from the simple body: not built, there is nothing to save.** `world.js` already turns cast shadows off for everybody it makes; the blob under the feet is their shadow. I built the swap and counted: 0 pixels different at 3, 6 and 10 m, the same shadow triangles at the 95th percentile (323,344). Then I looked at who casts at all: of the 104 plain extras nobody does; only the hero, the cast and what they carry. Taken out again, and no sheet kept.
+
+**Seen, not touched:** in `sky.js` `paintBand`, `band.material.map.needsUpdate = true` sits behind a `//` comment and never runs.
+
+**Not done, not verified:** no `?v=` or `sw.js` bump (at the merge). Not tried on a phone. The bare ground is not for players yet.
