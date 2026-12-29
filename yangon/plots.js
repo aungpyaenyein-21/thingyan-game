@@ -94,5 +94,15 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   { const [x, z] = D.COURT; earth(x - 9, x + 12, z - 3.6, z + 3.6, '#d3c0a2'); row(x, z - 3.6, S, 4, 0); row(x, z + 3.6, N, 4, 2);
     wash(x - 5.4, z, E, 0); wash(x - .4, z, E, 1); wash(x + 4.6, z, E, 2); drums(x - 8.6, z + .6, E); pots(x - 2.0, z - 1.9); pots(x + 3.8, z + 1.9, N);                                                                // the washing across the court
     fence(x - 9.6, z, E, 2); mango(-42.6, 16.8, 2); tree(-31.4, 16.6, .85); mango(-29.4, 34.0, .6); tank(-37.6, 33.6); wash(-41.6, 34.2, 0, 1); wall(-45.4, 14, -45.4, 38.5); }
+  // ---------- the stupa on its white platform ----------
+  block('stupa');
+  { const [x, z] = D.STUPA, [hx, hz] = D.HALL, [gx, gz] = D.STUPA_GATE, x0 = gx, x1 = 35.8, z0 = 15.8, z1 = 34.4, GOLD = '#e2b45a', C = '#fbf4e6';
+    walled(x0, x1, z0, true, [], C); walled(x0, x1, z1, true, [], C); wall(x1, z0, x1, z1, C); walled(z0, z1, x0, false, [[gz, 2.6]], C);
+    for (const s of [-1, 1]) { box(.42, 1.6, .42, C, x0, .01, gz + s * 1.5); cyl(0, .26, .5, GOLD, x0, 1.6, gz + s * 1.5, 6); solid(x0, gz + s * 1.5, .42, .42); }
+    for (const [a, b, c, d] of [[x0 + .6, x1 - .6, z0 + .6, z0 + .72], [x0 + .6, x1 - .6, z1 - .72, z1 - .6], [x1 - .72, x1 - .6, z0 + .72, z1 - .72], [x0 + .6, x0 + .72, z0 + .72, gz - 1.3], [x0 + .6, x0 + .72, gz + 1.3, z1 - .72]]) box(b - a, .02, d - c, GOLD, (a + b) / 2, .115, (c + d) / 2, { cast: false }); // a gold line round the floor
+    tall(() => { box(5.6, .24, 5.6, C, x, .12, z); box(5.7, .05, 5.7, GOLD, x, .32, z, { cast: false }); box(4.7, .22, 4.7, C, x, .36, z); place(W, 'stupa', x, .58, z, { ry: WEST }); }); solid(x, z, 5.6, 5.6);
+    tall(() => put('dhamma_hall', hx, hz, WEST, [3.3, 2.25, 0, 0], { y: .12 }));
+    put('stand', 18.4, 30.8, E, [.6, .5], { y: .12 }); pots(18.6, 17.0); pots(27.6, 33.6, N); tree(18.4, 33.0, .8); tree(27.4, 17.4, .85);
+    put('flower_stall', 15.7, 28.4, WEST, [.8, .5]); }
   block(null);
 }
