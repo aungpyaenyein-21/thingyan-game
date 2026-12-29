@@ -10,6 +10,7 @@ import { has, hang, place } from '../props.js?v=2'; // the Blender props (docs/P
 import { glbTrishaw } from './set.js?v=43';
 import { makeChibi, ChibiAnimator } from '../chibi.js?v=45';
 import { ROAD, LIFE } from './layout.js?v=1'; // T27 P0: every place in the ward
+import { startFolk } from './folk.js?v=1'; // T27 D5: the new ground's people
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
@@ -405,17 +406,17 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const DRUM = V(...LIFE.DRUM); cyl(.3, .3, .7, PAL.teal, DRUM.x, .14, DRUM.z, 12); mesh(new THREE.CircleGeometry(.27, 12), PAL.water, DRUM.x, .85, DRUM.z, { cast: false }).rotation.x = -Math.PI / 2;
   W.solid(DRUM.x, DRUM.z, .6, .6);
   const [K1, K2] = LIFE.KIDS, roadKids = [npc({ age: 'kid', tool: 'bucket', hat: 'none', x: K1[0], z: K1[1], ry: Math.PI }), npc({ age: 'kid', tool: 'gun', hat: 'goggles', x: K2[0], z: K2[1], ry: Math.PI })];
-  roadKids.forEach(k => { k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; k.star = true; /* T27 P1: they never sleep far off: their water rolls the town's dice */ });
+  roadKids.forEach(k => { k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; k.drum = LIFE.DRUM; k.star = true; /* T27 P1: they never sleep far off: their water rolls the town's dice (T27 D5: the kids at the stations, folk.js, do sleep: they splash only who is by them) */ });
   function stepRoadKids(dt) {
     for (const k of roadKids) {
-      if (!k.g.visible || away.has(k) || (k.coolT -= dt) > 0 || k.anim.one) continue;
+      if (!k.g.visible || k.asleep || away.has(k) || (k.coolT -= dt) > 0 || k.anim.one) continue;
       const range = k.ch.tool === 'gun' ? 4.5 : 1.9, kp = k.g.position;
       let best = null, bd = range;
       const consider = (g, pos) => { const d = Math.hypot(pos.x - kp.x, pos.z - kp.z); if (d < bd && d > .5) { bd = d; best = pos; } };
       consider(W.player.g, W.player.g.position);
       for (const c of people) if (c.g.visible && !c.dry && !roadKids.includes(c)) consider(c.g, c.g.getWorldPosition(v3).clone());
       if (best) { k.g.rotation.y = Math.atan2(best.x - kp.x, best.z - kp.z); k.anim.play('splash'); k.coolT = k.ch.tool === 'gun' ? 1.6 : 2.6; if (rnd() < .5) setTimeout(() => k.anim.emote('haha', 1.2), 700); }
-      else if (k.ch.tool === 'bucket' && k.anim.loop !== 'squat' && rnd() < .3) { k.g.rotation.y = Math.atan2(DRUM.x - kp.x, DRUM.z - kp.z); k.anim.setLoop('squat'); k.coolT = 1.5; setTimeout(() => k.anim.setLoop('idle'), 1400); } // fill up again
+      else if (k.ch.tool === 'bucket' && k.anim.loop !== 'squat' && rnd() < .3) { k.g.rotation.y = Math.atan2(k.drum[0] - kp.x, k.drum[1] - kp.z); k.anim.setLoop('squat'); k.coolT = 1.5; setTimeout(() => k.anim.setLoop('idle'), 1400); } // fill up again
       else k.coolT = .5;
     }
   }
@@ -487,6 +488,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     if (!left) clear = null;
   }
 
+  startFolk(W, { npc, knot, walk, drive, show, bike, basket, isNight, ground, people, roadKids, bikes, dayOnly });
   let lastDay = true;
   // ---------- the frame ----------
   W.tick(dt => {

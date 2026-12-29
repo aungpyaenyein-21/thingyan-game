@@ -4,7 +4,7 @@
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
 import { PAL } from '../world.js?v=38';
 import { has, place } from '../props.js?v=2';
-import { BOUNDS, BUNTING, TRACK, DRAWN as D } from './layout.js?v=1';
+import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D } from './layout.js?v=1';
 
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
 const WALLS = ['#f4e6c8', '#bfd9c4', '#f1c2b8', '#cfe0e6', '#ecd5a0'], DOORS = ['#8a5a3a', '#4a78a8', '#3f7a5a', '#a8434a'], WASH = [undefined, { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' }, { longyi: '#a8434a', htamein: '#e2b45a', shirt: '#fff6ea', towel: '#e9a0b4' }];
@@ -141,5 +141,8 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     path(23.4, 24.6, -44.9, -25.8); path(12, 23.4, -27, -25.8); beds(20.0, -41.2, 3); beds(28.2, -40.6, 3, 3.4, 0, 1); beds(20.4, -31.0, 3, 3, 0, 2); beds(28.2, -31.4, 3, 3.4, 0, 0); banana(26.2, -43.0); banana(27.4, -42.7); banana(16.2, -38.4); fence(28.0, -35.0, 0, 2);
     path(42, 54.6, -36.8, -35.6); path(53.4, 54.6, -35.6, -9.8); path(42, 53.4, -11, -9.8); beds(57.2, -32, 2, 4); beds(51.6, -31.4, 2, 4, 0, 1); beds(57.2, -25.2, 2, 4, 0, 2); beds(51.6, -20.4, 2, 4, 0, 0); banana(56.4, -39.4); banana(57.6, -38.6); banana(51.4, -25.6); fence(57.2, -29.2, 0, 1); wash(56.6, -15.6, 0, 2);
     path(-14.7, -13.5, 44.8, 56); beds(-16.6, 53.6, 2, 2.8, 0, 1); beds(-17.8, 47.8, 1, 2, 0, 0); banana(-12.2, 48.4); banana(-11.9, 53.6); wash(-17.4, 60.2, 0, 1); beds(-11.2, 60.3, 1, 3, 0, 2); }
+  // ---------- the kids' three water stations (T27 D5): a small pandal on the street's edge, drums beside it; the kids: folk.js ----------
+  block('stations');
+  LIFE.FOLK.STATIONS.forEach(({ at: [x, z, ry], drums: [a, b, r], tint }) => { tall(() => put('mini_pandal', x, z, ry, [1.15, .7], { tint })); drums(a, b, r, tint.tarp); });
   block(null);
 }

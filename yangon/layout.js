@@ -156,6 +156,7 @@ export const BLOCKS = {
   // T27 D2: the new plots (plots.js), one after the other behind everything that was there
   north: { in: 'north', seed: 101270 }, halt: { in: 'north', seed: 101271 }, west: { in: 'west', seed: 101272 }, strip: { in: 'west', seed: 101273 }, ball: { in: 'band', seed: 101274 }, rows: { in: 'band', seed: 101275 },
   stupa: { in: 'band', seed: 101276 }, front: { in: 'band', seed: 101277 }, eastend: { in: 'east', seed: 101278 }, fareast: { in: 'band', seed: 101279 }, southwest: { in: 'southwest', seed: 101280 }, southeast: { in: 'southeast', seed: 101281 },
+  stations: { in: null, seed: 101283 }, // T27 D5: the kids' three water stations
   gardens: { in: null, seed: 101282 }, // T27 Db: the vegetable beds on the three stretches that were bare
 };
 export const PEOPLE_SEED = 851584777; // …and where they stand when the town is up and the people come in
@@ -227,6 +228,36 @@ export const LIFE = {
   LANE_X: [-6.9, -4.3, -1.7, .9, 3.5, 6.1, 8.7].map(x => X('market', x)), LANE_Z: [M1Z, M2Z], LANE_END: PP('cross', 11.6, 'market', 0)[0], STREET_X: CX, // LANE_Z: the first, the second
   TO_KYAUNG: [PP('cross', 13.9, 'street', 13.4), PP('cross', 14.8, 'street', 15), PP('cross', 14.8, 'monastery', 12), PP('cross', 12.8, 'monastery', 13.8), PP('cross', 12.8, 'monastery', 18.8), ...way('monastery', [14.4, 18.8], [15.8, 18.8], [17.3, 19.0], [17.4, 21.8])], KADAW: P('monastery', 20.2, 22.9), // in at the gate, before the abbot
   LOLLY: { x: X('cross', 12.9), z0: Z('market', 13.6), z1: Z('tea', 32.1) },                          // the ice-lolly cart up and down the market street, from the market's corner to the tea shop (T27 R: not over the bare 27 m north of it)
+  // T27 D5: the new ground's people (folk.js). STILL: [look, x, z, ry, loop, y of a seat, one-shots now and then]; night: they stay after dark; dry: nobody splashes them
+  FOLK: {
+    KICK: { at: P('band', -4, 25), r: 2.7, looks: ['boy', 'lad', 'boy', 'girl', 'lad', 'boy'] },
+    STILL: {
+      bench: { l: [['boy', -16.0, 35.64, Math.PI, 'sit', .24, ['wave', 'laugh']], ['man', -15.2, 35.64, Math.PI, 'sit', .24, ['wave']]] },                                                        // watching the ball, under the shelter
+      stupa: { dry: true, night: true, l: [['grandma', 18.9, 23.7, Math.PI / 2, 'floor'], ['grandpa', 18.9, 26.4, Math.PI / 2, 'floor'], ['grandpa', 28.7, 27.6, 0, 'floor'], ['grandma', 28.7, 28.8, Math.PI, 'floor']] }, // two before the stupa's steps · two by the hall, talking
+      pump: { l: [['woman', -35.95, -27.1, Math.PI / 2 - .3, 'squat'], ['miss', -34.7, -28.2, -.5], ['boy', -35.8, -28.3, .6]] },
+      washing: { l: [['woman', -26.9, -6.5, Math.PI - .2, 'squat'], ['miss', -26.95, -4.7, Math.PI / 2, 'idle', null, ['handup', 'handup', 'wave']], ['woman', -34.3, -18.6, -Math.PI / 2, 'idle', null, ['handup']]] },        // May Thu's yard: at the drums, at the line (its middle stays open) · behind the brick line
+      west: { l: [['grandpa', -38.6, -23.6, .2, 'floor'], ['boy', -41.2, 3.2, -1.1, 'idle', null, ['jump', 'wave', 'laugh']]] },                                                             // in the banyan's shade · by the tyre
+      halt: { night: true, l: [['man', 23.7, -49.9, Math.PI, 'sit', .64], ['woman', 24.7, -49.9, Math.PI, 'sit', .64], ['man', 17.3, -48.95, Math.PI, 'idle', null, ['glance']]] },          // waiting for the train
+      fritters: { l: [['woman', 4.3, -42.35, .2, 'vend'], ['man', 5.0, -40.95, Math.PI, 'eat', -.05], ['boy', 5.75, -41.1, Math.PI + .5, 'eat', -.05]] },
+      swings: { l: [['girl', 16.25, -20.8, 0, 'sit', .26, ['laugh', 'wave']], ['boy', 17.35, -21.2, 0, 'sit', .27, ['wave']]] },
+      east: { l: [['woman', 48.0, 2.15, 0, 'vend'], ['miss', 48.4, 3.95, Math.PI + .2], ['worker', 46.7, 15.8, .9, 'squat'], ['man', 52.8, 17.15, Math.PI, 'idle', null, ['call', 'wave']], ['grandma', 42.9, -23.9, -Math.PI / 2, 'floor']] }, // rice and who buys it · bicycles · ices · on her doorstep
+      south: { l: [['worker', -35.6, 48.7, -Math.PI / 2, 'squat'], ['man', -35.6, 51.9, -Math.PI / 2, 'squat'], ['girl', 52.3, 53.0, -2.1, 'idle', null, ['jump', 'laugh', 'wave']], ['boy', 54.6, 57.3, .5, 'squat']] },
+      beds: { l: [['grower', 20.75, -40.7, 1.2, 'squat'], ['grower', 51.6, -30.7, -1.3, 'squat'], ['worker', -16.6, 53.2, 1.4, 'squat']] },
+      front: { l: [['man', -5.6, 34.95, 0, 'vend'], ['miss', 20.6, 34.95, 0, 'vend']] },                                                                                               // the tailor, the lottery table, on F-street
+    },
+    TALK: [['stupa', 2, 4], ['pump', 0, 3], ['bench', 0, 2]],                                          // who talks with whom: the group, from … to
+    // round the new streets, for ever; at: which corner they set out from. Two go round the big ring, one each way, the others round one block
+    ROUNDS: [
+      { look: 'man', at: 1, way: [[-20.8, -12.6], [38.8, -12.6], [38.8, 3], [39.2, 6], [39.2, 12.8], [38.8, 16], [38.8, 37.3], [-20.8, 37.3], [-20.8, 16], [-21.2, 12.8], [-21.2, 6], [-20.8, 3]] }, { look: 'woman', at: 1, night: true, bag: true, way: [[-23.3, -14.8], [-23.3, 3], [-22.8, 6], [-22.8, 12.8], [-23.3, 16], [-23.3, 39.2], [41.1, 39.2], [41.1, 16], [40.8, 12.8], [40.8, 6], [41.1, 3], [41.1, -14.8]] },
+      { look: 'miss', at: 1, night: true, way: [[9.3, -14.8], [9.3, -45.6], [-23.2, -45.6], [-23.2, -14.8]] }, { look: 'grandma', at: 2, way: [[-23, -30.8], [-42.9, -30.8], [-42.9, .6], [-23, .6]] },
+      { look: 'man', at: 3, night: true, way: [[11.3, -15.0], [39.0, -15.0], [39.0, -45.7], [11.3, -45.7]] }, { look: 'girl', at: 2, way: [[17, 38.9], [39.2, 38.9], [39.2, 60.4], [40.8, 60.4], [40.8, 39.8]] }],
+    RIDES: [{ look: 'lad', colour: '#c8553d', at: 3, way: [[-21.5, -13.3], [39.6, -13.3], [39.6, 38], [-21.5, 38]] }, { look: 'miss', colour: '#7a5a8a', at: 0, way: [[-22.5, -14.1], [-22.5, 38.6], [40.4, 38.6], [40.4, -14.1]] }],
+    // the kids' water stations: the pandal [x, z, ry] · its drums · the kids at the street's edge · where they fill up
+    STATIONS: [
+      { at: [-18, -17.1, 0], drums: [-15.8, -16.9, 0], drum: [-17.4, -16.9], kids: [[-18.9, -15.85, 0], [-17.3, -15.85, 0]], tint: { tarp: '#e0574f' } },
+      { at: [-26, 25, Math.PI / 2], drums: [-25.8, 27.3, Math.PI / 2], drum: [-25.8, 24.4], kids: [[-24.6, 25.9, Math.PI / 2], [-24.6, 24.3, Math.PI / 2]], tint: { tarp: '#3f6fa8', board: '#e9b44c' } },
+      { at: [43.5, -13.5, -Math.PI / 2], drums: [43.4, -16.0, -Math.PI / 2], drum: [43.3, -12.9], kids: [[42.1, -14.3, -Math.PI / 2], [42.1, -12.7, -Math.PI / 2]], tint: { tarp: '#e9b44c', board: '#4f8f5a' } }],
+  },
   DRUM: P('street', -1.7, 12.65), KIDS: way('street', [-2.5, 12.6], [-.9, 12.6]),                     // the kids with a drum of water by the road
 };
 // ---------- the missions ----------
