@@ -89,5 +89,10 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
       put('goal_post', x + s * 13, z, -s * E, null, { near: true }); for (const e of [-1, 1]) solid(x + s * 13, z + e * 1.5, .14, .14); solid(x + s * 13.95, z, .16, 3); mesh(new THREE.CircleGeometry(1.5, 12), '#dcbb8c', x + s * 12.2, .026, z, { cast: false }).rotation.x = -Math.PI / 2; } line(.1, 17.2, x, z);
     mesh(new THREE.RingGeometry(2.4, 2.5, 24), '#e8d6b4', x, .034, z, { cast: false }).rotation.x = -Math.PI / 2;
     shelter(-15.6, 35.3, N); pots(-18.4, 35.5); shelter(4.6, 35.3, N); tree(-18.8, 31.4, .85); }
+  // ---------- band west: two brick lines round a court ----------
+  block('rows');
+  { const [x, z] = D.COURT; earth(x - 9, x + 12, z - 3.6, z + 3.6, '#d3c0a2'); row(x, z - 3.6, S, 4, 0); row(x, z + 3.6, N, 4, 2);
+    wash(x - 5.4, z, E, 0); wash(x - .4, z, E, 1); wash(x + 4.6, z, E, 2); drums(x - 8.6, z + .6, E); pots(x - 2.0, z - 1.9); pots(x + 3.8, z + 1.9, N);                                                                // the washing across the court
+    fence(x - 9.6, z, E, 2); mango(-42.6, 16.8, 2); tree(-31.4, 16.6, .85); mango(-29.4, 34.0, .6); tank(-37.6, 33.6); wash(-41.6, 34.2, 0, 1); wall(-45.4, 14, -45.4, 38.5); }
   block(null);
 }
