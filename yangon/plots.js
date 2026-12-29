@@ -119,5 +119,18 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   { row(49.4, 20.0, N, 4, 1); put('generator', 44.0, 16.6, N, [.65, .4], { tint: { engine: '#c8553d' } }); put('ice_cart', 52.8, 16.4, N, [.8, .4], { tint: { cart: '#5f9a4a' } }); put('cycle_repair', 47.6, 16.7, N, [1.1, .5]);
     for (let i = 0; i < 5; i++) { const x = 44 + 4 * i; place(W, 'drain_slab', x, .01, 13.6); for (const s of [-1, 1]) solid(x + s * 1.25, 13.6, 1.5, .5); }
     row(44.6, 31, WEST, 3, 3); wash(47.8, 28.6, E, 1); wash(47.8, 33.0, E, 0); mango(54.6, 28.8, 2); wall(51, 24.4, 51, 38.6, '#e9e1d2'); drums(43.6, 38.4, WEST); for (const [z, s] of [[19, .9], [29, 1], [38, .9]]) tree(60.2, z, s); put('bamboo_barrier', 60.0, 15.4, 0, [1.6, .5], { near: true, tint: { tarp: '#2f6fb0' } }); }
+  // ---------- the two pockets in the south ----------
+  block('southwest');
+  { const [x, z] = D.YARD; earth(x - 8, x + 8, z - 6, z + 6, '#cfae86'); wall(x - 8, z - 6, x + 8, z - 6); wall(x - 8, z + 6, x + 8, z + 6); wall(x - 8, z - 6, x - 8, z + 6); walled(z - 6, z + 6, x + 8, false, [[z, 5]]); for (const s of [-1, 1]) post(x + 8, z + s * 2.6);
+    mesh(new THREE.RingGeometry(2.7, 3.6, 28), '#bd9a70', x + 2.6, .03, z, { cast: false }).rotation.x = -Math.PI / 2; pickup(x + 1.6, z - 3.2, 0);                                                                                 // where the pickup turns
+    for (let r = 0; r < 2; r++) { for (let i = 0; i < 9; i++) frond(x - 6.6 + (i % 2) * .3, .08 + i * .06, z - 3.9 + r * 3.4 + (i % 3) * .4, i % 3 === 0, (i % 4 - 1.5) * .06, 2.3); solid(x - 5.4, z - 3.5 + r * 3.4, 2.6, 1.3); }
+    for (let i = 0; i < 12; i++) { const b = cyl(.05, .05, 3.4, i % 4 ? PAL.bamboo : '#a9a85a', x - 6.6 + i * .15, .02, z + 5.35, 6); b.rotation.x = .24; } solid(x - 5.8, z + 5.3, 2.2, .8);
+    for (let i = 0; i < 9; i++) { const b = cyl(.05, .05, 4.2, i % 3 ? PAL.bamboo : '#a9a85a', x - 1.4, .06 + (i >> 2) * .1, z + 4.4 + (i % 4) * .13 - 2.1, 6); b.rotation.z = Math.PI / 2; b.position.set(x - .6, .08 + (i >> 2) * .1, z + 4.4 + (i % 4) * .13); } solid(x - .6, z + 4.6, 4.2, .6);
+    put('bamboo_barrier', x + 4.6, z + 4.7, 0, [1.6, .6], { near: true }); drums(x + 6.8, z - 5.2); tree(x - 9.6, z - 3, 1); tree(x - 9.6, z + 4, .9); mango(-29.4, 43.2, 1); tree(-39.6, 43.0, .9); wall(-45.4, 41, -45.4, 62); tree(-16.4, 50.4, 1); fence(-15.6, 46.6, 0, 2, 1); mango(-14.8, 60.2, 2); pots(-18.6, 53.8, WEST); }
+  block('southeast');
+  { const [x, z] = D.ORCHARD; earth(x - 8, x + 8, z - 6, z + 6, '#c4b083'); wall(x + 8, z - 6, x + 8, z + 6, '#dfe6d6'); fence(x - .5, z - 6.2, 0, 5, 3); mango(x - 3.6, z - 3.2, .4); mango(x + 4.2, z + 3.0, 2.4); tyre(x + 1.2, z + .4); for (const [a, b] of [[4.8, -3.6], [6.2, -2.2], [5.6, -4.6], [-5.6, 3.2], [-4.4, 4.2]]) banana(x + a, z + b);
+    for (let i = 0; i < 3; i++) { place(W, 'drain_slab', x - 6 + i * 4, .01, z + 6.4); for (const s of [-1, 1]) solid(x - 6 + i * 4 + s * 1.25, z + 6.4, 1.5, .5); }
+    mesh(new THREE.CircleGeometry(1.5, 14), '#8f9a80', x + 7.4, .03, z + 6.5, { cast: false }).rotation.x = -Math.PI / 2; const o = cyl(.34, .34, .7, '#a8a29c', x + 6.2, .3, z + 6.4, 10); o.rotation.z = Math.PI / 2; solid(x + 6.2, z + 6.4, .7, .7);                                                       // the drain's outfall
+    pots(43.4, 47.0, WEST); tree(45.0, 42.6, .9); for (const [q, s] of [[46, .9], [58, 1]]) tree(60.2, q, s); }
   block(null);
 }
