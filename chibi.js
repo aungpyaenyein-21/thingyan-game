@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { weld } from './lean.js?v=1';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { has, parts, model } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
-import { attachModel } from './gltfchibi.js?v=7'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
+import { has, parts, model } from './props.js?v=2'; // the Blender props (docs/PROPS.md)
+import { attachModel } from './gltfchibi.js?v=8'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
 const UP = .2, LO = .19, ANKLE = .075;         // thigh, shin, ankle→sole (longer legs than v1)

@@ -5,10 +5,10 @@
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL, lump } from '../world.js?v=37';
-import { has, hang, place } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
-import { glbTrishaw } from './set.js?v=42';
-import { makeChibi, ChibiAnimator } from '../chibi.js?v=44';
+import { PAL, lump } from '../world.js?v=38';
+import { has, hang, place } from '../props.js?v=2'; // the Blender props (docs/PROPS.md)
+import { glbTrishaw } from './set.js?v=43';
+import { makeChibi, ChibiAnimator } from '../chibi.js?v=45';
 import { ROAD, LIFE } from './layout.js?v=1'; // T27 P0: every place in the ward
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
