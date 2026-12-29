@@ -52,5 +52,18 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     fence(22.8, -44.4, 0, 4, 2); mango(17.6, -33.4, 1); mango(25.4, -36.6, 2.2); tree(14.4, -29.0, .8); fence(22, -28.4, 0, 3);
     put('mural_wall', -3.2, -11.3, N, [2, .12]); pots(-6.4, -11.25, N); wash(1.6, -10.3, 0, 1); drums(5.4, -10.4, N);                                 // the kids' own wall, behind the flats
   }
+  // ---------- the halt of the circular railway, along the north edge ----------
+  block('halt');
+  { const [hx, hz] = D.HALT, [gx, gz] = D.CROSSING, B = BOUNDS;
+    for (let x = B.x0 + 3; x - 3 < B.x1; x += 6) place(W, 'rail_track', Math.min(x, B.x1 - 3), .012, TRACK);
+    solid((B.x0 + B.x1) / 2, (B.z0 - 50.55) / 2, B.x1 - B.x0, -50.55 - B.z0);                                                                         // nobody walks on the line
+    const Z = -48.75; fence(-21.2, Z, 0, 18); fence(43.7, Z, 0, 11); fence(60.4, Z, 0, 1); fence(27.2, -49.8, E, 1);
+    put('rail_gate', gx, gz, 0, [.75, .65, -1.65, -.5], { near: true }); block4(gx, gz, 0, 2.3, .15, 2.5, 0); post(12.8, gz, '#e9e1d2', 1.1);          // shut: nobody crosses
+    put('rail_halt', hx, hz, 0, [1.35, .32, 2, 0]); block4(hx, hz, 0, .86, .1, -1.6, .1);
+    box(2.6, .1, .4, '#8a5a3a', 24.2, .78, -49.9); for (const s of [-1, 1]) box(.1, .4, .36, '#7a828a', 24.2 + s * 1.0, .4, -49.9); solid(24.2, -49.9, 2.6, .4);
+    earth(2.2, 18, -45, -39.9, '#d3c6b2', .03);
+    put('fritter_stall', 5.0, -41.6, 0, [.75, .35]); shelter(15.6, -41.0); trishaw(3.6, -43.7, .5, .03); trishaw(6.0, -43.9, -.3, .03); put('pole_tangle', 13.0, -44.2, 0, [.15, .15], { near: true }); pots(17.2, -43.6, E);
+    for (const [s, x, y, z] of [[1, 19.4, 2.95, -49.3], [-1, .2, 3.6, -41.2]]) sag(new THREE.Vector3(13 + s * .9, 3.14, -44.1), new THREE.Vector3(x, y, z), .5);
+  }
   block(null);
 }
