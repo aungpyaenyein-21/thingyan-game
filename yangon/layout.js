@@ -156,6 +156,7 @@ export const BLOCKS = {
   // T27 D2: the new plots (plots.js), one after the other behind everything that was there
   north: { in: 'north', seed: 101270 }, halt: { in: 'north', seed: 101271 }, west: { in: 'west', seed: 101272 }, strip: { in: 'west', seed: 101273 }, ball: { in: 'band', seed: 101274 }, rows: { in: 'band', seed: 101275 },
   stupa: { in: 'band', seed: 101276 }, front: { in: 'band', seed: 101277 }, eastend: { in: 'east', seed: 101278 }, fareast: { in: 'band', seed: 101279 }, southwest: { in: 'southwest', seed: 101280 }, southeast: { in: 'southeast', seed: 101281 },
+  gardens: { in: null, seed: 101282 }, // T27 Db: the vegetable beds on the three stretches that were bare
 };
 export const PEOPLE_SEED = 851584777; // …and where they stand when the town is up and the people come in
 

@@ -49,7 +49,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     fence(px - 4.5, pz - 4.3, 0, 1); fence(px + 4.5, pz - 4.3, 0, 1);
     row(32, -18.0, S, 2, 0); row(35.6, -30.4, E, 3, 2); wash(30.6, -21.6, 0, 0); wash(31.4, -28.0, E, 1); wash(31.4, -32.4, E, 2); tank(32.4, -23.6); pots(28.6, -16.6); pots(37.4, -36.9, E);
     earth(wx - 2.4, wx + 2.6, wz - 2.2, wz + 2.4, '#cfc0ae'); pump(wx - .8, wz, 0); drums(wx + 1.3, wz - 1.1); drums(wx + 1.5, wz + 1.3, E, '#e0574f');
-    fence(22.8, -44.4, 0, 4, 2); mango(17.6, -33.4, 1); mango(25.4, -36.6, 2.2); tree(14.4, -29.0, .8); fence(22, -28.4, 0, 3);
+    fence(22.8, -44.4, 0, 4, 2); mango(17.6, -33.4, 1); mango(25.4, -36.6, 2.2); tree(14.4, -29.0, .8); fence(21, -28.4, 0, 3, 2);
     put('mural_wall', -3.2, -11.3, N, [2, .12]); pots(-6.4, -11.25, N); wash(1.6, -10.3, 0, 1); drums(5.4, -10.4, N);                                 // the kids' own wall, behind the flats
   }
   // ---------- the halt of the circular railway, along the north edge ----------
@@ -113,7 +113,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   // ---------- east: frontage on E-street and on the main street's end ----------
   block('eastend');
   { row(44.6, -26, WEST, 4, 1); row(44.6, -5.4, WEST, 2, 0); row(51.2, .2, S, 3, 2); put('rice_bins', 48.0, 3.0, 0, [.95, .5]); put('book_rack', 55.8, 3.0, 0, [.75, .35]); put('generator', 58.4, 2.6, 0, [.65, .4]);
-    wall(49.4, -46, 49.4, -11, '#dfe6d6'); wash(47.6, -24, E, 0); wash(47.6, -29.6, E, 2); tank(47.6, -19.2); mango(44.8, -38.6, 1.2); pots(43.4, -34.8, WEST); tree(45.6, -13.6, .9); tree(54.6, -8.0, .9);
+    walled(-46, -11, 49.4, false, [[-36.2, 1.8]], '#dfe6d6'); wash(47.6, -24, E, 0); wash(47.6, -29.6, E, 2); tank(47.6, -19.2); mango(44.8, -38.6, 1.2); pots(43.4, -34.8, WEST); tree(45.6, -13.6, .9); tree(54.6, -8.0, .9);
     for (const [z, s] of [[-45, .9], [-34, 1], [-23, .9], [-12, 1], [-2, .85]]) tree(60.2, z, s); put('bamboo_barrier', 60.0, 4.4, 0, [1.6, .5], { near: true }); }
   block('fareast');
   { row(49.4, 20.0, N, 4, 1); put('generator', 44.0, 16.6, N, [.65, .4], { tint: { engine: '#c8553d' } }); put('ice_cart', 52.8, 16.4, N, [.8, .4], { tint: { cart: '#5f9a4a' } }); put('cycle_repair', 47.6, 16.7, N, [1.1, .5]);
@@ -132,5 +132,14 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     for (let i = 0; i < 3; i++) { place(W, 'drain_slab', x - 6 + i * 4, .01, z + 6.4); for (const s of [-1, 1]) solid(x - 6 + i * 4 + s * 1.25, z + 6.4, 1.5, .5); }
     mesh(new THREE.CircleGeometry(1.5, 14), '#8f9a80', x + 7.4, .03, z + 6.5, { cast: false }).rotation.x = -Math.PI / 2; const o = cyl(.34, .34, .7, '#a8a29c', x + 6.2, .3, z + 6.4, 10); o.rotation.z = Math.PI / 2; solid(x + 6.2, z + 6.4, .7, .7);                                                       // the drain's outfall
     pots(43.4, 47.0, WEST); tree(45.0, 42.6, .9); for (const [q, s] of [[46, .9], [58, 1]]) tree(60.2, q, s); }
+  // ---------- vegetable beds, a worn path through them: the north's east half, behind the houses on E-street, west of the market ----------
+  block('gardens');
+  { const LEAFY = new THREE.IcosahedronGeometry(.17, 0), GREENS = ['#7fae5a', '#5f9a4a', '#a9b84f', '#8a5f86'];
+    const beds = (x, z, n, long = 3.4, ry = 0, k = 0) => { for (let i = 0; i < n; i++) { const [a, b] = turn(x, z, ry, (i - (n - 1) / 2) * 1.5, 0), side = ry ? 1 : 0; box(side ? long : 1, .07, side ? 1 : long, '#8a6248', a, .01, b, { cast: false }); // n beds side by side, a step between them; what grows there one kind a bed
+      if ((i + k) % 4 === 3) continue; /* one just dug over */ for (let j = 0; j < 8; j++) { const [p, q] = turn(a, b, ry, (j % 2 - .5) * .42, (j - 3.5) * long / 8.4), m = mesh(LEAFY, GREENS[(i + k) % 4], p, .13, q, { cast: false }); m.scale.set(1.1, .75, 1.1); m.rotation.y = i + j; } } };
+    const path = (x0, x1, z0, z1) => earth(x0, x1, z0, z1, '#c9a67c', .018);
+    path(23.4, 24.6, -44.9, -25.8); path(12, 23.4, -27, -25.8); beds(20.0, -41.2, 3); beds(28.2, -40.6, 3, 3.4, 0, 1); beds(20.4, -31.0, 3, 3, 0, 2); beds(28.2, -31.4, 3, 3.4, 0, 0); banana(26.2, -43.0); banana(27.4, -42.7); banana(16.2, -38.4); fence(28.0, -35.0, 0, 2);
+    path(42, 54.6, -36.8, -35.6); path(53.4, 54.6, -35.6, -9.8); path(42, 53.4, -11, -9.8); beds(57.2, -32, 2, 4); beds(51.6, -31.4, 2, 4, 0, 1); beds(57.2, -25.2, 2, 4, 0, 2); beds(51.6, -20.4, 2, 4, 0, 0); banana(56.4, -39.4); banana(57.6, -38.6); banana(51.4, -25.6); fence(57.2, -29.2, 0, 1); wash(56.6, -15.6, 0, 2);
+    path(-14.7, -13.5, 44.8, 56); beds(-16.6, 53.6, 2, 2.8, 0, 1); beds(-17.8, 47.8, 1, 2, 0, 0); banana(-12.2, 48.4); banana(-11.9, 53.6); wash(-17.4, 60.2, 0, 1); beds(-11.2, 60.3, 1, 3, 0, 2); }
   block(null);
 }
