@@ -104,5 +104,11 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     tall(() => put('dhamma_hall', hx, hz, WEST, [3.3, 2.25, 0, 0], { y: .12 }));
     put('stand', 18.4, 30.8, E, [.6, .5], { y: .12 }); pots(18.6, 17.0); pots(27.6, 33.6, N); tree(18.4, 33.0, .8); tree(27.4, 17.4, .85);
     put('flower_stall', 15.7, 28.4, WEST, [.8, .5]); }
+  // ---------- the market's front, on F-street: small corners with gaps to the field between ----------
+  block('front');
+  { const up = ([x, z, y]) => new THREE.Vector3(x, y, z); for (const [a, b, d] of BUNTING.band) { for (const [x, z] of [a, b]) { cyl(.045, .055, 3.2, nearM(PAL.bamboo), x, .01, z, 6); solid(x, z, .16, .16); } bunting(up(a), up(b), d); }
+    put('cycle_repair', -8.6, 35.6, 0, [1.1, .5]); put('tailor_table', -5.6, 35.7, 0, [.55, .4]);
+    put('ice_cart', 8.2, 35.5, 0, [.8, .4], { tint: { awn: '#e0574f' } }); put('rice_bins', 17.8, 35.65, 0, [.95, .55]); put('lottery_table', 20.6, 35.7, 0, [.5, .4]);
+    put('flower_stall', 32.2, 35.6, 0, [.8, .45]); put('book_rack', 35.0, 35.6, 0, [.75, .35]); }
   block(null);
 }
