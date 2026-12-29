@@ -492,3 +492,84 @@ Base e81798c. Commits: e179109 (R1), 8c8720b (R2, and the coordinator's six extr
 **Seen, not touched:** in `sky.js` `paintBand`, `band.material.map.needsUpdate = true` sits behind a `//` comment and never runs.
 
 **Not done, not verified:** no `?v=` or `sw.js` bump (at the merge). Not tried on a phone. The bare ground is not for players yet.
+
+### Review (R) — Fable 5.2, 2026-12-30
+**Accepted.** Read: the whole diff of `layout.js`, `crew.js`, `talk.js`, `main.js`, `sky.js`, `carry.js`; Results; `ward-above.jpg`, `spots.jpg`, `minimap-open.jpg`. Ran myself: one load at 844 × 390, step 1-6, the kid put at the band's middle, the west end, the NW and SE corners and inside the market: no page error, the outside houses stand back, the market's roofs fade inside its own box only. Not run by me: `ward.cjs`, `budget.cjs`, `camera.cjs`, the usual checks.
+- **Decided differently from the brief, all kept:** `CAM_BOUNDS` = the ward (the reason given is right: the margins belonged to the fixed view); the friends' hurry (+35 % beyond 8 m); the flags re-hung; the lolly cart's shorter way; the dog's `roam`; R5b dropped with its count.
+- **R5a, the head rule:** stays as it is. The phone is the target and nothing differs there; at window sizes one line is better and one worse.
+- **`mood` (3 of 10 against 0 of 6) and `t26/b` d14 (1 of 8 against 0 of 7): not accepted as explained, not blocking.** `mood` fails only at an upright size the game does not allow. Part D reruns both at its end; a rate that stays above main's gets one hour of looking for the line, no more.
+- **`same.cjs play`:** the control (main against itself with only the south town moved also goes apart) is the right argument; accepted. From here on the base for `same.cjs` is a2e38fb, not main.
+- **For Part D, from this part:** the opened minimap's names (two pairs overlap, the market's is covered); "hidden in more than 4 of 8 turns" is 5.3 % on main's ground against main's 3.3 % (D3 must bring it under main's); the street-life run from the market street's middle; `sky.js` `paintBand`'s dead `needsUpdate`.
+
+
+
+## Part D: the six plots built (branch `claude/map-ward`, after Part R)
+**Why.** Part R left the ward at its new size with bare ground between the districts. This part builds on that ground, so that the ward can go to players. The plan is a second blind review's (a fresh Fable 5.2 that had not seen MAP.md), triaged by me: MAP.md §17. Read §17 and §16's "fun spots" table (Burmese; what you need is repeated here).
+
+**The one fact everything follows from** (camera.js `base 11`, `elevDefault` 27° at 11 m, vertical fov 40°): the picture ends about 35 m beyond the kid and shows no skyline; it shows 4.3 m of height at the kid, 1.8 m at 20 m. So: a place is known by its **floor, walls, colour and what people do there**, not by a far spire; something new to see must come every 25–30 m; a thing of height H on the lens side hides the kid's feet unless it stands 1.9 × (H − 0.25) m away. **Everything new is two storeys or lower**; tall blocks stay in the core.
+
+Rules: as Part R (one commit per item, the Opus trailer, no push, no `?v=` / `sw.js` / `docs/TASKS.md`, one headless browser at a time under `nice -n 15`, counts not milliseconds). **No new spoken line, no new on-screen word, no new sign with text, no new game mechanic.** The kit (`art/town.glb`, Parts K1 + K2, `docs/plans/T27-kit.md`) is merged into this branch (from `claude/map-kit2`); its Results give each part's foot, origin and `tint` names.
+
+### D1. Streets (layout.js `RECTS`, concrete `h .05`, `#cdc2b6`, unless said)
+| street | rectangle | meets |
+|---|---|---|
+| N-street | x −24…42, z −15.5…−11.5 | the east lane by a stub x 9.0…11.4, z −11.5…−10.6; the chinlone court's open north side as a kids' way through |
+| rail lane | x −24…42, z −48…−45 | W-street, E-street, station lane |
+| W-street | x −24…−20, z −48…61.5 | the main street at the crossing x −22; the market's lane 1 and its back lane, both carried on west from x −9.6 (+27 in z) to x −20 |
+| E-street | x 38…42, z −48…61.5 | the main street at the crossing x 40; the lane behind the shops carried on east to it; the way north of the school to the trishaw stand |
+| station lane | x 8.4…12, z −45…−15.5 | carries the east lane's line on to the halt |
+| F-street (the market's front) | x −24…42, z 36.5…40 | the market street, W-street, E-street |
+| the market street in the band | as it is, plus 2 m of earth either side, z 13…36.5 | — |
+| west loop (earth, `h .01`, a worn colour) | z −31.5…−28.5 from W-street to x −41; x −44…−41 from z −31.5 to 1.5; z −1.5…1.5 back to W-street | W-street twice |
+| mango path (earth, 1.5 m) | x −20…8.4, z −31…−29.5 | W-street to station lane through the back gardens |
+
+W-street and E-street end in a pocket at z 61.5, not at the island's edge. That is about 550 m of new walkable street: **do not add more**. Check every junction by walking it (kerbs, heights, no 14 cm step where the shops' apron or a pavement meets a new street).
+
+### D2. What stands on each plot
+Build the new fabric from kit parts through `place()` inside `W.occluder(...)` where a part is taller than 2 m and within twice its height of walkable ground, plus `wallSeg` walls (0.95 m) and fences (`fence_bamboo`, `fence_gap`). `compound0` and `shopFlat0` cannot be turned and cost more draws: use them only where they face the way they are built. Trees: canopy radius ≤ 2.2 × (canopy bottom − 1.1) over a walk.
+| plot | what stands there |
+|---|---|
+| **north**, x −20…38, z −45…−15.5 | west block: three walled `timber_house` compounds on N-street's north side, facing south (z −23.5…−16); three more behind walls on the rail lane; between them 13 m of back gardens with five `mango_tree`s and the mango path. East block: the playground x 14…26, z −24…−16 (`swing_set`, `tyre_swing` on `swing_bough`, `bench_shade`) opposite the chinlone court; four or five `row_house` units along N-street and E-street; a water point at (34, −42): `hand_pump`, `water_drums`. `laundry_line`s between houses, a `water_tank` or two, `pot_row`s, one `mural_wall` on the alley behind the home row (z −11.5): this back lane is the kids' own place |
+| **the halt**, north edge | `rail_track` end to end at z −53.5…−50.5 across the whole ward (carry it on in `SURROUND` so it does not stop at the edge), a fence, `rail_gate` where station lane meets it (shut; nobody crosses), `rail_halt` with its platform at x 0…20, z −50.5…−48; a forecourt x 2…18, z −45…−40: `fritter_stall`, `bench_shade`, two trishaws (the game has them), a `pole_tangle`. No train this time |
+| **west**, x −48…−24, z −48…5.8 | the banyan square x −44…−36, z −31…−23: `banyan_shrine` (an occluder), `hand_pump`; six to eight `timber_house` compounds or `row_house` units along the west loop; **May Thu's house** about (−30, −5): a `timber_house` with a laundry yard (three `laundry_line`s, a drum): day 3's washing mission will happen here, so leave 6 × 5 m of open yard in front; `tyre_swing` on `swing_bough` at (−42, 0). The west edge x −48…−44: one unbroken 0.95 m back wall with trees |
+| **the strip by the core**, x −20…−11, z −11.5…5.8 | four `row_house` units facing W-street, laundry towards the flats' backs; `fritter_stall` (or `ice_cart`) at the main street corner (−17, 4) |
+| **band west**, x −18…10, z 16…34 | **the football ground**: 28 × 18 m of beaten earth, `goal_post` at x −17 and x 9, no wall towards the main street, `bench_shade` and `pot_row` at (−18, 35). Nothing over 1 m within 5 m of the main street's south pavement |
+| **band far west**, x −46…−26, z 15…35 | two rows of `row_house` units round a court 5 m wide, laundry across |
+| **band east**, x 16…36, z 15…35 | **the stupa's platform**: a white floor (`h .12`, a pale colour, a gold line round it), a 0.9 m `wallSeg` round it, `stupa` at (22, 25), `dhamma_hall` at x 28…36; its gate on the market street at z 25, facing the football ground. `flower_stall` outside the gate |
+| **F-street** | the market's forecourt: `ice_cart`, `flower_stall`, `lottery_table`, `cycle_repair`, `tailor_table`, `rice_bins`, `book_rack` as small corners along its north side, set back, 25–30 m apart with gaps to the field |
+| **band far east and east**, x 42…62 | frontage only, no lanes: shop corners behind a wide apron (z ≥ 17 in the band), `generator`, `row_house` units along E-street's east side, a `drain_slab` line along the main street's south kerb running east. The east edge x 58…62: a row of trees and `bamboo_barrier` across the main street's mouth (the island's edge works as today) |
+| **south-west**, x −48…−24, z 40…61.5 | one pocket off W-street about (−32, 52): a frond and bamboo yard, a pickup's turning place; walls behind |
+| **south-east**, x 42…62, z 40…61.5 | one pocket about (50, 52): mango and banana trees, `tyre_swing`, the drain's outfall |
+Part R carried the main street's poles and trees on to both ends. Add paper flags across the market street at about z 16, 22, 28 and 34.
+
+### D3. The core, cheaply (MAP.md §17 row 5)
+1. The bus stop (set.js `block('stop')`): its panel and roof never fade. Into `W.occluder`.
+2. The 2 m zinc fence by the east lane (set.js, the yards' fence near x 11.94) stands outside `compound()`: into `W.occluder`.
+3. `occluder()` takes one box round everything it built: a whole compound ghosts when the kid walks by its wall. Let a compound's box be its house body. Look at the yards before | after.
+4. When the kid has been hidden for the wait in `world.js` (`HID`), the camera swings; make the player's own 45° turn skip an angle from which the kid is hidden.
+Then run Part R's `docs/map/camera.cjs` before | after (main's ground and the whole ward). "Hidden in more than 4 of 8 turns" on main's ground must come under main's 3.3 %. Do **not** widen the home lane; say what the numbers are, I decide.
+
+### D4. Guards for the weight (before D2 puts much on the ground)
+- `bake()` keys tiling textures (planks, zinc) and other materials without the 8 m square (`world.js` about lines 926 and 944–946): new timber and zinc outside an occluder would be drawn from anywhere. Add the square to those keys; `same.cjs look` against the commit before must hold.
+- `budget.cjs` keeps Part R's four tables (all spots; main's 36 spots; zoomed in; the story shots). `LIMIT` stays. After every plot: run it; **each plot must fit**. If a plot does not fit, lighten it (fewer parts, parts merged, people fewer) and say what you took out.
+
+### D5. People, sound, guidance, marbles
+- **About 45 more people**, by the 40 m rule: the football ground 8 (a kick-about: reuse what the chinlone court or the lot's kids do; no new motion), the stupa 4 seated elders (`c.dry = true`: you cannot splash them; that is the rule without words), the west 8 (a knot at the pump, people at washing), the halt 8 (three waiting, the fritter seller and two eating, two on the swings if a sitting pose serves), the east corners 5, the south pockets 4, ring walkers 6 and 2 bicycles. At most 8 full bodies within 12 m of any new spot; knots at least 30 m apart; nobody appears in view; walkers keep off the quiet zones.
+- **Three kids' water stations** (life.js `roadKids` pattern) with `mini_pandal` (three `tint`s) and `water_drums` at (−18, −17), (−26, 25) and (40, −13.5): they splash you, you splash back, you can refill there.
+- **Pets:** a dog at the south-east pocket, a cat on a west wall (`W.addPet`).
+- **Sound**, existing files only: `water` and `kyaung` become "the nearest of a list" (the stations; the stupa); the market's bed carries 15–20 m so it is heard from F-street and the field; a faint `traffic` bed east of x 50. No train, no playground sound.
+- **Guidance:** when the gold cone over the goal is out of the picture, a gold arrow at the screen's edge points to it (no words). The small map shows about ±30 m round the kid with goal dots held at its edge; the opened map shows the whole ward; both draw every street, and the field, the stupa's platform, the halt and the banyan as plain colour patches without names. On the opened map no two names may overlap and none may be covered (Part R: home / lot, monastery / school, the market's).
+- **Marbles: twelve.** The five stay; seven more on the new ground where the scenery hints (under a water-pot stand, between the sleepers by the halt, behind the west goal, on the mango path, by the banyan's roots, behind the mural, at the drain's outfall), each checked against `W.collide` and the camera as the five were. The count in the toast and on the end card comes from the list's length (the word does not change, only the number).
+
+### D6. Checks and Results
+- `ward.cjs` (its base is a2e38fb now, not main; `data` will list what Part D adds), `budget.cjs`, `camera.cjs` on the whole ward and per district, the usual checks as in R4, the street-life run from the market street's middle that Part R did not repeat, `mood` and `t26/b` d14 ten runs each (Review (R)), and a walk by the bot round every new street: nowhere stuck, no step, the kid never hidden for more than the swing's wait.
+- Pictures for the creator and me, phone size: one from above of the whole ward; two of each plot from the player's own camera; the three stations; the small map and the opened map; each kit part once where it stands.
+- **Results (D)**: what stands where (a table by plot with counts), the budget tables, the measure numbers, what differs from this brief and why, what is not done, what was not verified.
+
+- `sky.js` `paintBand`: `band.material.map.needsUpdate = true` sits behind a `//` comment and never runs. Make it run; picture before | after; if the sky looks worse with it, take it out and say so.
+
+**Two runs.** Da: D1–D4 with `budget.cjs`, `camera.cjs`, a play-through and pictures of each plot, and a short "Results (Da)". Db, after my review: D5, D6 and "Results (D)".
+
+**Done when** day 1 plays through on the built ward, every check above passes or fails only as main does, and the pictures show six places that look different from each other.
+
+**Not in this part:** the home lane's width; trains; anything for days 2–4 beyond May Thu's yard; new words, lines, signs or mechanics.
