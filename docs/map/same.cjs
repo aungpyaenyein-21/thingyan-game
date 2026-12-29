@@ -4,7 +4,8 @@
 //   dice     NEW against NEW with one more block of flats in the middle of the building (?dummy): every other solid, seat, person and picture stays as it was
 //   play     the day played by zone.next() in both (pro … 1-11; 1-5, 1-6 and 1-7 once more without the short cuts): the same step at the same frame, everybody within 1 mm every 6 frames, the camera too
 //            T27 R (the ward at ×2.4, WARD=1): the south town stands 27 m further south, so what is there is measured that much less; the steps, the cast, the gang and the camera must be the same, the passers-by and the pets are only told of.
-//            PLAIN=1: Part R's five changes to the cast and the camera taken out of NEW on the way to the page (the even camera bounds, the three bugs of R3, the friends' hurry): then nothing at all may differ
+//            PLAIN=1: Part R's five changes to the cast and the camera taken out of NEW on the way to the page (the even camera bounds, the three bugs of R3, the friends' hurry): then only what the passers-by touch may differ
+//            STILL=1 (with PLAIN): in both builds the passers-by and the vehicles stand where they start: then nothing at all may differ
 //   NODE_PATH=$(npm root -g) OLD=8897 NEW=8898 nice -n 15 node docs/map/same.cjs     (ONLY=data,look,dice,play · STEPS=1-4,1-7 · SPOTS=lot,shed · OUT=dir for pictures of what differs · LOOK=mean,max: look's limits, .02,8 if not given; T27 P1's signs were held to .3,255)
 const { chromium } = require('playwright'), fs = require('fs');
 const { OLD = 8897, NEW = 8898, OUT } = process.env, [MEAN, MAX] = (process.env.LOOK ?? '.02,8').split(',').map(Number), ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
@@ -47,6 +48,7 @@ const PLAY = async arg => { const [slow, nonap] = [arg].flat(); if (nonap && zon
 };
 
 const alone = t => t.replaceAll('W.chars.filter(c => ', 'W.chars.filter(c => !c.extra && '); // (the talk camera keeps clear of the passers-by's heads too, and they are elsewhere now: here it looks at the cast only)
+const still = process.env.STILL && { 'life.js': t => { const n = t.replace('function stepWalker(c, dt) {', '$& if (c.extra) return;').replace('function stepDriver(v, dt) {', '$& return;').replace('function stepBus(dt) {', '$& return;').replace('function stepCars(dt) {', '$& return;'); if ((n.match(/\{ (if \(c\.extra\) )?return;/g) ?? []).length < 4) throw new Error('life.js: the steps are gone'); return n; } };
 const PLAIN = process.env.PLAIN && Object.fromEntries(Object.entries({
   'layout.js': [['CAM_BOUNDS = { ...BOUNDS };', 'CAM_BOUNDS = { x0: -4, x1: 31, z0: -5, z1: 62.5 };']], 'main.js': [['face(bwabwa, L.BENCH.at);', 'face(bwabwa, V(5.7, 0));']], 'carry.js': [['faceTo(ch.root, it.g.getWorldPosition(new THREE.Vector3()));', 'faceTo(ch.root, it.g.position);']],
   'crew.js': [['* hurry)', ')']], 'talk.js': [['const wp = c => c.g.getWorldPosition(new THREE.Vector3());', 'const wp = c => c.g.position;']] }).map(([f, l]) => [f, t => { if (f === 'talk.js') t = alone(t); for (const [a, b] of l) { if (!t.includes(a)) throw new Error(`${f}: ${a} is gone`); t = t.replace(a, b); } return t; }]));
@@ -59,7 +61,7 @@ const apart = (a, c) => { // who is apart, from which frame to which, how far at
 module.exports = { DATA, SHOT, PIC, PLAY }; // (docs/map/move.cjs)
 if (require.main === module) (async () => {
   const b = await chromium.launch({ args: ['--use-angle=metal'] }), { open } = require('./frozen.cjs')(b), AT = await spots(); const errs = [];
-  const both = async (q, f, arg) => { const pages = [await open(OLD, q, PLAIN ? { patch: { 'talk.js': alone } } : {}), await open(NEW, q, PLAIN ? { patch: PLAIN } : {})]; const r = []; for (const p of pages) r.push(await p.evaluate(f, arg)); return { pages, r }; };
+  const both = async (q, f, arg) => { const pages = [await open(OLD, q, PLAIN ? { patch: { 'talk.js': alone, ...still } } : {}), await open(NEW, q, PLAIN ? { patch: { ...PLAIN, ...still } } : {})]; const r = []; for (const p of pages) r.push(await p.evaluate(f, arg)); return { pages, r }; };
   const close = async pages => { for (const p of pages) { errs.push(...p.errs); await p.context().close(); } };
   if (want('data') || want('look')) {
     const { pages, r: [A, B] } = await both('new&day=1&step=1-4&q=high', () => { zone.acts.arm(null); return 0; });

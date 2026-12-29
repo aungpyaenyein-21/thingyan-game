@@ -2,7 +2,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=metal'] }); const p = await b.newPage({ viewport: { width: 1000, height: 1000 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.goto('http://127.0.0.1:8891/yangon.html?new&debug&day=1&step=1-4&q=low&upright'); await p.waitForFunction(() => window.zone?.W && window.zone?.hero, null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://127.0.0.1:${process.env.PORT || 8891}/yangon.html?new&debug&day=1&step=1-4&q=low&upright`); await p.waitForFunction(() => window.zone?.W && window.zone?.hero, null, { timeout: 60000 }); await p.waitForTimeout(1500);
   const r = await p.evaluate(() => {
     const { W, L, hero } = zone; if (!W.solids) return { keys: Object.keys(W).join(' ') }; const B = W.bounds, T = W.THREE, G = .25, nx = Math.round((B.x1 - B.x0) / G), nz = Math.round((B.z1 - B.z0) / G);
     const free = new Uint8Array(nx * nz), v = new T.Vector3();
@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const LM = {}; for (const [k, o] of Object.entries(L)) { const a = o?.isVector3 ? o : o?.at?.isVector3 ? o.at : null; if (a) LM[k] = [+a.x.toFixed(1), +a.z.toFixed(1)]; }
     return { B, nx, nz, G, solids: W.solids.map(s => [s.x0, s.z0, s.x1, s.z1].map(n => +n.toFixed(2))), freeM2: nf * G * G, reachM2: nr * G * G, total: (B.x1 - B.x0) * (B.z1 - B.z0), farSteps: far, farAt: [B.x0 + (farI % nx + .5) * G, B.z0 + (Math.floor(farI / nx) + .5) * G], hero: [hero.g.position.x, hero.g.position.z], LM, reach: Array.from(reach).map(n => n < 0 ? 0 : 1).join(''), chars: W.chars.length, meshes: (() => { let n = 0; W.scene.traverse(o => { if (o.isMesh) n++; }); return n; })(), tris: W.renderer.info.render.triangles, calls: W.renderer.info.render.calls };
   });
-  const reach = r.reach; delete r.reach; fs.writeFileSync(__dirname + '/now.json', JSON.stringify({ ...r, reach }));
+  const reach = r.reach; delete r.reach; if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify({ ...r, reach }));
   console.log(JSON.stringify({ ...r, solids: r.solids.length }, null, 0)); console.log('errs', errs.length, errs[0] || '');
   await b.close();
 })();
