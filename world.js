@@ -820,7 +820,8 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     RAY.direction.copy(cam.position).sub(RAY.origin); const d = RAY.direction.length(); RAY.direction.divideScalar(d);
     return !!RAY.intersectBox(box, rayHit) && rayHit.distanceTo(RAY.origin) < d;
   };
-  function occluder(build) {
+  // low (T27 D5): a wall lower than you: it goes see-through like the rest, but the view never swings or turns on because of it
+  function occluder(build, { low = false } = {}) {
     const n0 = statics.length, r = build(), own = new Map(), box = new THREE.Box3();
     scene.updateMatrixWorld(true);
     for (const m of statics.slice(n0)) {
@@ -829,7 +830,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       if (!c) { c = m.material.clone(); c.userData.base = m.material; if (m.material.userData.near) furniture(c); own.set(m.material, c); } // clone() drops the near-fade hook: put it back
       m.material = c; box.expandByObject(m);
     }
-    occluders.push({ box, mats: [...own.values()], a: 1 }); return r;
+    occluders.push({ box, low, mats: [...own.values()], a: 1 }); return r;
   }
   function fadeOccluders(dt) {
     const p = W.player.g.position, w = W.watch; // watch: something else you need to see (a cat up on a roof)
@@ -844,7 +845,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   // T26 B1: a building between the camera and you for over HID s while you have the control (no story shot, no room, the view not being turned): the camera swings
   // to the nearest 45° from which you are clear, at most once in SWING s. (See-through or not: a faded house still fills the picture.)
   const HID = 1, SWING = 4; let hidT = 0, swingAt = -99; const eyeP = new THREE.Vector3(), eyeD = new THREE.Vector3();
-  const hidden = eye => { const p = W.player.g.position; for (const y of [.25, 1.1]) { RAY.origin.set(p.x, p.y + y, p.z); eyeD.copy(eye).sub(RAY.origin); const d = eyeD.length(); RAY.direction.copy(eyeD.divideScalar(d)); for (const o of occluders) if (RAY.intersectBox(o.box, rayHit) && rayHit.distanceTo(RAY.origin) < d) return true; } return false; };
+  const hidden = eye => { const p = W.player.g.position; for (const y of [.25, 1.1]) { RAY.origin.set(p.x, p.y + y, p.z); eyeD.copy(eye).sub(RAY.origin); const d = eyeD.length(); RAY.direction.copy(eyeD.divideScalar(d)); for (const o of occluders) if (!o.low && RAY.intersectBox(o.box, rayHit) && rayHit.distanceTo(RAY.origin) < d) return true; } return false; };
   // T27 D3: your own turn (the buttons, Z / C, a drag let go) does not stop at a side from which you would be hidden: on, the same way round, to the next clear one, two further at most; when there is none it stops where it always did
   function clearTurn(d) { if (!d || !orbit?.free || !W.player) return; for (let k = 0; k < 3; k++) if (!hidden(orbit.eye(orbit.state.azGoal + d * k * STEP, eyeP))) { while (k-- > 0) orbit.rotate(d); return; } }
   function turnBy(d) { orbit?.rotate(d); clearTurn(d); }

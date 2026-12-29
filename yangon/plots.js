@@ -16,7 +16,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   const turn = (x, z, ry, dx, dz) => [x + dx * Math.cos(ry) + dz * Math.sin(ry), z - dx * Math.sin(ry) + dz * Math.cos(ry)];
   const block4 = (x, z, ry, hw, hd, dx = 0, dz = 0) => { const [a, b] = turn(x, z, ry, dx, dz), side = Math.abs(Math.sin(ry)) > .7; solid(a, b, (side ? hd : hw) * 2, (side ? hw : hd) * 2); }; // what you bump into: half its width and depth, where its middle is (quarter turns)
   const put = (n, x, z, ry = 0, foot = null, o = {}) => { place(W, n, x, o.y ?? .01, z, { ry, ...o }); if (foot) block4(x, z, ry, ...foot); };
-  const tall = f => W.occluder(f);
+  const tall = f => W.occluder(f), low = f => W.occluder(f, { low: true }); // low: one side of a wall round a yard, see-through when you are right behind it (T27 D5)
   const earth = (x0, x1, z0, z1, c = '#cfae86', h = .015) => box(x1 - x0, h, z1 - z0, c, (x0 + x1) / 2, 0, (z0 + z1) / 2, { cast: false });
   const wall = (x0, z0, x1, z1, c = '#e9e1d2') => { const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0), along = w > d, X = (x0 + x1) / 2, Z = (z0 + z1) / 2; box(along ? w : .18, .9, along ? .18 : d, c, X, .01, Z); box(along ? w + .06 : .26, .06, along ? .26 : d + .06, '#cbbfae', X, .9, Z, { cast: false }); solid(X, Z, along ? w : .18, along ? .18 : d); };
   // a wall with ways through it: gaps = [middle, width]
@@ -26,7 +26,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   const house = (x, z, ry, k = 0) => tall(() => put('timber_house', x, z, ry, [2.35, 1.75], { tint: { wall: ['#c79a6c', '#b98a64', '#a9b89a', '#c9a98a'][k % 4], shut: DOORS[(k + 1) % 4] } }));
   // a house behind walls: the front wall has a gate before the steps (x 1.4 of the house), the yard lies between
   const compound = (x0, x1, z0, z1, ry, k = 0, c) => { const sx = Math.round(Math.sin(ry)), sz = Math.round(Math.cos(ry)), X = sx ? (sx > 0 ? x0 : x1) + sx * 2.9 : (x0 + x1) / 2, Z = sz ? (sz > 0 ? z0 : z1) + sz * 2.9 : (z0 + z1) / 2, [gx, gz] = turn(X, Z, ry, 1.4, 0), gate = [[sz ? gx : gz, 1.7]];
-    earth(x0, x1, z0, z1, '#d8bf98'); walled(x0, x1, z0, true, sz < 0 ? gate : [], c); walled(x0, x1, z1, true, sz > 0 ? gate : [], c); walled(z0, z1, x0, false, sx < 0 ? gate : [], c); walled(z0, z1, x1, false, sx > 0 ? gate : [], c);
+    earth(x0, x1, z0, z1, '#d8bf98'); low(() => walled(x0, x1, z0, true, sz < 0 ? gate : [], c)); low(() => walled(x0, x1, z1, true, sz > 0 ? gate : [], c)); low(() => walled(z0, z1, x0, false, sx < 0 ? gate : [], c)); low(() => walled(z0, z1, x1, false, sx > 0 ? gate : [], c));
     for (const s of [-1, 1]) sz ? post(gx + s * .98, sz > 0 ? z1 : z0) : post(sx > 0 ? x1 : x0, gz + s * .98); house(X, Z, ry, k); };
   const mango = (x, z, ry = 0, s = 1) => tall(() => { put('mango_tree', x, z, ry, null, { s }); solid(x, z, .6, .6); });
   const wash = (x, z, ry = 0, k = 0) => { for (const s of [-1.25, 1.25]) { const [a, b] = turn(x, z, ry, s, 0); cyl(.04, .05, 1.8, nearM(PAL.bamboo), a, .01, b, 6); solid(a, b, .16, .16); } put('laundry_line', x, z, ry, null, { y: 1.74, near: true, tint: WASH[k % 3] }); };
@@ -73,7 +73,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     row(-38.0, -16, WEST, 3, 1); wash(-35.0, -18.6, E, 2); wash(-35.0, -14.4, E, 0); tank(-35.2, -11.8); pots(-39.8, -9.4, WEST);                      // along its west lane
     compound(-32.6, -25.0, -26.6, -18.8, E, 0, '#e9e1d2');                                                                                            // on W-street
     // May Thu's: a timber house facing south; her yard before it stays open, the washing hangs along its sides
-    earth(-34.6, -25.4, -12.4, -1.9, '#d8bf98'); walled(-34.6, -25.4, -1.9, true, [[mx + 1.4, 1.9]], '#f1c2b8'); wall(-34.6, -12.4, -25.4, -12.4, '#f1c2b8'); wall(-34.6, -12.4, -34.6, -1.9, '#f1c2b8'); wall(-25.4, -12.4, -25.4, -1.9, '#f1c2b8'); for (const s of [-1, 1]) post(mx + 1.4 + s * 1.05, -1.9);
+    earth(-34.6, -25.4, -12.4, -1.9, '#d8bf98'); low(() => walled(-34.6, -25.4, -1.9, true, [[mx + 1.4, 1.9]], '#f1c2b8')); for (const l of [[-34.6, -12.4, -25.4, -12.4], [-34.6, -12.4, -34.6, -1.9], [-25.4, -12.4, -25.4, -1.9]]) low(() => wall(...l, '#f1c2b8')); for (const s of [-1, 1]) post(mx + 1.4 + s * 1.05, -1.9);
     house(mx, mz, S, 2); wash(-33.8, -4.6, E, 0); wash(-26.2, -4.6, E, 1); wash(-33.8, -8.6, E, 2); drums(-26.6, -7.4, 0, '#e0574f'); pots(-32.9, -7.2);
     tyre(-42.2, 3.8); tree(-38.0, 3.6, .95); pots(-34.4, 3.9); tree(-28.6, 3.4, .8); fence(-31.6, -15.2, 0, 3, 1);
     // the west edge: one long back wall, trees over it

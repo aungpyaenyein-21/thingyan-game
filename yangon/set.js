@@ -339,10 +339,11 @@ export function buildSet(W) {
   const wallM = '#e9e1d2';
   function compound(x0, x1, z0, z1, house) {
     const gx = (x0 + x1) / 2 + .6, seg = (a, b, z) => { box(b - a, .95, .18, wallM, (a + b) / 2, .02, z); solid((a + b) / 2, z, b - a, .18); };
-    seg(x0, gx - .8, z1); seg(gx + .8, x1, z1); seg(x0, x1, z0);
-    for (const x of [x0, x1]) { box(.18, .95, z1 - z0, wallM, x, .02, (z0 + z1) / 2); solid(x, (z0 + z1) / 2, .18, z1 - z0); }
+    const low = f => W.occluder(f, { low: true }); /* T27 D5: each side of the wall goes see-through by itself, when you are right behind that one */
+    low(() => { seg(x0, gx - .8, z1); seg(gx + .8, x1, z1); }); low(() => seg(x0, x1, z0));
+    for (const x of [x0, x1]) { low(() => box(.18, .95, z1 - z0, wallM, x, .02, (z0 + z1) / 2)); solid(x, (z0 + z1) / 2, .18, z1 - z0); }
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), gx, .5, z1 + .02).rotation.y = .5;      // iron gate, left ajar
-    /* T27 D3: what goes see-through is the house, and the tree by itself: not the walls round them, or the whole compound ghosts when you walk along one */
+    /* T27 D3: what goes see-through is the house, and the tree by itself: not with the walls round them, or the whole compound ghosts when you walk along one */
     const hx = house.x ?? (x0 + x1) / 2 - .4, hz = (z0 + z1) / 2 - .3, hw = house.w ?? (x1 - x0 - 2.2), hd = z1 - z0 - 2.4;
     W.occluder(() => {
     box(hw, 1.3, hd, house.c, hx, .02, hz); mesh(new THREE.BoxGeometry(hw + .2, 1.2, hd + .2), plankM, hx, 1.94, hz); gable(hx, 2.95, hz, hw + .6, hd * .62, .45);
