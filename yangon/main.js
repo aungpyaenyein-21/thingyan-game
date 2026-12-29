@@ -6,7 +6,7 @@
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
 import { createWorld, PAL, SKINS } from '../world.js?v=38';
 import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=43';
-import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, DAY1, CHECKS } from './layout.js?v=1'; // T27 P0: every place in the ward
+import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=1'; // T27 P0: every place in the ward
 import { createHud, play } from './hud.js?v=13';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=19';
 import { buildRooms } from './rooms.js?v=31';
@@ -792,7 +792,7 @@ hud.initMap(AREAS.map(a => ({ ...a, label: a.short })), [{ x0: BOUNDS.x0, x1: BO
 
 // ---------- the ward's own ticks: the vendor's call, the gang at play, lamps, shutters, the market roofs, the sound ----------
 let roofA = 1, roofA0 = 1, wasClosed = null, lampK = -1;
-const KIDS_AT = L.STAGE.clone();
+const WATER_AT = [L.STAGE.clone(), ...LIFE.FOLK.STATIONS.map(s => V(s.at[0], s.at[1]))], BELLS_AT = [L.MONASTERY, L.STUPA], nearest = (p, l) => Math.min(...l.map(q => p.distanceTo(q))); // T27 D5: a sound comes from the nearest of its places
 W.tick((dt, T) => {
   const p = hero.g.position;
   VD.callT -= dt; if (VD.callT < 0 && vendor.g.visible) { call.visible = !call.visible; VD.callT = call.visible ? 2.6 : 5 + rnd() * 3; if (call.visible && !vendor.anim.one) vendor.anim.play('call'); }
@@ -802,10 +802,10 @@ W.tick((dt, T) => {
   if (Math.abs(lit - lampK) > .005) { lampK = lit; const bk = W.orbit ? .55 : 1; L.lamp.bulb.color.setRGB(.85 + 2.0 * lit * bk, .82 + 1.5 * lit * bk, .77 + .6 * lit * bk); L.lamp.glow.opacity = .5 * lit; }
   const shut = W.night() > .3; if (shut !== wasClosed) { wasClosed = shut; for (const n of [vendor, frondMan, mohingaLady, betelMan, phoneGirl]) n.g.visible = !shut; call.visible = false; for (const sh of L.shutters) sh.visible = shut; }
   { let crowd = 0; for (const ch of W.chars) if (ch.on && ch !== hero && ch.g.parent === scene && Math.abs(ch.g.position.x - p.x) + Math.abs(ch.g.position.z - p.z) < 7) crowd++;
-    const mk = THREE.MathUtils.clamp(1 - offMarket / 6, 0, 1);
-    let engine = 0; for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
+    const mk = THREE.MathUtils.clamp(1 - offMarket / 18, 0, 1); /* T27 D5: heard from F-street and the football ground (it was 6 m) */
+    let engine = THREE.MathUtils.clamp((p.x - 50) / 8, 0, 1) * .2; /* T27 D5: the big road beyond the ward's east end, faint */ for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
     sound.env({ phase: { morning: 'morning', day: 'day', five: 'late', night: 'evening' }[day.at] ?? 'day', night: W.night(), inside, engine, market: shut ? 0 : mk, crowd: Math.max(murmur, music ? .6 : 0, Math.min(1, crowd / 10)),
-      water: THREE.MathUtils.clamp(1 - p.distanceTo(KIDS_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - p.distanceTo(L.MONASTERY) / 14, 0, 1) }); }
+      water: THREE.MathUtils.clamp(1 - nearest(p, WATER_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - nearest(p, BELLS_AT) / 14, 0, 1) }); }
   for (const s of L.spin) s.rotation.y += dt * 2;
   for (const f of TR.spin) f.rotation.y += dt * 9;
 });
