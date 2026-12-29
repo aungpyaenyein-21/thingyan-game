@@ -86,7 +86,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   block('ball');
   { const [x, z] = D.BALL, line = (w, d, a, b) => box(w, .012, d, '#e8d6b4', a, .018, b, { cast: false });
     earth(x - 14, x + 14, z - 9, z + 9, '#c99a6b', .02); for (const s of [-1, 1]) { line(27, .1, x, z + s * 8.6); line(.1, 17.2, x + s * 13, z); line(.1, 6, x + s * 10, z); line(3, .1, x + s * 11.5, z - 3); line(3, .1, x + s * 11.5, z + 3);
-      put('goal_post', x + s * 13, z, -s * E, null, { near: true }); for (const e of [-1, 1]) solid(x + s * 13, z + e * 1.5, .14, .14); solid(x + s * 13.95, z, .16, 3); mesh(new THREE.CircleGeometry(1.5, 12), '#dcbb8c', x + s * 12.2, .026, z, { cast: false }).rotation.x = -Math.PI / 2; } line(.1, 17.2, x, z);
+      put('goal_post', x + s * 13, z, -s * E, null, { near: true }); solid(x + s * 13.5, z, 1.1, 3.1); /* the goal is one block: between its posts and the net a friend who cut the corner got stuck */ mesh(new THREE.CircleGeometry(1.5, 12), '#dcbb8c', x + s * 12.2, .026, z, { cast: false }).rotation.x = -Math.PI / 2; } line(.1, 17.2, x, z);
     mesh(new THREE.RingGeometry(2.4, 2.5, 24), '#e8d6b4', x, .034, z, { cast: false }).rotation.x = -Math.PI / 2;
     shelter(-15.6, 35.3, N); pots(-18.4, 35.5); shelter(4.6, 35.3, N); tree(-18.8, 31.4, .85); }
   // ---------- band west: two brick lines round a court ----------
@@ -103,7 +103,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     tall(() => { box(5.6, .24, 5.6, C, x, .12, z); box(5.7, .05, 5.7, GOLD, x, .32, z, { cast: false }); box(4.7, .22, 4.7, C, x, .36, z); place(W, 'stupa', x, .58, z, { ry: WEST }); }); solid(x, z, 5.6, 5.6);
     tall(() => put('dhamma_hall', hx, hz, WEST, [3.3, 2.25, 0, 0], { y: .12 }));
     put('stand', 18.4, 30.8, E, [.6, .5], { y: .12 }); pots(18.6, 17.0); pots(27.6, 33.6, N); tree(18.4, 33.0, .8); tree(27.4, 17.4, .85);
-    put('flower_stall', 15.7, 28.4, WEST, [.8, .5]); }
+    put('flower_stall', 15.95, 30.4, WEST, [.8, .4]); }
   // ---------- the market's front, on F-street: small corners with gaps to the field between ----------
   block('front');
   { const up = ([x, z, y]) => new THREE.Vector3(x, y, z); for (const [a, b, d] of BUNTING.band) { for (const [x, z] of [a, b]) { cyl(.045, .055, 3.2, nearM(PAL.bamboo), x, .01, z, 6); solid(x, z, .16, .16); } bunting(up(a), up(b), d); }
