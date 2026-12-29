@@ -79,5 +79,8 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     // the west edge: one long back wall, trees over it
     wall(-45.4, -48.6, -45.4, 5.6); for (const [z, s] of [[-43, .9], [-33.5, 1], [-24, .9], [-13, 1.05], [-4, .9]]) tree(-46.8, z, s); tree(-38.6, -44.4, 1); mango(-31.0, -44.2, 1); fence(-29.9, -41.2, 0, 3); wash(-26.6, -44.4, 0, 1);
   }
+  // ---------- the strip between W-street and the flats ----------
+  block('strip');
+  { row(-18.0, -3.4, WEST, 4, 3); wash(-13.4, -8.6, E, 1); wash(-13.4, -3.2, E, 2); tank(-14.8, -.6, '#3a3446'); drums(-12.0, -10.6); put('fritter_stall', -14.0, 4.3, 0, [.75, .35], { tint: { stool: '#4f9a5a' } }); pots(-17.6, 5.2); }
   block(null);
 }
