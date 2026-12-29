@@ -110,5 +110,14 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     put('cycle_repair', -8.6, 35.6, 0, [1.1, .5]); put('tailor_table', -5.6, 35.7, 0, [.55, .4]);
     put('ice_cart', 8.2, 35.5, 0, [.8, .4], { tint: { awn: '#e0574f' } }); put('rice_bins', 17.8, 35.65, 0, [.95, .55]); put('lottery_table', 20.6, 35.7, 0, [.5, .4]);
     put('flower_stall', 32.2, 35.6, 0, [.8, .45]); put('book_rack', 35.0, 35.6, 0, [.75, .35]); }
+  // ---------- east: frontage on E-street and on the main street's end ----------
+  block('eastend');
+  { row(44.6, -26, WEST, 4, 1); row(44.6, -5.4, WEST, 2, 0); row(51.2, .2, S, 3, 2); put('rice_bins', 48.0, 3.0, 0, [.95, .5]); put('book_rack', 55.8, 3.0, 0, [.75, .35]); put('generator', 58.4, 2.6, 0, [.65, .4]);
+    wall(49.4, -46, 49.4, -11, '#dfe6d6'); wash(47.6, -24, E, 0); wash(47.6, -29.6, E, 2); tank(47.6, -19.2); mango(44.8, -38.6, 1.2); pots(43.4, -34.8, WEST); tree(45.6, -13.6, .9); tree(54.6, -8.0, .9);
+    for (const [z, s] of [[-45, .9], [-34, 1], [-23, .9], [-12, 1], [-2, .85]]) tree(60.2, z, s); put('bamboo_barrier', 60.0, 4.4, 0, [1.6, .5], { near: true }); }
+  block('fareast');
+  { row(49.4, 20.0, N, 4, 1); put('generator', 44.0, 16.6, N, [.65, .4], { tint: { engine: '#c8553d' } }); put('ice_cart', 52.8, 16.4, N, [.8, .4], { tint: { cart: '#5f9a4a' } }); put('cycle_repair', 47.6, 16.7, N, [1.1, .5]);
+    for (let i = 0; i < 5; i++) { const x = 44 + 4 * i; place(W, 'drain_slab', x, .01, 13.6); for (const s of [-1, 1]) solid(x + s * 1.25, 13.6, 1.5, .5); }
+    row(44.6, 31, WEST, 3, 3); wash(47.8, 28.6, E, 1); wash(47.8, 33.0, E, 0); mango(54.6, 28.8, 2); wall(51, 24.4, 51, 38.6, '#e9e1d2'); drums(43.6, 38.4, WEST); for (const [z, s] of [[19, .9], [29, 1], [38, .9]]) tree(60.2, z, s); put('bamboo_barrier', 60.0, 15.4, 0, [1.6, .5], { near: true, tint: { tarp: '#2f6fb0' } }); }
   block(null);
 }
