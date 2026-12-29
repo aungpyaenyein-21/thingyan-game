@@ -82,5 +82,12 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   // ---------- the strip between W-street and the flats ----------
   block('strip');
   { row(-18.0, -3.4, WEST, 4, 3); wash(-13.4, -8.6, E, 1); wash(-13.4, -3.2, E, 2); tank(-14.8, -.6, '#3a3446'); drums(-12.0, -10.6); put('fritter_stall', -14.0, 4.3, 0, [.75, .35], { tint: { stool: '#4f9a5a' } }); pots(-17.6, 5.2); }
+  // ---------- the football ground ----------
+  block('ball');
+  { const [x, z] = D.BALL, line = (w, d, a, b) => box(w, .012, d, '#e8d6b4', a, .018, b, { cast: false });
+    earth(x - 14, x + 14, z - 9, z + 9, '#c99a6b', .02); for (const s of [-1, 1]) { line(27, .1, x, z + s * 8.6); line(.1, 17.2, x + s * 13, z); line(.1, 6, x + s * 10, z); line(3, .1, x + s * 11.5, z - 3); line(3, .1, x + s * 11.5, z + 3);
+      put('goal_post', x + s * 13, z, -s * E, null, { near: true }); for (const e of [-1, 1]) solid(x + s * 13, z + e * 1.5, .14, .14); solid(x + s * 13.95, z, .16, 3); mesh(new THREE.CircleGeometry(1.5, 12), '#dcbb8c', x + s * 12.2, .026, z, { cast: false }).rotation.x = -Math.PI / 2; } line(.1, 17.2, x, z);
+    mesh(new THREE.RingGeometry(2.4, 2.5, 24), '#e8d6b4', x, .034, z, { cast: false }).rotation.x = -Math.PI / 2;
+    shelter(-15.6, 35.3, N); pots(-18.4, 35.5); shelter(4.6, 35.3, N); tree(-18.8, 31.4, .85); }
   block(null);
 }
