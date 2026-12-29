@@ -189,6 +189,8 @@ W.addPet('dog', 'shop', ...DAY1.PETS.tea);      // waiting by the tea shop for s
 W.addPet('dog', 'shop', ...DAY1.PETS.mohinga);  // and by the mohinga pot
 W.addPet('dog', 'park', ...DAY1.PETS.stand);    // asleep in the shade at the trishaw stand
 W.addPet('cat', 'house', ...DAY1.PETS.pharmacy); // pharmacy step
+{ const was = W.seed(); W.seed(270531); /* T27 D5: two more, with dice of their own */ W.addPet('dog', 'park', ...DAY1.PETS.orchard); // in the shade of the south-east pocket
+  const [x, z, y] = DAY1.PETS.wall, c = W.addPet('cat', 'house', x, z); c.held = true; c.g.position.y = y; c.g.rotation.y = Math.PI / 2; c.anim.setLoop('sit'); c.hit = () => { c.anim.soak(); c.anim.play('hop'); c.anim.emote('bang'); }; W.seed(was); } // she stays up on the west wall, wet or not
 // ---------- T23a: the rest of day 1's people (beans) ----------
 const grocer = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none', x: L.GROCER.x, z: L.GROCER.z - 1.0, ry: 0 }); // the grocer in front of his shop (1-8)
 const htoohtoo = npc({ age: 'kid', hair: 'short', topStyle: 'tee', shirt: '#6fbf73', bottom: 'shorts', hat: 'none' }); // on the school swing (1-6)
