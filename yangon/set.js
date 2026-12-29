@@ -6,6 +6,7 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, lump } from '../world.js?v=38';
 import { has, hang, parts, place, dice } from '../props.js?v=2'; // the Blender props (docs/PROPS.md)
+import { buildPlots } from './plots.js?v=1'; // T27 D2: the new ground round the old
 import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=1';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
@@ -107,7 +108,7 @@ export function buildSet(W) {
   box(sx, 1.4, sz, PAL.soil, cx, -1.4, cz);
   box(sx - .6, .5, sz - .6, PAL.soilDark, cx, -1.9, cz, { cast: false });
   box(sx - .02, .06, sz - .02, PAL.grass, cx, -0.05, cz, { cast: false });
-  for (const r of [...RECTS].reverse()) box(r.x1 - r.x0, r.h, r.z1 - r.z0, PAL[r.c] ?? r.c, (r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2, { cast: false });
+  for (const r of [...RECTS].reverse()) if (!r.bare) box(r.x1 - r.x0, r.h, r.z1 - r.z0, PAL[r.c] ?? r.c, (r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2, { cast: false });
   const onGrid = (x, d, x0) => x - Math.floor((x - x0) / d) * d; // the first place ≥ x0 of a row that has one at x, d apart: a longer street keeps the marks it had
   const [sx0] = P('street', -10.4, 0);
   for (const lz of ROAD.lines) for (let x = onGrid(sx0, 1.4, B.x0 + .3); x < B.x1; x += 1.4) if (!CROSSINGS.some(c => Math.abs(x - c) < 1.3)) box(.7, .05, .1, PAL.roadLine, x, 0, lz, { cast: false }); // lane lines
@@ -527,6 +528,13 @@ export function buildSet(W) {
     for (let i = 0; i < 5; i++) { const f = mesh(new THREE.SphereGeometry(.06, 6, 4), '#e8954a', TX - .8 + i * .4, .61, TZ - .3 + (i % 2) * .5, { cast: false }); f.scale.set(1.8, .5, .8); }
     solid(TX, TZ, 2.4, 1.4);
   }
+  function pickup(tx, tz) { // the market's pickup, its cab to the east → { parent } for what lies on the bed
+    const g = new THREE.Group(); g.position.set(tx, .02, tz); scene.add(g); const o = { parent: g };
+    box(2.4, .5, 1.1, '#4f8f5a', 0, .18, 0, o); box(.9, .62, 1.06, '#4f8f5a', .8, .66, 0, o); box(.06, .36, .98, PAL.window, 1.26, .78, 0, o);      // cab + body
+    for (const z of [-.54, .54]) box(1.45, .24, .05, '#4f8f5a', -.42, .68, z, o); box(.05, .24, 1.1, '#4f8f5a', -1.17, .68, 0, o);                    // the bed's sides
+    for (const [x, z] of [[.75, .5], [.75, -.5], [-.75, .5], [-.75, -.5]]) { const w = mesh(new THREE.CylinderGeometry(.22, .22, .14, 10), '#2b2730', x, .22, z, o); w.rotation.x = Math.PI / 2; }
+    solid(tx, tz, 2.5, 1.2); return o;
+  }
   // coconut palms (အုန်းပင်): curved trunk, a crown of fronds
   function palm(x, z, h = 3.4, lean = .5) {
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 0, z), new THREE.Vector3(x + lean * .2, h * .6, z + lean * .3), new THREE.Vector3(x + lean * .7, h, z + lean));
@@ -623,12 +631,8 @@ export function buildSet(W) {
   }
   {
     // the loading yard (ကုန်ချတဲ့နေရာ): the morning pickup in from the market street, baskets of greens on its bed, crates and banana leaf piles
-    const tx = -6.4, tz = 31.4, g = new THREE.Group(); g.position.set(tx, .02, tz); scene.add(g); const o = { parent: g };
-    box(2.4, .5, 1.1, '#4f8f5a', 0, .18, 0, o); box(.9, .62, 1.06, '#4f8f5a', .8, .66, 0, o); box(.06, .36, .98, PAL.window, 1.26, .78, 0, o);      // cab + body
-    for (const z of [-.54, .54]) box(1.45, .24, .05, '#4f8f5a', -.42, .68, z, o); box(.05, .24, 1.1, '#4f8f5a', -1.17, .68, 0, o);                    // the bed's sides
-    for (const [x, z] of [[.75, .5], [.75, -.5], [-.75, .5], [-.75, -.5]]) { const w = mesh(new THREE.CylinderGeometry(.22, .22, .14, 10), '#2b2730', x, .22, z, o); w.rotation.x = Math.PI / 2; }
+    const tx = -6.4, tz = 31.4, o = pickup(tx, tz);
     for (let i = 0; i < 4; i++) { const bx = -.95 + (i % 2) * .5, bz = i < 2 ? -.22 : .22; W.swap(() => { cyl(.2, .16, .26, '#b8925a', bx, .7, bz, 9, o); for (let k = 0; k < 3; k++) mesh(new THREE.IcosahedronGeometry(.08, 0), pick([PAL.leaf, PAL.leafLight, '#e0574f']), bx - .06 + k * .06, .98, bz, o); }, () => place(W, 'basket', bx, .68, bz, o) && place(W, HEAP.veg[i % 2], bx, .85, bz, o)); }
-    solid(tx, tz, 2.5, 1.2);
     for (const [cx2, cz2] of [[-8.6, 33.6], [-8.0, 33.6], [-8.3, 33.6]]) for (let k = 0; k < 2; k++) box(.5, .3, .4, pick(['#e0574f', '#3f6fa8', '#f2c14e']), cx2, .02 + k * .3, cz2 + (cx2 === -8.3 ? .45 : 0)); // plastic crates
     solid(-8.3, 33.8, 1.2, .9);
     for (let i = 0; i < 6; i++) { const lf = mesh(new THREE.PlaneGeometry(1.0, .45), M('#6fa04a', { side: THREE.DoubleSide }), -4.2 + (i % 3) * .2, .05 + i * .03, 34.2 + (i >> 1) * .1); lf.rotation.set(-Math.PI / 2, 0, rnd() - .5); } // banana leaves for wrapping
@@ -735,6 +739,7 @@ export function buildSet(W) {
   for (const [x, z, s, turn] of TREES.road) padauk(x, z, s, false, turn);
   WIRES.road.forEach((run, e) => { let [a, b] = e ? [north.at(-1), south.at(-1)] : [north[0], south[0]], i = e ? north.length : -1;
     for (const [n, s] of run) { const c = poleAt(n), d = poleAt(s, 3.3); sag(a, c, .6); sag(off(a, 0, -.12), off(c, 0, -.12), .85); sag(b, d, .5); if (i % 2) lamp(d, 0, -1); else lamp(c, 0, 1); a = c; b = d; i += e ? 1 : -1; } });
+  buildPlots(W, { block, trishaw, pickup, bunting, frond: (x, y, z, dry, ry, s) => { const f = mesh(FROND, dry ? dryM : frondM, x, y, z); f.scale.setScalar(s); f.rotation.y = ry; } });
   block(null); W.seed(PEOPLE_SEED); L.blocks = blocks.map(b => ({ name: b.name, in: b.in, solids: b.solids })); // (which solids are whose: docs/map/move.cjs)
   return L;
 }

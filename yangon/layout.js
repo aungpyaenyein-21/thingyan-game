@@ -5,7 +5,7 @@
 // ON THE SHEET. A district lies with its middle at `sheet` there and is put down in the world with that middle at `at`; while the two are the same the world is the sheet.
 // So a place is always district + offset: P('market', 4.0, 23.1).
 // T27 R: the ward at ×2.4 (x −48…62, z −56…64). The core and the main street lie where they were drawn; the south town is put down 27 m further south; round them six districts
-// that are only ground for now (empty: true). The sheet was drawn for the small ward, so their boxes lie over the south town's there: an empty district draws nothing.
+// that Part D built on (plots.js). The sheet was drawn for the small ward, so the new boxes lie over the south town's there (over: true: a script that asks whose box a place on the sheet is in must skip them).
 const LANE_W = 3.0, LANE_E = 2.4;                          // T12 (issue #41 §2): ① back lane + side lane (were 2.0) · the east lane (was 1.6)
 const BACK_Z1 = -1.4, SIDE_X1 = -2.6, EAST_X0 = 9.0;       // the lot side of the three lanes: fixed; the outer rows stand off from it
 const OZ = BACK_Z1 - LANE_W - -3.4, OX = SIDE_X1 - LANE_W - -4.6, EX = EAST_X0 + LANE_E - 10.6; // how far T12 moved each outer row: north −1.0 · west −1.0 · east +.8
@@ -23,13 +23,13 @@ export const DISTRICTS = {
   monastery: { box: [14.2, 13.0, EAST, 29.3],       sheet: [20.3, 19.4], at: [20.3, 19.4 + SOUTHWARD] },   // ④ its yard, the compound and the flats east of it, the trishaw stand
   tea:       { box: [WEST, 30.1, 11.8, 37],        sheet: [6.1, 33.0],  at: [6.1, 33.0 + SOUTHWARD] },    // the big tea shop, its kitchen yard, the market's loading yard
   school:    { box: [14.2, 29.3, EAST, 37],         sheet: [20.3, 33.2], at: [20.3, 33.2 + SOUTHWARD] },   // the ward school, Htoo Htoo's house behind it
-  // T27 R: plain ground, built on one by one later (Part D): no building, prop, person, name or sound yet
-  north:     { box: [WEST, N0, EAST, NORTH],       sheet: [11.5, -33.5], at: [11.5, -33.5], empty: true },
-  west:      { box: [W0, N0, WEST, 5.8],           sheet: [-29.5, -25.1], at: [-29.5, -25.1], empty: true },
-  east:      { box: [EAST, N0, E1, 5.8],           sheet: [48, -25.1],  at: [48, -25.1],  empty: true },
-  band:      { box: [W0, 13.0, E1, 13.0 + SOUTHWARD], sheet: [7, 26.5], at: [7, 26.5],    empty: true }, // between the main street and the south town; the market street crosses it
-  southwest: { box: [W0, 40, WEST, S1],            sheet: [-29.5, 52],  at: [-29.5, 52],  empty: true },
-  southeast: { box: [EAST, 40, E1, S1],            sheet: [48, 52],     at: [48, 52],     empty: true },
+  // T27 R, D: the new ground
+  north:     { box: [WEST, N0, EAST, NORTH],       sheet: [11.5, -33.5], at: [11.5, -33.5], over: true },
+  west:      { box: [W0, N0, WEST, 5.8],           sheet: [-29.5, -25.1], at: [-29.5, -25.1], over: true },
+  east:      { box: [EAST, N0, E1, 5.8],           sheet: [48, -25.1],  at: [48, -25.1],  over: true },
+  band:      { box: [W0, 13.0, E1, 13.0 + SOUTHWARD], sheet: [7, 26.5], at: [7, 26.5],    over: true }, // between the main street and the south town; the market street crosses it
+  southwest: { box: [W0, 40, WEST, S1],            sheet: [-29.5, 52],  at: [-29.5, 52],  over: true },
+  southeast: { box: [EAST, 40, E1, S1],            sheet: [48, 52],     at: [48, 52],     over: true },
 };
 /* ?debug&shift=market:10,school:-6 (metres along z; or x/z: market:3/10): the same as changing `at`, for docs/map/move.cjs */
 const Q = new URLSearchParams(globalThis.location?.search ?? '');
@@ -80,6 +80,11 @@ export const STREETS = [
   earth(WS[1], STL[0], NZ(-31), NZ(-29.5)),                                                                                          // the mango path through the back gardens
   earth(X('yards', 19), X('yards', 21), NZ(-11.5), Z('yards', -8.2)),                                                                // the kids' way through from N-street to the chinlone court
   earth(M0 - 2, M0, SOUTH, Z('band', 36.5)), earth(MARKET_ST.x1, MARKET_ST.x1 + 2, SOUTH, Z('band', 36.5)),                          // earth either side of the market street in the band
+  // T27 D2: floors you can stand on. The halt's platform, three steps up from the rail lane · the stupa's white platform · the aprons before the shop corners east (bare: only a height, the thing on it is drawn elsewhere)
+  lane(X('north', 13), X('north', 27), NZ(-50.4), NZ(-48.6), '#cfc8bc', .4), lane(X('north', 13), X('north', 27), NZ(-48.6), NZ(-48.3), '#bfb6a8', .28), lane(X('north', 13), X('north', 27), NZ(-48.3), NZ(-48), '#b3a99c', .16),
+  lane(X('band', 16.4), X('band', 36), Z('band', 15.6), Z('band', 34.6), '#f3ecdc', .12),
+  lane(ES[1], X('east', 58), Z('east', 2.6), ROAD.walk[0], '#cfc4b4', .1), lane(ES[1], X('band', 58), Z('band', 14.2), Z('band', 17.6), '#cfc4b4', .06),
+  ...[0, 1, 2, 3, 4].map(i => ({ ...rect('band', 44 + 4 * i - .5, 44 + 4 * i + .5, 13.0, 14.2), h: .2, bare: true })),                // over the drain, a slab at a time
 ];
 
 // walk heights: asphalt .045, raised sidewalks .14, concrete lanes .05, everything else .01 (first match wins) · c: a PAL name or a colour
@@ -104,7 +109,8 @@ export const RECTS = [
 const FAR = 150; // how far they go on: past where the fog has taken everything (115 m from the lens)
 export const SURROUND = [ // the main street and the market street carry on past the ward (sky.js)
   ...[[ROAD.z0, ROAD.z1, 'road'], [ROAD.walk[0], ROAD.z0, 'walk'], [ROAD.z1, SOUTH, 'walk']].flatMap(([z0, z1, c]) => [{ x0: BX0 - FAR, x1: BX0, z0, z1, c }, { x0: BX1, x1: BX1 + FAR, z0, z1, c }]),
-  { x0: M0, x1: MARKET_ST.x1, z0: BZ1, z1: BZ1 + FAR, c: 'road' }];
+  { x0: M0, x1: MARKET_ST.x1, z0: BZ1, z1: BZ1 + FAR, c: 'road' },
+  ...[[-1.1, -.55, '#c9beb6'], [-.55, -.45, '#a8a0a4'], [-.45, .45, '#b8aaa0'], [.45, .55, '#a8a0a4'], [.55, 1.1, '#c9beb6']].flatMap(([a, b, c]) => [[BX0 - FAR, BX0], [BX1, BX1 + FAR]].map(([x0, x1]) => ({ x0, x1, z0: Z('north', -52) + a, z1: Z('north', -52) + b, c })))]; // T27 D2: and the railway: ballast and two rails
 // T23a: no circled numbers in the names or on the minimap: ① is the creator's whole-map quarter, ②–④ are future quarters, so sub-area numbers would confuse
 // T27 R: a name keeps to its own district; the ground nobody has built on has none (no toast; plain ground on the minimap)
 const area = (id, name, c, r) => ({ id, short: '', name, ...r, c }), MARKET_NAME = 'ဈေး', KYAUNG_NAME = 'ဘုန်းကြီးကျောင်း';
@@ -135,6 +141,7 @@ export const WIRES = { poles: way('home', [-5.0 + OX, -3.85 + OZ], [1.6, -3.85 +
   road: [[-15, -20, -27, -34, -41], [36, 42.5, 47.5, 52.5, 57.5]].map(l => l.map(x => [P('street', x, 6.3), P('street', x + .4, 12.7)])) }; // T27 R: the poles on from the first and from the last of those, [north, south], about as far apart as at that end, and none in front of a crossing
 export const BUNTING = { post: P('home', -1.1, -.5), lines: [[[...P('home', -5.75 + OX, 2.4), 3.4], [...P('home', -1.1, -.5), 3.1], .5], [[...P('market', 11.4, 15.4), 3.0], [...P('monastery', 14.6, 19.2), 2.8], .4] /* over the market street, from the market's sign to the monastery's gate (T27 R: it hung from the main street's corner, 33 m off now) */,
   [[...P('market', -8, 15.6), 2.4], [...P('market', 10, 15.6), 2.4], .3], [[...P('market', -8, 22.2), 2.4], [...P('market', 10, 22.2), 2.4], .3]] };
+BUNTING.band = [16, 22, 28, 34].map(z => [[...P('band', 9.9, z), 3.1], [...P('band', 16.1, z), 3.1], .4]);                                                      // T27 D2: over the market street in the band, each on two bamboo posts on the verges
 export const SHED2_IN = way('market', [-8.9, 29.5], [-8.9, 27.2], [-5.2, 27.2]); // the porters: round the back lane into shed 2's aisle
 
 // ---------- the blocks set.js builds, in this order. in: the district it stands in · seed: where the town's dice stand when it starts (T27 P0: each block has dice of its own,
@@ -146,6 +153,9 @@ export const BLOCKS = {
   monastery: { in: 'monastery', seed: 1963900643 }, palm: { in: 'market', seed: 71548848 }, east: { in: 'monastery', seed: 71548848 }, stand: { in: 'monastery', seed: 594129359 }, flats7: { in: 'monastery', seed: 1618724124 },
   tea: { in: 'tea', seed: 1864442335 }, school: { in: 'school', seed: 400159662 }, streets: { in: null, seed: 1698284164 }, stop: { in: 'street', seed: 851584777 },
   road: { in: null, seed: 20270417 }, // T27 R: the main street's new ends
+  // T27 D2: the new plots (plots.js), one after the other behind everything that was there
+  north: { in: 'north', seed: 101270 }, halt: { in: 'north', seed: 101271 }, west: { in: 'west', seed: 101272 }, strip: { in: 'west', seed: 101273 }, ball: { in: 'band', seed: 101274 }, rows: { in: 'band', seed: 101275 },
+  stupa: { in: 'band', seed: 101276 }, front: { in: 'band', seed: 101277 }, eastend: { in: 'east', seed: 101278 }, fareast: { in: 'band', seed: 101279 }, southwest: { in: 'southwest', seed: 101280 }, southeast: { in: 'southeast', seed: 101281 },
 };
 export const PEOPLE_SEED = 851584777; // …and where they stand when the town is up and the people come in
 
@@ -159,8 +169,14 @@ const MARKS = {
   market: { FRONDS: [-6.6, 24.1], MOHINGA: [9.4, 15.8], LIGHTS: [4.0, 23.1] },                            // the frond + bamboo yard · the mohinga stall · the lights + electrics stall
   monastery: { GATE: [15.8, 18.8], MONASTERY: [21.2, 18.6 + 4.0 / 2 + 1.5], BELL: [17.2, 16.1], WELL: [17.0 + .9, 22.8], POND: [23.6 - 1.8, 23.1], STAND: [18.6, 27.0] },
   tea: { TEA: [10.4, 33.0], UNLOAD: [-6.4 - 1.6, 31.4] },                                                 // in off the terrace · where the porters take the baskets off the back of the pickup
+  // T27 D2: the new plots' middles
+  north: { SWINGS: [20, -20], WATER_POINT: [34, -42], GARDENS: [-6, -30.2], HALT: [17.4, -49.3], CROSSING: [8.2, -49.2] },
+  west: { BANYAN: [-37.6, -25.6], MAYTHU_HOME: [-30, -9.6], MAYTHU_YARD: [-30, -4.6] },                   // May Thu's yard: 6 × 5 m open before her house (day 3's washing)
+  band: { BALL: [-4, 25], COURT: [-36, 25], STUPA: [22.4, 25], HALL: [32.2, 25], STUPA_GATE: [16.6, 25] },
+  southwest: { YARD: [-32, 52] }, southeast: { ORCHARD: [50, 52] },
   school: { SCHOOL_TREE: [20.6, 35.3], SCHOOL: [14.8 - .6, 34.6], DAD: [29.4 - .2, 31.8 + 3.2 / 2 + 1.2] }, // the one padauk in the ward that's out in flower · the gate · where Htoo Htoo's father sits on the porch step
 };
+export const TRACK = P('north', 0, -52)[1];                                                                // the railway's middle line, along the north edge from end to end
 export const DRAWN = Object.assign({}, ...Object.values(MARKS));                                          // …on the sheet, for the builders in set.js
 export const PLACES = Object.assign({}, ...Object.entries(MARKS).map(([d, m]) => all(d, m)));             // …in the world
 export const EDGE = { OX, OZ, EX };                                                                       // for the builders of the outer rows

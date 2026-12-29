@@ -32,7 +32,7 @@ const near = (a, b, e = .001) => Math.abs(a - b) <= e, STEP = s => `new&day=1&st
   }
   if (want('parts')) {
     const S = Object.fromEntries(SHIFT.split(',').map(s => { const [k, v] = s.split(':'), m = v.split('/').map(Number); return [k, [m.length > 1 ? m[0] : 0, m.at(-1)]]; })), c = await data('&shift=' + SHIFT);
-    const inBox = (x, z) => Object.keys(D).filter(k => !D[k].empty).filter(k => { const [x0, z0, x1, z1] = D[k].box, dx = D[k].at[0] - D[k].sheet[0], dz = D[k].at[1] - D[k].sheet[1]; /* (the boxes are the sheet's: the south town stands elsewhere, T27 R) */ return x >= x0 + dx - .6 && x <= x1 + dx + .6 && z >= z0 + dz - .6 && z <= z1 + dz + .6; }), sh = k => k?.includes(',') ? k.split(',').map((d, i) => sh(d)[i]) : S[k] ?? [0, 0];
+    const inBox = (x, z) => Object.keys(D).filter(k => !D[k].over).filter(k => { const [x0, z0, x1, z1] = D[k].box, dx = D[k].at[0] - D[k].sheet[0], dz = D[k].at[1] - D[k].sheet[1]; /* (the boxes are the sheet's: the south town stands elsewhere, T27 R) */ return x >= x0 + dx - .6 && x <= x1 + dx + .6 && z >= z0 + dz - .6 && z <= z1 + dz + .6; }), sh = k => k?.includes(',') ? k.split(',').map((d, i) => sh(d)[i]) : S[k] ?? [0, 0];
     const owner = new Map(); for (const bl of blocks) for (let i = bl.solids[0]; i < bl.solids[1]; i++) owner.set(i, bl.in);
     const JOINT = { 'PERCH.3.base': ['street', 'street'], 'marbles.3': ['cross', 'street'] }; // where two districts meet, by the table (whose x, whose z): the lot side of the bus stop · the crossing between the two roads
     const stat = {}, bad = []; // each thing: a point (its x / z, x0 / z0 of a box) and the shift it should have

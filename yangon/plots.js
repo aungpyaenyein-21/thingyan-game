@@ -1,0 +1,56 @@
+// yangon/plots.js — T27 D2: the ward's new ground, built of the town kit (art/town.glb, docs/plans/T27-kit.md: every part's foot, origin and tint names).
+// Called by set.js at the end of buildSet(): `block`, `trishaw`, `pickup`, `bunting` and `frond` are its own. A number here is a place on the sheet, as in set.js's blocks;
+// the middles that other files will want (May Thu's yard, the banyan …) are in layout.js (DRAWN). No people here, no words, nothing that moves.
+// What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
+import { PAL } from '../world.js?v=38';
+import { has, place } from '../props.js?v=2';
+import { BOUNDS, BUNTING, TRACK, DRAWN as D } from './layout.js?v=1';
+
+const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
+const WALLS = ['#f4e6c8', '#bfd9c4', '#f1c2b8', '#cfe0e6', '#ecd5a0'], DOORS = ['#8a5a3a', '#4a78a8', '#3f7a5a', '#a8434a'], WASH = [undefined, { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' }, { longyi: '#a8434a', htamein: '#e2b45a', shirt: '#fff6ea', towel: '#e9a0b4' }];
+
+export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
+  if (!has('row_house')) return; // without the kit the new ground stays bare
+  const { THREE, box, cyl, mesh, solid, sag, nearM } = W;
+  // ---------- how things are put down ----------
+  const turn = (x, z, ry, dx, dz) => [x + dx * Math.cos(ry) + dz * Math.sin(ry), z - dx * Math.sin(ry) + dz * Math.cos(ry)];
+  const block4 = (x, z, ry, hw, hd, dx = 0, dz = 0) => { const [a, b] = turn(x, z, ry, dx, dz), side = Math.abs(Math.sin(ry)) > .7; solid(a, b, (side ? hd : hw) * 2, (side ? hw : hd) * 2); }; // what you bump into: half its width and depth, where its middle is (quarter turns)
+  const put = (n, x, z, ry = 0, foot = null, o = {}) => { place(W, n, x, o.y ?? .01, z, { ry, ...o }); if (foot) block4(x, z, ry, ...foot); };
+  const tall = f => W.occluder(f);
+  const earth = (x0, x1, z0, z1, c = '#cfae86', h = .015) => box(x1 - x0, h, z1 - z0, c, (x0 + x1) / 2, 0, (z0 + z1) / 2, { cast: false });
+  const wall = (x0, z0, x1, z1, c = '#e9e1d2') => { const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0), along = w > d, X = (x0 + x1) / 2, Z = (z0 + z1) / 2; box(along ? w : .18, .9, along ? .18 : d, c, X, .01, Z); box(along ? w + .06 : .26, .06, along ? .26 : d + .06, '#cbbfae', X, .9, Z, { cast: false }); solid(X, Z, along ? w : .18, along ? .18 : d); };
+  // a wall with ways through it: gaps = [middle, width]
+  const walled = (a, b, at, alongX, gaps, c) => { let p = a; for (const [m, w] of [...gaps, null].map(g => g ?? [b, 0])) { const q = m - w / 2; if (q - p > .1) alongX ? wall(p, at, q, at, c) : wall(at, p, at, q, c); p = m + w / 2; } };
+  const post = (x, z, c = '#d9cdb8', h = 1.25) => { box(.3, h, .3, c, x, .01, z); box(.38, .08, .38, '#cbbfae', x, h, z, { cast: false }); };
+  const row = (x, z, ry, n, k = 0) => { { const [a, b] = turn(x, z, ry, 0, .3), side = Math.abs(Math.sin(ry)) > .7, w = (side ? 5.2 : n * 4 + .6) / 2, d = (side ? n * 4 + .6 : 5.2) / 2; earth(a - w, a + w, b - d, b + d, '#cdb793', .012 + (n % 3) * .001); } for (let i = 0; i < n; i += 2) tall(() => { for (let j = i; j < Math.min(n, i + 2); j++) { const [a, b] = turn(x, z, ry, (j - (n - 1) / 2) * 4, 0); put('row_house', a, b, ry, [2, 1.45, 0, -.45], { tint: { wall: WALLS[(j * 2 + k) % 5], door: DOORS[(j + k) % 4] } }); } }); }; // n units side by side, x, z the middle of the line; two to a see-through box
+  const house = (x, z, ry, k = 0) => tall(() => put('timber_house', x, z, ry, [2.35, 1.75], { tint: { wall: ['#c79a6c', '#b98a64', '#a9b89a', '#c9a98a'][k % 4], shut: DOORS[(k + 1) % 4] } }));
+  // a house behind walls: the front wall has a gate before the steps (x 1.4 of the house), the yard lies between
+  const compound = (x0, x1, z0, z1, ry, k = 0, c) => { const sx = Math.round(Math.sin(ry)), sz = Math.round(Math.cos(ry)), X = sx ? (sx > 0 ? x0 : x1) + sx * 2.9 : (x0 + x1) / 2, Z = sz ? (sz > 0 ? z0 : z1) + sz * 2.9 : (z0 + z1) / 2, [gx, gz] = turn(X, Z, ry, 1.4, 0), gate = [[sz ? gx : gz, 1.7]];
+    earth(x0, x1, z0, z1, '#d8bf98'); walled(x0, x1, z0, true, sz < 0 ? gate : [], c); walled(x0, x1, z1, true, sz > 0 ? gate : [], c); walled(z0, z1, x0, false, sx < 0 ? gate : [], c); walled(z0, z1, x1, false, sx > 0 ? gate : [], c);
+    for (const s of [-1, 1]) sz ? post(gx + s * .98, sz > 0 ? z1 : z0) : post(sx > 0 ? x1 : x0, gz + s * .98); house(X, Z, ry, k); };
+  const mango = (x, z, ry = 0, s = 1) => tall(() => { put('mango_tree', x, z, ry, null, { s }); solid(x, z, .6, .6); });
+  const wash = (x, z, ry = 0, k = 0) => { for (const s of [-1.25, 1.25]) { const [a, b] = turn(x, z, ry, s, 0); cyl(.04, .05, 1.8, nearM(PAL.bamboo), a, .01, b, 6); solid(a, b, .16, .16); } put('laundry_line', x, z, ry, null, { y: 1.74, near: true, tint: WASH[k % 3] }); };
+  const pots = (x, z, ry = 0) => put('pot_row', x, z, ry, [.78, .28]), drums = (x, z, ry = 0, bowl) => put('water_drums', x, z, ry, [.9, .3], bowl ? { tint: { bowl } } : {}), pump = (x, z, ry = 0) => put('hand_pump', x, z, ry, [.3, .35]);
+  const tank = (x, z, c) => put('water_tank', x, z, 0, [.5, .5], { near: true, tint: c ? { tank: c } : undefined }), tree = (x, z, s = .85) => W.padauk(x, z, s, false);
+  const shelter = (x, z, ry = 0) => tall(() => put('bench_shade', x, z, ry, [1.15, .5, 0, -.2]));
+  const tyre = (x, z, ry = 0) => { put('swing_bough', x, z, ry, [.3, .3, -1.75, 0], { near: true }); put('tyre_swing', x, z, ry, null, { y: 2.3, near: true }); };
+  const LEAF = (() => { const g = new THREE.PlaneGeometry(1.5, .42, 5, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 1.5 + .5, v = p.getY(i); p.setXYZ(i, t * 1.35, Math.sin(t * 2.3) * .5 - t * .25 + Math.abs(v) * .3, v * Math.sin(Math.PI * (.12 + t * .84))); } g.computeVertexNormals(); return g; })();
+  const banana = (x, z) => { cyl(.08, .13, 1.2, '#a9b06c', x, .01, z, 7); for (let i = 0; i < 6; i++) { const l = mesh(LEAF, W.M(i % 2 ? '#7fae5a' : '#6fa04a', { side: THREE.DoubleSide, flatShading: false }), x, 1.12 + (i % 3) * .08, z); l.rotation.y = i * 1.05 + x; l.scale.setScalar(.85 + (i % 3) * .12); } solid(x, z, .3, .3); };
+  const fence = (x, z, ry = 0, n = 1, gap = -1) => { for (let i = 0; i < n; i++) { const [a, b] = turn(x, z, ry, (i - (n - 1) / 2) * 3, 0); put(i === gap ? 'fence_gap' : 'fence_bamboo', a, b, ry); if (i === gap) for (const s of [-1, 1]) block4(a, b, ry, .5, .08, s, 0); else block4(a, b, ry, 1.5, .08); } };
+
+  // ---------- north: the back lanes behind the home row ----------
+  block('north');
+  { const [px, pz] = D.SWINGS, [wx, wz] = D.WATER_POINT;
+    [[-14.6, -7.7], [-6.9, 0], [.8, 7.7]].forEach(([a, b], i) => compound(a, b, -23.6, -16, S, i, ['#e9e1d2', '#dfe6d6', '#f0d9cc'][i]));           // on N-street, facing the home row's backs
+    [[-19.4, -12.8], [-12.0, -5.4], [-4.6, 1.6]].forEach(([a, b], i) => compound(a, b, -44.5, -37.2, N, i + 1, ['#f0d9cc', '#e9e1d2', '#dfe6d6'][i])); // on the rail lane
+    for (const [x, z, r] of [[-16.6, -34.4, 0], [-10.4, -26.3, 1.4], [-4.8, -34.2, 2.6], [1.6, -26.4, .7], [5.4, -34.4, 3.8]]) mango(x, z, r);          // the back gardens, either side of the mango path
+    fence(-13.4, -32.3, 0, 2, 1); fence(2.6, -32.2, 0, 2, 0); fence(-3.4, -28.2, 0, 2); pots(-6.6, -28.6); pots(-9.6, -32.9, N); wash(-1.0, -33.6, .2, 1); wash(5.0, -27.0, 0, 2); tank(-12.6, -24.9, '#3a3446');
+    earth(px - 6, px + 6, pz - 4, pz + 4, '#c99a6b'); put('swing_set', px - 3.2, pz - .8, 0, [1.35, .3], { near: true }); tyre(px + 2.6, pz + 1.0); shelter(px + .6, pz - 3.1); pots(px + 5.0, pz - 3.4); tree(px - 5.0, pz - 3.0, .95);   // the playground, across N-street from the chinlone court
+    fence(px - 4.5, pz - 4.3, 0, 1); fence(px + 4.5, pz - 4.3, 0, 1);
+    row(32, -18.0, S, 2, 0); row(35.6, -30.4, E, 3, 2); wash(30.6, -21.6, 0, 0); wash(31.4, -28.0, E, 1); wash(31.4, -32.4, E, 2); tank(32.4, -23.6); pots(28.6, -16.6); pots(37.4, -36.9, E);
+    earth(wx - 2.4, wx + 2.6, wz - 2.2, wz + 2.4, '#cfc0ae'); pump(wx - .8, wz, 0); drums(wx + 1.3, wz - 1.1); drums(wx + 1.5, wz + 1.3, E, '#e0574f');
+    fence(22.8, -44.4, 0, 4, 2); mango(17.6, -33.4, 1); mango(25.4, -36.6, 2.2); tree(14.4, -29.0, .8); fence(22, -28.4, 0, 3);
+    put('mural_wall', -3.2, -11.3, N, [2, .12]); pots(-6.4, -11.25, N); wash(1.6, -10.3, 0, 1); drums(5.4, -10.4, N);                                 // the kids' own wall, behind the flats
+  }
+  block(null);
+}
