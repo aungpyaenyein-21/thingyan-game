@@ -64,12 +64,30 @@ export const CROSSINGS = [X('street', -22), X('home', -3.4), X('cross', 13.0), X
 export const MARKET_ST = { x0: X('cross', 11.8), x1: X('cross', 14.2), mid: X('cross', 13), z0: ROAD.walk[1], dash: sz(13.6) }; // the market street, on past the market to the tea shop and the school
 const { x0: BX0, x1: BX1, z0: BZ0, z1: BZ1 } = BOUNDS, M0 = MARKET_ST.x0, SOUTH = ROAD.walk[1];
 
+// T27 D1: the ward's new streets. x and z are the world's (they run through several districts, which all lie where they were drawn); what they join in the south town is taken from there
+const WS = [X('west', -24), X('west', -20)], ES = [X('east', 38), X('east', 42)], STL = [X('north', 8.4), X('north', 12)], NZ = z => Z('north', z), WZ = z => Z('west', z), POCKET = Z('southwest', 61.5); // W-street, E-street, station lane; the first two end in a pocket short of the ward's edge
+const pavement = (z0, z1) => [[BX0, WS[0]], WS, [WS[1], ES[0]], ES, [ES[1], BX1]].map(([x0, x1], i) => ({ x0, x1, z0, z1, h: i % 2 ? .09 : .14, c: 'walk' })); // the kerb is dropped where W- and E-street cross
+const lane = (x0, x1, z0, z1, c = '#cdc2b6', h = .05) => ({ x0, x1, z0, z1, h, c }), WORN = '#c9a67c', earth = (x0, x1, z0, z1) => lane(x0, x1, z0, z1, WORN, .02);
+export const STREETS = [
+  lane(...WS, NZ(-48), ROAD.walk[0]), lane(...WS, SOUTH, POCKET), lane(...ES, NZ(-48), ROAD.walk[0]), lane(...ES, SOUTH, POCKET),   // W-street, E-street
+  lane(WS[0], ES[1], NZ(-15.5), NZ(-11.5)), lane(LANES.east.x0, LANES.east.x1, NZ(-11.5), LANES.east.z0),                            // N-street, and its stub down to the east lane
+  lane(WS[0], ES[1], NZ(-48), NZ(-45)), lane(...STL, NZ(-45), NZ(-15.5)),                                                            // the rail lane · station lane
+  lane(WS[0], ES[1], Z('band', 36.5), Z('band', 40)),                                                                                // F-street, the market's front
+  lane(X('yards', EAST), ES[0], Z('yards', -2.2), Z('yards', -.4)),                                                                  // the lane behind the shops, on to E-street
+  lane(WS[1], X('market', -9.6), Z('market', 16.0), Z('market', 17.8), '#bdb2a6'), lane(WS[1], X('market', -9.6), Z('market', 28.95), Z('market', 30.1)), // the market's lane 1 and its back lane, on to W-street
+  lane(X('monastery', 23), ES[0], Z('monastery', 27.7), Z('monastery', 29.2)),                                                       // north of the school, from the trishaw stand to E-street
+  earth(X('west', -44), WS[0], WZ(-31.5), WZ(-28.5)), earth(X('west', -44), X('west', -41), WZ(-28.5), WZ(1.5)), earth(X('west', -41), WS[0], WZ(-1.5), WZ(1.5)), // the west loop
+  earth(WS[1], STL[0], NZ(-31), NZ(-29.5)),                                                                                          // the mango path through the back gardens
+  earth(X('yards', 19), X('yards', 21), NZ(-11.5), Z('yards', -8.2)),                                                                // the kids' way through from N-street to the chinlone court
+  earth(M0 - 2, M0, SOUTH, Z('band', 36.5)), earth(MARKET_ST.x1, MARKET_ST.x1 + 2, SOUTH, Z('band', 36.5)),                          // earth either side of the market street in the band
+];
+
 // walk heights: asphalt .045, raised sidewalks .14, concrete lanes .05, everything else .01 (first match wins) · c: a PAL name or a colour
 export const RECTS = [
   { x0: BX0, x1: BX1, z0: ROAD.z0, z1: ROAD.z1, h: .045, c: 'road' },          // ② main street: two lanes each way, a line of white blocks down the middle
-  { x0: BX0, x1: BX1, z0: ROAD.walk[0], z1: ROAD.z0, h: .14, c: 'walk' },      // its north sidewalk
+  ...pavement(ROAD.walk[0], ROAD.z0),                                          // its north sidewalk
   { x0: X('shops', 10.6), x1: X('shops', EAST), z0: Z('shops', 4.4), z1: ROAD.walk[0], h: .14, c: 'walk' }, // the shop fronts' apron
-  { x0: BX0, x1: BX1, z0: ROAD.z1, z1: SOUTH, h: .14, c: 'walk' },             // south sidewalk
+  ...pavement(ROAD.z1, SOUTH),                                                 // south sidewalk
   { x0: M0, x1: MARKET_ST.x1, z0: MARKET_ST.z0, z1: BZ1, h: .045, c: 'road' }, // market street, on past the market to the tea shop and the school (cross street)
   { ...LANES.back, h: .05, c: '#cdc2b6' },                                     // ① back lane along the flats (the home lane)
   { ...LANES.side, h: .05, c: '#cdc2b6' },                                     // ① side lane out to the street
@@ -81,6 +99,7 @@ export const RECTS = [
   { x0: X('market', -9.6), x1: M0, z0: Z('market', 22.6), z1: Z('market', 24.4), h: .05, c: '#bdb2a6' },   // ③ market lane 2
   { ...rect('market', -9.5, 9.9, 18.8, 21.8), h: .06, c: '#cfc8bc' },          // ③ concrete floor of market shed 1 (walk in)
   { ...rect('market', -9.5, 9.9, 25.6, 28.8), h: .06, c: '#cfc8bc' },          // ③ …and shed 2
+  ...STREETS,
 ];
 const FAR = 150; // how far they go on: past where the fog has taken everything (115 m from the lens)
 export const SURROUND = [ // the main street and the market street carry on past the ward (sky.js)
