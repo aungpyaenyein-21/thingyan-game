@@ -394,8 +394,8 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   async function lollyRun() {
     for (let up = true; ; up = !up) {
       const { x, z0: a, z1: b } = LIFE.LOLLY, z0 = up ? a : b, z1 = up ? b : a; // up the market street past the market to the tea shop and back
-      for (let z = z0; up ? z < z1 : z > z1; z += up ? 3.7 : -3.7) {
-        await walk(lolly, [[x, z + (up ? 3.7 : -3.7)]], 'push'); if (rnd() < .6) { say(lolly, 'ဒင် ဒင်~ ရေခဲချောင်း~', 2.2); W.onFx?.('icebell', lolly.g.position); await wait(2.6); }
+      for (let i = 1, n = Math.round(Math.abs(z1 - z0) / 3.7); i <= n; i++) { // (counted: adding 3.7 up rounded to one step too many, out into the main street)
+        await walk(lolly, [[x, z0 + (z1 - z0) * i / n]], 'push'); if (rnd() < .6) { say(lolly, 'ဒင် ဒင်~ ရေခဲချောင်း~', 2.2); W.onFx?.('icebell', lolly.g.position); await wait(2.6); }
       }
     }
   }
