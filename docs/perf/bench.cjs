@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const PORTS = (process.env.PORTS || '8852').split(','), ROUNDS = +(process.env.ROUNDS || 1), WIN = +(process.env.WIN || 2.5) * 1000;
 const ONLY = (process.env.ONLY || 'desk,phone').split(',');
 const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
-const SPOTS = { lane: null, market: [4.0, 23.6], tea: [10.4, 33.0] };
+const SPOTS = { lane: null, market: 'lights', tea: 'tea' }; // names in yangon/layout.js CHECKS (from the file: an old build on the other port has no zone.at)
 
 async function open(b, port, kind) {
   const phone = kind === 'phone', ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
@@ -21,7 +21,7 @@ async function open(b, port, kind) {
   await p.waitForTimeout(3000); return { p, ctx, errs };
 }
 async function measure(p, spot) {
-  if (spot) await p.evaluate(([x, z]) => { const W = zone.W; W.player.g.position.set(x, W.ground(x, z), z); W.snapCam(); }, spot);
+  if (spot) await p.evaluate(([x, z]) => { const W = zone.W; W.player.g.position.set(x, W.ground(x, z), z); W.snapCam(); }, (await import('../../yangon/layout.js')).CHECKS[spot]);
   await p.waitForTimeout(1200);
   return p.evaluate(win => new Promise(res => { const iv = [], rd = []; let last = 0; const t0 = performance.now(); __acc = 0;
     const f = t => { if (last) { iv.push(t - last); rd.push(__acc); } __acc = 0; last = t; if (performance.now() - t0 < win) requestAnimationFrame(f); else res({ iv, rd }); }; requestAnimationFrame(f); }), WIN)

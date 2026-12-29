@@ -8,7 +8,7 @@ const OLD_FRAG = "uniform sampler2D tDiffuse; uniform vec2 res, focus; uniform f
 const DESK = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 }, PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true };
 const CASES = {
   lane: { ctx: DESK, url: 'yangon.html?new&day=1&step=1-4&q=high' },
-  market: { ctx: DESK, url: 'yangon.html?new&day=1&step=1-7&q=high', fade: [[4.0, 21.6], [3.0, 21.4], [6.0, 21.6], [4.0, 25.4], [2.0, 25.6]] }, // under a stall roof: it fades
+  market: { ctx: DESK, url: 'yangon.html?new&day=1&step=1-7&q=high', fade: true }, // under a stall roof: it fades
   evening: { ctx: DESK, url: 'yangon.html?new&day=1&step=1-11&q=high', out: true }, // night: out of the room to the lane, the lamps lit
   water: { ctx: DESK, url: 'yangon.html?new&day=1&step=1-4&q=high', splash: true },
   phone: { ctx: PHONE, url: 'yangon.html?new&day=1&step=1-4' },
@@ -23,7 +23,7 @@ let fail = 0;
     await p.goto(`http://127.0.0.1:${PORT}/${C.url}&debug&upright`); await p.waitForFunction(() => window.W?.post, null, { timeout: 120000 }); await p.waitForTimeout(6000);
     await p.evaluate(() => document.querySelector('#rot:not([hidden]) button')?.click());
     let faded = null;
-    if (C.fade) for (const [x, z] of C.fade) { await p.evaluate(([x, z]) => { const W = window.W; W.player.g.position.set(x, W.ground(x, z), z); W.snapCam(); }, [x, z]); await p.waitForTimeout(1500);
+    if (C.fade) for (const [x, z] of (await import('../../yangon/layout.js')).CHECKS.fade) { await p.evaluate(([x, z]) => { const W = window.W; W.player.g.position.set(x, W.ground(x, z), z); W.snapCam(); }, [x, z]); await p.waitForTimeout(1500);
       faded = await p.evaluate(() => { let n = 0; window.W.scene.traverse(o => { const m = o.material; if (o.visible && m && !Array.isArray(m) && m.userData?.base && m.opacity < .99) n++; }); return n; }); if (faded) break; }
     if (C.out) { await p.evaluate(() => { const W = window.W; W.setRoom?.(null); const x = zone.L?.HOME?.x ?? 0, z = (zone.L?.HOME?.z ?? 0) + 3; W.player.g.position.set(x, W.ground(x, z), z); W.snapCam(); }).catch(e => console.log('out:', e.message)); await p.waitForTimeout(2000); }
     if (C.splash) { await p.evaluate(() => window.W.act('splash')); await p.waitForTimeout(350); }

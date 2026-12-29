@@ -6,14 +6,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { weld, rounded } from './lean.js?v=1'; // T27 P1: merged geometry that takes little memory
+import { createAtlas } from './atlas.js?v=1'; // … and the signs' shared pages
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { has, parts } from './props.js?v=1'; // the Blender props (docs/PROPS.md)
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=44';
-import { setFaceRenderer } from './gltfchibi.js?v=7'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=20';
+import { has, parts } from './props.js?v=2'; // the Blender props (docs/PROPS.md)
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=45';
+import { setFaceRenderer } from './gltfchibi.js?v=8'; // T20: the glb hero's face bake draws into a render target with this renderer
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=21';
 import { PAL as TONE } from './palette.js?v=1';
-import { createOrbit, TALK, STEP } from './camera.js?v=7';
+import { createOrbit, TALK, STEP } from './camera.js?v=8';
 import { createSky, createSurround } from './sky.js?v=4';
 
 export { THREE };
@@ -43,24 +45,27 @@ const FONT = '"Myanmar Sangam MN","Noto Sans Myanmar",Padauk,sans-serif';
 // T24: a loaded model as one mesh per material (and shadow flags), in the model's own space: fewer draw calls. Nodes keep() names
 // stay as they are, with what hangs under them (they move: wheel_*); skinned, morphing or multi-material meshes stay too.
 // A mirrored piece has its triangles turned back. Clones of the result share its geometry.
-export function lump(root, keep = () => false) {
-  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), groups = new Map(), m = new THREE.Matrix4();
-  const walk = o => { if (o !== root && keep(o)) return; for (const c of [...o.children]) walk(c);
-    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || o.geometry.morphAttributes.position) return;
-    const g = o.geometry.clone().applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld));
-    if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
-    if (m.determinant() < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; }
-    const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
-    if (!groups.has(key)) groups.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, geos: [], src: [] });
-    groups.get(key).geos.push(g); groups.get(key).src.push(o); };
-  walk(root);
-  for (const { mat, cast, recv, geos, src } of groups.values()) {
-    if (geos.length < 2) continue; // one piece: leave it
-    const names = Object.keys(geos[0].attributes).filter(k => geos.every(g => g.attributes[k]));
-    for (const g of geos) { for (const k of Object.keys(g.attributes)) if (!names.includes(k)) g.deleteAttribute(k); g.morphAttributes = {}; g.clearGroups(); }
-    const one = new THREE.Mesh(mergeGeometries(geos), mat); one.castShadow = cast; one.receiveShadow = recv; root.add(one);
-    for (const o of src) o.removeFromParent();
-  }
+// T27 P1: colours: true — plain colours of one kind go together too, as vertex colours, and what is under
+// a kept node (a wheel: a rim, a hub and its spokes) is made one in its own frame. skip(material): leave that one be.
+export function lump(root, keep = () => false, { colours = false, skip = () => false } = {}) {
+  const dyes = new Map(); // (one set a model: the order its colours are drawn in is its own)
+  root.updateMatrixWorld(true); const kept = [];
+  const plain = m => colours && (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.map && !m.transparent && !m.vertexColors && !m.emissive.getHex() && !m.emissiveMap && !m.normalMap && !m.roughnessMap && !m.metalnessMap && !m.alphaTest && !skip(m);
+  const pile = top => { const inv = top.matrixWorld.clone().invert(), groups = new Map();
+    const walk = o => { if (o !== top && keep(o)) { kept.push(o); return; } for (const c of [...o.children]) walk(c);
+      if (o === top || !o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || o.geometry.morphAttributes.position) return;
+      const m = inv.clone().multiply(o.matrixWorld), t = o.material, dye = plain(t), kind = dye ? [t.type, t.side, t.flatShading, t.roughness, t.metalness].join() : t.uuid, key = kind + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
+      if (!groups.has(key)) groups.set(key, { mat: t, kind, dye, cast: o.castShadow, recv: o.receiveShadow, list: [], src: [] });
+      groups.get(key).list.push({ g: o.geometry, m, color: t.color, flip: m.determinant() < 0, id: t.id }); groups.get(key).src.push(o); };
+    walk(top);
+    for (const { mat, kind, dye, cast, recv, list, src } of groups.values()) {
+      if (list.length < 2) continue; // one piece: leave it
+      list.sort((p, q) => p.id - q.id); // the order they were drawn in, apart: where two faces lie in one plane the later one shows
+      let mt = mat; if (dye) { mt = dyes.get(kind); if (!mt) { dyes.set(kind, mt = mat.clone()); mt.color.set('#fff'); mt.vertexColors = true; mt.userData = { at: list[0].id }; } }
+      const one = new THREE.Mesh(weld(list, { color: dye, uv: !!mat.map, flat: !!mat.flatShading }), mt); one.castShadow = cast; one.receiveShadow = recv; top.add(one);
+      for (const o of src) o.removeFromParent();
+    } };
+  pile(root); if (colours) for (const k of kept) pile(k);
   return root;
 }
 
@@ -74,10 +79,12 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
   // ရုပ်ထွက် button: auto (adapts to the phone), high (always the full look), lite (saves battery). Remembered per device.
   let GFX = P.get('q') ? 'fixed' : (() => { try { return localStorage.getItem('thingyan.gfx') || 'auto'; } catch { return 'auto'; } })();
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const pick = a => a[(rnd() * a.length) | 0];
+  const pick = a => a[(rnd() * a.length) | 0], reseed = v => v === undefined ? seed : (seed = v); // W.seed(): where the dice stand · W.seed(n): put them there (set.js: each block of buildings its own)
 
   // ---------- renderer / camera / light ----------
   const renderer = new THREE.WebGLRenderer({ antialias: Q === 'off', powerPreference: 'high-performance' });
+  { const at = o => o.material.userData.at ?? o.material.id; // three's own order (painterSortStable), but a merged mesh (lump: colours) has the turn of its first piece: a board in one plane with a wall is still drawn after it
+    renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || at(a) - at(b) || a.material.id - b.material.id || a.z - b.z || a.id - b.id); }
   const PR = Math.min(devicePixelRatio, 2);
   renderer.setPixelRatio(PR);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = ORBIT ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // orbit: plain PCF (cheaper; the soft kernel smeared at a low sun anyway)
@@ -169,7 +176,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     m.position.set(x, y, z); m.castShadow = opt.cast ?? true; m.receiveShadow = true;
     (opt.parent || scene).add(m); statics.push(m); return m;
   }
-  const box = (w, h, d, c, x, y, z, o) => mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(.07, Math.min(w, h, d) * .3)), c, x, y + h / 2, z, o);
+  const box = (w, h, d, c, x, y, z, o) => mesh(rounded(new RoundedBoxGeometry(w, h, d, 2, Math.min(.07, Math.min(w, h, d) * .3)), 2), c, x, y + h / 2, z, o);
   const cyl = (rt, rb, h, c, x, y, z, seg = 10, o) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), c, x, y + h / 2, z, o);
   function textTex(text, bg, fg, w = 512, h = 128, size = 64) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -179,7 +186,9 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     g.fillText(text, w / 2, h / 2 + 4);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
-  function stripeTex(a, b, n = 8, plaid = false) {
+  const stripes = {}; // T27 P1: the same stripes are one picture (each caller turns and repeats a texture of their own)
+  const stripeTex = (a, b, n = 8, plaid = false) => { const k = [a, b, n, plaid].join(), had = stripes[k]; if (!had) return stripes[k] = drawStripes(a, b, n, plaid); const t = had.clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.center.set(0, 0); t.rotation = 0; t.needsUpdate = true; return t; };
+  function drawStripes(a, b, n, plaid) {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
     g.fillStyle = a; g.fillRect(0, 0, 32, 32); g.fillStyle = b;
     for (let i = 0; i < n; i += 2) g.fillRect(i * 32 / n, 0, 32 / n, 32);
@@ -251,7 +260,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
 
   // padauk trees: their blossom spots feed the instanced flowers + falling petals (built in start())
   const flowerSpots = [];
-  function padauk(x, z, s = 1, bloom = true) { // bloom: false for a tree that hasn't flowered yet
+  function padauk(x, z, s = 1, bloom = true, turn = (x * 7 + z * 3) % 6.28) { // bloom: false for a tree that hasn't flowered yet
     const n0 = statics.length;
     cyl(.12 * s, .18 * s, 1.4 * s, nearM(PAL.trunk), x, 0, z, 6); // T12: trunk and canopy fade near the lens, like the poles
     for (const [ox, oy, oz, r, c] of [[0, 1.9, 0, .95, PAL.leaf], [.55, 1.6, .3, .6, PAL.leafLight], [-.5, 1.65, -.25, .65, PAL.leafLight], [.1, 2.5, -.1, .6, PAL.leaf]]) {
@@ -262,7 +271,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       }
     }
     const T = typeof bloom === 'number' ? 'tree_big' : 'tree_plain'; // the Blender tree takes the balls' place (the flowers' spots above stay: same crown)
-    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : (x * 7 + z * 3) % 6.28; } }
+    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : turn; } }
     solid(x, z, .6, .6);
   }
   const cableM = nearM('#3b3040');
@@ -544,6 +553,17 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   const clock = new THREE.Clock(); let T = 0;
   const ndc = new THREE.Vector3();
+  // T27 P1b: the soft shadows under everybody's feet and paws in one draw. Each blob stays where it hangs (its place, size, .visible and opacity are still its own) but is not drawn itself; just before
+  // the scene is drawn, matrices fresh, those in use are copied into one instanced disc: k = opacity, and 1 for a pet's flat one (no picture, its own colour).
+  const BLOBS = 512, blobG = new THREE.CircleGeometry(1, 20), blobK = new THREE.InstancedBufferAttribute(new Float32Array(BLOBS * 2), 2).setUsage(THREE.DynamicDrawUsage); blobG.setAttribute('aK', blobK); let blobs = null; const blobS = new THREE.Vector3();
+  scene.onBeforeRender = () => { let n = 0;
+    for (const list of [chars, pets]) for (const c of list) { const b = c.ch.blob; if (!b || n === BLOBS) continue; b.layers.disableAll(); if (!b.visible || !c.g.children.includes(b)) continue; let on = true; for (let q = c.g; q && on; q = q.parent) on = q.visible && (q.parent !== null || q === scene); if (!on) continue; // (asleep: off its root; removed: not under the scene)
+      if (!blobs) { const pet = new THREE.Color('#46284f'), m = new THREE.MeshBasicMaterial({ map: chars[0]?.ch.blob.material.map, transparent: true, depthWrite: false });
+        m.onBeforeCompile = s => { s.uniforms.pet = { value: pet }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK; varying vec2 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = aK;');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pet; varying vec2 vK;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor = mix(diffuseColor, vec4(pet, 1.), vK.y); diffuseColor.a *= vK.x;'); };
+        blobs = new THREE.InstancedMesh(blobG, m, BLOBS); blobs.name = 'blobs'; blobs.frustumCulled = false; blobs.renderOrder = -.5; blobs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); keep(blobs); scene.add(blobs); }
+      blobs.setMatrixAt(n, tmp.copy(b.matrixWorld).scale(blobS.setScalar(b.geometry.parameters.radius))); blobK.setXY(n++, b.material.opacity, b.material.map ? 0 : 1); }
+    if (blobs) { blobs.count = n; blobs.instanceMatrix.clearUpdateRanges(); blobs.instanceMatrix.addUpdateRange(0, n * 16); blobs.instanceMatrix.needsUpdate = true; blobK.needsUpdate = true; } };
   const DTMAX = +(P.get('dt') || 1 / 30); // longest step per frame (?dt= lets a very slow test browser keep time)
   // adaptive quality (T24): auto starts at pixel ratio 1.5 (level 2) on a desktop too and never climbs above where it started.
   // Below 45 fps it steps down while only sharpness goes (levels 0-2 → 3), below 33 fps after that. A step down that does not make
@@ -641,16 +661,17 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     if (occluders.length) fadeOccluders(dt);
     if (ORBIT && occluders.length) unhide(dt);
     // people off screen: no animation, and their whole body is skipped by the renderer and the matrix update (a big crowd stays cheap)
+    nap(player);
     for (const c of chars) {
-      c.cool -= dt;
+      c.cool -= dt; if (c.asleep) { c.anim.skip(dt); continue; } // (skip: a one-shot still ends, scripts wait on it)
       let on = c === player;
-      if (!on && c.g.visible) { ndc.copy(c.g.parent === scene ? c.g.position : c.g.getWorldPosition(v3)).project(cam); on = ndc.x > -1.2 && ndc.x < 1.2 && ndc.y > -1.3 && ndc.y < 1.5; }
+      if (!on && c.g.visible) on = seen(c);
       if (on !== c.on) { c.on = on; c.ch.body.visible = c.ch.blob.visible = on; c.ch.body.matrixWorldAutoUpdate = on; c.ch.body.updateMatrixWorld = skipOff; if (!on) { c.ch.bucket.visible = false; if (c.ch.hang) c.ch.hang.visible = false; } }
-      if (on) c.anim.update(dt); else c.anim.skip(dt);
+      if (on) { c.ch.setFar?.(farOf(c)); c.anim.update(dt); } else c.anim.skip(dt);
     }
 
-    // drops: only the live ones; hit-test only people near the camera
-    const hitList = []; if (live.length) for (const c of [...chars, ...pets]) if (!c.dry && c.g.visible && (c.on ?? near(c))) { c.wp = c.g.getWorldPosition(c.wp || new THREE.Vector3()); c.hr = .3 * c.g.scale.x + .06; c.hh = 1.45 * c.g.scale.x; hitList.push(c); }
+    // drops: only the live ones; hit-test only people on screen (asleep or not: whom the water meets rolls the town's dice, T27 P1b) and pets near the camera
+    const hitList = []; if (live.length) for (const c of [...chars, ...pets]) if (!c.dry && c.g.visible && (c.asleep && c.ch.hips ? seen(c) : c.on ?? near(c))) { c.wp = c.g.getWorldPosition(c.wp || new THREE.Vector3()); c.hr = .3 * c.g.scale.x + .06; c.hh = 1.45 * c.g.scale.x; hitList.push(c); }
     sprayBudget = 45; let n = 0;
     for (let i = 0; i < live.length; i++) {
       const d = live[i];
@@ -714,6 +735,35 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     if (PHONE && (++shadowTick & 1)) renderer.shadowMap.needsUpdate = true; // phones: shadows redrawn every other frame (the lookup follows the map, so nothing swims)
     draw(); placeBubbles();
   }
+  // ---------- T27 P1: people and pets far off (docs/plans/T27-map.md) ----------
+  // farOf: 0 the full body: nearer than 5 m to the lens, where a coarse outline shows its corners (docs/map/people-near.jpg) · 1 the full body with a coarse outline · 2 beyond 12 m the simple body, no outline (chibi.js setFar), back at 10.5 · 3 beyond 16 m its face is a few flat colours, back at 14.5. That distance is the nearer of from you and from the lens.
+  // Always full, and never asleep (whole()): you and the gang (c.full), whoever talks. 0 too: everybody while the camera is on a story shot or a line.
+  // nap: beyond 40 m from you (back at 36) asleep: no pose, no projection, no matrices, not drawn. Never more than 90 awake: the farthest sleep (a net, not a tool: up to 83 are outdoors, so on today's ward nobody in the picture is ever missing). The named people (c.star), whole() and riders never do.
+  // Where they walk and their one-shots' clocks go on (life.js: a few sums each), so a day goes the same whoever is asleep.
+  const FAR = { on: true, fine: [5, 5.5], lite: [12, 10.5], eyes: [16, 14.5], sleep: [40, 36], cap: 90, awake: 0 }, fp = new THREE.Vector3(), drowsy = [];
+  const whole = c => c === W.player || c.full || c.anim.talking || c === W.talkWith;
+  const placeOf = c => c.g.parent === scene ? c.g.position : c.g.getWorldPosition(fp);
+  function farOf(c) {
+    if (!FAR.on || whole(c) || orbit?.shot) return 0;
+    const p = placeOf(c), h = W.player.g.position, e = p.distanceTo(cam.position), l = c.ch.far;
+    const d = Math.min(Math.hypot(p.x - h.x, p.z - h.z), e); return d > FAR.eyes[l > 2 ? 1 : 0] ? 3 : d > FAR.lite[l > 1 ? 1 : 0] ? 2 : e < FAR.fine[l ? 0 : 1] ? 0 : 1;
+  }
+  function sleep(c, on) { // its branch is taken off its root while it sleeps, so nothing walks it; whose .visible is whose stays untouched (a limb removed from a sleeper's root meanwhile is back on waking: hang and unhang things on whoever is awake, or on a pivot inside the branch)
+    if (on === !!c.asleep) return; c.asleep = on; if (c.on !== undefined) c.on = undefined;
+    if (on) { c.limbs = c.g.children; c.g.children = []; if (c.ch.body) c.ch.body.visible = false; } else { c.g.children = [...c.limbs, ...c.g.children]; c.limbs = null; }
+  }
+  function nap(player) {
+    const h = player.g.position, t = orbit?.shot ? orbit.state.target : h, far = c => { const p = placeOf(c); return Math.min(Math.hypot(p.x - h.x, p.z - h.z), Math.hypot(p.x - t.x, p.z - t.z)); };
+    let n = 0; drowsy.length = 0;
+    for (const c of chars) {
+      if (!FAR.on || whole(c) || c.star || c.g.parent !== scene) { sleep(c, false); let v = true; for (let q = c.g; q && v; q = q.parent) v = q.visible; if (v) n++; continue; }
+      if (!c.g.visible) continue; const d = far(c); if (d > FAR.sleep[c.asleep ? 1 : 0]) { sleep(c, true); continue; }
+      c.napD = d + (c.asleep ? 2 : 0); drowsy.push(c); // (2 m of margin, so nobody flickers at the ninetieth place)
+    }
+    drowsy.sort((a, b) => a.napD - b.napD); for (const c of drowsy) { const on = n < FAR.cap; sleep(c, !on); if (on) n++; } FAR.awake = n;
+    for (const c of pets) { sleep(c, FAR.on && !c.held && c.g.visible && far(c) > FAR.sleep[c.asleep ? 1 : 0]); if (!c.asleep) c.ch.setFar(farOf(c)); }
+  }
+  const seen = c => { ndc.copy(c.g.parent === scene ? c.g.position : c.g.getWorldPosition(v3)).project(cam); return ndc.x > -1.2 && ndc.x < 1.2 && ndc.y > -1.3 && ndc.y < 1.5; }; // on screen, about
   const ticks = [];
   // ?tune (CAMERA.md §၈): the camera's numbers live; 「JSON」 copies them so they can go back into the doc
   async function tunePanel() {
@@ -848,7 +898,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       for (const c of added) c.removeFromParent();
       scene.add(s); s.updateMatrixWorld(true); occ.box.setFromObject(s); occ.mats = [...mats.values()];
       for (const k of occ.mats) { if (k.userData.base.emissive) k.emissive.copy(k.userData.base.emissive); fadeTo(k, occ.a); }
-      lump(s); prewarm(occ.mats, s); W.onHero?.(url, s);
+      { const seen = new Set(); lump(s, undefined, { colours: true, skip: m => m.userData.base === win }); s.traverse(m => m.isMesh && seen.add(m.material)); occ.mats = [...seen]; for (const k of occ.mats) { k.userData.base ??= {}; fadeTo(k, occ.a); } } prewarm(occ.mats, s); W.onHero?.(url, s);
     }).catch(e => console.warn('hero: keeping the stand-in for', url, e.message));
     return r;
   }
@@ -864,13 +914,14 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     const win = M(PAL.window), vcMats = {};
     const plain = mt => mt.isMeshLambertMaterial && !mt.map && !mt.emissiveMap && !mt.vertexColors && !mt.emissive.getHex() && mt !== win && mt.userData.base !== win
       && (!mt.transparent || owner.has(mt));
+    // T27 P1: painted boards and other small pictures go onto shared pages (atlas.js), one material a page (and one a see-through building), merged in the same 8-unit squares as the flat
+    // colours. Pictures that tile (planks, grilles), the market's fading roofs and anything that glows keep their own.
+    const atlas = createAtlas(), onPage = new Map(), pageMats = {}, board = mt => mt.isMeshLambertMaterial && mt.map && !mt.emissiveMap && !mt.alphaTest && !mt.transparent && !mt.vertexColors && !mt.emissive.getHex() && mt.color.getHex() === 0xffffff && !W.fades?.includes(mt);
+    for (const m of statics) if (m.parent && !kept(m) && !Array.isArray(m.material) && m.visible && board(m.material) && m.geometry.attributes.normal && atlas.fits(m.material.map, m.geometry.attributes.uv)) { const o = owner.get(m.material); onPage.set(m, atlas.add(m.material.map, o ?? (m.material.userData.near ? 'near' : 'free'))); }
+    const pages = onPage.size ? atlas.finish() : [], moved = new Set(); // moved: materials whose picture went onto a page or into a tile
     for (const m of statics) {
       if (!m.parent || kept(m) || Array.isArray(m.material) || !m.visible) continue;
-      let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-      if (!g.attributes.normal) g.computeVertexNormals();
-      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-      g.clearGroups(); g.applyMatrix4(m.matrixWorld);
+      let g = m.geometry; if (!g.attributes.normal) { g = g.index ? g.toNonIndexed() : g.clone(); g.computeVertexNormals(); }
       const mt = m.material, flags = (m.castShadow ? 'c' : '') + (m.receiveShadow ? 'r' : '');
       let key = mt.uuid + flags;
       if (plain(mt)) {
@@ -881,16 +932,25 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         const fam = `${near}${mt.flatShading}${mt.side}` + (o ?? '');
         const vm = vcMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: mt.flatShading, side: mt.side }));
         if (o !== undefined && !occluders[o].mats.includes(vm)) { vm.userData.base = {}; occluders[o].mats.push(vm); }
-        const n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) mt.color.toArray(col, i * 3);
-        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        groups.set(key, groups.get(key) ?? { mat: vm, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
+        groups.set(key, groups.get(key) ?? { mat: vm, dye: true, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
       }
+      let uvm; const cell = onPage.get(m);
+      if (cell) { moved.add(mt); const o = owner.get(mt), near = mt.userData.near ? 'n' : ''; m.getWorldPosition(ctr); uvm = cell.uv.clone().multiply(mt.map.matrix);
+        const fam = `pg${cell.page}${near}${mt.flatShading ? 'f' : ''}${mt.side}|${o ?? ''}`, sq = near ? 16 : 8;
+        const pm = pageMats[fam] ??= (x => near ? furniture(x) : x)(new THREE.MeshLambertMaterial({ map: pages[cell.page], flatShading: mt.flatShading, side: mt.side }));
+        if (o !== undefined && !occluders[o].mats.includes(pm)) { pm.userData.base = {}; occluders[o].mats.push(pm); }
+        key = fam + flags + (o ?? `|${Math.floor(ctr.x / sq)},${Math.floor(ctr.z / sq)}`); if (!groups.has(key)) groups.set(key, { mat: pm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
+      else if (mt.map?.isTexture && mt.isMeshLambertMaterial && !mt.vertexColors && !mt.emissiveMap && mt.map.wrapS === THREE.RepeatWrapping && mt.map.wrapT === THREE.RepeatWrapping && !W.fades?.includes(mt)) { // a picture that tiles: how often is said by the uv, so one material does for every size of it
+        moved.add(mt); if (mt.map.matrixAutoUpdate) mt.map.updateMatrix(); uvm = mt.map.matrix.clone(); const o = owner.get(mt), fam = ['tile', mt.map.source.uuid, mt.side, mt.flatShading, mt.alphaTest, mt.transparent, mt.opacity, mt.depthWrite, mt.color.getHex(), mt.emissive.getHex(), mt.userData.near, o].join();
+        const tm = pageMats[fam] ??= (() => { const t = mt.map.clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.center.set(0, 0); t.rotation = 0; t.needsUpdate = true; const k = mt.clone(); k.map = t; k.userData = { ...mt.userData, at: mt.id }; return mt.userData.near ? furniture(k) : k; })();
+        if (o !== undefined && !occluders[o].mats.includes(tm)) occluders[o].mats.push(tm); key = fam + flags; if (!groups.has(key)) groups.set(key, { mat: tm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
       if (!groups.has(key)) groups.set(key, { mat: mt, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
-      groups.get(key).geos.push(g); m.parent.remove(m);
+      groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color, uvm }); m.parent.remove(m);
     }
-    for (const { mat, cast, recv, geos } of groups.values()) {
-      const merged = new THREE.Mesh(mergeGeometries(geos), mat); merged.castShadow = cast; merged.receiveShadow = recv; scene.add(merged);
+    for (const { mat, dye, cast, recv, geos } of groups.values()) {
+      const merged = new THREE.Mesh(weld(geos, { color: !!dye, uv: !!(mat.map || mat.emissiveMap || mat.isShaderMaterial), flat: !!mat.flatShading }), mat); merged.castShadow = cast; merged.receiveShadow = recv; scene.add(merged);
     }
+    { const used = new Set(); scene.traverse(m => { if (m.material) for (const k of [m.material].flat()) used.add(k); }); for (const o of occluders) o.mats = o.mats.filter(k => !moved.has(k) || used.has(k)); } // (nothing is drawn with those any more: nothing to fade or prewarm)
     statics.length = 0;
   }
   // rooms: a shop interior built off the island swaps in its own walls, floor and camera box; null goes back outside
@@ -907,10 +967,10 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const snapClear = () => { snapCam(); if (!ORBIT || !orbit.free || !occluders.length || !hidden(cam.position)) return; for (const k of [1, -1, 2, -2, 3, -3, 4]) if (!hidden(orbit.eye(orbit.state.azGoal + k * STEP, eyeP))) { orbit.face(orbit.state.azGoal + k * STEP); snapCam(); return; } }; // T26 B1: a cut never ends behind a house
   const removeChar = c => { scene.remove(c.g); for (const list of [chars, W.idlers]) { const i = list.indexOf(c); if (i >= 0) list.splice(i, 1); } };
 
-  const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
+  const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, seed: reseed, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
     padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam: snapClear };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
-  W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
+  W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; W.far = FAR; FAR.of = farOf; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
   return W;
 }

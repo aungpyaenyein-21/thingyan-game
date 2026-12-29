@@ -85,7 +85,7 @@ export function attachModel(ch, model, o = {}) {
   // 1. the proxy's own height (its visible meshes, not the tools), in body units
   const keep = new Set([ch.gun, ch.cane].filter(Boolean)), bb = new THREE.Box3(), mb = new THREE.Box3();
   const inKeep = m => { for (let q = m; q && q !== body; q = q.parent) if (keep.has(q)) return true; return false; };
-  body.traverse(m => { if (m.isMesh && !inKeep(m) && m.geometry) { mb.setFromObject(m); bb.union(mb); } });
+  body.traverse(m => { if (m.isMesh && !inKeep(m) && m.geometry && !m.userData.lite) { mb.setFromObject(m); bb.union(mb); } });
   const H = bb.max.y / k;
   // 2. hide the proxy's meshes (the pivots stay: the animator and the sockets use them)
   body.traverse(m => { if (m.isMesh && !inKeep(m)) m.visible = false; });

@@ -1,0 +1,342 @@
+# T27: a bigger ward. First night: the graybox (G) and the layout table (P0)
+
+The creator (2026-12-28): day 1's map is too small and cramped; make the home ward a size that people who play games enjoy, with the feel of a Yangon township, a camera that can turn, and no heavier. The design is `docs/MAP.md` (Burmese; §9 is the order of work, §15 the blind review's findings). This file is the builders' brief for the first two pieces. They touch different files and run side by side.
+
+Roles: Fable 5.2 designs and reviews; Opus builds. Base: `main` at ed5c0a8 (T26 is merged: walking from the start, the pandal by hand, levels and flowers, the chase). Do not change what it does.
+
+## Rules for both
+- One commit per item, trailer as in CLAUDE.md. No push, no `?v=` or `sw.js` bumps, no `docs/TASKS.md`: Opus/Fable do that at the merge.
+- The creator is using this Mac: **one headless browser at a time**, started with `nice -n 15`; run only the parts your last change touches, one full pass at the end. Do not trust millisecond timings; count things.
+- Phone pages are landscape (844×390); `&debug&upright` gives `window.zone` and lifts the turn-your-phone card.
+- Write **Results** at the end of this file under your part: what was built, numbers, checks, what you could not verify. Say plainly what is not done.
+
+---
+
+## Part G: the graybox (new files only)
+**Why.** The size is the one thing nobody can decide on paper (Fable says ×3 in length, the blind reviewer ×2.4). The creator walks three sizes on his phone for five minutes each and picks. Nothing here ships to players.
+
+**What.** A page `graybox.html` with `yangon/graybox.js`: today's town as plain boxes, spread out by a factor, with the real hero, the real camera and the real controls.
+- `?f=1.8 | 2.4 | 3` (default 2.4; `f=1` is today's size, for comparison). Three big buttons on the screen switch the factor (a reload is fine).
+- The town comes from data exported once from the real game by a script you write, `docs/map/export.cjs` → `docs/map/town.json`: every `W.solids` box with its height (a ray down at its middle against the built town is enough; walls and fences keep their real height), the ground rectangles and their colours (`set.js` `RECTS`), `AREAS`, and the places of day 1 from `L` and the mission modules (home door, bench, the lot, Auntie Sein's bucket spot, U Ba Tin, the vegetable cart, Ko Zaw's lights stall, the school's padauk, the monastery gate, the grocer, the tea shop, the bus stop).
+- Spreading: scale the **plan** (x, z of every box and rectangle, sizes too) by `f` about the lot's middle; heights stay. Streets and lanes get `f` times wider, walks `f` times longer. So that a 3-times-wider flat does not read as one giant house, draw a thin darker line down the faces every 6 m or so. Boxes in the tint of their area (`AREAS` colours, greyed), roads and sidewalks in their own colours, the same sky and fog as the game.
+- Use `createWorld` exactly as `yangon/main.js` does (orbit camera, the stick and the round buttons, zoom, 45° turns, jog by default and run on Shift / full stick), bounds and camera bounds from the scaled map, collisions from the scaled boxes. The hero is the ordinary procedural kid. No townspeople, no story, no missions, no save.
+- The places are tall coloured posts with their Burmese names on a board that faces the camera. A strip at the top: the factor, the map's size in metres, and a list of the places; tap one to make it the goal: an arrow at the screen's edge and the metres left. When the hero reaches a place, show how many seconds the walk from the previous place took and how far it was, and keep the last eight legs on the screen.
+- A second switch, **camera test**: boxes on the camera's side of the hero are ghosted the way the game ghosts occluders (use the game's occluder fade if `createWorld` gives it to you cheaply; if not, say so and leave it out).
+- Not linked from the game, not in `sw.js`.
+
+**Checks.** `docs/map/graybox.cjs`: for each factor, at 844×390 with touch: no page errors; the hero walks home → lot → cart → school tree → monastery → lights stall → grocer → lot along way-points you scale from the real map, at jog and at run; print the seconds per leg and the totals; a picture at each place and one from above. Look at the pictures yourself.
+
+**Done when** the three sizes can be walked on a phone-size screen, the leg times print, and the pictures look like a town you could find your way in.
+
+---
+
+## Part P0: every position from one layout table (nothing looks or plays different)
+**Why.** Positions are literal numbers all over the game (about 130 outside `set.js`: `yangon/main.js` ~53, `yangon/life.js` ~44, the mission files, `mandat.js`; and in `set.js` itself; also `camBounds` and the sky's surround rectangles in `main.js`, `CHASE_POLY`, the home range, and the spots inside the check scripts). The ward cannot be re-spaced while that is so. T12 once moved rows with three constants (`OX`, `OZ`, `EX` in `set.js`); this finishes that idea.
+
+**What.**
+1. `yangon/layout.js`, data only: the districts (home lanes with the lot, shop row, compounds / chinlone court, market, monastery, school, tea shop, the main street and the cross street) each with an origin; every named place as district + offset; the road, lane and area rectangles; the polygons; the camera bounds; the surround rectangles; the spots the checks stand on. `set.js` builds each district at its origin; `L`, `AREAS`, `RECTS`, `LANES`, `BOUNDS`, `ROAD`, `CROSSINGS` come from the table.
+2. No literal world position left in `main.js`, `life.js`, `m1.js`, `m2.js`, `m3.js`, `padauk.js`, `pulley.js`, `mandat.js`, `crew.js`, `talk.js`, `marbles.js`: a place from the table, plus a small offset where the code means "0.7 m beside it". Rooms (`rooms.js`) are their own little worlds: leave them.
+3. The checks under `docs/` read their spots from `zone` (add what they need to the debug object), not from numbers of their own.
+4. Each block of buildings gets **its own dice**. Today the look of every balcony hangs on one `rnd()` sequence, so a block added in the middle re-rolls everything after it. Record the generator's state where each block starts (as that block's seed in the table) and give the block a generator started from it: the same numbers come out, and blocks stop depending on each other.
+
+**Proof.**
+- `docs/map/same.cjs`: old build (main ed5c0a8, a clean copy: `git worktree add --detach <scratch folder> ed5c0a8`) and new build side by side, a frozen frame at 12 spots × 2 directions (see how `docs/perf/look.cjs` freezes a frame): mean difference ≤ 0.02 / 255 and no pixel over 8 per channel. Also `W.solids`, `L` and the people's start places equal to 1 mm.
+- `docs/map/move.cjs`: with a debug-only flag `?shift=market:10,school:-6` the named districts move by that many metres along z; then everything of theirs has moved with them (solids, landmarks, people, mission marks, minimap areas, camera bounds if they reach the edge), nothing else has moved, and `zone.next()` still plays 1-7 and 1-6 through. This is the point of the whole refactor: it must pass.
+- The usual checks as far as they are touched (`docs/first`, `day1b`, `mood`, `talkcam`, `day1m`, `crew`, `landscape`, `t26`), compared with main ed5c0a8.
+
+**Not in this part:** making anything wider, new places, people at a distance, culling. If you find a place that cannot be made relative without changing how it looks, leave it, list it in the Results, and go on.
+
+**Size.** This is a long job. Commit after each file is clean (the `same.cjs` check passing), so that a stop at any point leaves working code.
+
+### Results (P0)
+
+**Done: all four points, both proofs pass.** The game looks and plays as before; a district moves by changing its `at` in `yangon/layout.js`.
+
+**How it works**
+- `yangon/layout.js` (data only) keeps the ward on one sheet: every number is where the thing was drawn. A district has `sheet` (its middle there) and `at` (where that middle goes in the world); today they are equal. **So offsets are not measured from the district's middle: they are today's coordinates, moved by `at − sheet`.** That kept every float exact and the diff readable.
+- Nine districts: home (lanes + lot), yards (compounds, court, condo), shops, street, cross, market, monastery, tea, school. The island (`BOUNDS`) is the union of their boxes, the camera's bounds follow it, and lanes that join two districts stretch.
+- `set.js` builds in 18 blocks: `block('tea')` sets the block's own dice (`BLOCKS.tea.seed`, recorded from the old single sequence) and the next `block()` puts what was added (meshes, solids, see-through boxes, blossoms) down with its district. The numbers inside a block are still literals, on the sheet, on purpose. Poles, wires, puddles, street trees and flags stand between districts and are placed from the table.
+- `world.js`: `W.seed()` (read / set the dice) and an optional `turn` for `padauk()`.
+- Debug only: `?debug&shift=market:10,school:-6` (z, or `x/z`), `?debug&dummy` (one more block of flats in the middle of the build order), `zone.at` (the places the checks stand on, `CHECKS`).
+
+**Literals** (`node docs/map/literals.cjs [ref] [-v]`): 416 at ed5c0a8, 4 now. Of the 4, three are the hills on the painted sky (`shwedagon`) and one is a number inside a mesh. It is a pattern count; the "whole" test below is the stronger evidence. `rooms.js` untouched; `mandat, crew, talk, pulley` had none.
+
+**same.cjs** (ed5c0a8 against this branch, frozen clock): 20,229 numbers, 0 differ by over 1 mm · 18 spots × 2 directions, mean 0.0000 / 255, largest difference 0 · minimap byte-equal · 15 plays (pro … 1-11, and 1-5, 1-6, 1-7 without the short cuts) the same at every 6th frame, gap 0.0000 · dummy block: 20,114 other numbers and 5 pictures unchanged.
+- Started by itself, 1-3 stands still under the bot and 1-10 stops before 1-11, in both builds; 1-3 is also played through from 1-2, 1-11 on its own.
+
+**move.cjs**
+- `market:10,school:-6`: everything of the two moves by its amount, the rest by 0 (87 solids moved, 89 stayed; 0 wrong); areas, island (z1 37 → 40.1) and camera (35.5 → 38.6) follow; 1-7 → 1-9 and 1-6 → 1-7 play through, 1-7 also without the short cuts.
+- Each of the other seven districts moved alone (street and cross once more together): 0 wrong in positions; only the start places were compared there, not played.
+- Whole ward moved by (3, 5): 2,026 numbers all moved; the day pro … 1-11 plays the same, cast and camera within 0.0000 m. It found what the count could not: the trees' turn, the chase camera's start and Bwa Bwa's glance (now from the table), and 1 and 2 below.
+- market +10 lands on the tea shop: the test proves the wiring, not that the place is usable.
+
+**Left as they are (fixing them changes today's picture)**
+1. `talk.js` measures distance by `g.position`; for a rider (trishaw fare, Phoe Kyaw on the bike) that is the seat, so he counts as standing near (0, 0). It decides one camera shot in 1-2.
+2. `carry.js` turns you to a picked-up thing by its `g.position`; the bowl on the bench gives (0, 0), so in 1-3 you turn the wrong way.
+   For the "whole" test both are patched on the way to the page, on both sides.
+3. Bwa Bwa's glance "at the bowl" (1-1) looks over the lot: `V(x, 0, z)` has the arguments the wrong way round. Now `DAY1.GLANCE`, same picture; `L.BENCH.at` would be right.
+4. The ice-lolly cart overshoots into the main street at the north end, from float rounding (13.600000000000005). In the "whole" test it does not, so the passers-by part there after frame 2670 (1-10) and 2976 (1-11).
+
+**Checks' spots**: `day1b, day1m, t26/b, talkcam, landscape, perf, camera, ward, map/big, map/same` read them from the table. `docs/water/*` drive the war page, not the ward, and are unchanged.
+
+**The usual checks** (one browser, Metal, each run on this branch; what failed was run again on ed5c0a8)
+
+| check | this branch | ed5c0a8 |
+|---|---|---|
+| first · crew · mood · landscape | pass | first: pass, others not run |
+| t26/b first, meet, build, chase · t26/a marbles, cat8 | pass | not run |
+| day1m right, cat, padauk, lights | 4 fail | the same 4 (`cat:run` times out, padauk desk ×2, padauk phone) |
+| day1b, all parts | 1 fail (one speaker outside the middle 80 %) | the same 1 (`flow` only) |
+| talkcam desk:b, desk:c, phone:a | 1st run: 2 lines of desk:b and 1 of phone:a (head 43 px, limit 44); 2nd run (desk:b, phone:a): pass | 2 lines of desk:b |
+
+- On the first pass `first` and t26/b `build` stopped because python's `http.server` reset connections; they passed with the same server given a longer queue.
+- talkcam runs in real time and its result varies from run to run.
+- Also run: `ward` widths and `perf/matrix`, pass.
+
+**Not verified:** talkcam desk:a, phone:b, phone:c and the played parts; t26/a's other parts, t26/b d14–d19, day1m's other parts. `docs/camera/*`, `perf/bench`, `perf/look`, `map/big` and `ward`'s lane part were changed to read the table but not run (their place names were checked to exist). No real phone. `?v=` and `sw.js` are not bumped, and `yangon/layout.js` is new: every importer uses `?v=1`.
+
+### Review (P0) — Fable 5.2, 2026-12-29
+**Accepted.** Read: `yangon/layout.js`, the `set.js` / `world.js` diffs, `same.cjs`, `move.cjs`, `frozen.cjs`, `literals.cjs`. Run by me, one browser, against a server on `claude/map-graybox` (its game files are ed5c0a8's):
+- `same.cjs ONLY=data,look`: 20,229 numbers, 0 over 1 mm; dice equal; 18 spots × 2 with largest difference 0; minimap byte-equal; 0 page errors.
+- A test of my own, because `move.cjs` compares solids, landmarks and people but no mesh: the whole ward shifted by (3, 5), 17 spots, people hidden, frame against frame: mean ≤ 0.021 / 255, no value over 24 anywhere. So every mesh goes with its district, the late `.glb` houses included. With `market:10,school:-6` the market and the school stand whole in their new places (looked at the pictures).
+- Not run by me: the `play` parts, `move.cjs`, the usual checks (the builder's numbers above stand).
+
+**Follow-ups, not in P0**
+1. The four old bugs under "Left as they are" are real bugs on main. 2 and 3 show (you turn the wrong way at the bench in 1-3; Bwa Bwa glances over the lot in 1-1): fix all four when day 1 is put down in its new places (MAP.md §9 step 4), with before / after pictures.
+2. `day1m` (4), `day1b` (1) and `talkcam` fail or flicker the same way on main ed5c0a8: not from this branch. Told to the T26 session.
+3. At the merge: `layout.js` is new (`?v=1`); bump `world.js` and every `yangon/` importer of it up to `yangon.html`, and `sw.js` (add `yangon/layout.js` to its list). `docs/map/export.cjs` on `claude/map-graybox` reads `RECTS` out of `set.js`'s text: point it at `layout.js`.
+
+---
+
+## Part P1: the weight — a budget check, far people, lean geometry, signs on shared pictures
+Base: `claude/map-layout` (P0). Design: `docs/MAP.md` §8 (Burmese) — in short: a ward several times bigger may not cost more per frame or more memory than today's. A test town 9 times the area added 160–300 draw calls and 0.5–1.2 M triangles per frame with nobody in it; and the blind review's numbers say the weight is **people** (about 28,800 triangles and up to 18 draws each; 56 in view gave 1,829 draws / 2.64 M triangles, the whole town is 0.9 M), **memory** (208 MB of geometry, 431 MB heap on a desktop) and **signs** (one texture and one draw each; 554 textured materials). Those numbers are the reviewer's, taken before today's main: **measure first**, and write the real ones down.
+
+Nothing here depends on the size the creator picks. Each item is one commit; after each the game must run and the proofs named there must pass, so a stop at any point leaves working code. Rules: "Rules for both" above. `OLD` for `same.cjs` is a clean copy of this branch at the commit you start from.
+
+1. **`docs/map/budget.cjs`, the budget check.** Frozen clock (`frozen.cjs`). Day 1 at `step=1-4` (the street is fullest), `q=high` and `q=low`, 844×390. Stand on every 8 m of ground the hero can stand on (`W.collide` leaves him there) × the 8 camera turns, default distance. Per frame, after the whole frame is drawn (the post pass too): draw calls, triangles, people and pets in view. Print min / median / p95 / max and the ten worst spots with their turn. Once per run: bytes of geometry (sum of the attribute arrays, shared ones once), textures (count, bytes at w × h × 4 × 1.33), materials with a map, meshes, and `performance.memory` where there is one. It **fails** over p95 800 draws or 1.2 M triangles, or max 1,572 draws or 2.33 M triangles (today's median and p90 by the review; if today's own numbers are already over, say so, and make the limit "not worse than the start commit" until item 2 is in). Counts only; no milliseconds. Record the start commit's table in the Results.
+2. **Far people.** First a table: what one adult, one kid and one pet cost, by part (triangles, draws), with and without the outline.
+   - Beyond 12 m: no outline hull. Beyond 15 m: a simple body, ≤ 4,000 triangles and ≤ 6 draws, the same colours and the same outline against the street (head, hair or hat, top, longyi or shorts, arms, legs; what they carry if it is big). Swap with a margin (in at 15, out at 13) so nobody flickers at the line. The five kids, anybody in a scene, anybody speaking and whoever the talk camera shows are always the full body. Motion stays as it is (the same bones or the same driver); if the simple body cannot take a motion, name it.
+   - Asleep beyond 40 m from the hero: no tick, no screen projection, not drawn; awake again when the hero comes within 36 m. Never more than 60 awake; if more are near, the farthest sleep. People in a scene never sleep. On today's ward few are that far, so prove it from the corners (home door, school tree, the tea shop's kitchen yard) and with a debug-only `?debug&crowd=3` that puts each of the street's own people in three times (for the check only).
+   - For the creator: `docs/map/people-far.jpg`, one sheet, the same three people full | simple at 10, 14, 16, 20 and 30 m at phone size, and two street views before | after. He has said simpler people far off are fine; he still has to see them.
+   - Proof: `budget.cjs` before and after (and with `crowd=3`); `same.cjs play`: the cast and the camera as before at every step (the passers-by may differ once somebody has slept; say from where); `docs/perf/matrix.cjs` passes (nobody on screen with a stale matrix); `first`, `mood`, `crew`, `day1b`.
+3. **Lean geometry.** In `W.bake` and wherever merged geometry is made: an index where it saves, no `uv` on what has no map, colours as normalised bytes, normals as normalised `Int8` if the picture holds. Proof: `same.cjs look` within its limits (mean ≤ 0.02 / 255, nothing over 8); geometry bytes before and after from `budget.cjs`.
+4. **Signs on shared pictures.** Boards, awnings and painted texts (`textTex`, `stripeTex` and the like) go onto a few shared atlas pages (≤ 2048², with a gutter so mip levels do not bleed), one material per page (and its fading twin where furniture fades), merged by page into the 8 m squares like the flat colours. Repeating textures (the planks, the grille) stay as they are. Goal: materials with a map ≤ 60, and the draws that go with it. Proof: at `same.cjs`'s spots mean ≤ 0.3 / 255 against the item-3 commit, and a sheet of six boards at phone size, before | after, in which no letter is softer; `budget.cjs`.
+
+**Not in this part:** far cells and shells of buildings (they come with the districts), fog, any position, new places, anything in `docs/TASKS.md`.
+
+**Done when** `budget.cjs` passes on today's ward with room to spare, the four proofs hold, and the Results say plainly which numbers moved and what was not verified (no real phone: say so).
+
+---
+
+## Part K1: the town kit, a first batch for the creator's eye (new files, one small change in `props.js`)
+Base: `claude/map-layout`. Design: `docs/MAP.md` §12–§13: what makes a Yangon ward look like one is made in Blender by Python, the way day 1's props were (`art/props_day1.py` → `art/props.glb`; read its header and follow its rules: three.js axes, one empty per prop, material names `#rrggbb` / `tint…` / `metal…` / `leaf…`, colours from `docs/PALETTE.md`, turquoise is water only). The creator had day 1's first code-built props redone because they were plain boxes: these must read as the real thing at phone size, in the game's soft pastel look. This batch is a sample: he looks at it before the other thirty are made.
+
+- `art/props_town.py` → `art/town.glb` and `art/src/props_town.blend`; `--preview DIR` as in `props_day1.py`. Share its helpers in the least invasive way; `art/props.glb` must come out unchanged (do not commit a new one).
+- `props.js`: also load `art/town.glb` into the same table, silently absent when the file is not there. No `?v=` bumps.
+- Triangles: small ≤ 150, medium ≤ 600, a landmark ≤ 4,000. `art/town.glb` for this batch ≤ 400 kB.
+- The parts (names are what `props.js` is asked for):
+  1. `laundry_line`: a cord with five or six things drying (longyis, shirts, a towel), `tint` so each line differs; to hang between two balconies or two posts
+  2. `water_tank`: the blue or black roof tank on its steel stand, with its pipe
+  3. `pole_tangle`: a concrete power pole with a transformer, meter boxes and the knot of black cables every Yangon street has
+  4. `generator`: a shop's generator in its steel cage on the pavement, exhaust pipe up
+  5. `water_drums`: three blue plastic drums in a row with a dipper bowl, one lid off, water in it (where you fill up at Thingyan)
+  6. `hand_pump`: a cast-iron hand pump on a concrete apron with a bucket under the spout
+  7. `fritter_stall`: an a-kyaw seller's corner: wok on a charcoal stove, a tray of fritters, a low table, two stools, a faded umbrella
+  8. `tyre_swing` and `pot_row`: an alley garden's things: a tyre on a rope, and a plank shelf of painted tins and pots with plants
+  9. `banyan_shrine` (landmark): an old banyan with hanging roots, a small nat shrine house on the trunk, a water-pot stand in its shade
+  10. `mini_pandal`: another lane's children's pandal: bamboo frame, tarpaulin roof, a drum of water, paper flags; `tint` for three colourways
+- To see them in the game's light: a new page `kit.html` with `yangon/kit.js` (new files; `createWorld` as `yangon/graybox.js` on `claude/map-graybox` does it: read that file with `git show claude/map-graybox:yangon/graybox.js`), a plain yard, the parts in a row with the ordinary kid walking among them, each with its name on a board. Not linked from the game, not in `sw.js`.
+- For the creator: `docs/town/sheet-1.jpg` … from `--preview` (each part from two sides, a 1 m post beside it), and `docs/town/in-game-*.jpg` from `kit.html` at 844×390, the kid beside each part. Look at every picture yourself and redo what reads as boxes.
+- Results: the triangle count of each part, the file size, what you are not sure looks like Yangon (the creator is the judge; nothing here was checked against photographs unless you did so).
+
+**Not in this part:** placing anything in the ward, the other parts of §12, landmarks beyond the banyan.
+
+### Results (P1)
+
+**1. The budget check: `docs/map/budget.cjs`.** 36 spots (the free spot nearest the middle of each 8 m square of the ward) × 8 turns = 288 frames, clock and dice held; it counts and never times. `Q=high,low`, `ARGS='crowd=3'`, `JSON=`/`BASE=` (not worse than a saved run), `SOFT=1` (print only), `FAR=0` (from item 2 on: everybody full and awake). The start commit (e0de803); `q=low` gives the same counts:
+
+| | min | median | p95 | max | limit |
+|---|---|---|---|---|---|
+| draws | 298 | 1,233 | 2,131 | 2,485 | p95 800, max 1,572 |
+| triangles | 304,200 | 1,356,518 | 2,825,033 | 3,094,337 | p95 1.2 M, max 2.33 M |
+| … shadow draws | 123 | 400 | 637 | 689 | |
+| … shadow triangles | 131,797 | 296,435 | 444,618 | 470,170 | |
+| people seen | 1 | 26 | 68 | 77 | |
+
+Geometry 208.0 MB (town 92.4, people 115.6), 411 textures 118.5 MB (town 17.7), 1,226 materials (with a map: town 106, people 463), heap 272 MB. The start commit fails all four limits: today's heaviest frame is 2,485 draws, not the 1,572 the limit was written from (worst: (9, 1) looking 180°).
+
+**2. Far people.** What a person costs, by part (`docs/map/people.cjs table`):
+
+| | full: draws + outline | full: triangles + outline | simple: draws | simple: triangles |
+|---|---|---|---|---|
+| adult | 7 + 3 | 15,080 + 13,736 | 4 | 3,312 |
+| kid | 6 + 2 | 17,272 + 16,088 | 3 | 2,836 |
+| dog | 2 + 1 | 5,514 + 4,240 | 2 | 1,138 |
+| cat | 3 + 1 | 5,886 + 4,732 | 2 | 1,178 |
+
+Hair is the dearest part (4,144 to 8,160, and the same again as outline), then legs and shoes, then arms and hands. The heaviest simple body of the 119 is 3,844 triangles (spiky hair, hoodie). Pets were about 50 meshes each; they are merged at every distance now.
+
+- The simple body is one skinned mesh on the same bones (`chibi.js skin()` → `lite`), so every motion works on it as it is: there is none it cannot take. The shirt's print becomes colours, the skirt keeps its cloth, hat, bun, flower and goggles stay; an old man's glasses go. Sheet: `docs/map/people-far.jpg`.
+- No outline beyond 13 m (back at 12), simple beyond 15 m (back at 13). The distance is the nearer of from you and from the lens, so nobody near the camera is ever simple. Full whatever the distance: you and the gang, whoever talks, and everybody during a story shot or a line. A street caller beyond 12 m does not count as talking (the bubble is not shown there either).
+- Asleep beyond 40 m (back at 36), at most 60 awake, the farthest sleep first. **Differs from the brief:** a sleeper has no pose, projection, matrices or drawing, but the walk's sums and the clock of a one-shot go on, or the day would run differently. Named people, riders and the drum kids never sleep.
+- **With 73 people outdoors at 1-4 the cap of 60 works long before 40 m:** the nearest sleeper seen was 19 m from you. `docs/map/nap.cjs` draws the same frame with and without the sleepers from the home door, the school's padauk and the kitchen yard, eight ways each: 18 of 24 views are the same to the pixel, the worst (kitchen yard, 315°) differs in 690 of 329,160 pixels, sleepers 22 to 32 m off. So a small figure far down the street can be missing. A higher cap ends that: `W.far.cap`.
+
+| `budget.cjs` q=high | start: median / p95 / max | now: median / p95 / max | `crowd=3`, all full and awake | `crowd=3`, now |
+|---|---|---|---|---|
+| draws | 1,233 / 2,131 / 2,485 | 960 / 1,536 / 1,750 | 1,348 / 2,916 / 3,298 | 1,046 / 1,670 / 1,875 |
+| triangles | 1.36 / 2.83 / 3.09 M | 1.06 / 1.72 / 1.96 M | 2.27 / 5.79 / 6.24 M | 1.27 / 2.13 / 2.27 M |
+| people awake, max | 108 | 61 | 225 | 61 |
+
+Three limits still fail after this item (draws p95 and max, triangles p95). The people's geometry goes up, 115.6 → 133.4 MB: the simple bodies are extra. `crowd=3` stands the street's people next to themselves (245 people in all).
+
+Proofs:
+- `same.cjs data`: 20,229 numbers, none apart (run on the first version of this item).
+- `same.cjs play` with sleeping off (`NAP=0`): every run printed the same all the way, gap 0.0000, so the simple bodies change nothing in play.
+- `same.cjs play` as shipped: 13 of 15 runs the same all the way. **1-6 and 1-6:slow FAIL.** The passers-by go apart at frame 582 (slow: 426), because a sleeper is not splashed and does not shake off water, so the shared dice go another way. **The gang then waits differently too** (up to 12.0 m apart for Cho Cho while they roam, together again by frame 1860; slow 2262), which is more than the brief allows. Same steps, same number of frames, camera within 5 mm.
+- `docs/perf/matrix.cjs`, `docs/first`, `docs/crew`: all pass.
+- `docs/mood`: 1 FAIL ("the camera never shows the speaker's back", 1.93 rad); the start commit fails the same check.
+- `docs/day1b`: 23 FAIL. The bot gets stuck in 1-7 after 75 lines. The start commit gets stuck at the same place with the same 20 flow failures; the other 3 are the girl's run stopping there as well (that run was not repeated on the start commit). So **no check has played 1-7 to 1-11 through by `day1b` tonight, before or after**; `same.cjs play` does go through them.
+
+**3. Lean geometry.** New `lean.js` puts the merged pieces together directly: an index is kept where a piece has one, uv only where the material has a map, 16- or 32-bit index as needed. The rounded boxes get their index back (900 → 216 vertices). A person's coat, hair and outline are three lists of triangles over one set of corners.
+
+- **Differs from the brief:** colours are 16 bits a channel, not bytes. Bytes in linear space would miss the .02 mean (reckoned, not built and measured). Normals are Int8 where the material is flat-shaded, 16 bits where it is smooth.
+- **Added:** plain colours of one model are merged as vertex colours too (`lump(…, { colours: true })`: the trishaws, Phoe Kyaw's bike, the bus, the hero houses). The trishaws alone were 68 draws each. People in the same shirt or skirt cloth share its picture.
+- Merging changed which of two faces in one plane is drawn last (a pale line on two roofs, a strip on the home's address board, dots on the bus; all found by `same.cjs look`). A merged mesh now has the turn of its first piece (`renderer.setOpaqueSort` in `world.js`).
+
+| q=high | item 2 | item 3 |
+|---|---|---|
+| geometry | 225.8 MB (town 92.4, people 133.4) | 88.3 MB (town 21.5, people 66.8) |
+| draws, median / p95 / max | 960 / 1,536 / 1,750 | 675 / 1,027 / 1,115 |
+| shadow draws, max | 579 | 309 |
+| triangles, p95 / max | 1.72 / 1.96 M | 1.73 / 1.96 M |
+| textures | 411, 118.5 MB | 272, 96.6 MB |
+| heap | 289.5 MB | 135.8 MB |
+
+Proofs, against the item 2 commit:
+- `same.cjs look`, 36 views: worst mean .0022 / 255 (limit .02): holds. **"Nothing over 8" does not hold in 4 views**: 11 channel values in all, one or two edge pixels a view, the largest 27 (the rim of a trishaw wheel or a hat's edge on the other side of a rounding). The other 32 have none.
+- `same.cjs data` and `play`: all 15 runs the same all the way, gap 0.0000.
+- `docs/perf/matrix.cjs`, `docs/first`, `docs/crew`: all pass. `mood` and `day1b` were not run again on this item.
+
+**4. Signs on shared pages.** New `atlas.js`; `world.js bake()` moves every still picture that does not tile onto one 2048² page (16 px border, places on multiples of 16, a building's boards kept together), one material a page and one more for each see-through building. Pictures that tile stay pictures of their own, but how often they repeat is in the uv now, so one material does for every size of a grille. The same stripes are drawn once.
+
+| q=high (q=low counts the same) | item 3 | item 4 | limit |
+|---|---|---|---|
+| town materials with a map | 106 | **79** | goal 60: **missed** |
+| draws, median / p95 / max | 675 / 1,027 / 1,115 | 672 / **1,022** / 1,115 | p95 800: **fails** · max 1,572: holds |
+| triangles, p95 / max | 1.73 / 1.96 M | **1.73** / 1.96 M | p95 1.2 M: **fails** · max 2.33 M: holds |
+| town textures | 17.7 MB | **30.6 MB** (the page is 22 MB with its mip levels) | |
+| `crowd=3`: draws p95 / max, triangles p95 / max | | 1,166 / 1,247, 2.14 / 2.27 M | both p95 fail |
+
+This item brings order, not speed: the draws hardly move and texture memory goes up. The 79 left are mostly one page material and one grille for each see-through building, their near-fading twins, the six night shutters, and things that move.
+
+Proofs, against the item 3 commit:
+- `same.cjs look`, 36 views: worst mean .13 / 255 (limit .3): holds. (The script prints FAIL: it still holds to item 3's .02 and 8. The largest single difference is 84.)
+- `docs/map/signs.cjs` and `docs/map/signs.jpg`: six boards at 5 m within 1/255 of before, sharpness ratio 1.000. At 12 m the ratio is .997 to 1.003. No letter softer.
+- `same.cjs data` and `play`: all 15 runs the same all the way, gap 0.0000.
+- `matrix`, `first`, `crew`: all pass. `mood`: only the failure the start commit has too. `war`, `cast`, `camlab`, `index` load without errors; `motion` has the same 404 as before.
+- `docs/day1b`: the 23 failures of item 2 **and a new one, in the boy's run, twice out of two**: in 1-4 Auntie Sein's first line from the balcony has her head at y .83 (the check allows .80). Played to that line alone, the director takes its other framing now and then in every build: start commit 2 of 12, item 3 1 of 8, item 4 1 of 8, her head inside the frame each time. So the choice was never steady, but **her head outside the .80 was seen only on the new build, and the cause is not found**.
+
+**Where it stands.** From the start commit to here: draws p95 2,131 → 1,022 and max 2,485 → 1,115, triangles p95 2.83 → 1.73 M and max 3.09 → 1.96 M, geometry 208 → 88 MB, heap 272 → 136 MB. **`budget.cjs` does not pass: both p95 limits fail**, so "done when it passes with room to spare" is not met. What fills the heaviest frame, (−7, 24) looking 315°, 1,115 draws: the town about 390 and its shadows about 155; the passers-by about 325 (90 merged bodies, about 160 small flat things and faces with a picture or see-through, about 75 outlines). About 630,000 of its triangles are passers-by near enough to be full, with their outlines. Next to try: the loose pieces people carry and wear, a coarser full body between 8 and 15 m, and the far cells of the next part.
+
+**Not verified:** no real phone (counts only, nothing timed). The glb hero (`art/private` is not in this worktree). The new bodies at night beyond what `matrix.cjs` covers. 1-7 to 1-11 by `day1b`, whose bot gets stuck in 1-7 on the start commit too.
+
+**At the merge:** `lean.js` and `atlas.js` are new files for `sw.js`; `?v=` and `VERSION` are not bumped.
+
+### Review (P1) — Fable 5.2, 2026-12-29
+Read: the Results, both sheets, the whole diff (`lean.js`, `atlas.js`, `chibi.js`, `world.js`, `critters.js`, `life.js`, `main.js`, `talk.js`). Nothing run by me except the start commit's p90 from the builder's saved frames.
+
+**Verdict: the four items are accepted as built; P1 is not done.** The work is good and honestly reported: draws p95 2,131 → 1,022, geometry 208 → 88 MB, heap 272 → 136 MB, and nothing in `data`. Not to be merged before P1b below.
+
+1. **The limits were written from wrong numbers** (the blind review's "today's median" was 800 draws / 1.2 M triangles; measured on the start commit it is 1,233 / 1.36 M, p90 2,042 / 2.71 M). The rule stays (p95 no more than today's median, the heaviest frame no more than today's p90); with the measured numbers that is **p95 ≤ 1,233 draws and 1.36 M triangles, max ≤ 2,042 and 2.71 M**. Against it only one fails now: triangles p95, 1.73 M. The review's 800 / 1.2 M stays the goal for the finished ward, where the far cells give the room.
+2. **Bug (read in the code, not run): the gang can sleep.** `nap()` spares `c.star` only; the five have `c.full`, not `c.star` (`main.js` 199). Beyond the sixtieth nearest, or 40 m off, one of the gang is taken off the scene. This may be part of what 1-6 shows.
+3. **The cap hides people who are in the picture** (a sleeper 19 m off). Off-screen people cost nothing already, so the cap only ever removes somebody visible; on today's ward it should never bite.
+4. **Auntie Sein's head at .83** came in with item 3 or item 4 (`day1b` was not run on item 3). Not acceptable unexplained.
+5. **`day1b` stuck in 1-7 on the start commit**: P0's results had `day1b` at 1 failure, as on main. One of the two runs is wrong, or the machine was loaded (two builders ran at once). To settle first, on a quiet machine.
+6. `sleep()` empties `c.g.children` while somebody sleeps. It works, but anything that removes a limb from a sleeper is lost on waking; keep it, with one line in the comment saying so.
+7. The colours at 16 bits, the custom opaque order and the merged vehicles are fine as reasoned. 4 views with 11 edge values over 8: accepted.
+8. The sheets: at 14 m and beyond I cannot tell the simple body from the full one; at 10 m I can (the print, the glasses). The signs are the same to the eye. Both go to the creator.
+
+## Part P1b: what P1 left (the same branch, `claude/map-perf`)
+One builder, one headless browser at a time, `nice -n 15`, nobody else is building tonight. One commit an item, the game runs after each. Counts, never milliseconds.
+
+0. **Settle `day1b` first, on a quiet machine:** main (`ed5c0a8`), the start commit (`e0de803`) and this branch's head, the boy's run. If the start commit sticks in 1-7 where main does not, that is P0's: find it and fix it here, and say what it was. If all three stick, say what the bot waits for.
+1. **The gang never sleeps**, nor anybody `farOf` calls full (talking, `W.talkWith`). `docs/map/nap.cjs` gets the proof: with `W.far.cap = 5` the five are awake and drawn wherever they are, at 1-4 and while they roam in 1-6.
+2. **Auntie Sein's first balcony line.** Find which item brought the .83 (run `day1b` to that line on the item 3 commit) and why: the director's line of sight (`talk.js clear()`), `bodyBox`, or what a ray meets in the merged town (pages, tiles, the see-through buildings' materials, bounding boxes of welded pieces). Fix the cause. Proof: that line 12 times on the start commit and 12 times here: the same framings in about the same share, her head never over .80.
+3. **The cap is a net, not a tool.** `cap: 90` (73 are outdoors today), so on today's ward nobody in the picture is ever missing; sleeping beyond 40 m stays. Then `same.cjs play` again: the cast and the gang must be the same at every step, 1-6 too; only passers-by may differ. If 1-6 still goes apart because a sleeper is not splashed, let the drops test sleepers by the old rule (on screen, `seen(c)`): a projection for a few people while water flies is nothing.
+4. **Triangles: full people are too dear for what a phone shows** (15,080 + 13,736 for an adult).
+   - The outline hull of a full body is made of the coarse parts (`coarse()`), not the full ones, for everybody but the hero, the gang and whoever talks or is in a story shot. Sheet for the creator and me: three people at 2.5, 4, 6 and 9 m, before | after, at phone size. If an edge shows facets at 2.5 or 4 m, keep the fine hull inside 5 m and say so.
+   - The simple body from 12 m (back at 10.5), the outline gone at the same step. Add 12 m to `people-far.jpg` (full | simple).
+   - Hair: try the full hair at 48 × 32 (cover, spiky) and 36 × 24. Keep it only if the sheet at 2.5 m shows no difference to the eye.
+5. **Draws, for the room the bigger town needs:** every blob shadow of people and pets in one instanced mesh; the simple body's face as colours in the simple mesh (two dark eyes) if the 16 m and 20 m cells of the sheet hold, else leave the face.
+6. `same.cjs`: `LOOK=mean,max` sets the limits of a run, so a pass prints PASS.
+
+**Done when** `budget.cjs` holds p95 ≤ 1,233 draws and ≤ 1.36 M triangles, max ≤ 2,042 and ≤ 2.71 M (put these in `LIMIT`, with the rule in a comment), and prints how far the review's 800 / 1.2 M still is; `same.cjs data` and `play` hold as item 3 says; `matrix`, `first`, `crew`, `mood` (only the failure the start has) and `day1b` (only what item 0 found on main) pass; Results (P1b) at the end of this file say what moved, what differs from this brief and what was not verified.
+
+**Not in this part:** far cells, any position, new places, `docs/TASKS.md`, `?v=` and `sw.js` (bumped at the merge).
+
+### Results (P1b)
+
+**`budget.cjs` passes.** (288 frames at step 1-4; `q=low` counts the same as `q=high`.)
+
+| | start (e0de803): median / p95 / max | P1 (3b9a91b) | P1b | limit |
+|---|---|---|---|---|
+| draws | 1,233 / 2,131 / 2,485 | 672 / 1,022 / 1,115 | **625 / 957 / 1,067** | p95 1,233 · max 2,042 |
+| triangles | 1.36 / 2.83 / 3.09 M | 1.06 / 1.73 / 1.96 M | **0.92 / 1.34 / 1.47 M** | p95 1.36 M · max 2.71 M |
+| `crowd=3`, draws | 1,348 / 2,916 / 3,298 (all full and awake) | – / 1,166 / 1,247 | 749 / 1,276 / 1,403 | – |
+| `crowd=3`, triangles | 2.27 / 5.79 / 6.24 M (all full and awake) | – / 2.14 / 2.27 M | 1.09 / 1.81 / 2.00 M | – |
+| geometry | 208 MB | 88 MB | 94 MB | |
+| heap | 272 MB | 136 MB | 144 MB | |
+
+- Triangles p95 is 1,339,478 against 1,360,000: **1.5 % of room, no more.** The review's goal (800 draws, 1.2 M) is still 157 draws and 139,478 triangles away; the script prints that.
+- `crowd=3` draws are higher than in P1 because 90 may be awake now, not 60.
+
+**0. `day1b` in 1-7: neither P0 nor the game; the bot's patience.** Drawn with the graphics card, main, the start commit and P1's head all play the boy's day to the end. On the software renderer (2 frames a second here) main and the start commit both stick at the same place: Ko Zaw is still carrying the ladder to the next pole, `zone.next()` rightly has nothing to do, and the bot gave up after 40 polls, about 9 s of our time but 4 s of the game's. It now gives up only when 12 s of the game's own clock have passed as well. `ANGLE=metal` runs the check on the graphics card. Not run again: the whole day on the software renderer with the new bot.
+
+**1. The gang could not sleep.** The review read `c.full` but not `c.star`; the five are in `PEOPLE` too, so they had both. The new `nap.cjs gang` finds none of the five asleep on P1's head either. The gap was the other half: somebody you talk to could sleep. Now `whole()` (you, the five, who talks, who is talked to) is the one rule for "always full" and "never asleep". Proof with `cap = 5`: corner to corner at 1-4 (one of the five up to 63 m off, 86 others asleep) and all 2,481 frames of 1-6: always awake, and drawn whenever on screen.
+
+**2. Auntie Sein at .83 did not come in with P1.** The first `day1b` run on the start commit has her at .83 as well, and Phoe Kyaw at .83 in 1-10 (main: Phoe Kyaw .82, the one failure it has always had). The cause is in the director: at day1b's 800 × 520 the balcony shot shows her head 42 or 43 pixels high and the least allowed is 44, so that shot costs 8 points and some 140 other frames compete, close together; which wins hangs on how she breathes. The director let a head's middle go up to .85, the check allows .80. `talk.js` now holds the head itself to .79, as its own comment promised.
+   - Her line 12 times on a frozen clock, 12 different phases: start, P1's head and now choose **the same frame in all 12** (the balcony shot 3 times, the close one 9), her head at .22 or .74.
+   - 12 times more in real time, played from the prologue: start 8 × balcony shot, 4 × close; here 11 and 1. The same two framings, her head at .74 at most. The shares differ; with the frozen runs equal one for one I read that as chance, which 12 runs cannot prove.
+   - .83 never came up in these 60 runs, on any build. That it is gone rests on the rule itself and on `day1b` below (both runs: no head outside).
+
+**3. The cap is 90.** Up to 83 are awake, so it never bites. `nap.cjs look`: from all three corners, 24 views, **0 pixels** differ with and without the sleepers (P1: 6 of 24 views, up to 690). `same.cjs play` against the start commit (with this `talk.js` rule put into it, so the camera is compared too): `data` 20,229 numbers, none apart; 14 of 15 runs the same all the way, gap 0.0000. **1-6 still prints FAIL**, and it is what the brief allows: the crowd (up to 3.6 m) and the pets (1.9 m) go apart from frame 1998; the cast, the gang, the camera and the steps are the same throughout. With the cap alone 1-6 went apart at frame 1416, so water now meets a sleeper who is on screen; that moved it to 1998, it did not end it. What still turns the dice there was not found.
+
+**4. Triangles.** An adult near by was 15,080 + 13,736 outline, now 11,804 + 3,190; a kid 17,272 + 16,088, now 11,300 + 2,874.
+   - The coarse outline shows corners at 2.5 and 4 m (round the hands), so the fine one stays **within 5 m of the lens**. At 6 and 9 m I see no difference but the thin line round goggles, which goes. Sheet: `docs/map/people-near.jpg`.
+   - Simple body from 12 m, back at 10.5, the outline gone at the same step. In the 12 m cell of `docs/map/people-far.jpg` the missing outline and the goggles' missing red rims can be found if you look for them.
+   - Hair at 48 × 32 and 36 × 24 **failed at 2.5 m** (steps in the hairline, other spikes), so nobody has it near by. It is used from 5 m on, with the coarse outline. The painted face's patch has half the steps there too (not in the brief). Without these two p95 was 1.41 M and failed.
+
+**5. Draws.** All soft shadows are one instanced draw (`scene.onBeforeRender` in `world.js` copies place, size and opacity from each blob). The face as colours does not hold up at 12 m, so it starts at 16 m (back at 14.5), and has the thanaka as well as two eyes. Against the commit before, `same.cjs look`: 36 views, worst mean .0033 / 255, largest single difference 8.
+
+**6. `same.cjs`: `LOOK=mean,max`.**
+
+**Checks on the last commit that touches the game**, on the graphics card: `matrix`, `first`, `crew`, `mood` and `day1b` with all its parts (boy, girl, lists, branches, steps, phone): ALL PASS, also the two failures known from the start (the speaker's back in `mood`, the head outside in `day1b`). `first` and `crew` failed once each first, on dropped connections (python's `http.server` keeps five callers waiting, `first` opens three pages at once); both passed with a longer queue. `war`, `cast`, `camlab`, `character-lab`, `index` load without errors; `motion` has the 404 it had before.
+
+**Differs from the brief:** the fine outline inside 5 m, the lighter hair only beyond 5 m, the face as colours only beyond 16 m (all three as the sheets decided); the face patch; one commit more (water and sleepers).
+
+**Seen on the way, not touched:** in `hairGeo()` a `//` comment swallows two `deleteAttribute` calls, so the hair keeps a seam in its normals. It is older than T27, and mending it changes the look of everybody's hair a little.
+
+**Not verified:** no real phone, nothing timed. What a story shot costs: everybody is the full body with the fine outline there, and `budget.cjs` only measures roaming. The glb hero (`art/private` is not in this worktree). Pictures at night: only `matrix.cjs` goes there. The creator has not seen the sheets.
+
+### Review (P1b)
+
+**Accepted. P1 (with P1b) is done as built.** Not merged: that waits for the creator's OK, and the ward's size is still his to choose.
+
+Checked by me: the Results above, the whole diff `3b9a91b..13015d5`, both sheets (`people-near.jpg`, `people-far.jpg`). Run by me, once each: `budget.cjs` with `Q=high` (957 / 1,067 draws, 1,339,478 / 1,474,007 triangles: the Results' numbers to the digit, ALL PASS) and `nap.cjs gang` (both parts pass). Everything else is the builder's run, not repeated.
+
+1. **My P1 review was wrong about the gang.** The five are in `PEOPLE`, so they had `c.star` and could not sleep; I read `c.full` and missed that. The builder checked instead of believing me, found the real gap (somebody you talk to) and closed both with one rule, `whole()`. Good.
+2. **The budget holds with 1.5 % of room on triangles.** That is a pass today and no room for tomorrow: every district that comes in has to bring its own saving, and `budget.cjs` must be run on each one. The goal for the finished ward (800 draws, 1.2 M) is 157 draws and 139,478 triangles off. Where I would look first, to be measured, not assumed:
+   - the shadow pass is 290 draws and 437,430 triangles at p95, a third of the frame. Who is in it? If people cast from their full body, let everybody who is not `whole()` cast from the simple one;
+   - a passer-by between 5 and 12 m is still 11,804 + 3,190, and that ring is where most of them are;
+   - story shots put everybody in the full body with the fine outline and nothing counts them: add a part to `budget.cjs` that counts the day's shots (one frame per line is enough).
+3. **The `talk.js` rule changes the talk camera everywhere, not only for Auntie Sein.** A head between .79 and .85 now loses its frame on every line of the day. `same.cjs play` gave OLD the same rule, so nobody has counted how many lines are framed differently from main. `mood` and `day1b` pass, and the rule only does what the check always asked, so it stays; when day 1 is re-staged (MAP.md §9 step 4) list the lines whose frame differs from main, with pictures of the largest changes for the creator.
+4. **`same.cjs play` still prints FAIL on 1-6 for a state this review accepts** (passers-by up to 3.6 m and pets 1.9 m apart from frame 1998, the cast, the gang, the camera and the steps the same). Teach the script the rule: the named people, the camera and the steps must be equal; passers-by and pets are reported, not failed. What still turns the dice there is not known; find it when 1-6 is re-staged, not before.
+5. **`hairGeo()`: the `//` that swallows two `deleteAttribute` calls** is the trap CLAUDE.md names. Older than T27 and it changes everybody's hair a little, so it is its own small change with a before/after sheet for the creator, not part of this branch.
+6. Small things, fine as they are: the soft shadows stop at 512 (`crowd=3` has about 360 people, so far away); `sleep()` and what hangs on a sleeper has its warning in the comment; the `day1b` bot waits on the game's clock, which is right on any machine; `ANGLE=metal` belongs in CLAUDE.md's "Running it locally" at the merge.
+7. Sheets: at 2.5 and 4 m before and after are the same to my eye, at 6 and 9 m too at this size. At 12 m the simple body can be told from the full one by the goggles' rims if you look for it; from 14 m I cannot tell them apart. The creator has not seen them.
+
+**Still not verified by anybody:** a real phone (nothing here is timed), the glb hero, the cost of story shots, night beyond `matrix.cjs`, the whole day on the software renderer with the new bot.
+
+**At the merge** (as before): bump the `?v=` chain and `sw.js`, add `lean.js`, `atlas.js` and `yangon/layout.js` to the `sw.js` list, correct the limits in `docs/MAP.md` §8 to the measured ones (p95 1,233 / 1.36 M, max 2,042 / 2.71 M; 800 / 1.2 M as the goal).
+
+**Next** is MAP.md §9 step 4 (day 1 re-staged on the larger ward), which needs the creator's choice of size first. Nothing is being built until then.

@@ -5,13 +5,13 @@
 // opacity 1 or opaque below it (§5). Materials see-through by nature (their source was) are left out.
 //   NODE_PATH=$(npm root -g) PORT=8852 node docs/perf/matrix.cjs
 const { chromium } = require('playwright');
-const PORT = process.env.PORT || 8852, PLAN = [['1-8', 'talk', 4], ['1-4', [4.0, 21.6], 3], ['1-4', [6.0, 16.5], 3], ['1-4', [10.4, 33.0], 3], ['1-4', [1.5, 6], 3], ['1-11', 'night', 4]];
+const PORT = process.env.PORT || 8852, PLAN = [['1-8', 'talk', 4], ['1-4', 'shed1', 3], ['1-4', 'lane1', 3], ['1-4', 'tea', 3], ['1-4', 'kerb', 3], ['1-11', 'night', 4]];
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=metal'] }), errs = []; let p = null, step = null, fail = 0, k = 0;
   const P = require('../day1m/play.cjs')({ b, URL: `http://127.0.0.1:${PORT}/yangon.html`, errs, log: () => {}, ok: () => {} });
   for (const [st, at, n] of PLAN) {
     if (st !== step) { step = st; if (p) await p.close(); p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-      if (at === 'talk') { await p.close(); p = await P.open('new&day=1&step=1-8', { viewport: { width: 1280, height: 800 }, fast: false }); await p.evaluate(() => { zone.hero.g.position.set(13.6, 0, 7.5); zone.crew.snap?.(); zone.W.snapCam?.(); }); }
+      if (at === 'talk') { await p.close(); p = await P.open('new&day=1&step=1-8', { viewport: { width: 1280, height: 800 }, fast: false }); await p.evaluate(() => { zone.hero.g.position.set(zone.at.grocer[0], 0, zone.at.grocer[1]); zone.crew.snap?.(); zone.W.snapCam?.(); }); }
       else { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 160)));
         await p.goto(`http://127.0.0.1:${PORT}/yangon.html?new&day=1&step=${st}&q=high&debug`); await p.waitForFunction(() => window.zone?.W, null, { timeout: 120000 }); await p.waitForTimeout(6000); }
       await p.evaluate(() => {
@@ -32,10 +32,10 @@ const PORT = process.env.PORT || 8852, PLAN = [['1-8', 'talk', 4], ['1-4', [4.0,
         console.log(`${ok ? 'ok  ' : 'FAIL'} ${String(k).padStart(2)} ${st} a line up${r.talk ? ' (talking)' : ''} · ${r.n} visible objects, ${r.bodies} bodies on, worst ${r.worst.toExponential(1)}${r.worst >= 1e-4 ? ' at ' + r.at : ''} · ${r.mats} fading materials, ${r.fading} below 1${r.nbad ? ' · WRONG ' + r.nbad + ': ' + r.bad.join('; ') : ''}`); }
       if (got < n) { fail++; console.log(`FAIL 1-8: only ${got} lines came`); } continue; }
     for (let i = 0; i < n; i++) {
-      if (i === 0 && Array.isArray(at)) await p.evaluate(([x, z]) => { const W = zone.W; W.player.g.position.set(x, W.ground(x, z), z); W.snapCam(); }, at);
-      await p.waitForTimeout(i === 0 && Array.isArray(at) ? 200 : 700); await p.evaluate(() => window.__ask = true); await p.waitForFunction(() => !window.__ask);
+      if (i === 0 && at !== 'night') await p.evaluate(k => { const [x, z] = zone.at[k], W = zone.W; W.player.g.position.set(x, W.ground(x, z), z); W.snapCam(); }, at);
+      await p.waitForTimeout(i === 0 && at !== 'night' ? 200 : 700); await p.evaluate(() => window.__ask = true); await p.waitForFunction(() => !window.__ask);
       const r = await p.evaluate(() => window.__mx.at(-1)), ok = r.worst < 1e-4 && !r.nbad; if (!ok) fail++; k++;
-      console.log(`${ok ? 'ok  ' : 'FAIL'} ${String(k).padStart(2)} ${st} ${Array.isArray(at) ? at.join(',') : at} · ${r.n} visible objects, ${r.bodies} bodies on, worst ${r.worst.toExponential(1)}${r.worst >= 1e-4 ? ' at ' + r.at : ''} · ${r.mats} fading materials, ${r.fading} below 1${r.nbad ? ' · WRONG ' + r.nbad + ': ' + r.bad.join('; ') : ''}`);
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${String(k).padStart(2)} ${st} ${at} · ${r.n} visible objects, ${r.bodies} bodies on, worst ${r.worst.toExponential(1)}${r.worst >= 1e-4 ? ' at ' + r.at : ''} · ${r.mats} fading materials, ${r.fading} below 1${r.nbad ? ' · WRONG ' + r.nbad + ': ' + r.bad.join('; ') : ''}`);
     }
   }
   console.log(errs.length ? 'page errors: ' + errs.slice(0, 3).join(' | ') : 'no page errors'); console.log(fail ? `${fail} FAILED` : 'ALL PASS'); await b.close();

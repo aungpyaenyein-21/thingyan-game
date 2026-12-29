@@ -38,7 +38,7 @@ A three.js (0.170, CDN importmap, **no build step**) game about kids at the Thin
   | `?tune` | lil-gui tuning panel |
 
 - Checks are Playwright scripts at `docs/<task>/check.cjs`. Run them as `NODE_PATH=$(npm root -g) node docs/day1b/check.cjs`, with the server on the port the script expects. Most read `PORT` or `BASE` from the environment.
-- They were written for a GPU-less cloud container, so they launch Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader` and `?dt=.2`. On a Mac those flags still work, only slower than needed; you can drop them locally.
+- They were written for a GPU-less cloud container, so they launch Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader` and `?dt=.2`. On a Mac those flags still work, only slower than needed; you can drop them locally. `day1b`, `day1m`, `talkcam` and `t26/a` take `ANGLE=metal` to run on the Mac's graphics card; the checks under `docs/map/`, `perf`, `first` and `crew` always do.
 - Some scripts write screenshots into `docs/<task>/*.jpg`. Restore those with `git checkout` if a run was only a test.
 - The core regression checks are `docs/day1b/check.cjs` and `docs/mood/check.cjs`. The glb checks `docs/glb/check.cjs` and `docs/glb/local.cjs` skip themselves without `art/private/hero-rig.glb`.
 

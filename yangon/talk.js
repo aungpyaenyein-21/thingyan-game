@@ -12,7 +12,7 @@
 // the nearest cast member. Your own lines frame you. The scene's side of the line of action is picked at its first shot and kept.
 // A wide too spread out for wideMax is an ots instead (camera.js). The mouth flaps while the line types, and at least .6 s.
 // zone.fast: cuts, no glide, no gestures, turns at once.
-import { TALK } from '../camera.js?v=7';
+import { TALK } from '../camera.js?v=8';
 
 const TURNS = ['idle', 'shoulder', 'handsback', 'munch']; // loops a body may turn in (not sitting, peeking, walking, on a bike)
 const LISTEN = ['idle', 'sit']; // loops the chat 'listen' layer suits (it folds the arms of a standing one)
@@ -126,7 +126,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     return null;
   }
   const tb = new THREE.Box3(), bodyBox = c => { const b = c.ch.body, a = b.matrixWorldAutoUpdate; b.matrixWorldAutoUpdate = true; c.g.updateMatrixWorld(true); b.matrixWorldAutoUpdate = a; const x = new THREE.Box3();
-    c.g.traverseVisible(o => { if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); x.union(tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } }); return x; }; /* (meshes only: an emote or a bubble over a head is no wall) */
+    const all = o => { if (o.visible || o.userData.far0) { if (o.isMesh && o.geometry && !o.userData.lite) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); x.union(tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } for (const k of o.children) all(k); } }; all(c.g); return x; }; /* (T27 P1: as if everybody were the full body, however far off: far0 = hidden only by the distance) */ /* (meshes only: an emote or a bubble over a head is no wall) */
   const bodiesOf = S => W.chars.filter(c => c !== S && here(c) && c.ch.body.visible !== false).map(c => [bodyBox(c), c]); // T23b A2: everyone else as the box round all of him — hat brims, a basket, an arm out (balls missed an adult's chest and a wide hat)
   // T23b A2: the speaker's face = 9 points over the face part of the head's box (hat and hair included) as the camera sees it; behind something drawn (a prop, a wall, another
   // character) the centre costs 10, each other point 3. A head under MIN px tall (short side ≥ 600: 56 px, else 44) costs 8+; another head nearer than the
@@ -159,6 +159,7 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
     tc.fov = W.cam.fov; tc.aspect = W.cam.aspect; tc.near = .1; tc.far = 100; tc.updateProjectionMatrix(); tc.position.copy(pos); tc.lookAt(o.target ?? r.target); tc.updateMatrixWorld(true);
     const F = S ? faceOf(S, hs) : null, fc = F ? fcv.copy(hs).add(F.off) : hs, by = boxY();
     const out = outside(pv.copy(fc).project(tc), by); if (out > 0) v += 30 + out; /* a frame without the speaker's head never beats one with it */
+    if (Math.abs(pv.copy(hs).project(tc).y) > .79) v += 30; /* T27 P1b: and the head itself in the middle 80 % (docs/day1b): the free part above goes up to .85, so a frame with Auntie Sein's head at .83 won whenever the balcony shot missed the smallest head by a pixel or two */
     if (F) for (const sy of [1, -1]) if (outside(pv.copy(fc).addScaledVector(UP, sy * F.h * .4).project(tc), by) > 0) v += 4; /* the top of the head or the chin cut off / under the box */
     if (v >= cap) return v;
     if (F) v += faceCost(pos, hs, F, tc, cap - v).v; else if (strictBlock(pos, hs)) v += 10; if (v >= cap) return v;

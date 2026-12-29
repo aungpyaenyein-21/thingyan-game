@@ -1,8 +1,8 @@
 // yangon/rooms.js — the interiors you can walk into: tea shop, clothes shop (a tailor's), barber off the main street, and home
 // on the lane (T5). Each is a cut-away room built far off the island (only two walls, so the camera sees in), switched in with
 // world.setRoom(). People and what you do inside live in main.js; this is the set and where things are.
-import { PAL } from '../world.js?v=37';
-import { has, parts, place } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
+import { PAL } from '../world.js?v=38';
+import { has, parts, place } from '../props.js?v=2'; // the Blender props (docs/PROPS.md)
 import { icon, TEA_MENU } from './icons.js?v=1';
 
 export function buildRooms(W) {

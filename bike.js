@@ -1,6 +1,7 @@
 // bike.js — ဖိုးကျော့် စက်ဘီး (T4): yangon/life.js ရဲ့ bikeFrame ပုံစံ + နောက် rack (item ၁ ခု ဒါမှမဟုတ် ကလေး ၁ ယောက်)
 // plain THREE — W helper မလို (life.js က ဒီဖိုင်ကို ပြောင်းသုံးတာ T2/T3)။ Bike faces +x locally, like life.js.
 import * as THREE from 'three';
+import { lump } from './world.js?v=38';
 
 const MATS = {};
 const mat = c => MATS[c] ??= new THREE.MeshLambertMaterial({ color: c });
@@ -44,7 +45,7 @@ let glbP = null;
 function loadBikeGlb() {
   return glbP ??= import('three/addons/loaders/GLTFLoader.js')
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL('art/bike.glb', import.meta.url).href))
-    .then(gl => gl.scene, e => { console.warn('bike.glb not loaded; code-built bike', e?.message || e); return null; });
+    .then(gl => lump(gl.scene, o => /^wheel_|^crankset/.test(o.name), { colours: true }), e => { console.warn('bike.glb not loaded; code-built bike', e?.message || e); return null; });
 }
 
 // a rider on the saddle (pedalling) or a passenger on the rack (feet still), facing the bike's +x — life.js rideOn()

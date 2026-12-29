@@ -6,9 +6,10 @@
 // At the stand she stays: dried fish from the vegetable seller, put it down, step out of the circle and keep still (❤️ × 5); she
 // comes down, eats, shakes herself over Cho Cho and follows you to U Ba Tin. Then the amplifier, carried with Phoe Kyaw (pair.js).
 // Nothing is saved mid-mission (a reload starts 1-5 again). createM2(deps) → { mission, cleanup, stage(home), shots, spot, debug }
-import { CAT_COATS } from '../critters.js?v=20';
+import { CAT_COATS } from '../critters.js?v=21';
 import { pair } from './pair.js?v=1';
-import { hang } from '../props.js?v=1'; // the Blender props (docs/PROPS.md)
+import { hang } from '../props.js?v=2'; // the Blender props (docs/PROPS.md)
+import { M2 } from './layout.js?v=1'; // T27 P0: every place in the ward
 
 const GOAL = { find: 'ရွှေဝါကို ရှာ — ခြေရာ 🐾 လိုက်', slow: 'ဖြည်းဖြည်း — မပြေးနဲ့ 🐾', fish: 'ငါးခြောက် — ဈေးသည်ဆီ', put: 'ငါးခြောက် ချပြီး ငြိမ်ငြိမ် စောင့်',
   wait: 'စက်ဝိုင်း အပြင်မှာ ငြိမ်ငြိမ် ရပ်', home: 'ရွှေဝါကို ဦးဘတင်ဆီ ခေါ်သွား', amp: 'အသံချဲ့စက် — ဖိုးကျော်နဲ့ မ', carry: 'ကွက်လပ်ဆီ သယ်' };
@@ -26,16 +27,14 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
   const PERCH = [
     { at: V(C0.x, C0.z - .2, 1.2), base: V(C0.x + 1.15, C0.z - .2), ry: .6 },
     { at: B.at(0, .47, .25), base: flat(B.at(0, 0, 1.2)), ry: Math.PI / 2 },
-    { at: V(8.0, -.6, 1.62), base: V(6.95, .4), ry: -2.3, mid: V(7.55, -.05, .58) },
+    { at: V(L.POTS.x, L.POTS.z, 1.62), base: V(...M2.stand), ry: -2.3, mid: V(...M2.hop, .58) },
     // T26 A3, normal: scared, she runs off to one of these first (at most twice), then on to where she was going
     { at: V(L.STOP.x - .1, L.STOP.z - .1, 2.3), base: V(L.STOP.x - .1, L.STOP.z - 1.2), ry: Math.PI, detour: true }, // 3: the bus shelter's roof, over the lot
     { at: V(L.BENCH.at.x, L.BENCH.at.z + .25, .54), base: V(L.BENCH.at.x, L.BENCH.at.z + 1.2), ry: 0, detour: true }, // 4: the bench by the hero's door
   ];
-  const b = i => PERCH[i].base, WAY = { // on the ground, ≥ .5 m from the cart, the bike, the poles (docs/t26 grid of W.collide)
-    '0>1': [V(-3.9, 2.4)], '1>2': [V(-4.6, -.6), V(-4.2, -2.6), V(6.4, -2.6)], '0>3': [], '1>4': [V(-4.6, -.6), V(-4.2, -2.6), V(5.0, -3.0)], '1>3': [V(-3.9, 2.4)],
-    '3>4': [V(3.0, -2.9)], '3>1': [V(-3.9, 2.4)], '3>2': [], '4>1': [V(5.0, -3.0), V(-4.2, -2.6), V(-4.6, -.6)], '4>2': [V(6.4, -2.6)], '4>3': [V(3.0, -2.9)] };
-  const route = (i, j) => [b(i), ...WAY[`${i}>${j}`], b(j)];
-  const TRAIL0 = [V(-5.6, -.6), V(-5.0, .8), V(-4.0, 2.5), PERCH[0].base]; // this morning: from U Ba Tin's door to the car
+  const b = i => PERCH[i].base;
+  const route = (i, j) => [b(i), ...M2.way[`${i}>${j}`].map(p => V(...p)), b(j)];
+  const TRAIL0 = [...M2.trail.map(p => V(...p)), PERCH[0].base]; // this morning: from U Ba Tin's door to the car
   const UNCLE = V(L.UNCLE.x + .95, L.UNCLE.z), AMP = V(L.AMP.at.x + .8, L.AMP.at.z), LOT = V(L.STAGE.x - .4, L.STAGE.z - 2.3), CUSHION = V(L.UNCLE.x - .3, L.UNCLE.z - .3); // press points on the ground · her cushion by his feet
   cyl(.22, .24, .07, '#c8553d', CUSHION.x, .02, CUSHION.z, 12); // 「အသံချဲ့စက် ဘေးမှာ ဗလာ ကြောင်ခုံ」
 

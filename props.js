@@ -7,7 +7,7 @@
 //   place(W, name, x, y, z, opt)     a still one: ordinary town meshes in flat colours, so world.js bake() merges it into the town
 // opt: s scale · tint: '#…' for its "tint…" materials, or { bucket: '#…' } by name · place(), hang(): ry rx rz · place(): near (fades by the lens, W.nearM) · parent · cast
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { weld } from './lean.js?v=1';
 
 // the file keeps 16-bit positions and 8-bit normals: back to floats before anything is moved or merged. two: leaves, cloth, zinc — a
 // second skin facing the other way, so nothing needs a double-sided material (that would be one more draw call everywhere)
@@ -45,9 +45,7 @@ const metalM = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .
 export function model(name, { s = 1, cast = true, tint } = {}) {
   if (!has(name)) return null;
   const g = new THREE.Group(); g.name = name; g.scale.setScalar(s);
-  for (const [geo, mat] of cache[name + JSON.stringify(tint ?? 0)] ??= [false, true].map(metal => [parts(name, { tint }).filter(p => p.metal === metal), metal ? metalM : vcM]).filter(([l]) => l.length).map(([l, mat]) => [mergeGeometries(l.map(p => {
-    const q = p.geo.clone(), n = q.attributes.position.count, a = new Float32Array(n * 3), c = new THREE.Color(p.color); for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-    return q.setAttribute('color', new THREE.BufferAttribute(a, 3)); })), mat])) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; g.add(m); }
+  for (const [geo, mat] of cache[name + JSON.stringify(tint ?? 0)] ??= [false, true].map(metal => [parts(name, { tint }).filter(p => p.metal === metal), metal ? metalM : vcM]).filter(([l]) => l.length).map(([l, mat]) => [weld(l.map(p => ({ g: p.geo, color: new THREE.Color(p.color) }))), mat])) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; g.add(m); }
   return g;
 }
 // model() put straight onto something that moves; false when the file is missing

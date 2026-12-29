@@ -125,7 +125,7 @@ function helpers({ b, URL, errs, log, ok }) {
     const snap = n => onLine ? null : p.screenshot({ path: path.join(__dirname, `cat-${tag}-${n}.jpg`), type: 'jpeg', quality: 70 });
     p.__onLine = onLine ?? (async (q, l) => { const n = { [row6(1)[2]]: 'row1', [row6(4)[2]]: 'row4', [row6(6)[2]]: 'row6', [row6(7)[2]]: 'row7', [row6(8)[2]]: 'row8', [row6(9)[2]]: 'row9', [row6(11)[2]]: 'row11' }[l.text]; if (n) { await p.waitForTimeout(500); await snap(n); } });
     await p.evaluate(() => { zone.fast = false; }); /* (lines wait for E / a tap, so each can be photographed) */
-    await startM2(p); await steer(p, [-4.4, -.4], { r: .5 }); await snap('1-search'); /* (by his door, where the prints start) */
+    await startM2(p); await steer(p, '() => zone.at.prints', { r: .5 }); await snap('1-search'); /* (by his door, where the prints start) */
     let v = await seen(p); ok(v.prints >= 3 && v.goal.in, `cat ${tag}: the prints from his door on screen (${v.prints}), goal 「${await p.evaluate(() => document.getElementById('gtext').textContent)}」`);
     const [x0, z0] = await perch(p, 0); await steer(p, [x0 + 3.9, z0 - 1.8], { r: .6 }); await snap('2-circle');
     for (let i = 0; i < 2; i++) {
@@ -154,16 +154,16 @@ function helpers({ b, URL, errs, log, ok }) {
     ok((await m2(p)).phase !== 'wait', `cat ${tag}: standing still outside, the hearts fill and she comes down`);
     await p.waitForTimeout(1800); await snap('10-eat');
     await until(p, () => zone.m2.state().phase === 'follow'); await p.waitForTimeout(600); await snap('11-follow');
-    for (const q of [[-.5, -2.6], [-4, -2.6]]) await steer(p, q, { r: .5 }); /* (round the cart) */
+    for (const q of ['cartEast', 'cartWest']) await steer(p, `() => zone.at.${q}`, { r: .5 }); /* (round the cart) */
     await toSpot(p, 'ဦးဘတင်'); for (let k = 0; k < 300 && await lines(p); k++) await p.waitForTimeout(90);
     await toSpot(p, 'မ');
     await p.waitForFunction(() => zone.m2.state().carry && !zone.hud.busy(), null, { timeout: 20000 }); await snap('12-carry');
     await p.evaluate(() => { const z = zone, w = window.__pair = { n: 0, inside: 0, lo: 9, hi: 0 }, S = z.W.solids, inS = q => S.some(s => q.x > s.x0 + 1e-3 && q.x < s.x1 - 1e-3 && q.z > s.z0 + 1e-3 && q.z < s.z1 - 1e-3);
       (function f() { if (!z.m2.state().carry) return; const a = z.hero.g.position, b = z.people.phoekyaw.g.position, g = Math.hypot(a.x - b.x, a.z - b.z); w.n++; if (inS(a) || inS(b)) w.inside++; w.lo = Math.min(w.lo, g); w.hi = Math.max(w.hi, g); requestAnimationFrame(f); })(); });
-    await steer(p, [-8.6, -1.0], { r: .2, max: 2500 }); // into the flats' wall
-    await steer(p, [-4.2, -2.8], { r: .4 }); await steer(p, [-2.0, -2.8], { r: .4 });
-    await steer(p, [-2.0, -1.0], { r: .2, max: 2500 }); await snap('13-cart'); // straight at the cart
-    await steer(p, [-2.0, -2.8], { r: .4, max: 4000 }); await steer(p, [-.4, -2.8], { r: .4 }); /* (back, and round the cart: the two of them don't fit between it and the sign) */
+    await steer(p, '() => zone.at.flatsWall', { r: .2, max: 2500 }); // into the flats' wall
+    await steer(p, '() => zone.at.laneWest', { r: .4 }); await steer(p, '() => zone.at.laneCart', { r: .4 });
+    await steer(p, '() => zone.at.cart', { r: .2, max: 2500 }); await snap('13-cart'); // straight at the cart
+    await steer(p, '() => zone.at.laneCart', { r: .4, max: 4000 }); await steer(p, '() => zone.at.pastCart', { r: .4 }); /* (back, and round the cart: the two of them don't fit between it and the sign) */
     await toSpot(p, 'ချ'); for (let k = 0; k < 300 && (await lines(p) || (await p.evaluate(() => zone.S().step)) === '1-5'); k++) await p.waitForTimeout(90);
     const w = await p.evaluate(() => __pair);
     ok(w.n > 30 && !w.inside && w.lo >= .75 && w.hi <= 1.05, `cat ${tag}: the carry: ${w.n} frames, neither inside a solid (${w.inside}), apart ${w.lo.toFixed(2)}–${w.hi.toFixed(2)} m (gap .9 ± .15)`);
@@ -193,7 +193,7 @@ function helpers({ b, URL, errs, log, ok }) {
     const seat = () => p.evaluate(() => { const k = zone.W.chars.find(c => c.g.parent === zone.L.SWING); return k ? k.g.visible : null; }), seatOn = () => p.evaluate(() => { const k = zone.W.chars.find(c => c.g.parent === zone.L.SWING); if (k) k.g.visible = true; });
     const seatLog = []; { const f0 = p.__onLine; p.__onLine = async (q, l) => { seatLog.push(await seat()); return f0(q, l); }; } /* the girl on Htoo Htoo's seat: forced back on before and as 1-6 starts; she must be off it at every line */
     await seatOn();
-    if (!page) await p.evaluate(() => { zone.hero.g.position.set(16.4, 0, 34.6); zone.crew.snap?.(); zone.W.snapCam?.(); }); /* (inside the school gate: the walk there from home is not 1-6) */
+    if (!page) await p.evaluate(() => { zone.hero.g.position.set(zone.at.schoolGate[0], 0, zone.at.schoolGate[1]); zone.crew.snap?.(); zone.W.snapCam?.(); }); /* (inside the school gate: the walk there from home is not 1-6) */
     await steer(p, SPOT, { r: 2.0, stop: () => p.evaluate(() => !!zone.acts.running), max: 60000 }); if (!await p.evaluate(() => zone.acts.running)) await press(p);
     await p.waitForFunction(() => zone.acts.running === '1-6', null, { timeout: 30000 }); await seatOn();
     await until(p, () => zone.padauk.state().follow === 'htoo' && !zone.hud.busy(), null, 60000);
@@ -206,8 +206,8 @@ function helpers({ b, URL, errs, log, ok }) {
     await toSpot(p, 'မ'); await p.waitForFunction(() => zone.padauk.state().carry && !zone.hud.busy(), null, { timeout: 20000 }); await p.waitForTimeout(500); await snap('carry');
     await p.evaluate(() => { const z = zone, w = window.__pair = { n: 0, inside: 0, lo: 9, hi: 0 }, S = z.W.solids, inS = q => S.some(s => q.x > s.x0 + 1e-3 && q.x < s.x1 - 1e-3 && q.z > s.z0 + 1e-3 && q.z < s.z1 - 1e-3);
       (function f() { if (!z.padauk.state().carry) return; const a = z.hero.g.position, b = z.people.ngazwe.g.position, g = Math.hypot(a.x - b.x, a.z - b.z); w.n++; if (inS(a) || inS(b)) w.inside++; w.lo = Math.min(w.lo, g); w.hi = Math.max(w.hi, g); requestAnimationFrame(f); })(); });
-    await steer(p, [16.6, 33.8], { r: .5, max: 6000 }); log(`   padauk ${tag} carried into the yard`, JSON.stringify(await p.evaluate(() => { const h = zone.hero.g.position; return [+h.x.toFixed(1), +h.z.toFixed(1)]; })));
-    await steer(p, [17.4, 35.2], { r: .2, max: 2500 }); await snap('swing'); /* straight at the swing, then from against it straight at the tree (toSpot below): no other way out tried, a child would not either */
+    await steer(p, '() => zone.at.inYard', { r: .5, max: 6000 }); log(`   padauk ${tag} carried into the yard`, JSON.stringify(await p.evaluate(() => { const h = zone.hero.g.position; return [+h.x.toFixed(1), +h.z.toFixed(1)]; })));
+    await steer(p, '() => zone.at.swing', { r: .2, max: 2500 }); await snap('swing'); /* straight at the swing, then from against it straight at the tree (toSpot below): no other way out tried, a child would not either */
     await toSpot(p, 'ထောင်'); const w = await p.evaluate(() => __pair);
     await toSpot(p, 'တက်');
     await p.waitForFunction(() => !!zone.hud.mini(), null, { timeout: 20000 }); await p.waitForTimeout(300); await snap('ladder'); log(`   padauk ${tag} on the ladder: camera`, JSON.stringify(await p.evaluate(() => { const r = v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)], P = zone.people; return { cam: r(zone.W.cam.position), az: +zone.W.orbit.az.toFixed(2), hero: r(P.hero.g.position), ry: +P.hero.g.rotation.y.toFixed(2), maythu: r(P.maythu.g.position), chocho: r(P.chocho.g.position), phoekyaw: r(P.phoekyaw.g.position), ngazwe: r(P.ngazwe.g.position), htoo: r(P.htoohtoo.g.position), screen: Object.fromEntries(Object.entries(P).filter(([, c]) => c?.g?.visible).map(([k, c]) => { const v = c.g.position.clone(); v.y += .9; const d = v.distanceTo(zone.W.cam.position); v.project(zone.W.cam); return [k, [+v.x.toFixed(2), +v.y.toFixed(2), +d.toFixed(1)]]; }).filter(([, a]) => Math.abs(a[0]) < 1.1 && Math.abs(a[1]) < 1.1)) }; })));
@@ -230,7 +230,7 @@ function helpers({ b, URL, errs, log, ok }) {
     const R8 = rowsOf('၈'), r8 = n => R8.find(r => r[0] === n)[2];
     p.__onLine = onLine ?? (async (q, l) => { const n = { [r8(1)]: 'row1', [r8(4)]: 'row4', [r8(5)]: 'shock', [r8(6)]: 'reset', [r8(7)]: 'row7' }[l.text]; if (n) { await p.waitForTimeout(700); await snap(n); } });
     await p.evaluate(() => { zone.fast = false; }); /* (lines wait for E / a tap) */
-    if (!page) await p.evaluate(() => { zone.hero.g.position.set(.6, 0, 23.6); zone.crew.snap?.(); zone.W.snapCam?.(); }); /* (in the back lane, west of his stall: the walk there is not 1-7) */
+    if (!page) await p.evaluate(() => { zone.hero.g.position.set(zone.at.stallWest[0], 0, zone.at.stallWest[1]); zone.crew.snap?.(); zone.W.snapCam?.(); }); /* (in the back lane, west of his stall: the walk there is not 1-7) */
     await steer(p, SPOT, { r: 2.0, stop: () => p.evaluate(() => !!zone.acts.running), max: 60000 }); if (!await p.evaluate(() => zone.acts.running)) await press(p);
     await p.waitForFunction(() => zone.acts.running === '1-7', null, { timeout: 30000 });
     const t1 = Date.now(), moved = [];
@@ -242,7 +242,7 @@ function helpers({ b, URL, errs, log, ok }) {
     const part1 = (Date.now() - t1) / 1000;
     await until(p, () => zone.m3.state().phase === 'guard' && !zone.hud.busy() && !zone.story.playing, null, 40000);
     await p.waitForTimeout(1300); await snap('guard');
-    const view = await p.evaluate(() => { const T = zone.W.THREE, v = new T.Vector3(), P = zone.m3.PLUG, on = x => { v.set(x, 1.2, 23.6).project(zone.W.cam); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95; }; return { west: on(P.x - 6), east: on(P.x + 6), plug: on(P.x) }; });
+    const view = await p.evaluate(() => { const T = zone.W.THREE, v = new T.Vector3(), P = zone.m3.PLUG, on = x => { v.set(x, 1.2, zone.at.lane2).project(zone.W.cam); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95; }; return { west: on(P.x - 6), east: on(P.x + 6), plug: on(P.x) }; });
     if (stop === 'guard') return { p, view, part1, moved };
     const rec = { maxKids: 0, clockInShock: [], gaps: [], edges: 0, offKid: 0, spawnedAt: [], shocks: 0, restarted: false, part1again: false };
     let lastSp = 0, t0 = Date.now(), lastHit = 0, shot3 = false;
@@ -260,8 +260,8 @@ function helpers({ b, URL, errs, log, ok }) {
       if (s.restarts && s.hung !== 3) rec.part1again = true;
       rec.shocks = s.shocks;
       const idle = (how === 'one' && s.shocks < 1) || (how === 'idle' && s.restarts < 1);
-      if (idle) { if (how === 'idle') await steer(p, [-1.8, 23.6], { r: .4, max: 600 }); else await p.waitForTimeout(150); continue; }
-      if (!act.length) { await steer(p, [zone_plugX(s), 23.55], { r: .6, max: 400 }); continue; }
+      if (idle) { if (how === 'idle') await steer(p, '() => zone.at.idle', { r: .4, max: 600 }); else await p.waitForTimeout(150); continue; }
+      if (!act.length) { await steer(p, '() => [zone.m3.PLUG.x, zone.at.plugLane]', { r: .6, max: 400 }); continue; }
       const k = act.sort((a, b) => a.d - b.d)[0], d = Math.hypot(k.x - s.h[0], k.z - s.h[1]);
       if (d > 1.9) await steer(p, [k.x, k.z], { r: 1.9, run: true, max: 500 });
       else if (Date.now() - lastHit > 700) { lastHit = Date.now(); await press(p); if (!shot3) { shot3 = true; await p.waitForTimeout(500); await snap('splash'); } }
@@ -273,7 +273,6 @@ function helpers({ b, URL, errs, log, ok }) {
     if (!page) await p.close();
     return { L, st, rec, part1, moved, view };
   }
-  const zone_plugX = () => 4.0; // (m3.js PLUG.x = L.LIGHTS.x)
   return { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay, padaukPlay, timingPress, lightsPlay, rowsOf };
 }
 module.exports = Object.assign(helpers, { ROWS, ROWS6, ROWS7, row, row6, row7, W7, RIGHT });
