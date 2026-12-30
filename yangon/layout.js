@@ -274,6 +274,11 @@ export const PLAY = {
   DRINK: [{ at: [7.05, .3], look: P('home', 8.0, -.6) }, { at: P('band', 19.5, 30.8), look: P('band', 18.4, 30.8) }], // the two water-pot stands
   STONE: P('west', -33.1, -3.0),                                                                         // May Thu's thanaka stone, in the corner of her yard
   PUDDLES: [[33.3, -41.0, .55], [-36.0, -26.6, .5], [-16.6, -15.2, .5], [-23.7, 26.9, .55], [40.9, -15.6, .55]], // by the pumps and the stations' drums: [x, z, radius]
+  TYRES: [[22.6, -19], [-42.2, 3.8], [51.2, 52.4]], SWINGSET: [16.8, -20.8],                              // the tyres hang from plots.js's boughs; the playground's swing set
+  SEESAWS: [[19.6, -17.4], [.6, 35.1]],                                                                  // the playground · by the football ground's shade: [x, z, ry], the plank along x
+  SEATS: { // where you can sit: [x, z, the way you look, the root's height over the ground]; one list is one bench
+    playground: [[20.3, -23.44, 0, .24], [20.95, -23.44, 0, .24]], fritters: [[15.3, -41.34, 0, .24], [15.95, -41.34, 0, .24]], ball: [[4.8, 35.64, Math.PI, .24], [4.18, 35.64, Math.PI, .24]],
+    halt: [[18.4, -49.56, Math.PI, .19], [19.0, -49.56, Math.PI, .19], [19.8, -49.56, Math.PI, .19], [20.4, -49.56, Math.PI, .19]], banyan: [[-36.32, -25.35, 1.4, .1], [-36.4, -25.98, 1.87, .1]] },
 };
 // ---------- the missions ----------
 export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at the cart, the two fixed shots, the vendor's splash

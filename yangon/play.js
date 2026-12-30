@@ -3,7 +3,7 @@
 // The rules: nothing here is a goal or part of the story · all of it is off while a scene, a mission or the night is on (ok()) and lets go of you at once then · moving the stick
 // always leaves · nobody says a word: a body move, a bubble, a sound · dice of its own, never the town's W.rnd() · where things are: layout.js PLAY.
 import { PAL } from '../world.js?v=39';
-
+import { has, hang, place } from '../props.js?v=3';
 import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=46';
 import { PLAY as AT, PUDDLES} from './layout.js?v=2';
 
@@ -13,11 +13,18 @@ const MORE = {
   // both hands on the pump's handle, the whole body goes down with it (anim.pumpK 0..1: how far down the handle is)
   pump(p) { const k = this.pumpK ?? 0; return Object.assign(p, { spineRx: .12 + .5 * k, headRx: -.1 - .15 * k, armLx: -1.75 + .75 * k, armRx: -1.75 + .75 * k, armLz: -.12, armRz: .12, elbowL: -.35, elbowR: -.35, legLx: -.45 * k, legRx: -.45 * k, kneeL: .85 * k, kneeR: .85 * k, footL: -.4 * k, footR: -.4 * k, y: -.05 * k, expr: 'normal', mouth: k > .6 ? 'open' : 'smile' }); },
 };
+const SEAT = {
+  // on a swing: the hands up on the ropes; forwards the legs reach out and the body leans back, backwards they fold under (anim.swingK −1..1)
+  swing(p) { const k = this.swingK ?? 0, f = Math.max(0, k), b = Math.max(0, -k); return Object.assign(p, { kneeL: 1.35 - 1.05 * f + .35 * b, kneeR: 1.35 - 1.05 * f + .35 * b, legLx: -1.45 - .1 * f, legRx: -1.45 - .1 * f, spineRx: -.22 * f + .14 * b, headRx: .12 * f - .05 * b, armLx: -1.5 + .1 * f, armRx: -1.5 + .1 * f, armLz: .12, armRz: -.12, elbowL: -1.0 + .35 * f, elbowR: -1.0 + .35 * f, expr: f > .5 ? 'happy' : 'normal', mouth: f > .4 ? 'open' : 'smile' }); },
+};
+for (const k in SEAT) LOOPS[k] ??= { f: 0, A: 0, speed: 0 };
 for (const k in MORE) LOOPS[k] ??= { f: 0, A: 0, speed: 0 };
 const loopPose = ChibiAnimator.prototype._loopPose;
-ChibiAnimator.prototype._loopPose = function (name) { return MORE[name] ? MORE[name].call(this, loopPose.call(this, 'idle')) : loopPose.call(this, name); };
+ChibiAnimator.prototype._loopPose = function (name) { return SEAT[name] ? SEAT[name].call(this, loopPose.call(this, 'sit')) : MORE[name] ? MORE[name].call(this, loopPose.call(this, 'idle')) : loopPose.call(this, name); };
 ONESHOT.sip = 2.1; // a cup in the left hand: up to the mouth, the head back, down again (you can walk with it)
 ChibiAnimator.prototype._sip = function (p, t) { const k = ease(c01(t / .35)) * (1 - ease(c01((t - 1.7) / .35))), tip = ease(c01((t - .5) / .4)) * (1 - ease(c01((t - 1.4) / .3))); return Object.assign(p, { armLx: -1.85 * k - .25 * tip, elbowL: -2.35 * k, armLz: .2 * k, headRx: -.3 * tip, spineRx: -.06 * tip, expr: tip > .5 ? 'happy' : 'normal', mouth: k > .8 && tip < .9 ? 'open' : 'smile' }); };
+ONESHOT.shove = .7; // both hands on somebody's back: a step in, a push, back
+ChibiAnimator.prototype._shove = function (p, t) { const k = Math.sin(Math.PI * c01(t / .7)); return Object.assign(p, { armLx: -1.45 * k, armRx: -1.45 * k, elbowL: -.9 * (1 - k) * k * 3, elbowR: -.9 * (1 - k) * k * 3, spineRx: .3 * k, legLx: -.45 * k, kneeL: .35 * k, legRx: .3 * k, expr: 'happy', mouth: k > .5 ? 'open' : 'smile' }); };
 
 export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, stream, handsFull, ok }) {
   const { THREE, scene, mesh, box, cyl, solid } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z), folk = life.folk;
@@ -49,8 +56,8 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   let toolWas = null; const emptyHand = on => { if (on && toolWas === null) { toolWas = hero.ch.tool; hero.ch.tool = 'none'; } else if (!on && toolWas !== null) { if (hero.ch.tool === 'none') hero.ch.tool = toolWas; toolWas = null; } }; // the bucket is put down while both hands are wanted
   let doing = null; // the one thing you are at: { loop, step(dt), end(why) }: W.gait keeps the pose; the stick (or a scene) ends it
   const gait = () => doing?.loop ?? undefined;
-  function start(d) { stop('new'); doing = d; W.gait = gait; d.loop && ha.setLoop(d.loop); }
-  function stop(why) { const d = doing; if (!d) return; doing = null; if (W.gait === gait) W.gait = null; ha.setLoop('idle'); d.end?.(why); }
+  function start(d) { stop('new'); doing = d; d.crowd = []; W.gait = gait; d.loop && ha.setLoop(d.loop); }
+  function stop(why) { const d = doing; if (!d) return; doing = null; if (W.gait === gait) W.gait = null; ha.setLoop('idle'); d.end?.(why); for (const m of d.crowd) release(m); }
 
   // ---------- 1. the water fight at a station: a tell before every throw, three throws, then they fill up and it is your turn ----------
   // life.js steps these kids like the ones by the main road; within 8 m of you they are ours (k.mine)
@@ -110,7 +117,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   const letGo = () => { holding = false; ball.visible = false; ball.removeFromParent(); };
   function stepBalloon(dt, on) { refill -= dt; if (holding) { if (!on || handsFull()) letGo(); return; } if (on && refill <= 0 && !handsFull() && !doing && !ha.one && D2(h, { x: AT.BALLOONS[0], z: AT.BALLOONS[1] }) < .95) grab(); }
   const act0 = W.onAction; W.onAction = () => { // your E: a thing you are riding, a balloon in your hand, then all that was there before
-    if (doing?.press) { doing.press(); return true; }
+    if (doing?.press && !W.frozen && !hud.busy()) { doing.press(); return true; }
     if (holding && free()) { if (!ha.one || ha.one === 'jump') { ha.play('bigthrow'); refill = 1.6; later(.46, () => { if (holding) letGo(); }); } return true; } // (main.js onThrowFx lobs it when it leaves his hand)
     return act0(); };
 
@@ -153,13 +160,73 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
       for (const c of W.chars) if (c !== hero && c.g.parent === scene && here(c) && D2(c.g.position, h) < 1.35 && soak(c)) n++; debug.stomped = n; if (n) later(.3, () => { ha.emote('haha', 1.4); if (!ha.one) ha.play('laugh'); }); else ha.emote('note', 1); }
     else if (spat <= 0 && !j && (ha.loop === 'run' || ha.loop === 'jog') && W.steer) { spat = .3; ringOf(V(h.x, h.z, h.y), 6, 1, .9, hero.g, true); } }
 
+  // ---------- 6–9. riding: you (or a friend, or a playground kid) on something that moves. The seat drives you each tick; the stick or the jump gets you off ----------
+  const sat = new Map(); // who is on a seat of ours → what to put back
+  const DOWN = .235; // a seated kid's root is this far under the seat
+  function put(c, p, ry, rx = 0) { const g = c.g; if (!sat.has(c)) { sat.set(c, { order: g.rotation.order }); g.rotation.order = 'YXZ'; } g.position.copy(p); g.rotation.set(rx, ry, 0); if (c === hero) W.lift = p.y - W.ground(p.x, p.z); }
+  function off(c, x, z, ry) { const w = sat.get(c); if (!w) return; sat.delete(c); const g = c.g; g.rotation.order = w.order; g.rotation.set(0, ry, 0); g.position.set(x, 0, z); W.collide(g.position); g.position.y = W.ground(g.position.x, g.position.z); if (c === hero) W.lift = 0; c.anim.setLoop('idle'); }
+  // a partner: a friend if they follow you, else one of the kids who play there, else nobody. Comes running, goes back when you are done
+  const KIDS = [...(folk.still.swings ?? []).slice(1), ...(folk.still.bench ?? []).slice(0, 1), ...(folk.still.west ?? []).slice(1), ...(folk.still.south ?? []).slice(2, 3)], held = new Set();
+  function partner(p, r = 12) { const f = nearFriend(p, r); if (f) return f; return KIDS.filter(c => here(c) && !held.has(c) && D2(c.g.position, p) < r + 6).sort((a, b) => D2(a.g.position, p) - D2(b.g.position, p))[0] ?? null; }
+  function take(c) { held.add(c); const friend = GANG.includes(c); c.was = friend ? null : { p: c.g.position.clone(), ry: c.g.rotation.y, loop: c.anim.loop }; if (friend) c.paired = c.parked = true; else c.g.position.y = W.ground(c.g.position.x, c.g.position.z); }
+  function release(c) { if (!held.has(c)) return; held.delete(c); stay(c); if (GANG.includes(c)) { c.paired = c.parked = false; c.anim.setLoop('idle'); return; } const w = c.was; if (!w) return; const home = () => { if (held.has(c)) return; c.g.position.copy(w.p); c.g.rotation.y = w.ry; c.anim.setLoop(w.loop); }; if (!here(c)) home(); else go(c, w.p.x, w.p.z, 'walk', 14).then(home); }
+  
+  const landing = (x, z, list) => list.find(([a, b]) => clearAt(x + a, z + b)) ?? list[0];
+  spot({ at: () => V(h.x, h.z), r: 2, label: () => doing?.label ?? null, run() { doing?.press?.(); } }); // while you ride, the button is the ride's (👋)
+
+  // a pendulum along the way it faces: phi runs, amp is how high; θ > 0 forwards
+  const swingers = [];
+  function pendulum(g, L, ry, amp0) { const s = { g, L, ry, amp: amp0, phi: rnd() * 6, w: Math.sqrt(9.8 / L) * .92, th: 0, fwd: 0, step(dt) { s.phi += s.w * dt; s.th = s.amp * Math.sin(s.phi); s.fwd = Math.cos(s.phi); g.rotation.x = -s.th; },
+    seat(out, drop) { const y = g.position.y - Math.cos(s.th) * drop, d = Math.sin(s.th) * drop; return out.set(g.position.x + Math.sin(ry) * d, y, g.position.z + Math.cos(ry) * d); } }; swingers.push(s); return s; }
+  const RAD = Math.PI / 180, TOP = 38 * RAD, p1 = new THREE.Vector3();
+  const sitOn = (c, s, drop) => { put(c, s.seat(p1, drop), s.ry, -s.th); c.anim.swingK = s.fwd * Math.min(1, s.amp / .3); };
+  function ride(s, drop, slots) { // slots: [[dx, dz] ahead…] to get off on
+    if (doing) return; let pusher = null, was = s.th, n = 0; const back = V(s.g.position.x - Math.sin(s.ry) * 1.75, s.g.position.z - Math.cos(s.ry) * 1.75);
+    emptyHand(true); s.amp = Math.max(s.amp, 9 * RAD); if (Math.abs(s.th) > .05) s.phi = Math.asin(Math.min(1, Math.max(-1, s.th / s.amp)));
+    const f = nearFriend(h, 9); if (f && clearAt(back.x, back.z)) { pusher = f; take(f); go(f, back.x, back.z, 'run', 4).then(() => { if (held.has(f)) turnTo(f, s.g.position); }); }
+    start({ loop: 'swing', label: 'လွှဲ', swing: s, press() { if (s.fwd > -.1 && s.gave !== n) { s.gave = n; s.amp = Math.min(TOP, s.amp + 7.5 * RAD); W.onFx?.('tick', h); ha.emote('note', .6); debug.pumps = (debug.pumps ?? 0) + 1; } }, // once a swing, while you go forwards
+      step(dt) { s.amp = Math.max(4 * RAD, s.amp - 1.1 * RAD * dt); sitOn(hero, s, drop); if (was > 0 !== s.th > 0) { if (s.th <= 0) n++; was = s.th; }
+        if (pusher && s.fwd > 0 && s.th < 0 && s.push !== n) { s.push = n; if (!moves.has(pusher) && !pusher.anim.one && D2(pusher.g.position, back) < .6) { turnTo(pusher, s.g.position); if (n % 3 === 2 && s.amp > 20 * RAD) pusher.anim.play('cheer'); else { pusher.anim.play('shove'); s.amp = Math.min(24 * RAD, Math.max(s.amp, s.amp + 2 * RAD)); } } }
+        if (s.amp > 30 * RAD && !s.high) { s.high = true; ha.emote('haha', 1.5); joy(3); } debug.amp = s.amp / RAD; },
+      end(why) { const high = s.amp > 22 * RAD, [a, b] = landing(s.g.position.x, s.g.position.z, slots(high ? 1.5 : .85)); off(hero, s.g.position.x + a, s.g.position.z + b, s.ry); emptyHand(false); if (high && why !== 'scene') { ha.play('jump'); } if (pusher) release(pusher); s.gave = s.push = null; } }); watch(s.g.position, [[1.7, .9], [1.7, -.6], [-1.7, 1.2], [2.4, .2], [-2.4, .6], [1.2, 2.6], [-1.2, 2.6]], pusher); }
+  // the rest of the gang stand aside and watch (not under the swing): [dx, dz] from the middle of it, whichever are clear
+  function watch(c, list, except) { const l = friends().filter(m => m !== except && !held.has(m)); for (const [dx, dz] of list) { if (!l.length) break; const x = c.x + dx, z = c.z + dz; if (!clearAt(x, z)) continue; const m = l.sort((a, b) => Math.hypot(a.g.position.x - x, a.g.position.z - z) - Math.hypot(b.g.position.x - x, b.g.position.z - z)).shift(); take(m); go(m, x, z, 'jog', 4).then(() => { if (held.has(m)) turnTo(m, c); }); doing.crowd.push(m); } }
+  const ahead = ry => d => [[Math.sin(ry) * d, Math.cos(ry) * d], [-Math.sin(ry) * d, -Math.cos(ry) * d], [Math.cos(ry) * d, -Math.sin(ry) * d], [-Math.cos(ry) * d, Math.sin(ry) * d]];
+
+  // 6. the tyre swings
+  debug.tyres = []; for (const [x, z] of AT.TYRES) { const g = W.keep(new THREE.Group()); g.position.set(x, W.ground(x, z) + 2.3, z); scene.add(g); if (!hang(g, 'tyre_swing')) continue; const s = pendulum(g, 1.75, 0, 2.5 * RAD), at = V(x, z); s.idle = 2.5 * RAD; debug.tyres.push(s); spot({ at: () => at, r: 1, label: () => doing ? null : 'ဒန်း စီး', run: () => ride(s, 2.02, ahead(0)) }); }
+  // 7. the swing set: one free seat; on the other the girl, and the boy pushes her
+  { const [x, z] = AT.SWINGSET, [girl, boy] = folk.still.swings ?? [], mk = dx => { const g = W.keep(new THREE.Group()); g.position.set(x + dx, 2.05 + W.ground(x, z), z); scene.add(g); return hang(g, 'swing_seat', 0, 0, 0) ? pendulum(g, 1.58, 0, 2 * RAD) : null; }, a = mk(-.55), b = mk(.55);
+    if (b) { const at = V(x + .55, z + .3); b.idle = 2 * RAD; debug.seat = b; spot({ at: () => at, r: .95, label: () => doing ? null : 'ဒန်း စီး', run: () => ride(b, 1.79, d => ahead(0)(Math.max(.95, d))) }); }
+    if (a && girl && boy) { a.amp = 20 * RAD; a.idle = null; boy.anim.setLoop('idle'); boy.g.position.set(x - .55, W.ground(x, z - 1.75), z - 1.75); boy.g.rotation.y = 0; let n = 0; debug.girl = a; const step0 = a.step; a.step = dt => { if (!girl.g.visible) { a.amp = Math.max(2 * RAD, a.amp - dt * .05); return step0(dt); } if (girl.asleep) return; const was = a.th; step0(dt); a.amp = Math.max(8 * RAD, a.amp - .8 * RAD * dt); if (girl.anim.loop !== 'swing') girl.anim.setLoop('swing'); sitOn(girl, a, 1.79); if (a.fwd > 0 && was < -.1 && a.th > was && n++ > 60 && !boy.anim.one && !held.has(boy) && !moves.has(boy)) { n = 0; boy.anim.play('shove'); a.amp = Math.min(24 * RAD, a.amp + 4 * RAD); } }; } }
+
+  // 8. the seesaws: somebody comes to the other end; you go up and down in turn
+  const TILT = 14 * RAD, END = 1.3; debug.saws = [];
+  for (const [x, z, ry = 0] of AT.SEESAWS) { if (!has('seesaw_plank')) break; const y = W.ground(x, z), g = W.keep(new THREE.Group()), pl = new THREE.Group(); place(W, 'seesaw_base', x, y + .005, z, { ry, near: true }); g.position.set(x, y + .56, z); g.rotation.y = ry; scene.add(g); g.add(pl); hang(pl, 'seesaw_plank'); solid(x, z, ry ? .4 : 2.7, ry ? 2.7 : .4);
+    const end = (s, d = END) => V(x + Math.cos(ry) * s * d, z - Math.sin(ry) * s * d), face = s => ry - s * Math.PI / 2, saw = { pl, tilt: -TILT, phase: 0, on: [null, null] }; debug.saws.push(saw); pl.rotation.z = -TILT;
+    const sitHere = (c, s) => { const t = saw.tilt, u = END * Math.cos(t) - (.06 - DOWN) * Math.sin(t) * s; p1.copy(end(s, u)); p1.y = y + .56 + s * END * Math.sin(t) + (.06 - DOWN) * Math.cos(t); put(c, p1, face(s), s * t); }; // the high end looks down, the low one up
+    for (const s of [-1, 1]) { const at = end(s); spot({ at: () => at, r: .95, label: () => doing ? null : 'ဆီးဆော စီး', run() { emptyHand(true); let m = partner(at), on = false, t = 0, tops = 0, up = false, dots = 1.2;
+      if (m) { take(m); const e = end(-s, END + .55); go(m, e.x, e.z, 'run', 8).then(ok => { if (held.has(m)) { if (D2(m.g.position, e) < 1.6) { on = true; t = 0; m.anim.setLoop('sit'); } else { release(m); m = null; } } }); }
+      start({ loop: 'sit', label: null, saw, step(dt) { // low while alone; level when the other gets on; then up and down, 1.6 s
+          t += dt; const goal = !on ? s * -TILT : TILT * -s * Math.cos(Math.max(0, t - .5) / 1.6 * Math.PI * 2) * (t < .5 ? 1 : 1); saw.tilt += (goal - saw.tilt) * Math.min(1, dt * (on ? 14 : 6)); sitHere(hero, s); if (on) sitHere(m, -s);
+          if (!on && !m && (dots -= dt) < 0) { dots = 4; ha.emote('dots', 1.6); } debug.sawOn = on;
+          const high = s * saw.tilt > TILT * .8; if (on && high && !up) { tops++; ha.emote(tops === 1 ? 'note' : 'haha', .9); if (tops % 3 === 1 && !ha.one) ha.play('laugh'); W.onFx?.('tick', h); if (tops === 1) joy(3); } if (on && !high && up && s * saw.tilt < -TILT * .5) { m.anim.emote('haha', .8); W.onFx?.('tick', m.g.position); } if (high) up = true; else if (s * saw.tilt < -TILT * .5) up = false; },
+        end() { const e = landing(x, z, [[end(s, 2.0).x - x, end(s, 2.0).z - z], [end(s).x - x + Math.sin(ry) * .8, end(s).z - z + Math.cos(ry) * .8], [end(s).x - x - Math.sin(ry) * .8, end(s).z - z - Math.cos(ry) * .8]]); off(hero, x + e[0], z + e[1], face(s) + Math.PI); emptyHand(false); debug.sawOn = false; if (m) { if (on) { const q = end(-s, 2.0); off(m, q.x, q.z, face(-s)); } release(m); } } }); watch(g.position, [[-.6, 1.3], [.6, 1.3], [1.6, 1.5], [-1.6, 1.5], [.4, -1.4], [-.8, -1.4]], m); } }); } }
+
+  // 9. the benches: you sit; whoever follows you sits beside you where there is room
+  debug.sat = []; for (const [n, l] of Object.entries(AT.SEATS)) l.forEach(([x, z, ry, y], i) => { const at = V(x + Math.sin(ry) * .35, z + Math.cos(ry) * .35), taken = (j, l2 = l) => { const [a, b] = l2[j]; return W.chars.some(c => c !== hero && c.g.visible && !c.off && c.g.parent === scene && Math.hypot(c.g.position.x - a, c.g.position.z - b) < .35); };
+    spot({ at: () => at, r: .75, label: () => doing || taken(i) ? null : 'ထိုင်', run() { const beside = []; 
+      for (const j of l.map((_, j) => j).filter(j => j !== i && !taken(j)).sort((a, b) => Math.abs(a - i) - Math.abs(b - i)).slice(0, 2)) { const m = friends().filter(m => !held.has(m) && D2(m.g.position, at) < 9)[0]; if (!m) break; const [a, b, r, yy] = l[j]; take(m); beside.push(m); go(m, a + Math.sin(r) * .95, b + Math.cos(r) * .95, 'jog', 4).then(() => { if (held.has(m)) { m.anim.setLoop('sit'); put(m, p1.set(a, W.ground(a, b) + yy, b), r); later(.5, () => { if (held.has(m) && !m.anim.one) m.anim.emote('note', 1.2); }); } }); }
+      const p = V(x, z, W.ground(x, z) + y); debug.bench = n; debug.beside = beside; start({ loop: 'sit', label: null, step() { put(hero, p, ry); }, end() { off(hero, x + Math.sin(ry) * .62, z + Math.cos(ry) * .62, ry); for (const m of beside) { const q = m.g.position; if (sat.has(m)) off(m, q.x + Math.sin(m.g.rotation.y) * .62, q.z + Math.cos(m.g.rotation.y) * .62, m.g.rotation.y); release(m); } } }); } }); });
+  const stepRides = dt => { for (const s of swingers) { if (s.idle && doing?.swing !== s) s.amp += (s.idle - s.amp) * Math.min(1, dt * .7); if (D2(s.g.position, h) < 45) s.step(dt); } };
+
   // ---------- the frame ----------
   W.tick(dt => {
-    const on = ok(); if (!on) { if (doing) stop('scene'); for (const c of [...moves.keys()]) stay(c); for (const m of GANG) if (m.paired && m.parked) { m.paired = m.parked = false; } }
+    const on = ok(); if (!on) { if (doing) stop('scene'); for (const c of [...moves.keys()]) stay(c); for (const c of [...held]) { if (sat.has(c)) off(c, c.g.position.x, c.g.position.z, c.g.rotation.y); release(c); } }
     for (let i = queue.length - 1; i >= 0; i--) { const q = queue[i]; if ((q.t -= dt) <= 0) { queue.splice(i, 1); q.f(); } }
     const th = !!ha.thrown && ['splash', 'squirt', 'bowl'].includes(ha.one); if (th && !thrown && on) for (const f of throws) f(inReach); thrown = th;
-    if (doing) { if (W.steer && !W.frozen) stop('stick'); else doing.step?.(dt); }
-    stepMoves(dt); for (const f of fights) stepFight(f, dt, on); stepPipe(dt, on); stepBalloon(dt, on); stepPuddles(dt, on);
+    if (doing) { if (W.steer && !W.frozen) stop('stick'); else if (doing.swing && ha.one === 'jump' || doing.saw && ha.one === 'jump') stop('jump'); else doing.step?.(dt); }
+    stepMoves(dt); for (const f of fights) stepFight(f, dt, on); stepPipe(dt, on); stepBalloon(dt, on); stepPuddles(dt, on); stepRides(dt);
   });
   return Object.assign(Object.defineProperty(debug, 'doing', { get: () => doing }), { at: AT, GANG, friends, fights, free, POOLS });
 }
