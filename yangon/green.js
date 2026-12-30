@@ -54,7 +54,12 @@ const FRONTS = [ // pots under the eave, by the window: [house, the unit's middl
   ['ixora', 36.9, -22.4], ['lantana', 36.9, -38.3, , .9], ['cogon', 37.2, -39.3], ['ixora', 13.1, -17.9], ['lantana', 13, -23.4], ['cogon', 13, -24.4], ['cogon', 13.1, -34.4], ['jasmine', 7.2, -25.3], ['hibiscus', 6.2, -38.2],
   ['cogon', 43.2, -44.3], ['cogon', 43, -43.1], ['lantana', 43.4, -38.4], ['lantana', 36.7, 49.7], ['cogon', 36.9, 51.7], ['hibiscus', 44.7, 44.4], ['lantana', 43.3, 44.9], ['zalat', 45.6, 39.7], ['jasmine', 34.9, -10.4, , .9], ['crinum', -36.4, 3.9, , .9], ['ruellia', -31, 4.4], ['ruellia', -30.4, 4.2],
   ['zalat', 35.4, -7.6, , .9], ['lantana', 36.9, -6.3], ['hibiscus', 35.2, 2.2, , .9], ['lantana', 36.8, 3.7], ['jasmine', 43.5, 1.3], ['hibiscus', -14.6, -27, , .85], ['jasmine', -7.4, -27.2], ['lantana', -12.4, -33.9], ['ixora', -39.6, -3.1], ['crinum', -37.3, -4.4], ['lantana', -34.7, -42.3], ['zalat', -38.6, -41.9, , .9], ['hibiscus', 48.3, -6.4, , .9], ['jasmine', 49.8, 30.9], ['ruellia', 48.5, 34.6], ['ruellia', 49, 34.9],
-], WET = [], HOLY = [], EDGES = [];
+], WET = [ // beside the drains, the pumps, the tanks; the hyacinth on the water itself (its height over the ground last)
+  ...[[45.2, 13.6], [50.75, 13.6], [57.2, 13.6], [45.25, 58.4], [50.8, 58.4]].map(([x, z]) => ['hyacinth', x, z, , .42, 'w', .06]), ['hyacinth', 58.4, 58.2, , .9, 'w', .035], ['hyacinth', 56.9, 57.5, , .7, 'w', .035],
+  ['taro', 59, 59.8], ['elephant_ear', 59, 56.6, , .9], ['taro', 43.7, 59.4], ['taro', 49.6, 59.4], ['taro', 50.4, 59.6, , .8], ['crinum', 46.5, 59.6], ['canna', 53.4, 59.6], ['canna', 53.9, 59.3, , .85],
+  ['canna', 31, -42.6, , .95], ['canna', 30.8, -41.8, , .85], ['taro', 31.2, -39.7], ['taro', 36.9, -43.2, , .9], ['taro', -33.3, -25.4, , .9], ['canna', -33.4, -24.6, , .9], ['canna', -27, 28.7, , .9, 'w'], ['canna', 45, -15.5], ['taro', -35.3, -10.6], ['taro', 31.4, -24], ['taro', -13.6, -24.9, , .9],
+  ['elephant_ear', -38.9, 33.6], ['taro', 48.4, -18.3], ['taro', 6.9, -10.5, , .85], ['elephant_ear', 47, 39.3, , .9],
+], HOLY = [], EDGES = [];
 const BEDS = [], JAR = [19.6, 33.6];
 // what stands over 2 m: one see-through box round each line (a clump), built last
 const CLUMPS = {
