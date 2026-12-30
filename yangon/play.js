@@ -25,6 +25,8 @@ const loopPose = ChibiAnimator.prototype._loopPose;
 ChibiAnimator.prototype._loopPose = function (name) { return SEAT[name] ? SEAT[name].call(this, loopPose.call(this, 'sit')) : MORE[name] ? MORE[name].call(this, loopPose.call(this, 'idle')) : loopPose.call(this, name); };
 ONESHOT.sip = 2.1; // a cup in the left hand: up to the mouth, the head back, down again (you can walk with it)
 ChibiAnimator.prototype._sip = function (p, t) { const k = ease(c01(t / .35)) * (1 - ease(c01((t - 1.7) / .35))), tip = ease(c01((t - .5) / .4)) * (1 - ease(c01((t - 1.4) / .3))); return Object.assign(p, { armLx: -1.85 * k - .25 * tip, elbowL: -2.35 * k, armLz: .2 * k, headRx: -.3 * tip, spineRx: -.06 * tip, expr: tip > .5 ? 'happy' : 'normal', mouth: k > .8 && tip < .9 ? 'open' : 'smile' }); };
+ONESHOT.rice = 1.35; // a handful of rice: down to the bowl, then out over the ground with an open hand (the right one; T33)
+ChibiAnimator.prototype._rice = function (p, t) { const dip = Math.sin(Math.PI * c01(t / .55)), back = ease(c01((t - .4) / .22)) * (1 - ease(c01((t - .62) / .16))), out = ease(c01((t - .62) / .2)) * (1 - ease(c01((t - 1.0) / .33))); return Object.assign(p, { spineRx: .42 * dip - .1 * back + .16 * out, headRx: .15 * dip - .1 * out, armRx: -.95 * dip + .55 * back - 1.75 * out, armRz: -.25 * out, elbowR: -.35 * dip - .2 * back, armLx: .15 * out, legLx: -.22 * out, legRx: .18 * out, expr: out > .4 ? 'happy' : 'normal', mouth: out > .4 ? 'open' : 'smile' }); };
 ONESHOT.shove = .7; // both hands on somebody's back: a step in, a push, back
 ChibiAnimator.prototype._shove = function (p, t) { const k = Math.sin(Math.PI * c01(t / .7)); return Object.assign(p, { armLx: -1.45 * k, armRx: -1.45 * k, elbowL: -.9 * (1 - k) * k * 3, elbowR: -.9 * (1 - k) * k * 3, spineRx: .3 * k, legLx: -.45 * k, kneeL: .35 * k, legRx: .3 * k, expr: 'happy', mouth: k > .5 ? 'open' : 'smile' }); };
 
@@ -64,7 +66,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   function stop(why) { const d = doing; if (!d) return; doing = null; if (W.gait === gait) W.gait = null; ha.setLoop('idle'); d.end?.(why); for (const m of d.crowd) release(m); }
 
   // 18. what you have found to do, for the day's end card; the first time the gang is as pleased as you are
-  const FINDS = ['station', 'pipe', 'balloon', 'pump', 'drink', 'thanaka', 'puddle', 'tyre', 'swing', 'seesaw', 'bench', 'train', 'wave', 'goal', 'pigeons', 'round', 'dog', 'cat', 'washing', 'slab', 'bike', 'kadaw', 'ice', 'drain'];
+  const FINDS = ['station', 'pipe', 'balloon', 'pump', 'drink', 'thanaka', 'puddle', 'tyre', 'swing', 'seesaw', 'bench', 'train', 'wave', 'goal', 'pigeons', 'round', 'dog', 'cat', 'washing', 'slab', 'bike', 'kadaw', 'ice', 'drain', 'rice'];
   const found = id => { if (!FINDS.includes(id)) throw Error('play.js: no such find ' + id); if ((S.finds ??= []).includes(id)) return false; S.finds.push(id); save(); joy(3); return true; };
 
   // ---------- 1. the water fight at a station: a tell before every throw, three throws, then they fill up and it is your turn ----------
@@ -294,7 +296,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
 
   // ---------- 12. the birds are in birds.js (T33). Here: once round the stupa clockwise: three strokes of the bell, and the pigeons circle it ----------
   const paint = (g, c) => { const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
-  const birds = createBirds(W, { hero, debug, later, onThrow, found }), { flocks, scare } = birds;
+  const birds = createBirds(W, { hero, debug, later, onThrow, found, spot, emptyHand, turnTo, busy: () => doing }), { flocks, scare } = birds;
   const RD = AT.ROUND; let turnA = null, turned360 = 0;
   function stepRound(on) { const dx = h.x - RD.at[0], dz = h.z - RD.at[1], d = Math.hypot(dx, dz); if (!on || d < RD.r0 || d > RD.r1) { turnA = null; turned360 = 0; return; } const a = Math.atan2(dz, dx); if (turnA !== null) { let q = a - turnA; q = Math.atan2(Math.sin(q), Math.cos(q)); turned360 = Math.max(0, turned360 + q); } turnA = a; // (seen from above: the stupa stays on your right hand)
     if (turned360 > 6.2) { turned360 = 0; debug.round = (debug.round ?? 0) + 1; found('round'); for (const t of [0, 1.1, 2.2]) later(t, () => W.onFx?.('bell', V(RD.at[0], RD.at[1], 3))); ha.emote('heart', 1.6); scare(flocks[0], V(RD.at[0], RD.at[1], RD.hti)); } }

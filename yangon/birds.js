@@ -1,4 +1,4 @@
-// yangon/birds.js — T33: the ward's birds (docs/plans/T33-street-life.md §5, §6, §11 L1, L4–L6, L9, L15–L17): pigeons that go up, sit on a wire or a ridge and come down again, the rows that live up there; sparrows that hop, and are gone.
+// yangon/birds.js — T33: the ward's birds (docs/plans/T33-street-life.md §5, §6, §11 L1, L4–L6, L9, L15–L17): pigeons that go up, sit on a wire or a ridge and come down again, the rows that live up there; sparrows that hop, and are gone; the rice you throw them, and two crows after it.
 // play.js calls createBirds() once with its own tools and steps it. The rules: dice of its own · no solid, no new person, nobody does anything because of a bird · all pigeons and crows are ONE body and ONE wing mesh,
 // written every frame with what is within 35 m · where: layout.js PLAY.PIGEONS (the first two floors) and BIRDS (the rest; perches are numbers there, a wire's height comes from the wire: W.cables).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -7,7 +7,7 @@ import { PLAY, BIRDS } from './layout.js?v=4';
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t));
 const DRAW = 35, NEAR = 48, CAST = 19, LATE = .75; // metres round where the camera looks: drawn · stepped (round the hero) · with a shadow · W.dusk() from which they go to roost (17:30)
 
-export function createBirds(W, { hero, debug, later, onThrow, found }) {
+export function createBirds(W, { hero, debug, later, onThrow, found, spot, emptyHand, turnTo, busy }) {
   const { THREE, scene } = W, h = hero.g.position, ha = hero.anim, V = (x, y, z) => new THREE.Vector3(x, y, z);
   let seed = 44021; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a), pick = a => a[rnd() * a.length | 0];
   const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), probe = V(0, 0, 0), clear = (x, z) => { probe.set(x, 0, z); W.collide(probe); return Math.hypot(probe.x - x, probe.z - z) < .02; };
@@ -84,11 +84,11 @@ export function createBirds(W, { hero, debug, later, onThrow, found }) {
   onThrow(reach => { const r = hero.g.rotation.y; vec.set(h.x + Math.sin(r) * 1.6, h.y + 1.2, h.z + Math.cos(r) * 1.6); const hit = vec.clone(); // where the water flies: what sits within 3.2 m of it, in three dimensions
     for (const f of all) if (f.phase !== 'round' && D(h, f) < NEAR && f.birds.some(b => !b.guest && (b.p.y < h.y + .6 ? reach(b.p.x, b.p.z, 3.2) : b.p.distanceTo(hit) < 3.2))) later(.35, () => { if (f.phase !== 'round') { scare(f); found('pigeons'); } }); });
 
-  // ---------- sparrows: စာကလေး. One mesh, 24 triangles, no shadow; the wings beat in the shader (aFlap) ----------
+  // ---------- sparrows: စာကလေး. One mesh, 20 triangles, no shadow; the wings beat in the shader (aFlap) ----------
   const tri = (c, ...p) => flat(p.flat(), c), T8 = (r, x, y, z, w, up, low, side) => { const P = [[0, r[1], 0], [r[0], 0, 0], [0, 0, r[2]], [-r[0], 0, 0], [0, 0, -r[2]], [0, -r[1], 0]].map(p => [p[0] + x, p[1] + y, p[2] + z]); return [[0, 2, 1, up], [0, 3, 2, up], [0, 4, 3, up], [0, 1, 4, up], [5, 1, 2, side], [5, 2, 3, side], [5, 3, 4, low], [5, 4, 1, low]].map(([a, b, c, k]) => tri(k, P[a], P[b], P[c])); };
-  const SG = mergeGeometries([...T8([.042, .042, .075], 0, .06, 0, 0, '#8f6744', '#e6d8c2', '#ddcbb0'), ...T8([.034, .034, .036], 0, .108, .055, 0, '#7a4326', '#f3ead9', '#4a3a34'), tri('#6a4a32', [-.018, .066, -.06], [.018, .066, -.06], [0, .075, -.135]), tri('#3a3030', [-.01, .106, .085], [.01, .106, .085], [0, .102, .112]), tri('#5e4029', [.03, .078, .035], [.03, .074, -.045], [.135, .078, -.03]), tri("#5e4029", [-.03, .078, .035], [-.135, .078, -.03], [-.03, .074, -.045])]);
+  const SG = mergeGeometries([...T8([.06, .055, .095], 0, .062, 0, 0, '#8f6744', '#e6d8c2', '#ddcbb0'), ...T8([.047, .046, .05], 0, .104, .052, 0, '#7a4326', '#f3ead9', '#4a3a34'), tri('#6a4a32', [-.024, .07, -.05], [.024, .07, -.05], [0, .078, -.15]), tri('#3a3030', [-.012, .106, .088], [.012, .106, .088], [0, .1, .122]), tri('#5e4029', [.03, .078, .035], [.03, .074, -.045], [.135, .078, -.03]), tri("#5e4029", [-.03, .078, .035], [-.135, .078, -.03], [-.03, .074, -.045])]);
   const SMAX = 64, sparrowM = W.furniture(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), near1 = sparrowM.onBeforeCompile, aFlap = new THREE.InstancedBufferAttribute(new Float32Array(SMAX), 1).setUsage(THREE.DynamicDrawUsage); SG.setAttribute('aFlap', aFlap);
-  sparrowM.onBeforeCompile = (s, r) => { near1(s, r); s.vertexShader = 'attribute float aFlap;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float o = max(0., abs(position.x) - .042); if (o > 0.) { if (aFlap > -1.) transformed.y += o * aFlap * 1.3; else { transformed.x -= sign(position.x) * o; transformed.z -= o * .5; } } }'); }; sparrowM.customProgramCacheKey = () => 'near1sparrow';
+  sparrowM.onBeforeCompile = (s, r) => { near1(s, r); s.vertexShader = 'attribute float aFlap;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float o = max(0., abs(position.x) - .042); if (o > 0.) { if (aFlap > -1.) transformed.y += o * aFlap * 1.3; else { transformed.x -= sign(position.x) * o * .95; transformed.z -= o * .45; transformed.y -= o * .25; } } }'); }; sparrowM.customProgramCacheKey = () => 'near1sparrow';
   const little = W.keep(new THREE.InstancedMesh(SG, sparrowM, SMAX)); little.name = 'ground'; little.frustumCulled = false; little.castShadow = false; little.count = 0; scene.add(little); let ns = 0, chirped = 0;
   const chirp = p => { if (W.time() - chirped < .34) return; chirped = W.time(); W.onFx?.('chirp', p); }; // (at most three a second, L14)
   // st: off (nobody sees it) · ground · cling (on a sheaf) · go (straight, low and fast to b; then `then`)
@@ -119,13 +119,49 @@ export function createBirds(W, { hero, debug, later, onThrow, found }) {
   function stepRoost(dt) { const on = late() && W.night() < .3 && D(h, roost) < NEAR; for (const b of roost.birds) { if (!on) { b.st = 'off'; continue; } if (b.st === 'off' || b.st === 'cling' && (b.wait -= dt) < 0) { const a = rnd() * 6.283, r = rr(.7, 1.25), first = b.st === 'off'; if (first) b.p.set(tree[0] + Math.sin(a) * 14, 4, tree[1] + Math.cos(a) * 14); fly9(b, tree[0] + Math.sin(a) * r, tree[2] + rr(-.5, .5), tree[1] + Math.cos(a) * r, 'cling', first ? rnd() * 6 : 0); b.on = a; chirp(b.p); } const w = b.wait, was = b.st; stepSparrow(b, dt, roost); if (b.st === 'cling') b.wait = was === 'go' ? rr(1.5, 7) : w; } }
   function putSparrow(b) { if (ns >= SMAX) return; qe.set(b.pitch, b.ry, 0); little.setMatrixAt(ns, m4.compose(b.p, qq.setFromEuler(qe), sz.setScalar(b.s))); aFlap.setX(ns++, b.st === 'go' && b.lag <= 0 ? b.flap : -9); }
 
+  // ---------- rice: a handful on the ground, and in two or three seconds they pour in from every crown and roof round about. The nearest pigeons come and walk in from the side, two crows steal some.
+  // You may stand there; run, or walk into them, and all are up at once. After some twenty seconds they leave in threes ----------
+  const crowd = Array.from({ length: 30 }, () => sparrow(null)), GR = 44, grains = W.keep(new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.026), new THREE.MeshLambertMaterial({ color: '#fff6e2' }), GR)); grains.name = 'ground'; grains.frustumCulled = grains.castShadow = grains.visible = false; scene.add(grains);
+  const thrown = { t: -1, a: V(0, 0, 0), g: Array.from({ length: GR }, () => ({ p: V(0, 0, 0), h: 0, r: 0 })) }; let feast = null, own = rr(20, 50);
+  function call(x, z, n, sec) { // n sparrows to (x, z), for sec seconds
+    const src = [...W.trees.filter(t => { const d = Math.hypot(t[0] - x, t[1] - z); return d > 5 && d < 21; }).map(t => V(t[0], t[2], t[1])), ...rows.map(f => f.perches[0].mid).filter(m => { const d = Math.hypot(m.x - x, m.z - z); return d > 5 && d < 21; })]; if (!src.length) src.push(V(x - 14, 5, z - 9), V(x + 14, 5, z - 9));
+    feast = { x, z, r: 1.35, t: 0, sec, src, scared: false, n, guests: [], left: 0 }; crowd.forEach((b, i) => { b.st = 'off'; if (i >= n) return; const s = src[i % src.length], a = rnd() * 6.283, d = Math.sqrt(rnd()) * 1.3; b.p.set(s.x + rr(-.6, .6), s.y, s.z + rr(-.6, .6)); const X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; fly9(b, X, W.ground(X, Z), Z, 'ground'); b.lag = Math.max(.1, rr(.5, 3.5) - b.d); b.due = sec + Math.floor(i / 3) * .7; }); }
+  function guests(fe) { const f = all.filter(f => (f.phase === 'floor' || f.phase === 'perch') && D(f, fe) < 26 && !late()).sort((a, b) => D(a, fe) - D(b, fe))[0]; if (!f) return; f.birds.slice(0, 4).forEach((b, i) => { const a = Math.atan2(b.p.x - fe.x, b.p.z - fe.z) + (i - 1.5) * .35, x = fe.x + Math.sin(a) * 2.5, z = fe.z + Math.cos(a) * 2.5; if (!clear(x, z)) return; b.guest = { f, i, st: 'come' }; send(b, x, W.ground(x, z), z, { speed: 6, lift: .3, lag: i * .5 }); fe.guests.push(b); }); }
+  const back = b => { if (!b.guest || b.guest.st === 'home') return; const { f, i } = b.guest, p = f.phase === 'floor' || f.phase === 'down' ? f.land() : seatsOf(f)[i]; b.guest.st = 'home'; b.face = facing(f.perches[f.on]); send(b, p.x, p.y, p.z, { speed: 7, lift: .6, lag: rnd() * .3 }); };
+  const about = fe => () => { const a = rnd() * 6.283, d = .3 + rnd() * .9; return V(fe.x + Math.sin(a) * d, 0, fe.z + Math.cos(a) * d); }; let guestsOut = [];
+  function stepFeast(dt, cut) {
+    if (cut || W.night() > .3) { feast = null; for (const b of crowd) b.st = 'off'; for (const b of guestsOut) b.guest = null; guestsOut = []; if (cut) for (const f of all) if (f.phase === 'perch') settle(f); }
+    const [ex, ez] = BIRDS.EAST; if (!feast && (own -= dt) < 0 && !late()) { own = rr(60, 120); if (Math.hypot(h.x - ex, h.z - ez) < 30) call(ex, ez, 12, 14); }
+    const fe = feast; if (fe) { fe.t += dt; if (fe.guests.length === 0 && fe.t > 2 && !fe.asked && fe.n > 12) { fe.asked = true; guests(fe); guestsOut = fe.guests; }
+      if (!fe.scared && fe.t > .3 && crowd.some(b => b.st === 'ground' && (fe.boo || feared(b, .8)))) { fe.scared = true; for (const b of crowd) if (b.st === 'ground' || b.st === 'go' && b.then === 'ground') { const s = pick(fe.src); fly9(b, s.x, s.y, s.z, 'off', rnd() * .22); } tick(9, V(fe.x, 1, fe.z)); chirp(V(fe.x, 0, fe.z)); for (const b of fe.guests) back(b); }
+      if (rnd() < dt * 4 && crowd.some(b => b.st === 'ground')) chirp(V(fe.x, 0, fe.z));
+      for (const b of crowd) { if (b.st === 'ground' && fe.t > b.due) { const s = fe.src[(b.due * 10 | 0) % fe.src.length]; fly9(b, s.x, s.y, s.z, 'off', rnd() * .25); } }
+      if (fe.t > fe.sec + 4) for (const b of fe.guests) back(b); if (fe.t > 3 && crowd.every(b => b.st === 'off') && (fe.scared || fe.t > fe.sec + 9)) feast = null; }
+    for (const b of crowd) if (b.st !== 'off') { if (b.st === 'ground' && b.hops <= 0) b.wait -= dt * .6; stepSparrow(b, dt, fe ?? b); }
+    guestsOut = guestsOut.filter(b => { const g = b.guest; if (!g) return false; if (flying(b, dt)) return true; if (g.st === 'home') { b.guest = null; return false; } if (g.st === 'come') { g.st = 'eat'; b.to = about(fe)(); b.t = 9; } onFoot(b, dt, about(fe ?? b.p)); if (D(b.p, h) < (running(hero) ? 1.7 : .7)) back(b); return true; });
+    // the grains: out of the hand in an arc, then fewer and fewer
+    if (thrown.t >= 0) { thrown.t += dt; const k = c01(thrown.t / .45), left = 1 - c01((thrown.t - 3) / 19); grains.visible = left > 0; if (!left) thrown.t = -1; else { thrown.g.forEach((q, i) => { vec.lerpVectors(thrown.a, q.p, k); vec.y += Math.sin(k * Math.PI) * q.h; grains.setMatrixAt(i, m4.makeRotationY(q.r).setPosition(vec)); }); grains.count = Math.ceil(GR * left); grains.instanceMatrix.needsUpdate = true; } }
+  }
+  for (const o of BIRDS.RICE) { const at = V(o.at[0], 0, o.at[1]), to = V(o.to[0], 0, o.to[1]); let next = 0; o.seat = perch(o.crows).seats(2);
+    spot({ at: () => at, r: .85, label: () => busy() || hero.anim.one || late() || feast || W.time() < next ? null : 'ဆန် ကြဲ', run() { next = W.time() + 60; turnTo(hero, to); emptyHand(true); ha.play('rice'); debug.rice = (debug.rice ?? 0) + 1; found('rice'); later(1.3, () => emptyHand(false));
+      later(.68, () => { hero.ch.arms[1].hand.getWorldPosition(thrown.a); thrown.t = 0; for (const q of thrown.g) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 1.05; q.p.set(to.x + Math.sin(a) * d, 0, to.z + Math.cos(a) * d); q.p.y = W.ground(q.p.x, q.p.z) + .015; q.h = rr(.2, .7); q.r = rnd() * 6.28; } call(to.x, to.z, 28, 19); }); } }); }
+  const inView = p => { vec.copy(p).project(W.cam); return vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1; };
+  // the two crows: they wait at the rice place that is nearer to you (they change over only where you cannot see it), and hop down when the others are busy
+  const crows = [0, 1].map(i => Object.assign(bird(BIRDS.RICE[0].seat[i], CROW, 1.3), { i, st: 'sit', face: 0 })); let place = 0;
+  function stepCrows(dt) { const R = BIRDS.RICE, dist = i => Math.hypot(R[i].to[0] - h.x, R[i].to[1] - h.z), o = 1 - place; if (dist(place) > 40 && dist(o) < dist(place) && (dist(o) > 28 || !inView(R[o].seat[0])) && crows.every(b => b.st === 'sit')) { place = o; for (const b of crows) b.p.copy(R[o].seat[b.i]); }
+    if (W.night() > .3) { for (const b of crows) { b.p.copy(R[place].seat[b.i]); b.st = 'sit'; b.fly = -1; b.pitch = b.flap = 0; } return; } const fe = feast && !feast.scared && feast.x === R[place].to[0] ? feast : null;
+    for (const b of crows) { const s = R[place].seat[b.i]; if (b.st === 'sit') { b.face = Math.atan2(R[place].to[0] - s.x, R[place].to[1] - s.z); sitting(b, dt); if (fe && fe.t > 6 + b.i * 5 && fe.t < 17) { const x = fe.x + (b.i ? -1 : 1) * 1.1, z = fe.z + .5; send(b, x, W.ground(x, z), z, { speed: 6, lift: .4 }); b.st = 'down'; W.onFx?.('caw', b.p); } }
+      else if (flying(b, dt)) continue; else if (b.st === 'down') { b.st = 'eat'; b.left = rr(2.5, 4); b.t = 0; } else if (b.st === 'eat') { onFoot(b, dt, about(fe ?? b.p)); b.left -= dt; if (b.left < 0 || !fe || D(b.p, h) < (running(hero) ? 2.5 : 1)) { send(b, s.x, s.y, s.z, { speed: 7, lift: .5 }); b.st = 'up'; } } else b.st = 'done'; if (b.st === 'done' && !feast) b.st = 'sit'; else if (b.st === 'done') sitting(b, dt); } }
+
+  onThrow(reach => later(.35, () => { for (const g of groups) for (const b of g.birds) if ((b.st === 'ground' || b.st === 'cling') && b.p.y < h.y + 2.4 && reach(b.p.x, b.p.z, 3.2)) flee(b, h); if (feast && crowd.some(b => b.st === 'ground' && reach(b.p.x, b.p.z, 3.2))) feast.boo = true; }));
+
   // ---------- the frame ----------
   function step(dt, on) {
     const d = W.dusk() + W.night(), cut = duskWas === null ? late() : late() !== (duskWas > LATE) && Math.abs(d - duskWas) > .1; duskWas = d;
-    for (const f of all) stepFlock(f, dt, on, cut); for (const g of groups) stepGroup(g, dt, on); stepRoost(dt);
-    const o = look(); nb = 0; for (const cast of [true, false]) { for (const f of all) if (D(f, o) < DRAW + 30) for (const b of f.birds) { const q = D(b.p, o); if (q < DRAW && q < CAST === cast) put(b); } if (cast) shade = nb; }
+    for (const f of all) stepFlock(f, dt, on, cut); for (const g of groups) stepGroup(g, dt, on); stepRoost(dt); stepFeast(dt, cut); stepCrows(dt);
+    const o = look(); nb = 0; for (const cast of [true, false]) { for (const f of all) if (D(f, o) < DRAW + 30) for (const b of f.birds) { const q = D(b.p, o); if (q < DRAW && q < CAST === cast) put(b); } for (const b of crows) { const q = D(b.p, o); if (q < DRAW && q < CAST === cast) put(b); } if (cast) shade = nb; }
     body.count = nb; wing.count = nb * 2; body.visible = wing.visible = nb > 0; if (nb) for (const m of [body, wing]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
-    ns = 0; for (const g of [...groups, roost]) if (D(g, o) < DRAW + 14) for (const b of g.birds) if (b.st !== 'off' && D(b.p, o) < DRAW) putSparrow(b); little.count = ns; little.visible = ns > 0; if (ns) little.instanceMatrix.needsUpdate = aFlap.needsUpdate = true;
+    ns = 0; for (const g of [...groups, roost]) if (D(g, o) < DRAW + 14) for (const b of g.birds) if (b.st !== 'off' && D(b.p, o) < DRAW) putSparrow(b); for (const b of crowd) if (b.st !== 'off' && D(b.p, o) < DRAW) putSparrow(b); little.count = ns; little.visible = ns > 0; if (ns) little.instanceMatrix.needsUpdate = aFlap.needsUpdate = true;
   }
-  return { flocks, rows, scare, step, body, wing, groups, roost, little };
+  return { flocks, rows, scare, step, body, wing, groups, roost, little, crowd, crows, grains, call, get feast() { return feast; } };
 }
