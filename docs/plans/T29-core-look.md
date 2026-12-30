@@ -198,3 +198,16 @@ pane (the first stop, 0 page errors). Not opened: the fourteen single sheets, th
   the others (it reads as new red sheet now).
 - Run B must show in the ward itself what nobody has seen: the wider eaves against neighbours, the ladder on Htoo Htoo's wall, the story
   cameras at home and the tea shop, the market roofs' fade, the budget (about 22 k triangles come in, the old builders' go out).
+
+### Plan (builder, run B) — Opus 5.6, 2026-12-30
+Base for every before/after: `6299c38`. Files: `art/props_town.py` → `art/town.glb`; `yangon/set.js`; `world.js` (one line, the tarps' fade); `props.js`; `sw.js`;
+`art/buildings.py`, `art/home.glb`, `art/teashop.glb` and their signs (out); the `?v=` chain.
+1. **The school's board**: a bare board standing on the veranda's edge (nothing under 1.9), `town.glb` again, every other part compared byte for byte; the two school sheets.
+2. **One commit a building**, worst first (§5's order): yards · sheds (roofs with `model()` + a clone of the material in `L.roofFade`, then a picture of the tarps) · school + Htoo Htoo's · kyaung + gate · stand · tea · home.
+   Each part goes down with `place()` inside the block's one `W.occluder`; every `solid()` line stays as it is. Without the part: the ground and the solids, no error.
+3. Dice: `backs()` is the last to draw in the blocks `home`, `yards` and `monastery`, so nothing needs burning if `same.cjs` says so (each block has its own seed).
+4. `?v=`, `sw.js` y63, `CORE` without the two T2 files.
+5. Pictures from the game with one camera list, before and after, looked at pair by pair; then the checks, one browser at a time.
+
+What the checks should show: `same.cjs` / `ward.cjs` data: solids, dice, people, marks equal; only `occ…` boxes and `look` differ · `budget.cjs` core p95 ≤ 1.30 M, draws no higher · the play parts frame for frame as before,
+except where a camera steers clear of an occluder's box · an empty-cache load clean, `home.glb` / `teashop.glb` never asked for · `town.glb` blocked: 0 page errors.
