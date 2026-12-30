@@ -100,3 +100,50 @@ It did not see this document: it got the goal, the decisions of §2–§6 and th
 - **R12 The water is the town's Lambert material with `onBeforeCompile`** (fog, dusk, night for free), opaque, its colours below the bloom's threshold, streaks at least 8 cm wide; time from `W.time()`, dice of its own, the phase wrapped on the CPU per speed group so the day-2 knob never makes a streak jump.
 - **R13 The eight old slabs join the net.** `drain_slab` loses its still water, discs, leaf and boat (kerbs and slab byte-identical; `town.glb`'s `?v=` up, above T29's). Their 16 solids become zero-size in place, so indices stay and you can step in there too — unless `same.cjs` play or `crew` then differ: in that case they stay as they are, and Results says so.
 - **R14** The table (`DRAINS`) lives in `layout.js`; the new module is in `sw.js`'s list; `plots.js`'s `?v=` is bumped in both importers; `docs/MAP.md`'s line about the ward's drain running east under the big road is corrected in the same PR.
+
+### Results (build)
+Opus 5.6, 2026-12-30/31, on main `207a70c`, `sw.js` y65, `town.glb?v=3`. P1 + P2 with all the extras of §3, §6 and §10; P3 (D9, D10) not in this run. Nothing had to be cut for the budget.
+
+**What stands.** `DRAINS` in `layout.js` (11 straight lines, the order of the points is the flow), `yangon/drains.js` (all of it: kerbs, covers, water, what floats, the boats, the knob), ten new parts in `props_town.py` (`drain_run` 36 triangles as drawn, `drain_cover` 16, `drain_cover_broken` 35, `drain_grate` 38, `drain_end` 16, `drain_plank` 36, `drain_pipe` 33, `drain_sludge` 58, `drain_slipper` 36, `paper_boat` 14), in `kit.html` too. 290 m of open water (30 m of it the old drains, their eight slabs counted in); covered: slabs 112 m, grates 10, lids 11, a plank bridge 1; 82 m under streets, lanes and one house.
+`W.drains.set({ level, speed, where })`, `W.drains.flood()` (2.6 m/s from (62, 13.6)), `?debug&drain=2`.
+
+**Budget** (`budget.cjs`, high, both builds on this Mac)
+
+| | base | branch | allowed |
+|---|---|---|---|
+| core p95 draws | 947 | 947 | 953 (limit 1,233) |
+| core p95 triangles | 1,255,092 | 1,262,290 (+7,198) | +12,000 (limit 1.36 M) |
+| ward p95 draws | 754 | 750 | 760 (limit 1,233) |
+| ward p95 triangles | 1,025,186 | 1,030,791 (+5,605) | +12,000 (limit 1.36 M) |
+| ward max draws · triangles | 1,094 · 1.441 M | 1,131 · 1.453 M | 2,042 · 2.71 M |
+
+The net is 4 draws: 5,708 triangles of concrete, about 600 of water, 42 of leaves, 56 of boats; no shadow thrown. `zoom` and `story` of `budget.cjs` and `q=low` were not run.
+
+**Checks**
+
+| check | result |
+|---|---|
+| `drains/check.cjs` (new) | ALL PASS: flow of every line to the pond; every covered stretch has a reason; 15 gates and doors; 16 walking and riding lines (1.6 km) at least .3 m clear; no solid, person, plant or marble in open water; covers ≤ .064 m high; stepping in, the splash on a friend, both boats to the pond (58 s and 95 s), the flood |
+| `same.cjs` data | 64 numbers differ: exactly the 16 old solids × 4 (R13); dice the same, 738 solids |
+| `same.cjs` play | 15 of 15 the same all the way, largest gap 0.0000 |
+| `ward.cjs` data, life, play | life and play pass. data fails as the design asks: the 16 solids, and 4,749 corners of town meshes "not found". Checked apart (at q=low 5,017 missing): 4,996 are the moved weeds, 19 the old drains' water, 2 the cut aprons, 0 anything else |
+| `plots.cjs` walk · `green/check.cjs` · `play/check.cjs` | ALL PASS · ALL PASS, `skip` empty · ALL PASS |
+| `day1b` · `mood` · `crew` | ALL PASS · ALL PASS · ALL PASS |
+| `t26/a` | **1 fail of 76, not on the base's known list:** 1-5 normal, the careless bot got stuck by the lot's sign. Repeated alone, that one bot: branch stuck in 3 of 13 runs (the full run counted; one of the three was cut off at 130 s), base in 1 of 11 (also cut off at 130 s). The bot pushes in a straight line and steps aside only when it walks, not when it runs. Both builds draw 60 fps there and `same.cjs` play of 1-5 (bolt, tiptoe) is identical, no drain is nearer than 9 m. So it happens on the base too; whether it is really more frequent here, these numbers do not say. The known 1-5 easy failure passed this time |
+| empty cache, three URLs | 58 modules, 0 errors, 0 failed requests, no module under two `?v=` |
+
+**Different from the design, and why**
+1. D3 also runs covered under the end house of brick line K (z 17.8…22.4): the house stands across the strip (the "4 m thing" of §3).
+2. D4's channel is z −16.0…−15.5 as R8 says, but its back kerb lies inside the compounds' walls: there is no room for both.
+3. D5 is .5 m wide at x 15.0…15.5 (not .8): the flower stall stands at 15.55.
+4. D8 stands on the EAST verge of the market street (x 14.5, z 41…55.4), its missing slab across from the market's first lane, not at the market's own corner: that verge has the sign's posts and everybody's way in. It reaches the trunk under the lane north of the school. The home lane keeps T27's painted slabs.
+5. The first `drain_slab` of each old row is cut at x 42.9 (its kerbs lay across the trunk). Its kerbs and slab in the file are byte-identical; only its 4 meshes of water, discs, leaf and boat are gone.
+6. "Zero-size" solids are −.6 m wide: `W.collide` adds .3 m all round, so a box of 0 would still push.
+7. In the flood the water also goes over the flush covers of `east` + trunk as a thin sheet: at .12 it is higher than they are.
+8. Weeds: rows on a strip moved by their numbers, none added or dropped. 942 plants (937 before): more of the moved tufts find room. Every plant that is not a weed stands where it stood.
+9. Stepping in plays the existing `hit` splash: there is no wet-step sample. The running water is the `splash` sample, low and slow (`run` in `sound.js`).
+10. The minimap has thin blue lines (R's option); `same.cjs`'s `look` part, which compares it, was not run.
+
+**New wording for the creator:** the button 「စက္ကူလှေ မျှော」 (from MAP.md). In `kit.html` only: ရေမြောင်း (အဖုံးမပါ), မြောင်းဖုံး, မြောင်းဖုံး (ကျိုး), သံဇကာ, မြောင်းဝ, ပျဉ်တံတား, ရေဆိုးပိုက်, မြောင်းနုန်း, ဖိနပ်တစ်ဖက်, စက္ကူလှေ. The end card counts 24 finds, not 23.
+
+**Not verified:** a phone (speed, how the streaks read there); the sounds by ear; night (the dusk picture is there); the look of the motion by eye (the check measures it).
