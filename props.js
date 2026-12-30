@@ -1,6 +1,6 @@
 // props.js — the things made in Blender: day 1's (art/props.glb ← art/props_day1.py; the list: docs/PROPS.md) and the ward's own
 // (art/town.glb ← art/props_town.py), what the kid can ride (art/play.glb ← art/props_play.py) and the plants (art/plants.glb ← art/props_plants.py). Four files, one table, loaded once before anything is built; if props.glb is missing or broken
-// every code-built stand-in stays where it was, and without the others has() just says no.
+// every code-built stand-in stays where it was, and without the others has() just says no (the old core's houses have no stand-ins since T29).
 //   has(name)                        is it there?
 //   parts(name, opt)                 [{ geo, color, metal }] for whoever builds their own mesh (chibi.js merges them into the body)
 //   model(name, opt)                 one that moves: a Group of 1 mesh (vertex colours; + 1 if it has metal in it)
@@ -30,7 +30,8 @@ const table = gl => {
 const load = file => import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(file, import.meta.url).href)).then(table);
 const [DAY1, TOWN, PLAY, PLANTS] = await Promise.all([
   load('art/props.glb?v=1').catch(e => { console.warn('props.glb not loaded; the code-built things stay', e?.message || e); return {}; }),
-  load('art/town.glb?v=1').catch(() => ({})) /* nothing in the ward leans on it yet */, load('art/play.glb?v=1').catch(() => ({})) /* T31: without it there is no seesaw and no train */,
+  load('art/town.glb?v=2').catch(e => { console.warn('town.glb not loaded; the old core stands without its houses', e?.message || e); return {}; }) /* T29: the old core's houses too: without it there is only the ground and what you bump into */,
+  load('art/play.glb?v=1').catch(() => ({})) /* T31: without it there is no seesaw and no train */,
   load('art/plants.glb?v=1').catch(() => ({})) /* T30 */ ]);
 const SRC = { ...PLANTS, ...TOWN, ...PLAY, ...DAY1 };
 

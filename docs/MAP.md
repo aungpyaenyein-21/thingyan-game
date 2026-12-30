@@ -220,7 +220,7 @@
 | | ဖိုင် | အခု ဘာအတွက် သုံး |
 |---|---|---|
 | three.js code နဲ့ တိုက်ရိုက် | `yangon/set.js` (`shopFlat()`၊ `box()`…) | မြေ၊ လမ်း၊ အဆောက်အအုံ အများစု |
-| Blender ကို Python နဲ့ မောင်း ("template") | `art/props_day1.py` → `art/props.glb` (ပစ္စည်း ၇၀ ကျော်၊ ၁.၃ MB)၊ `art/buildings.py` → `home.glb`၊ `teashop.glb`၊ `stalls.glb`၊ `art/building.py` → `shop.glb` | ပစ္စည်းအသေး၊ အထင်ကရ အဆောက်အအုံ ၃–၄ ခု |
+| Blender ကို Python နဲ့ မောင်း ("template") | `art/props_day1.py` → `art/props.glb` (ပစ္စည်း ၇၀ ကျော်၊ ၁.၃ MB)၊ `art/props_town.py` → `art/town.glb`၊ `art/buildings.py` → `stalls.glb`၊ `art/building.py` → `shop.glb` | ပစ္စည်းအသေး၊ အထင်ကရ အဆောက်အအုံ ၃–၄ ခု |
 | ပြင်ပ asset pack | မသုံးထား | — |
 
 **အကြံပြုချက်: အလွှာ ၃ လွှာ**

@@ -10,10 +10,10 @@ import { weld, rounded } from './lean.js?v=1'; // T27 P1: merged geometry that t
 import { createAtlas } from './atlas.js?v=1'; // … and the signs' shared pages
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { has, parts } from './props.js?v=5'; // the Blender props (docs/PROPS.md)
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=48';
+import { has, parts } from './props.js?v=6'; // the Blender props (docs/PROPS.md)
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=49';
 import { setFaceRenderer } from './gltfchibi.js?v=8'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=24';
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=25';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK, STEP } from './camera.js?v=8';
 import { createSky, createSurround } from './sky.js?v=5';
@@ -872,7 +872,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
   setTimeout(() => prewarm([...occluders.flatMap(o => o.mats), ...(W.fades ?? [])]), 1000);
   function fadeTo(c, a) { c.opacity = a; c.depthWrite = a > .95; const t = a < 1 || !!c.userData.base?.transparent; if (c.transparent !== t) { c.transparent = t; c.needsUpdate = true; } }
-  // hero buildings (T2): build() puts up a code-built stand-in at once; the Blender .glb (art/buildings.py) replaces it when it
+  // hero buildings (T2; since T29 only the market stalls): build() puts up a code-built stand-in at once; the Blender .glb (art/buildings.py) replaces it when it
   // arrives — never awaited, so the town opens as fast as before. Both fade like an occluder. place = where the .glb origin goes.
   const gltf = new GLTFLoader();
   function hero(url, { x = 0, z = 0, ry = 0 } = {}, build) {
@@ -916,7 +916,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     // is a vertex-colour family of its own, so it keeps the fade hook (merged into the town's material it would lose it).
     const owner = new Map(); occluders.forEach((o, i) => o.mats.forEach(c => owner.set(c, i)));
     const win = M(PAL.window), vcMats = {};
-    const plain = mt => mt.isMeshLambertMaterial && !mt.map && !mt.emissiveMap && !mt.vertexColors && !mt.emissive.getHex() && mt !== win && mt.userData.base !== win
+    const plain = mt => mt.isMeshLambertMaterial && !mt.map && !mt.emissiveMap && !mt.vertexColors && !mt.emissive.getHex() && mt !== win && mt.userData.base !== win && !W.fades?.includes(mt) /* T29: the market's tarps fade too, so they keep a material of their own */
       && (!mt.transparent || owner.has(mt));
     // T27 P1: painted boards and other small pictures go onto shared pages (atlas.js), one material a page (and one a see-through building), merged in the same 8-unit squares as the flat
     // colours. Pictures that tile (planks, grilles), the market's fading roofs and anything that glows keep their own.

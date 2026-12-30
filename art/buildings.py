@@ -1,4 +1,4 @@
-"""T2 · ရပ်ကွက် (yangon) hero အဆောက်အအုံ ၃ ခု → art/home.glb · art/teashop.glb · art/stalls.glb
+"""T2 · ရပ်ကွက် (yangon) ဈေးဆိုင် ၂ ခု → art/stalls.glb  (home, teashop: T29 from art/props_town.py → art/town.glb)
 yangon/set.js က code နဲ့ ဆောက်ထားတဲ့ ပုံ (stand-in) ကို အရင်ပြ၊ ဒီ .glb ရောက်မှ world.js hero() က လဲ (await မလုပ်)
 
 Run:   blender -b -P art/buildings.py            or   python art/buildings.py   (pip install bpy — Python 3.11)
@@ -12,7 +12,6 @@ import os
 import sys
 
 import bpy
-import bmesh
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -38,122 +37,6 @@ def board(name, w, h, loc, facing):
     bpy.ops.object.transform_apply(scale=True, rotation=False)
     o.data.materials.append(m(f"sign-{name}", image=os.path.join(SIGNS, f"sign-{name}.png"), rough=.7))
     return o
-
-
-def prism(name, length, half_depth, z0, rise, material, overhang=0.0):
-    """a gable roof: two slopes, ridge along X"""
-    bm = bmesh.new()
-    x, y = length / 2, half_depth + overhang
-    v = [bm.verts.new(p) for p in [(-x, -y, z0), (x, -y, z0), (x, 0, z0 + rise), (-x, 0, z0 + rise), (-x, y, z0), (x, y, z0)]]
-    bm.faces.new([v[0], v[1], v[2], v[3]])
-    bm.faces.new([v[3], v[2], v[5], v[4]])
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    o = bpy.data.objects.new(name, me)
-    bpy.context.collection.objects.link(o)
-    me.materials.append(material)
-    o.modifiers.new("thick", "SOLIDIFY").thickness = .06
-    return o
-
-
-def gable_ends(name, length, half_depth, z0, rise, material):
-    bm = bmesh.new()
-    for s in (-1, 1):
-        bm.faces.new([bm.verts.new((s * length / 2, -half_depth, z0)), bm.verts.new((s * length / 2, half_depth, z0)), bm.verts.new((s * length / 2, 0, z0 + rise))])
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    o = bpy.data.objects.new(name, me)
-    bpy.context.collection.objects.link(o)
-    me.materials.append(material)
-    o.modifiers.new("thick", "SOLIDIFY").thickness = .08
-
-
-def windows_round(w, d, z, every=1.5, size=(.5, .5), skip_front=False, shutters=None):
-    """plain windows on all four walls of a w × d block at height z (front = −Y)"""
-    win, fr = m("window", PAL["window"]), m("frame", PAL["frame"])
-    for face, n, length in (("-y", max(1, round(w / every)), w), ("+y", max(1, round(w / every)), w), ("-x", max(1, round(d / every)), d), ("+x", max(1, round(d / every)), d)):
-        if face == "-y" and skip_front:
-            continue
-        for i in range(n):
-            t = -length / 2 + (i + .5) * length / n
-            if face in ("-y", "+y"):
-                y = -d / 2 - .03 if face == "-y" else d / 2 + .03
-                box(f"win{face}{i}{z}", (size[0], .05, size[1]), (t, y, z), win)
-                box(f"sill{face}{i}{z}", (size[0] + .12, .1, .06), (t, y * 1.01, z - size[1] / 2 - .03), fr)
-                if shutters:
-                    for s in (-1, 1):
-                        box(f"sh{face}{i}{z}{s}", (size[0] * .5, .05, size[1]), (t + s * size[0] * .78, y, z), shutters)
-            else:
-                x = -w / 2 - .03 if face == "-x" else w / 2 + .03
-                box(f"win{face}{i}{z}", (.05, size[0], size[1]), (x, t, z), win)
-                box(f"sill{face}{i}{z}", (.1, size[0] + .12, .06), (x * 1.01, t, z - size[1] / 2 - .03), fr)
-
-
-# ---------------------------------------------------------------- ① home: two-storey timber house, zinc gable, porch (set.js X 5.6, Z −6.5)
-def home():
-    W_, D_ = 5.2, 3.2
-    box("ground", (W_, D_, 1.4), (0, 0, .02 + .7), m("wall", PAL["cream"]))
-    box("skirt", (W_ + .02, D_ + .02, .5), (0, 0, .02 + .25), m("skirt", PAL["teal"]))
-    box("upper", (5.5, 3.5, 1.3), (0, 0, 2.08), m("plank", PAL["plank"]))
-    for k in range(6):  # plank seams
-        z = 1.5 + k * .21
-        for y in (-1.76, 1.76):
-            box(f"seam{k}{y}", (5.52, .02, .025), (0, y, z), m("seam", "#7a5038"))
-    prism("roof", 6.0, 2.0, 2.73, 1.05, m("zinc", PAL["rust"], rough=.6), overhang=.15)
-    gable_ends("gables", 5.5, 1.75, 2.73, .95, m("plank", PAL["plank"]))
-    dark = m("dark", PAL["dark"])
-    box("door", (.9, .07, 1.05), (-1.2, -1.63, .14 + .52), dark)
-    box("door-frame", (1.0, .06, 1.15), (-1.2, -1.62, .14 + .57), m("doorframe", "#6b4a32"))
-    teal, tan = m("shutter-teal", PAL["teal"]), m("shutter-tan", "#d9b98f")
-    for wx in (.6, 1.8):
-        box(f"gwin{wx}", (.6, .06, .55), (wx, -1.63, .55 + .27), dark)
-        for s in (-1, 1):
-            box(f"gsh{wx}{s}", (.3, .05, .55), (wx + s * .48, -1.68, .55 + .27), teal)
-    for wx in (-1.6, 0, 1.6):
-        box(f"uwin{wx}", (.7, .06, .6), (wx, -1.78, 1.82 + .3), dark)
-        for s in (-1, 1):
-            box(f"ush{wx}{s}", (.34, .05, .6), (wx + s * .53, -1.82, 1.82 + .3), tan)
-    windows_round(W_, D_, .9, every=1.6, size=(.5, .5), skip_front=True)          # the other three walls, ground floor
-    windows_round(5.5, 3.5, 2.12, every=1.6, size=(.55, .55), skip_front=True, shutters=tan)  # and upstairs
-    wood = m("wood", PAL["wood"])
-    box("porch", (5.2, .9, .3), (0, -2.05, .02 + .15), wood)
-    box("step", (1.2, .4, .14), (-1.2, -2.65, .02 + .07), wood)
-    for x in (-2.5, 2.5):
-        box(f"post{x}", (.1, .1, 1.35), (x, -2.42, .32 + .67), wood)
-    box("porch-beam", (5.2, .12, .1), (0, -2.42, 1.42), wood)
-    box("bench", (1.4, .36, .38), (1.4, -1.95, .3 + .19), m("bench", "#7a5038"))
-    board("home-no", .9, .3, (.2, -1.66, 1.1), "-y")
-    box("pipe", (.08, .08, 2.7), (2.5, 1.62, 1.37), m("pipe", "#8f8794"))
-
-
-# ---------------------------------------------------------------- ③ the big tea shop: the shell only (tables stay code-built) — set.js cx 6.1, cz 33
-def teashop():
-    w, d, H = 7.4, 5.6, 2.7
-    wall, green = m("wall", "#f3ead8"), m("green", "#7fae9a")
-    # walls on the west (−X) and the south (three +Z = Blender −Y); open to the market (Blender +Y) and the street (+X)
-    box("south", (w, .2, H), (0, -(d / 2 - .1), .02 + H / 2), wall)
-    box("south-green", (w, .22, 1.0), (0, -(d / 2 - .1), .02 + .5), green)
-    box("west", (.2, d, H), (-(w / 2 - .1), 0, .02 + H / 2), wall)
-    box("west-green", (.22, d, 1.0), (-(w / 2 - .1), 0, .02 + .5), green)
-    box("floor", (w - .4, d - .2, .06), (0, 0, .06), m("floor", "#9a948c"))
-    dim = m("dim", "#4a3c3a")  # the dim inside beyond the front tables
-    box("dim1", (w - 1.9, .06, 2.2), (-.75, d / 2 - 1.5, .08 + 1.1), dim)
-    box("dim2", (.06, d - 1.6, 2.2), (w / 2 - 1.5, -.75, .08 + 1.1), dim)
-    col = m("column", "#e9e1d2")
-    for x in (-w / 2 + .2, -1.2, 1.2, w / 2 - .1):
-        box(f"col-n{x}", (.16, .16, H), (x, d / 2 - .1, .02 + H / 2), col)
-    for y in (0, -(d / 2 - .2)):
-        box(f"col-e{y}", (.16, .16, H), (w / 2 - .1, y, .02 + H / 2), col)
-    box("slab", (w + .3, d + .5, .14), (0, 0, H + .02 + .07), m("slab", "#bdb6ae"))
-    prism("roof", w + .3, (d + .5) / 2, H + .16, d * .62 * .42, m("zinc", PAL["rust"], rough=.6))
-    gable_ends("gables", w + .3, (d + .5) / 2, H + .16, d * .62 * .42, wall)
-    windows_round(w, d, 1.6, every=1.8, size=(.6, .5), skip_front=True)  # (only the walled sides get any — the open ones are columns)
-    for name, h, z in (("tea-name", .62, H - .2), ("tea-menu", .34, H - .72)):
-        board(name, w - .2, h, (0, d / 2 + .02, z), "+y")          # market side
-        board(name, d - .2, h, (w / 2 + .02, 0, z), "+x")          # street side
-        board(name, w - .2, h, (0, -(d / 2 + .02), z), "-y")       # the back, over the lane
 
 
 # ---------------------------------------------------------------- ③ mohinga + vegetable stalls side by side (set.js 9.4, 14.2 — the pot and tables stay code-built)
@@ -192,6 +75,4 @@ def export(name, fn):
 
 
 if __name__ == "__main__":
-    export("home", home)
-    export("teashop", teashop)
     export("stalls", stalls)

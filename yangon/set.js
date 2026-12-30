@@ -4,9 +4,9 @@
 // Everything here is scenery: it is baked into a few meshes at start (world.bake). People and what they do live in main.js / story.js.
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL, lump } from '../world.js?v=41';
-import { has, hang, parts, place, dice } from '../props.js?v=5'; // the Blender props (docs/PROPS.md)
-import { buildPlots } from './plots.js?v=4'; // T27 D2: the new ground round the old
+import { PAL, lump } from '../world.js?v=42';
+import { has, hang, model, parts, place, dice } from '../props.js?v=6'; // the Blender props (docs/PROPS.md)
+import { buildPlots } from './plots.js?v=5'; // T27 D2: the new ground round the old
 import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=3';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
@@ -194,22 +194,10 @@ export function buildSet(W) {
   const zinc = new THREE.MeshLambertMaterial({ map: stripeTex('#b4bcc4', '#8f99a3', 16), flatShading: true });
   const gable = (x, y, z, len, r, k = .5, mat = zinc) => { const rg = new THREE.CylinderGeometry(r, r, len, 3); rg.rotateX(-Math.PI / 2); rg.rotateY(Math.PI / 2); rg.scale(1, k, 1); return mesh(rg, mat, x, y, z); }; // triangular prism, ridge along x
   const HOME = { x: DRAWN.HOME[0], z: DRAWN.HOME[1] };
-  hero('art/home.glb', HOME, () => { // the home house (T2: Blender .glb once loaded; this is its stand-in) fades when it hides you
-    const X = HOME.x, Z = HOME.z;
-    box(5.2, 1.4, 3.2, PAL.cream, X, .02, Z); box(5.22, .5, 3.22, PAL.teal, X, .02, Z, { cast: false });
-    mesh(new THREE.BoxGeometry(5.5, 1.3, 3.5), plankM, X, 2.08, Z);
-    gable(X, 3.26, Z, 6, 2.1);
-    box(1, 1.15, .06, '#6b4a32', X - 1.2, .14, Z + 1.6); box(.9, 1.05, .07, '#3b2a24', X - 1.2, .14, Z + 1.61);
-    for (const wx of [.6, 1.8]) { box(.6, .55, .06, '#3b2a24', X + wx, .55, Z + 1.61); for (const s of [-1, 1]) box(.3, .55, .05, '#6f9fc8', X + wx + s * .48, .55, Z + 1.66); }
-    for (const wx of [-1.6, 0, 1.6]) { box(.7, .6, .06, '#3b2a24', X + wx, 1.82, Z + 1.76); for (const s of [-1, 1]) box(.34, .6, .05, '#d9b98f', X + wx + s * .53, 1.82, Z + 1.8); }
-    box(5.2, .3, .9, '#8a5a3a', X, .02, Z + 2.05); box(1.2, .14, .4, '#8a5a3a', X - 1.2, .02, Z + 2.65);
-    box(1.4, .38, .36, '#7a5038', X + 1.4, .3, Z + 1.95); box(1.4, .06, .4, '#a8744a', X + 1.4, .66, Z + 1.95);
-    mesh(new THREE.PlaneGeometry(.9, .3), new THREE.MeshLambertMaterial({ map: textTex('အမှတ် ၁၂', '#fff6ea', '#5a3550', 256, 84, 46) }), X + .2, 1.25, Z + 1.62, { cast: false });
-    backs(W, frame(W, X, Z), 5.2, 3.2, 2.7, { y0: .02, wash: .7, door: false });
-    solid(X, Z, 5.5, 3.5); solid(X, Z + 2.05, 5.2, .9);
-  });
-  if (has('porch')) W.occluder(() => place(W, 'porch', HOME.x, 0, HOME.z)); // the zinc lean-to over the front step, on its two posts
-  W.occluder(() => W.swap(() => { const X = HOME.x, Z = HOME.z; for (const px of [-2.2, -1.8]) { mesh(new THREE.SphereGeometry(.2, 12, 8), M('#b8653d', { flatShading: false }), X + px, .5, Z + 2.2); cyl(.13, .13, .03, '#d9b98f', X + px, .67, Z + 2.2, 10); } }, () => [-2.2, -1.75].map(px => place(W, 'pot', HOME.x + px, .32, HOME.z + 2.2, { s: .85 }))[0])); // the water pots on the porch
+  { const X = HOME.x, Z = HOME.z; W.occluder(() => { if (!place(W, 'home_house', X, .02, Z)) return; // T29: the house with its porch (art/town.glb), the number on the porch's edge over the step, the water pots on its floor
+      mesh(new THREE.PlaneGeometry(.9, .3), new THREE.MeshLambertMaterial({ map: textTex('အမှတ် ၁၂', '#fff6ea', '#5a3550', 256, 84, 46) }), X - 1.2, 2.13, Z + 2.795, { cast: false });
+      for (const px of [-2.2, -1.75]) place(W, 'pot', X + px, .22, Z + 2.2, { s: .85 }); });
+    solid(X, Z, 5.5, 3.5); solid(X, Z + 2.05, 5.2, .9); }
   { // T5b: the bamboo bench by the door, east of it and out of the lane (x 5.05…6.35, z −4.9…−4.5; the home lane is z −4.4…−1.4) — the silver bowl sits on it
     const [X, Z] = DRAWN.BENCH, Y = .51, BAMBOO = '#c9a45c', o = {};
     for (const dx of [-.52, .52]) for (const dz of [-.14, .14]) cyl(.035, .035, .47, '#a8844a', X + dx, .02, Z + dz, 6, o);
@@ -345,7 +333,8 @@ export function buildSet(W) {
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), gx, .5, z1 + .02).rotation.y = .5;      // iron gate, left ajar
     /* T27 D3: what goes see-through is the house, and the tree by itself: not with the walls round them, or the whole compound ghosts when you walk along one */
     const hx = house.x ?? (x0 + x1) / 2 - .4, hz = (z0 + z1) / 2 - .3, hw = house.w ?? (x1 - x0 - 2.2), hd = z1 - z0 - 2.4;
-    W.occluder(() => {
+    if (house.part) { if (has(house.part)) W.occluder(() => place(W, house.part, hx, .02, hz)); } /* T29: art/town.glb, its door on the gate's line (without the file: only what you bump into) */
+    else W.occluder(() => {
     box(hw, 1.3, hd, house.c, hx, .02, hz); mesh(new THREE.BoxGeometry(hw + .2, 1.2, hd + .2), plankM, hx, 1.94, hz); gable(hx, 2.95, hz, hw + .6, hd * .62, .45);
     box(.7, 1.0, .06, '#6b4a32', hx - hw / 4, .02, hz + hd / 2 + .01); for (const wx of [.3, hw / 2 - .5]) { box(.5, .45, .06, '#3b2a24', hx + wx, .55, hz + hd / 2 + .01); box(.5, .45, .06, '#3b2a24', hx + wx, 1.8, hz + hd / 2 + .11); }
     backs(W, frame(W, hx, hz), hw, hd, 2.5, { y0: .02, wash: .35 }); });
@@ -353,7 +342,7 @@ export function buildSet(W) {
     if (house.tree) W.occluder(() => { const tx = x1 - .9, tz = z1 - 1; cyl(.12, .16, 1.3, PAL.trunk, tx, .02, tz, 6); for (const [ox, oy, oz, r] of [[0, 1.8, 0, .8], [.4, 1.5, .3, .55], [-.4, 1.6, -.2, .6]]) mesh(new THREE.IcosahedronGeometry(r, 0), PAL.leaf, tx + ox, oy, tz + oz); solid(tx, tz, .4, .4); }); // a mango tree
     return out(new THREE.Vector3(gx, 0, z1 + .6));
   }
-  compound(11 + EX, 17.2, -9.6, -2.6, { c: PAL.pink, tree: true }); // T12: its lane wall .8 m further east (the east lane is 2.4 m); the east wall stays (the chinlone lot)
+  compound(11 + EX, 17.2, -9.6, -2.6, { part: 'yard_house_pink', tree: true }); // T12: its lane wall .8 m further east (the east lane is 2.4 m); the east wall stays (the chinlone lot)
   W.occluder(() => { // T5: ④'s side (SCENARIO v6 1-7) — the pink compound across the east lane is where the ④ kids are: a tall fence of zinc sheets on
     // bamboo along its lane side, so from the lot you can't see in. The silver bowl goes over it in 1-7 and lands in the yard (L.LAND4)
     const X = 11.14 + EX, z0 = -9.4, z1 = -2.75, n = 9, w = (z1 - z0) / n;
@@ -362,7 +351,7 @@ export function buildSet(W) {
     box(.06, .06, z1 - z0, PAL.bamboo, X - .06, 1.92, (z0 + z1) / 2);
     /* T23a: the painted ④ on the fence is gone (a quarter marker; quarter ④ is a future quarter) */
   });
-  compound(22.8, 27.4, -9.6, -2.6, { c: PAL.teal, w: 2.6 });
+  compound(22.8, 27.4, -9.6, -2.6, { part: 'yard_house_teal', w: 2.6 });
   box(5, .02, 5.2, '#c99a6b', 20, 0, -5.6, { cast: false });   // the chinlone lot (L.FIELD): a patch of beaten earth between two compound walls
   W.occluder(() => { // the condo going up (2015–19): concrete frame, bamboo scaffolding, green netting, a tower crane
     const X = 30.8, Z = -6.2, w = 5, d = 5.2, F = 6;
@@ -445,9 +434,10 @@ export function buildSet(W) {
     const X = .2, w = 19.4, xa = X - w / 2, xb = X + w / 2;
     for (const [z, gaps] of [[z0 + .15, gapsS], [z1 - .15, gapsN]]) for (let x = xa + .2; x <= xb; x += 2.4) {
       if (gaps.some(g => Math.abs(g - x) < .7)) continue; // keep the way in clear
-      cyl(.12, .12, 2.6, '#bdb6ae', x, .02, z, 6); solid(x, z, .3, .3);
+      solid(x, z, .3, .3); // (its posts: the part's)
     }
-    gable(X, 3.2, (z0 + z1) / 2, w + .8, (z1 - z0) * .78, .38, fade(zinc));
+    { const n = z0 < 20 ? 'market_shed_a' : 'market_shed_b', roof = model(n + '_roof'); place(W, n, X, .02, (z0 + z1) / 2); /* T29: posts, beams, trusses · the roof is a mesh of its own, out of the bake, or it would be merged into the town and never fade (main.js: in the market) */
+      if (roof) { roof.position.set(X, .02, (z0 + z1) / 2); for (const m of roof.children) m.material = fade(m.material); scene.add(W.keep(roof)); } }
     for (const [cz, gaps, face] of [[z0 + .6, gapsS, 0], [z1 - .6, gapsN, Math.PI]]) { // the two stall counters
       const cuts = [xa + .9, ...gaps.flatMap(g => [g - .55, g + .55]), xb - .9]; // leave the ends open for the aisle
       for (let i = 0; i + 1 < cuts.length; i += 2) {
@@ -501,19 +491,11 @@ export function buildSet(W) {
   wallSeg(15, 14.0, 25.6, 14.0); wallSeg(15, 14.0, 15, 17.8); wallSeg(15, 19.8, 15, 24.8); wallSeg(15, 24.8, 25.6, 24.8); wallSeg(25.6, 14.0, 25.6, 24.8);
   { // gate arch with the kyaung's name board
     for (const s of [17.8, 19.8]) box(.4, 2.2, .4, '#fbf4e6', 15, .02, s);
-    box(.4, .3, 2.4, '#fbf4e6', 15, 2.2, 18.8); const t = mesh(new THREE.CylinderGeometry(.2, 1.0, .5, 4), '#8a3a2a', 15, 2.75, 18.8); t.rotation.y = Math.PI / 4; t.scale.set(.5, 1, 1.4);
+    box(.4, .3, 2.4, '#fbf4e6', 15, 2.2, 18.8); place(W, 'kyaung_gate_roof', 15, 2.5, 18.8, { ry: -Math.PI / 2 });
     mesh(new THREE.PlaneGeometry(2, .4), new THREE.MeshLambertMaterial({ map: textTex('ဓမ္မာရုံ ကျောင်း', '#8a3a2a', '#ffe7a3', 512, 100, 56), side: THREE.DoubleSide }), 14.75, 1.9, 18.8, { cast: false }).rotation.y = -Math.PI / 2;
   }
-  W.occluder(() => { // the kyaung: whitewashed brick below, teak above, a plain hipped zinc roof with one small tiered finial
-    const X = 21.2, Z = 18.6, w = 6.2, d = 4.0;
-    box(w, 1.4, d, PAL.cream, X, .02, Z); mesh(new THREE.BoxGeometry(w + .2, 1.3, d + .2), plankM, X, 2.07, Z);
-    for (let i = 0; i < 4; i++) { const ax = X - 2.2 + i * 1.47; box(.5, .8, .06, '#5a4a52', ax, .3, Z + d / 2 + .01); mesh(new THREE.CylinderGeometry(.25, .25, .06, 10, 1, false, 0, Math.PI), '#5a4a52', ax, 1.1, Z + d / 2 + .01).rotation.set(Math.PI / 2, 0, 0); box(.55, .55, .06, '#3b2a24', ax, 1.85, Z + d / 2 + .12); }
-    const rg = new THREE.CylinderGeometry(2.6, 2.6, w + .7, 3); rg.rotateX(-Math.PI / 2); rg.rotateY(Math.PI / 2); rg.scale(1, .42, 1); // a plain zinc gable, like the houses round it
-    mesh(rg, new THREE.MeshLambertMaterial({ map: stripeTex('#9a4a3a', '#7a3a2e', 16), flatShading: true }), X, 3.25, Z);
-    for (const [y, r, h] of [[3.95, .55, .3], [4.22, .4, .26], [4.45, .27, .22]]) { const t = mesh(new THREE.CylinderGeometry(r * .55, r, h, 4), '#7a3a2e', X, y + h / 2, Z); t.rotation.y = Math.PI / 4; } // one small tiered finial on the ridge
-    cyl(0, .06, .45, '#f2c14e', X, 4.67, Z, 6);
-    for (let i = 0; i < 3; i++) box(1.4, .14, .35, '#d9cdb8', X, .02 + i * .14, Z + d / 2 + .25 + (2 - i) * .3);
-    backs(W, frame(W, X, Z), w, d, 2.7, { y0: .02, wash: 0, door: false }); // the kyaung: plain windows round the sides and back
+  W.occluder(() => { // the kyaung: whitewashed brick below, teak above, a plain zinc gable with one small tiered finial
+    const X = 21.2, Z = 18.6, w = 6.2, d = 4.0; place(W, 'kyaung', X, .02, Z);
     solid(X, Z, w + .2, d + .2);
   });
   { // bell (ခေါင်းလောင်း), well (ရေတွင်း), fish tank (ငါးကန်) in the yard; a coconut palm and a padauk
@@ -557,11 +539,10 @@ export function buildSet(W) {
   {
     const [X, Z] = DRAWN.STAND;
     box(7.2, .02, 3.9, '#c9a27a', 19.0, 0, 27.05, { cast: false });         // beaten earth
-    for (const sx of [-1.5, 1.5]) for (const sz of [-.9, .9]) cyl(.06, .06, 2.3, '#8f8794', X + sx, .02, Z + sz, 6);
-    gable(X, 2.4, Z, 3.6, 1.4, .3);
+    place(W, 'trike_stand', X, .02, Z);
     box(2.4, .1, .45, '#8a5a3a', X, .45, Z + .4); for (const sx of [-1, 1]) box(.08, .45, .4, '#8a5a3a', X + sx, .02, Z + .4); solid(X, Z + .4, 2.4, .45);
     W.swap(() => cyl(.22, .18, .45, '#b8653d', X + 1.25, .02, Z - .5, 10), () => place(W, 'pot', X + 1.25, .02, Z - .5, { s: 1.1 }));                // a pot of drinking water
-    mesh(new THREE.PlaneGeometry(1.8, .4), new THREE.MeshLambertMaterial({ map: textTex('ဆိုက်ကားဂိတ်', '#2f6f8f', '#fff6ea', 512, 110, 60), side: THREE.DoubleSide }), X, 1.75, Z + 1.05, { cast: false }); // under the eave on the side you see
+    if (has('trike_stand')) mesh(new THREE.PlaneGeometry(1.8, .4), new THREE.MeshLambertMaterial({ map: textTex('ဆိုက်ကားဂိတ်', '#2f6f8f', '#fff6ea', 512, 110, 60), side: THREE.DoubleSide }), X, 2.1, Z + .925, { cast: false }); // on the board under the front beam, over everybody's head
     for (const sx of [-1.5, 1.5]) solid(X + sx, Z - .9, .2, .2); for (const sx of [-1.5, 1.5]) solid(X + sx, Z + .9, .2, .2);
     L.STAND_TRIKES = [[14.95, 25.9], [14.95, 27.7]].map(([x, z]) => ({ x, z, ry: Math.PI / 2, y: .02 })); // nose to the market, sidecars off the street
     for (const t of L.STAND_TRIKES) { trishaw(t.x, t.z, t.ry, t.y); out(t); }
@@ -575,19 +556,13 @@ export function buildSet(W) {
   // the big tea shop (လက်ဖက်ရည်ဆိုင်ကြီး): an open hall under a zinc roof, open to the market (north) and to the street (east),
   // its name board on every side you can see; two tables out on the terrace by the street. Inside (rooms.js) it's packed.
   {
-    const x0 = 2.4, x1 = 9.8, cx = (x0 + x1) / 2, w = x1 - x0, zf = 30.2, zb = 35.8, d = zb - zf, H = 2.7, cz = (zf + zb) / 2;
-    hero('art/teashop.glb', { x: cx, z: cz }, () => { // T2: the shell (walls, columns, roof, name boards) is a Blender .glb once loaded; the tables stay as they are
-    box(w, H, .2, '#f3ead8', cx, .02, zb - .1); box(w, 1.0, .22, '#7fae9a', cx, .02, zb - .1);
-    box(.2, H, d, '#f3ead8', x0 + .1, .02, cz); box(.22, 1.0, d, '#7fae9a', x0 + .1, .02, cz);                     // the lower half green like every tea shop
-    box(w - .4, .06, d - .2, '#9a948c', cx, .03, cz, { cast: false });                                           // concrete floor
-    box(w - 1.9, 2.2, .06, '#4a3c3a', cx - .75, .08, zf + 1.5, { cast: false }); box(.06, 2.2, d - 1.6, '#4a3c3a', x1 - 1.5, .08, cz + .75, { cast: false }); // the dim inside beyond the front tables
-    for (const x of [x0 + .2, cx - 1.2, cx + 1.2, x1 - .1]) box(.16, H, .16, '#e9e1d2', x, .02, zf + .1);       // columns along the market side…
-    for (const z of [cz, zb - .2]) box(.16, H, .16, '#e9e1d2', x1 - .1, .02, z);                                // …and the street side
-    box(w + .3, .14, d + .5, '#bdb6ae', cx, H + .02, cz); gable(cx, H + .15, cz, w + .3, d * .62, .22);          // roof
-    const sign = (txt, bg, fg, W2, h, y) => [[cx, zf - .02, Math.PI, w - .2], [x1 + .02, cz, Math.PI / 2, d - .2], [cx, zb + .02, 0, w - .2]].forEach(([x, z, ry, len]) => {
-      const ch = Math.round(512 * h / (len * W2)); mesh(new THREE.PlaneGeometry(len * W2, h), new THREE.MeshLambertMaterial({ map: textTex(txt, bg, fg, 512, ch, Math.round(ch * .62)) }), x, y, z, { cast: false }).rotation.y = ry; });
-    sign('ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', '#c8553d', '#ffe7a3', 1, .62, H - .2);
-    sign('လက်ဖက်ရည် · ပလာတာ · ပေါက်စီ · မုန့်ဟင်းခါး', '#fbf4e6', '#5a3a8a', .94, .34, H - .72);
+    const x0 = 2.4, x1 = 9.8, cx = (x0 + x1) / 2, w = x1 - x0, zf = 30.2, zb = 35.8, d = zb - zf, cz = (zf + zb) / 2;
+    W.occluder(() => { // T29: walls, columns, roof (art/town.glb); its names on the eaves' edges and on the gable by the street
+      if (!place(W, 'tea_hall', cx, .02, cz, { ry: Math.PI })) return;
+      const sign = (txt, bg, fg, h, y, a, b) => [[cx, cz - 3.375, Math.PI, a], [x1 + .085, cz, Math.PI / 2, b], [cx, cz + 3.375, 0, a]].forEach(([x, z, ry, len]) => {
+        const ch = Math.round(512 * h / len); mesh(new THREE.PlaneGeometry(len, h), new THREE.MeshLambertMaterial({ map: textTex(txt, bg, fg, 512, ch, Math.round(ch * .62)) }), x, y, z, { cast: false }).rotation.y = ry; });
+      sign('ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', '#c8553d', '#ffe7a3', .62, 2.62, 7.2, 4.8);
+      sign('လက်ဖက်ရည် · ပလာတာ · ပေါက်စီ · မုန့်ဟင်းခါး', '#fbf4e6', '#5a3a8a', .3, 2.09, 6.77, 4.6);
     });
     W.swap(() => { for (const tx of [cx - 2.0, cx - .4]) { box(.7, .6, .5, '#a8744a', tx, .08, zf + .9); box(.76, .04, .56, '#c89a6a', tx, .66, zf + .9); cyl(.05, .05, .2, '#e86aa6', tx + .2, .7, zf + .85, 8); } // tables you can see from outside
     for (const tz of [cz, zb - .9]) { box(.5, .6, .7, '#a8744a', x1 - .9, .08, tz); box(.56, .04, .76, '#c89a6a', x1 - .9, .66, tz); box(.16, .1, .12, '#e0302f', x1 - .9, .7, tz + .15); }
@@ -610,7 +585,6 @@ export function buildSet(W) {
     // the kitchen yard (မီးဖိုချောင်ဝင်း) against the tea shop's west wall: charcoal stoves with the big pots on, firewood, water drums, a wash place
     const kx0 = -1.9, kx1 = 2.3;
     box(kx1 - kx0, .03, 5.2, '#bdb3a4', (kx0 + kx1) / 2, 0, 33.0, { cast: false });                                 // a concrete apron
-    box(.06, 1.9, 1.0, '#3b2a24', 2.28, .02, 33.6);                                                                    // the back door into the shop
     for (let i = 0; i < 7; i++) if (i !== 3) cyl(.04, .04, 1.1, PAL.bamboo, kx0, .02, 30.6 + i * .8, 5);              // a bamboo fence, open in the middle
     box(.04, .04, 5.0, PAL.bamboo, kx0, .9, 33.0); box(.04, .04, 5.0, PAL.bamboo, kx0, .5, 33.0);
     L.STOVES = [];
@@ -655,13 +629,9 @@ export function buildSet(W) {
     for (const s of [-1, 1]) box(.22, 1.3, .22, '#fbf4e6', x0, .02, gz + s * .85);
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), x0 - .5, .55, gz - .6).rotation.y = Math.PI / 2 + 1.1;  // the iron gate, left open a crack
     mesh(new THREE.PlaneGeometry(.9, .5), new THREE.MeshLambertMaterial({ map: textTex('သင်္ကြန် ကျောင်းပိတ်ရက်', '#fff6ea', '#c8553d', 256, 140, 30), side: THREE.DoubleSide }), x0 - .05, .8, gz, { cast: false }).rotation.y = -Math.PI / 2;
-    const bx0 = 15.6, bx1 = 24.6, cx = (bx0 + bx1) / 2, bw = bx1 - bx0, bz = 31.5, bd = 2.4, H = 1.6, fz = bz + bd / 2;  // the classroom block, its front on the yard
+    const bx0 = 15.6, bx1 = 24.6, cx = (bx0 + bx1) / 2, bw = bx1 - bx0, bz = 31.5, bd = 2.4;  // the classroom block, its front on the yard
     W.occluder(() => { // T27 D3: along its front you were behind it in six turns of eight
-    box(bw, H, bd, '#fbf4e6', cx, .02, bz); box(bw + .02, .7, bd + .02, '#4f8f5a', cx, .02, bz);
-    for (let i = 0; i < 7; i++) { const x = bx0 + .8 + i * 1.2; if (i === 3) continue; box(.62, .55, .06, '#3b5a4a', x, .8, fz + .01); box(.66, .06, .1, '#d9cdb8', x, .76, fz + .04); } // windows with green shutters
-    box(.8, 1.15, .07, '#6b4a32', cx, .02, fz + .01);                                                                 // the door
-    box(bw + .5, .06, .9, '#c8553d', cx, H + .02, fz + .3); gable(cx, H + .05, bz, bw + .5, bd * .62, .3, M('#c8553d', { flatShading: true }));
-    mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, H - .26, fz + .03, { cast: false }); });
+    if (place(W, 'school_block', cx, .02, bz)) mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, 2.2, bz + 2.13, { cast: false }); }); // the name, on the veranda's edge
     solid(cx, bz, bw, bd);
     { // the swing (ဒန်း) and a little slide
       const sx = 17.4, sz = 35.2;
@@ -681,9 +651,7 @@ export function buildSet(W) {
   // behind the school: Htoo Htoo's family's timber house (the boy in the school yard), banana plants, a bamboo ladder against the wall
   {
     const X = 29.4, Z = 31.8, w = 4.6, d = 3.2;
-    box(w, 1.3, d, '#cfe3d2', X, .02, Z); mesh(new THREE.BoxGeometry(w + .2, 1.2, d + .2), plankM, X, 1.94, Z); gable(X, 2.95, Z, w + .6, d * .62, .45);
-    box(.7, 1.0, .06, '#6b4a32', X - .9, .02, Z + d / 2 + .01); for (const wx of [.4, 1.5]) { box(.5, .45, .06, '#3b2a24', X + wx, .55, Z + d / 2 + .01); box(.5, .45, .06, '#3b2a24', X + wx, 1.8, Z + d / 2 + .11); }
-    box(w, .2, .9, '#8a5a3a', X, .02, Z + d / 2 + .45); box(.8, .12, .35, '#8a5a3a', X - .9, .02, Z + d / 2 + 1.05);    // porch + step
+    place(W, 'htoo_house', X, .02, Z); // T29: the porch's top at .22 as before
     solid(X, Z + .2, w, d + .4);
     const L2 = W.keep(new THREE.Group()); L2.position.set(X + w / 2 + .53, 0, Z + .4); L2.rotation.z = .15; /* its top rests on the upper wall (X + w/2 + .1) */ scene.add(L2); L.LADDER_WALL = L2; // the ladder, leaning
     W.swap(() => { for (const s2 of [-.22, .22]) cyl(.035, .035, 2.6, PAL.bamboo, 0, 0, s2, 5, { parent: L2 }); for (let i = 1; i < 8; i++) box(.05, .04, .5, PAL.bamboo, 0, i * .32, 0, { parent: L2 }); }, () => hang(L2, 'ladder'));

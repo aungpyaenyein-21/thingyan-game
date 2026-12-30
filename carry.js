@@ -3,7 +3,7 @@
 // API: const cw = createCarry(scene, { onThrow, onMessage }) · cw.item(kind, x, z) · cw.carrier(person) · cw.target(socket, name) · cw.update(dt)
 //      carrier.actions() → ['pick' | 'drop' | 'place' | 'give' | 'throw'] · pick() drop() place() give() throw() hit()
 import * as THREE from 'three';
-import { model } from './props.js?v=5'; // the Blender props (docs/PROPS.md)
+import { model } from './props.js?v=6'; // the Blender props (docs/PROPS.md)
 
 // size: hand (လက်ထဲ) · front (လက် ၂ ဖက် ရင်ဘတ်ရှေ့) · head (ခေါင်းရွက်) — bike rack ကို target အဖြစ် တင်
 // weight 0..1 → ခြေလှမ်း ×(1 − .4·weight)၊ weight > .5 ခုန် မရ · melt: စက္ကန့် · wet: ရေထိရင် စို (ရင့်)
