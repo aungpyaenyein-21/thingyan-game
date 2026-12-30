@@ -154,3 +154,64 @@ What the code says, and what changes because of it:
 - **The swing set** is one baked part in `town.glb`: `swing_frame` and `swing_seat` of `play.glb` take its place.
 
 Risky: the pose on a moving seat (feet, tilt), the seesaw's two heights, handing the football back and forth with the scripted ring, the crew after a ride, the triangles of the train at the halt.
+
+### Results
+Opus 5.6, 2026-12-30, branch `claude/play`, `sw.js` y62. All eighteen are in. Code: `yangon/play.js` (new), places in `yangon/layout.js` `PLAY`, parts in `art/props_play.py` → `art/play.glb` (90 KB). Stage by stage, not item by item, in the commits: the items of a stage share their helpers.
+
+**What you can do, and where** (*label* = the words on the prompt, new, for the creator to correct; no label = it just happens)
+
+| # | what | where | label |
+|---|---|---|---|
+| 1 | a "!" and half a second, then they throw; three throws, then they squat and fill up; splash one back and for 8 s it is war, your gang joins | the kids' stations on N-, W- and E-street | |
+| 1 | a spray pipe over the street, a shower under it | E-street station | |
+| 1 | a crate of water balloons: walk into it, the next press throws | N-street station | |
+| 2 | three strokes; the friend who ran to the spout is soaked | the pump in the north-east, the pump by the banyan | ရေတုံကင် နှိပ် |
+| 3 | a cup of water | the pot stand by home, the one in the stupa's yard | ရေ သောက် |
+| 4 | thanaka on again, once a soaking has washed it off | May Thu's yard | သနပ်ခါး လိမ်း |
+| 5 | jump into a puddle: whoever is within 1.35 m is wet | the old puddles, five new ones by the pumps and the stations | |
+| 6 | swing in the tyre; press on the way forward for more; a friend pushes | playground, May Thu's side, the orchard | ဒန်း စီး · on it: လွှဲ |
+| 7 | the free seat of the swing set; a boy pushes the girl on the other | playground | ဒန်း စီး · လွှဲ |
+| 8 | seesaw: a friend (or the playground's boy) runs to the other end | playground, the football ground's south side | ဆီးဆော စီး |
+| 9 | sit; friends sit beside you | shades at the playground, the fritters, the football ground; the halt; the banyan's seat | ထိုင် |
+| 10 | the train: bells, it comes, stands 9 s, leaves; a bucket on it is answered with a bucket; wave while it moves → two toots, the riders wave | the halt; about 9 s after you first come there, then every 100–160 s | လက်ပြ |
+| 11 | walk into the ring, the ball comes to you; it stays at your feet; shoot | the football ground | ဂိုး သွင်း |
+| 12 | pigeons go up when you run at them or throw water | the stupa's yard, the halt's forecourt | |
+| 12 | once round the stupa clockwise: three strokes of the bell, the pigeons circle it | the stupa | |
+| 13 | a dog comes with you for 25 s; splashed, it shakes and runs a lap | every dog | ခွေးလေး ခေါ် |
+| 13 | the cat stretches, jumps down, trots off, comes back later | the west wall | |
+| 14 | washing flaps; a slab rocks and clinks | May Thu's yard, a north compound, the rows · the east frontage, the south-east pocket, the west lane | |
+| 15 | a bicycle's bell | the repair stall, May Thu's house, a row by N-street | ခေါင်းလောင်း တီး |
+| 16 | kadaw; two friends do it too, an elder waves | before the stupa's niche | ကန်တော့ |
+| 17 | shaved ice | both ice carts | ရေခဲခြစ် |
+| 18 | 🎏 found / all (23), beside the marbles; kept over a restart; the first time each, the gang cheers | the day's end card | |
+
+**Different from the design**
+- Parked friends: `m.paired`, not `anim.hold` (it freezes the pose). The rest of the gang step aside and watch, or the swing would go through them.
+- **The procedural hero now loses his thanaka in a soaking too** (T20b's rule was the glb hero's alone). Without that 4 has no use in the public game. It shows in the whole of day 1 and comes back with a new day.
+- No station at the halt: it is you (and the friends' cheering) against the train. The first train is called 6 s after you come to the halt (then 3 s of bells), not 30 s: you would have walked off.
+- Wave is a labelled spot, only while the train moves near you; while it stands the button is the bucket.
+- 9: not on the stupa's wall: it is .9 m high, and sitting with your back to a pagoda is not done. The four benches of the shades and the halt are there instead.
+- 12: the birds circle 4 m up, not at the hti: that is above the player's picture.
+- 11: kids do not "fetch and argue"; the nearest one runs for the ball and plays it back to you.
+- 14: the slabs in the streets are solid boxes' neighbours, so the loose ones are new: one laid over an old drain slab east, one south-east, one on the west lane. 15: there were no parked bicycles at house fronts; two were put there.
+- 17: the cart on F-street had no seller: one more passer-by (his own dice), gone at night.
+- `sound.js` has one more synthesised sound, `tick` (wood on wood: seesaw, wings, cloth).
+- A splash back starts the war only when it is yours: the friends' idle splashing hit the kids and started it by itself.
+
+**Numbers** (all on this Mac, one browser at a time; base = 9895db3)
+- `docs/map/budget.cjs`, every limit unchanged and kept: ward p95 735 → 738 draws, 0.972 → 0.973 M triangles; core p95 927 → 938 draws, 1.202 → 1.223 M (limits 1,233 / 1.36 M); max 1,408 k → 1,419 k. The train is not in those pictures: standing at the halt it adds 26–43 draws (P6 asked for at most 40) and 26–61 k triangles, to at most 668 / 0.68 M there.
+- `docs/map/same.cjs` against the base. The town's dice: the same number. `data`: 4 of 22,980 differ: seven more solids (pipe pole, crate, stone, two seesaws, two bicycles) and the swing set's boy, who now stands behind the girl. `play`: the same step at the same frame in all 15 runs, nobody moved by 1 mm; the one line "VISIBLE ≤ 1" is one more visible person, the ice seller. `look`: 17 of 36 pictures are over the limit; the four I opened differ by the seesaw, the seller and far-off things only.
+- `docs/map/ward.cjs` (OLD = the base): `play` passes; `day`: 531.1 s and the same legs on both. `data` fails by design (the boy; the tyres, seats and three washing lines are no longer in the baked town).
+  `life` fails on one line only, "brushed a wall", 249 more than the base: all of it the girl swinging inside the swing set's own block. No jumps, nobody stuck, nobody in the road.
+- `docs/crew/check.cjs`: all pass. `docs/day1b/check.cjs`: all pass. `docs/t26/a.cjs`: every line passes but "no page errors", which caught `ERR_CONNECTION_RESET` from the local `http.server` (it drops a file now and then, on the base too); not run again.
+- Not run again after the last three small edits (the train's top speed 7.5 m/s, a bicycle 0.7 m nearer its house, a prompt goes before a balloon): `budget`, `same`, `crew`; `day1b` and part of `t26` ran on them, `play` and `ward life` were run again.
+- Empty cache: 54 modules, none under two `?v=`, 0 page errors, 0 missing files.
+- `docs/play/check.cjs`: 21 lines, all pass. It found one crash on the way (the football players' `arrive` belongs to `life.js`), fixed.
+
+**Pictures**: `docs/play/*.jpg`, 844 × 390.
+
+**Not verified**
+- On a real phone, by hand: the timing of the swing's press, the shot, the feel of being hit. Everything was driven by a bot.
+- The sounds: which one is called when was read in the code, nobody has listened.
+- The glb hero (`art/private/` is not in this worktree): his seat in the tyre, on the swing and the seesaw may need a height of its own.
+- The new labels are mine.

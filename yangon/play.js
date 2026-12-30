@@ -124,9 +124,9 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   const grab = () => { holding = true; ball.material.color.set(pick(BLUES)); const a = hero.ch.arms[1]; a.hand.add(ball); ball.position.set(0, -.08, .05); ball.visible = true; ha.play('pick'); ha.emote('note', 1); debug.balloon = true; found('balloon'); };
   const letGo = () => { holding = false; ball.visible = false; ball.removeFromParent(); };
   function stepBalloon(dt, on) { refill -= dt; if (holding) { if (!on || handsFull()) letGo(); return; } if (on && refill <= 0 && !handsFull() && !doing && !ha.one && D2(h, { x: AT.BALLOONS[0], z: AT.BALLOONS[1] }) < .95) grab(); }
-  const act0 = W.onAction; W.onAction = () => { // your E: a thing you are riding, a balloon in your hand, then all that was there before
+  const PROMPT = document.getElementById('prompt'), act0 = W.onAction; W.onAction = () => { // your E: a thing you are riding, a balloon in your hand, then all that was there before
     if (doing?.press && !W.frozen && !hud.busy()) { doing.press(); return true; }
-    if (holding && free()) { if (!ha.one || ha.one === 'jump') { ha.play('bigthrow'); refill = 1.6; later(.46, () => { if (holding) letGo(); }); } return true; } // (main.js onThrowFx lobs it when it leaves his hand)
+    if (holding && free() && PROMPT.hidden) { /* (a prompt on the screen goes first: talking to somebody is never a balloon in the face) */ if (!ha.one || ha.one === 'jump') { ha.play('bigthrow'); refill = 1.6; later(.46, () => { if (holding) letGo(); }); } return true; } // (main.js onThrowFx lobs it when it leaves his hand)
     return act0(); };
 
   // ---------- 2. the hand pumps: three strokes, the water gushes, whoever stands at the spout gets it ----------
@@ -240,11 +240,11 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   function stepTrain(dt, on) { if (!TR) return; const halt = Math.hypot(h.x - TR.stop - 9, h.z - TR.rail - 3) < 13;
     if (TR.phase === 'away') { if (!on) return; if (!TR.first && halt && (TR.seen = (TR.seen ?? 0) + dt) > 6) return callTrain(); if ((TR.next -= dt) < 0) callTrain(); return; }
     TR.t += dt;
-    if (TR.phase === 'bell') { if (TR.rings < 8 && TR.t > TR.rings * .75) { TR.rings++; if (on) W.onFx?.('handbell', V(...TR.bell, 1)); } if (TR.t > 3) { TR.phase = 'in'; TR.on = TR.g.visible = true; TR.g.position.x = TR.east; TR.v = 8; } return; }
+    if (TR.phase === 'bell') { if (TR.rings < 8 && TR.t > TR.rings * .75) { TR.rings++; if (on) W.onFx?.('handbell', V(...TR.bell, 1)); } if (TR.t > 3) { TR.phase = 'in'; TR.on = TR.g.visible = true; TR.g.position.x = TR.east; TR.v = 7.5; } return; }
     const x = TR.g.position.x; if (TR.rings < 8 && (TR.ringT = (TR.ringT ?? 0) - dt) < 0) { TR.ringT = .75; TR.rings++; if (on) W.onFx?.('handbell', V(...TR.bell, 1)); }
-    if (TR.phase === 'in') { TR.v = Math.min(8, Math.sqrt(2 * 1.1 * Math.max(0, x - TR.stop)) + .12); if (!TR.horned && x < TR.stop + 34) { TR.horned = true; if (on) W.onFx?.('horn', TR.g.position); waiters(true); } if (x - TR.stop < .06) { TR.phase = 'stand'; TR.t = 0; TR.v = 0; } }
+    if (TR.phase === 'in') { TR.v = Math.min(7.5, Math.sqrt(2 * 1.1 * Math.max(0, x - TR.stop)) + .12); if (!TR.horned && x < TR.stop + 34) { TR.horned = true; if (on) W.onFx?.('horn', TR.g.position); waiters(true); } if (x - TR.stop < .06) { TR.phase = 'stand'; TR.t = 0; TR.v = 0; } }
     else if (TR.phase === 'stand') { if (TR.t > 9 || !on && TR.t > 2) { TR.phase = 'out'; if (on) W.onFx?.('horn', TR.g.position); waiters(false); } }
-    else { TR.v = Math.min(9, TR.v + .9 * dt); if (x < TR.west) { TR.phase = 'away'; TR.on = TR.g.visible = false; TR.horned = false; TR.v = 0; TR.next = rr(100, 160); debug.passes = (debug.passes ?? 0) + 1; return; } }
+    else { TR.v = Math.min(7.5, TR.v + .9 * dt); if (x < TR.west) { TR.phase = 'away'; TR.on = TR.g.visible = false; TR.horned = false; TR.v = 0; TR.next = rr(100, 160); debug.passes = (debug.passes ?? 0) + 1; return; } }
     TR.g.position.x -= TR.v * dt; TR.answerT = (TR.answerT ?? 0) - dt; if (TR.v > .5) TR.g.position.y = .31 + Math.sin(TR.t * 9) * .006;
     if (on && TR.v < 3 && !TR.joy && halt) { TR.joy = true; joy(4); } for (const c of TR.riders) { if (!c.anim.one && near() < 9 && rnd() < dt * .12) c.anim.play('wave'); if (c.anim.loop === 'idle' && c !== TR.man) c.anim.setLoop('sit'); }
   }

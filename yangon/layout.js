@@ -285,7 +285,7 @@ export const PLAY = {
   ROUND: { at: P('band', 22.4, 25), r0: 3, r1: 8.5, hti: 4.3 },                                          // once round the stupa, clockwise
   LINES: [P('west', -33.8, -4.6), [-1.0, -33.6], P('band', -41.4, 25)],                                   // the washing that flaps: May Thu's yard, a north compound, the rows
   SLABS: [[48, 13.6], P('southeast', 48, 58.4), P('west', -42.5, -11)],                       // a loose slab: under the east frontage, in the south-east pocket, on the west lane
-  BIKES: [{ at: [-8.6, 35.3], stall: true }, { at: [-31.3, -7.2], ry: .1, colour: '#4a78a8' }, { at: [34.2, -15.0], ry: -.15, colour: '#8a4f9a' }], // the repair stall · May Thu's house · a row by N-street
+  BIKES: [{ at: [-8.6, 35.3], stall: true }, { at: [-31.3, -7.2], ry: .1, colour: '#4a78a8' }, { at: [34.2, -15.7], ry: -.15, colour: '#8a4f9a' }], // the repair stall · May Thu's house · a row by N-street
   KADAW: [19.05, 25], ICE: [{ at: [8.2, 36.2], seller: [8.2, 34.75, 0] }, { at: [52.8, 15.7], who: 3 }],  // before the stupa's niche · the two ice carts: where you stand, who serves
 };
 // ---------- the missions ----------
