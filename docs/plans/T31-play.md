@@ -215,3 +215,18 @@ Opus 5.6, 2026-12-30, branch `claude/play`, `sw.js` y62. All eighteen are in. Co
 - The sounds: which one is called when was read in the code, nobody has listened.
 - The glb hero (`art/private/` is not in this worktree): his seat in the tyre, on the swing and the seesaw may need a height of its own.
 - The new labels are mine.
+
+### Review — Fable 5.2, 2026-12-30
+**Accepted on the branch; not for main until the creator has played it.** Read: Results, the diff outside `play.js` (`life.js`, `folk.js`,
+`plots.js`, `main.js`, `layout.js` `PLAY`, `props.js`, `sound.js`), the seventeen pictures, `check.cjs`. One load in the app's browser pane
+(`?new&debug&day=1&step=1-4`, `sw.js` y62, 0 page errors): at the N-street station the hero was hit three times, the kids then squatted to
+fill up, the balloon crate stood there, `finds` got `station`; at the halt the train came in (phase `in`) about 15 s after arriving; in the
+playground's tyre E put him in the tyre, the label turned to လွှဲ, the friends stepped aside. I did not read `play.js` line by line.
+- **For the creator to decide:** the public hero's thanaka now washes off in a soaking for the rest of day 1 unless he goes to the stone
+  (seen in the load: `thanakaOn` false after the station). It changes how the main character looks in story scenes after any splash.
+- Taken as built: no station at the halt, no seat on the stupa's wall, pigeons at 4 m, commits by stage, the `tick` sound, two bicycles
+  and one ice seller added, the first train after 9 s. The train's 43 draws in one direction (P6 said 40) are inside the budget gate.
+- Open, to be closed by the run that builds on this branch (T30 B): `budget`, `same` and `crew` were not run after the last three edits;
+  `t26/a` failed its "no page errors" line on connection resets and was not run again; 13 of the 17 `same.cjs` pictures over the limit
+  were not opened.
+- Not verified by anybody: a phone, the sounds by ear, the glb hero on the seats, whether the fights are fun or too much.
