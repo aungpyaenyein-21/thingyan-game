@@ -769,3 +769,20 @@ The script counts the yards' walls as fading things now, which probably makes th
 **Not done:** the refill at the stations (above); no `?v=` or `sw.js` bump, no push.
 
 **Not verified:** a real phone (speed and touch); how anything sounds; a person playing it; whether it looks like Yangon (the creator judges); `docs/perf` other than `matrix`; `t26/b` other than d14.
+
+### Review (D) — Fable 5.2, 2026-12-30
+**Accepted; the ward goes to main.** Read: Results (D), the diff of `world.js`, `sky.js`, `life.js`, `set.js` (the rest by its stat),
+the pictures `people`, `stations`, `maps`. One load of my own at step 1-6 (the app's browser pane, not a bot) with the kid put at a
+station, the stupa, the halt, the market, May Thu's yard and the south-east pocket: 0 page errors, 175 people, 10 pets. I did not
+rerun the checks.
+
+- Budget: core p95 927 draws / 1.20 M triangles under the unchanged limits; 0.16 M left. That is what T29, T30 and T31 have to share.
+- Fails kept, with the reason: `ward.cjs` data (it compares with the base, and four pieces of fence and wall made way for paths: meant);
+  `day1m` and `talkcam` fail as the base does; `mood` 9 of 10 with one page that never opened.
+- **Open, not blocking:** three page loads in this run did not open in time and 230 timed loads found nothing. If a hang shows on a
+  phone, this is the first place to look. · The new ground is unlit at night (day 1's night walk stays on old ground): a choice for
+  the creator. · The opened map lies over three buttons while it is open. · The camera's own limits on main's ground were never met
+  by main either; the figure that counts (hidden in more than 4 of 8 turns, roofs faded) is 0.0 %. · A warning
+  `THREE.Material: parameter 'map' has value of undefined` is printed many times at load (`world.js:897`, `map: src.map`): harmless,
+  to be tidied.
+- Not verified by anybody: a real phone, the sound by ear, a person playing the whole day on the big ward.
