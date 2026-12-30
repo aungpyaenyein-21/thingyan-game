@@ -1,0 +1,134 @@
+# T29 — the old core, made in the kit's hand (design only)
+
+Fable 5.2, 2026-12-30. Asked by the creator after seeing the new plots (T27 D): *the new houses are very good; the market, the houses
+near the main street, the kyaung, the tea shop, the trishaw stand and the school look a level lower next to them. Keep their designs
+and their places. Fix the roofs, the door places, the windows ("the way they stand open") and the balance.* Design first; nothing is built yet.
+
+## 1. What was looked at
+The ward branch at `e987d91`, in the game, 844×390-like views and close views (`W.orbit.focus`) of every old building and of four kit
+buildings; the builders in `yangon/set.js`, `art/buildings.py` (T2) and `art/props_town.py` (kit).
+
+## 2. Why the old ones read as a lower level (measured)
+People: the kid is 0.99 m, adults 1.6–1.76 m.
+
+| | old core (`set.js`, `buildings.py`) | kit (`props_town.py`, e.g. `timber_house`) |
+|---|---|---|
+| storey | 1.3–1.4 m | 1.9 m (floor .6 → wall top 2.5) |
+| door | .7–.9 × **1.0–1.15 m**, a flat dark box flush with the wall, no frame, no step | .84 × **1.6 m**, frame, leaves standing open, curtain, steps |
+| window | .5 × .45 m flat dark box (two side by side make one black slab); `backs()`: .48 × .5 blue square | .66–.72 × .8–.85 m: dark opening, cream frame and sill, louvred shutters open 20–35°, bars on some |
+| roof | one 3-sided prism (`gable()`), a 16-px stripe texture whose bands run **along the ridge** (real zinc and `zinc()` run ridge to eave), also across the gable end, no thickness, overhang 0–.15 m, no ridge, no fascia | corrugated geometry (`zinc()`, waves .167 m), overhang .4 m, ridge cap, carved fascia (`teeth()`), boarded gable with vent slats, a few newer sheets |
+| wall | a box; timber = a plank texture on a box | lapped boards (`clap()`), corner posts, posts under the floor |
+| life | washing on some backs | pots, slippers, a plant, a mat on the rail |
+
+Per building:
+
+| building | where (sheet coords) | what is wrong |
+|---|---|---|
+| compound houses (pink, teal) | `compound()` in block `yards` | **worst.** 2.6–3.2 m wide, 4.6 m deep, yet the ridge runs across the short side: the roof spans the 4.6 m and is **1.9 m tall on 2.5 m of wall** (ridge at 4.2 m). Door 1.0 m tall at the far left corner, 1.65–1.8 m off the gate's line. The upper plank box sticks out .1 m under a roof that does not cover it. |
+| Htoo Htoo's house | after block `school` | same recipe (4.6 × 3.2); door 1.0 m; windows touching the storey line. |
+| market sheds ×2 | block `sheds` | 19.4 × 3.0/3.2 m; the roof is one pale striped prism 20 m long, 1.33 m tall: from the street it is a grey slab, and faded (in the market) it is a grey veil. Round posts with nothing between them and the roof (no beam, no truss). |
+| kyaung | block `monastery` | four arched doors (.5 × 1.05 m) at x −2.2, −.73, +.74, +2.21; the steps (1.4 m wide) are at the centre, i.e. **they lead to the wall between the two middle doors**. Upper windows .55 m flat boxes. The roof is the houses' prism in dark red; the comment says "hipped". The gate's roof is a squashed 4-sided cone. |
+| trishaw stand | block `stand` | four poles and a prism roof .63 m tall floating on them; no beams. The name board hangs at 1.55–1.95 m over ground people walk on (adults are 1.6–1.76 m). |
+| tea shop | `art/teashop.glb` (T2) | prism slab roof on a .14 m concrete slab, no overhang to speak of, columns .16 m; otherwise the best of the old ones. |
+| school | block `school` | wall **1.6 m**, door 1.15 m (an adult is 1.7 m), six flat green boxes for shutters, roof a red untextured prism .67 m tall plus a flat slab for the front eave; the wall top shows .15 m through the roof; the name board (y 1.13–1.55) is cut by the window boxes (top 1.35) standing 1 cm in front of it. |
+| home (no. 12) | `art/home.glb` (T2) | the least wrong: roof slab with stripe texture, overhang .15 m, the door's foot (y .14) is below the porch deck (top .32), so .97 m of door shows; shutters are flat boxes beside the hole. |
+
+Not named by the creator and **not in this task**: the 4-storey flats and the shop row (another building type; their balconies are
+already Blender parts). Their back windows come from the same `backs()` and are the same flat squares: a follow-up if the creator wants it.
+
+## 3. Rules
+- **R1 Places stay.** Same spot, same footprint, same `solid()` boxes, same occluder per building, same signs (wording untouched), same
+  wall colours, every place in `layout.js` untouched. The only allowed moves: the compound houses' and Htoo Htoo's door (R5), the kyaung's
+  doors (B5). No new spoken or written words.
+- **R2 Scale.** Door .8 × 1.5–1.6 m standing on the floor it opens onto (1.45 m where that floor is a .2 m plinth or deck); its head at least .1 m under the storey line. Ground storey 1.75 m (1.85 m over a plinth). The upper storey of the timber houses stays low, 1.3 m to the eaves (the
+  upper floor sits under the roof, its shutters near the floor, as in old Yangon timber houses). Roof pitch stays what each has now
+  (27–33°). So no ridge rises more than **.4 m**, and the compound houses' ridges come down a little (4.2 → about 4.1 m). One-storey public buildings: wall 2.0–2.2 m; the one exception to the .4 m is the school, whose wall is 1.6 m today: its ridge goes from 2.1 to about 2.9 m (still the lowest roof around; it is an occluder since T27 D3).
+- **R3 Roofs.** `zinc()` waves .167 m, amp .02; overhang .4 m at the eaves, .3 m at the gables; a ridge cap; under each slope the flat
+  sheet `zinc()` already makes; the gable end is wall, with vent slats and bargeboards. One or two newer sheets per roof. Only rectangular slopes (`zinc()` fans its waves on a hip or a trapezoid). Carved
+  fascia (`teeth()`) only on houses (cream) and the kyaung (the ochre of `dhamma_hall`: gold is for religious buildings); sheds, stand and school get a plain fascia board. Each keeps its colour family
+  (home, tea: rust; compound houses, sheds, stand: grey zinc with rust patches; kyaung: dark red; school: red).
+- **R4 Windows.** The kit's `window()`. At least .66 × .8 m, sill .7 m above the floor, frame and sill, shutters open 20–35° (one in
+  three half shut, bars on ground-floor windows that face a lane, a curtain in one of three). Evenly spaced between posts; never two
+  touching; none across a storey line. Backs and sides of these buildings too (not through `backs()`, which the flats keep).
+- **R5 Doors.** On the line people arrive on: gate → path → step → door. A step wherever the floor is above the ground. Frame, a leaf
+  standing open (the school: shut, see B8), threshold, slippers by a house door.
+- **R6 Walls.** Timber parts are `clap()` boards with corner posts, not a plank texture. Brick and plaster parts stay plain, with a
+  plinth band and the dado colour they have.
+- **R7 Lived in.** Two to four small things per house from the parts we have (pot, plant in a tin, mat, washing), inside the
+  building's own `solid()`; nothing new to bump into, nothing on a story path.
+- **R8 Weight and fades.** One Blender part per building in `art/town.glb` (`art/props_town.py`, the helpers that are there), put down
+  with `place()` so `bake()` merges it; the building stays one `W.occluder`. The market's roofs stay in `L.roofFade` (their own mesh,
+  see B4). `art/home.glb` and `art/teashop.glb`, their stand-ins in `set.js` and their `sw.js` `CORE` entries go away (two fetches less).
+- **R9 Head room.** Nothing lower than 1.9 m over ground people walk or stand on: veranda beams and brackets, door hoods, name boards.
+- **R10 Dice and data.** A remake adds no `solid()` and draws no `rnd()`; where a removed builder drew `rnd()` (`backs()`), the same number of draws is burnt, so everything after it in the block stays where it was (`same.cjs` / `ward.cjs` `data` identical; `look` gets a new baseline).
+  The budget gate (`docs/map/budget.cjs`, `LIMIT` unchanged) decides; the builder reports each part's triangles next to `timber_house`'s.
+
+## 4. Building by building
+- **B1 home** `home_house`: 5.2 × 3.2 + the .9 m porch, as now. Cream ground storey 1.75 m with the teal dado; boarded upper storey
+  1.3 m; rust zinc roof at the present pitch with overhang and ridge; the deck .2 m with the door standing on it (.84 × 1.45), ground storey 1.85, upper 1.2 (eaves 3.05); the porch lean-to becomes part of the house (posts, brackets,
+  carved fascia) at 2.1 m; the door where it is (x −1.2; the story's door), a leaf open, a curtain; two ground windows
+  (blue shutters) and three upper ones (wooden shutters), evenly spaced; the "အမှတ် ၁၂" board, the bench and the pots stay in `set.js`.
+- **B2 compound houses** `yard_house(w, d)` → `yard_house_pink` (3.2 × 4.6), `yard_house_teal` (2.6 × 4.6): **the ridge turns to run
+  along the long side**, the gable faces the gate (the narrow Yangon timber house). Ground 1.75 m plaster in its colour, upper 1.3 m
+  boards. The door moves into the gable front on the gate's line (pink: gate line; teal: within .3 m of it), two steps, a small zinc
+  hood over it. One window beside the door, two above, two per long side. `solid()` unchanged.
+- **B3 Htoo Htoo's house** `htoo_house` (4.6 × 3.2, ridge along the front as now): same family, mint; door 1.55 m at x −.9 as now
+  (`DAD` sits on its step: the porch and step keep their size); the ladder's resting height is checked against the new eave.
+- **B4 market sheds** `market_shed_a` (19.4 × 3.0), `market_shed_b` (19.4 × 3.2): square concrete posts .2 m at the present places
+  (solids unchanged) with a beam along each row and a timber truss at each end and every third post; grey zinc roof with rust
+  patches, overhang .5 m, and a raised ridge vent along the top (the ဈေးရုံ look; top at about 3.9 m, .25 m above today's ridge); open gable ends (truss, no wall). The roof is a
+  second part (`…_roof`) built with `model()` (not `place()`: `bake()` merges every plain colour into the town's vertex-colour mesh, `world.js:919`, and it would never fade) with a clone of its vertex-colour material in `L.roofFade`, so it fades in the market as now; posts,
+  beams and trusses do not fade. Counters, goods, sellers' seats, the "ရပ်ကွက် ဈေး" board: untouched.
+- **B5 kyaung** `kyaung`: 6.2 × 4.0, two storeys as now. A plinth .42 m (the three steps there are). Whitewashed brick ground storey to 2.1 m with five arched bays: **the middle
+  one is the door (1.1 × 1.55 m to the arch's spring, two leaves open) at the head of the steps**, the other four arched windows with shutters. Teak upper storey 1.2 m (eaves 3.3) with
+  five shuttered windows over the bays. Pitch 30° (36° now), so the ridge is at about 4.7 m (4.34 now). Roof: the present plain gable in dark red zinc, properly made (overhang, ridge, carved eave
+  boards in the ochre of `dhamma_hall`), the one small tiered finial as now. Ridge up by at most .4 m (R2). The gate's little roof: a
+  small zinc gable with carved boards (`kyaung_gate_roof`); walls, bell, well, tank untouched.
+- **B6 trishaw stand** `trike_stand`: timber posts at the four present places, beams, two braces, the low gable in grey zinc with a
+  plain fascia, the name board between the two front posts under the beam, its foot at 1.85 m or more (plane stays in `set.js`). Bench and pot untouched.
+- **B7 tea shop** `tea_hall`: the shell as now (7.4 × 5.6, H 2.7): walls with the green dado, columns .22 m with a cap, no concrete slab under the roof (a wall plate and the rafters' ends), rust zinc
+  roof at the present pitch with overhang .5 m and a ridge cap, blank boards where the name boards hang. The two name boards become
+  what the stand-in already draws (`sign()` planes in `set.js`, same wording). Tables, terrace, awning untouched.
+- **B8 school** `school_block`: 9.0 × 2.4, wall **2.1 m**, white over the green dado; the front eave becomes a veranda roof on seven
+  slim posts (the present .9 m), same roof plane; red zinc roof with ridge and overhang; six windows .7 × .8 with green louvred
+  shutters, **shut for Thingyan** (one ajar); one door in the middle as now, 1.0 × 1.6, two leaves shut, a padlock. The veranda beam's underside at 1.9 m or more (R9). The name board
+  plane stays in `set.js`, on the wall above the window heads (1.6–2.0 m), in front of everything on that wall. Wall, gate, swing, slide, padauk untouched.
+
+## 5. Two runs
+- **Run A (Blender only).** The eleven parts above in `art/props_town.py` → `art/town.glb`; each one in `kit.html` (a row entry) and
+  on a sheet (`sheets()`), front and back. Nothing in the game changes. **The creator looks at `kit.html` before run B.**
+- **Run B (the game).** `set.js`: each building's boxes replaced by its part (R8); the T2 files and stand-ins removed; `?v=` and
+  `sw.js` at the merge. Checks: `budget.cjs` (limits unchanged, all four tables, q=low too); the solids of blocks `home`, `yards`,
+  `sheds`, `monastery`, `stand`, `tea`, `school` dumped before and after: identical; `camera.cjs`: main's ground hidden in > 4 of 8
+  turns not worse by more than .5 points; `ward.cjs`, `day1b`, `mood`, `crew`, `day1m` as on the base; before/after pictures of the
+  twelve views in §1 at step 1-4 and one evening step; in 1-7 the bowl still clears the pink compound's fence; the ladder scene (1-6).
+- Order if the budget runs short: B2, B4, B8, B5, B3, B6, B7, B1 (worst first).
+
+## 6. Decided by the creator (2026-12-30: "all as recommended")
+1. Doors 1.0 → 1.55 m, ground storeys 1.3 → 1.75 m, ridges up by at most .4 m (the school: about .8 m). **Yes.**
+2. The kyaung's roof: **the plain gable, properly made.** No tiers.
+3. The school: **shut for the holiday**, shutters closed (one ajar), a padlock on the door.
+4. The flats and the shop row: **not in this task.** A task of their own later (creator, same day: "これは別でやろうか"). Idea to start from: only the ground storey goes to people scale (shop fronts and stair doors 1.55 m, ground storey 1.75 m, the three upper storeys as they are, +.5 m in all).
+
+Run A: branch `claude/core-look` (worktree `.wt/core`) on main at 9895db3. In `kit.html` the new parts are a set of their own, `kit.html?set=core` (the old row untouched): `claude/plants` adds `?set=plants` to the same file and the two must merge easily. The school block is shown twice there: one door (decided) and three doors (the reviewer's variant) side by side.
+
+## 7. Blind review (a fresh Fable 5.2, 2026-12-30) and what was taken
+The reviewer saw the code, fourteen pictures, the complaint and the constraints, not this document. Each point was checked in the code before it was taken.
+
+| finding | verdict |
+|---|---|
+| two scales in one town; prism roofs, bands along the ridge, no eaves; wall tops through the roofs; compound ridge across the short side; kyaung steps to a blank pier; compound doors off the gate line | already here (§2); the bands' direction and the school's wall top added |
+| the home's door foot is under the porch deck | **gap** → R2 (door stands on its floor; plinth numbers), B1 |
+| a kyaung door 1.5–1.7 m on a .42 m plinth does not fit under a 1.75 m storey | **gap** → B5 (storey line 2.1, eaves 3.3, pitch 30°, ridge +.35) |
+| school board cut by the windows; stand board at head height; verandas' beams too low in the kit's `timber_house` (1.26–1.52 m above its own floor) | **gap** → R9, B6, B8 |
+| a roof put down by `place()`, or a plain-colour clone in `L.roofFade`, is merged by `bake()` and never fades (`world.js:919`) | **gap**, checked → B4. By the same rule the market's plain-colour tarps do not fade today (one picture agrees: tarps opaque, shed roofs faded). Run B confirms it with a picture and, if so, adds `W.fades` to the `plain()` test (one line); told to the creator. |
+| removing `backs()` shifts the dice of everything after it in the block | **gap** → R10 |
+| tea shop roof sits on a concrete slab | **gap** → B7 |
+| gold teeth only on religious buildings; `zinc()` fans on hips | taken → R3 |
+| `sw.js` `CORE` lists `home.glb`, `teashop.glb`; lacks `art/town.glb`, `yangon/plots.js`, `folk.js` | first half → R8; the second half is the ward merge's list (T27), `folk.js` added to it |
+| kyaung roof hipped | **not taken**: the creator chose the plain gable (§6.2) |
+| school: three doors, one per classroom | **not taken** for now: the creator took "one door as now" (§6.3). Shown as a variant in `kit.html` in run A so the creator can pick. |
+| keep the finial outside the occluder | **not taken**: it is inside today; outside it would float when the kyaung goes see-through. `camera.cjs` is the gate. |
+| `timber_house` steps .42 m off its door, door sizes differ in the kit, `kit.js` imports `props.js?v=1` | the kit is accepted work; not this task |
+| the flats and shop row stay at 1.25 m storeys, so the mismatch remains there | known (§6.4); said to the creator |
+| a mixed occluder (smooth kit materials + flat code boxes) costs one more draw and its shadow; +20–30 k triangles guessed | for run B's numbers; `budget.cjs` decides |
