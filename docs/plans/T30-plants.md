@@ -196,3 +196,15 @@ up) showed little, so its flower heads follow the brief and general knowledge.
 **Checked.** One headless load each of `kit.html?set=plants` (40 parts, 0 missing, 0 page errors) and `kit.html` (the old 35, 0 missing, 0 page
 errors), repeated after the last colour change. The only console warning, `THREE.Material: parameter 'map'…`, comes on both. `art/props.glb` and
 `art/town.glb` are unchanged. Not checked: the game itself (`yangon.html`), a phone, frame rate with hundreds of them.
+
+### Review (A) — Fable 5.2, 2026-12-30
+**Accepted.** Looked at: sheets 1 and 4 (hibiscus, bougainvillea, ixora, thabyay, ngu, canna) and, in the game's own light on
+`kit.html?set=plants` (the app's browser pane), hibiscus, bougainvillea, frangipani, oleander, marigold, cock's comb, butterfly pea,
+ivy gourd, papaya, moringa: 40 parts, 0 missing. At the game's distance each reads as its plant by silhouette and flower colour
+(papaya, frangipani with its fallen flowers and the climbers best). Close up the leaves are plain quads (hibiscus, ngu): fine at
+11 m, not to be shown in a close story shot. I did not open the other 30 one by one, nor the photos the builder used.
+- Taken as built: the lighter greens (the game's light crushes `LEAF_D`), the wider shrubs, two canes on the ti plant.
+- For run B: tints by name (`{ flower }`, lotus and cock's comb also `flowerb`); climbers and bougainvillea only against a fence or
+  wall seen from one side; grass, mimosa, tridax, portulaca and the snake plant are weak alone: put them in groups of three to five
+  and near where the kid walks. `?v=` and `sw.js` at the merge (`props.js` up its importers, `art/plants.glb` in `CORE`).
+- Run B is built on top of T31's branch when that is done, so the two share one budget measurement and one local URL for the creator.
