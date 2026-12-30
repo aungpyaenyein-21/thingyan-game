@@ -48,14 +48,18 @@ export function buildDrains(W) {
   const pos = [], flow = [], lift = [], foam = [], ix = [];
   const quad = (a, b) => { const i = pos.length / 3; for (const v of [...a, ...b]) { pos.push(...v.p); flow.push(...v.f); lift.push(v.l); foam.push(v.m); } ix.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); };
   for (const l of Object.values(L)) { const half = .262 * l.w / .8, nx = -l.uz, nz = l.ux, row = (s, k, m) => { const [x, z] = l.at(s), y = ground(x, z); return [-1, 1].map(e => ({ p: [x + nx * e * half, k === 1 ? y : .01, z + nz * e * half], f: [s, e * half, l.id === 'trunk' || l.id === 'pocket' ? 1 : 0, fest(l, s)], l: k, m })); };
-    const run = (s0, s1, kind) => { const cut = kind === 1 ? [s0, Math.min(s0 + .2, (s0 + s1) / 2), Math.max(s1 - .2, (s0 + s1) / 2), s1] : Array.from({ length: Math.max(1, Math.ceil((s1 - s0) / 2)) + 1 }, (_, i, n = Math.max(1, Math.ceil((s1 - s0) / 2))) => s0 + (s1 - s0) * i / n);
-      for (let i = 0; i + 1 < cut.length; i++) { const edge = s => kind === 1 && (s === s0 || s === s1), m = s => kind === 1 ? 1 : l.cross.some(c => c.kind !== 'old' && Math.min(Math.abs(c.s0 - s), Math.abs(c.s1 - s)) < .05) ? 1 : 0; quad(row(cut[i], edge(cut[i]) ? 0 : kind, m(cut[i])), row(cut[i + 1], edge(cut[i + 1]) ? 0 : kind, m(cut[i + 1]))); } };
+    // cut every 2 m, and where the foam of the high water begins and ends: it stands .6 m before and behind whatever the water goes under
+    const run = (s0, s1, kind) => { const knots = kind ? [] : l.cross.filter(c => c.kind !== 'old').flatMap(c => [c.s0, c.s1]).filter(s => s > s0 - .05 && s < s1 + .05).concat(OLD.filter(([x, z]) => Math.abs(z - l.b) < .1 && l.ux).flatMap(([x]) => [-.5, .5].map(d => (x + d - l.a) * l.ux)).filter(s => s > s0 && s < s1));
+      const m = s => kind ? 1 : Math.max(0, 1 - Math.min(...knots.map(k => Math.abs(k - s)), 9) / .6), n = Math.max(1, Math.ceil((s1 - s0) / 2)), far = fest(l, s0) >= 0 || fest(l, s1) >= 0 ? knots.flatMap(k => [k - .6, k, k + .6]) : [];
+      const cut = kind ? [s0, Math.min(s0 + .2, (s0 + s1) / 2), Math.max(s1 - .2, (s0 + s1) / 2), s1] : [...Array.from({ length: n + 1 }, (_, i) => s0 + (s1 - s0) * i / n), ...far.filter(s => s > s0 && s < s1)].sort((a, b) => a - b).filter((s, i, a) => !i || s - a[i - 1] > .02);
+      const lifts = s => kind && s !== s0 && s !== s1 ? kind : 0; for (let i = 0; i + 1 < cut.length; i++) quad(row(cut[i], lifts(cut[i]), m(cut[i])), row(cut[i + 1], lifts(cut[i + 1]), m(cut[i + 1]))); };
     for (const o of l.open) run(o.s0, o.s1, 0); for (const c of l.cross) if (['slab', 'plank', 'lid'].includes(c.kind) && fest(l, (c.s0 + c.s1) / 2) >= 0 && ground(...l.at(c.s0)) < .02) run(c.s0, c.s1, 1); }
   // out of the pipe into the pond, and a thread from each house's pipe
   { const [px, pz] = N.pond, z = 58.4, f = fest(L.pocket, L.pocket.len), v = (x, y, e, s, w) => ({ p: [x, y, z + e * w], f: [s, e * w, 1, f], l: 2, m: 1 }); quad([v(N.pipe - .02, .4, -1, 0, .12), v(N.pipe - .02, .4, 1, 0, .12)], [v(N.pipe + .16, .3, -1, .2, .13), v(N.pipe + .16, .3, 1, .2, .13)]); quad([v(N.pipe + .16, .3, -1, .2, .13), v(N.pipe + .16, .3, 1, .2, .13)], [v(N.pipe + .26, .045, -1, .45, .18), v(N.pipe + .26, .045, 1, .45, .18)]); quad([v(N.pipe + .26, .045, -1, .45, .18), v(N.pipe + .26, .045, 1, .45, .18)], [v(px + .9, .04, -1, 1.7, .5), v(px + .9, .04, 1, 1.7, .5)]); }
+  { const [px, pz] = N.pond, i0 = pos.length / 3, n = 14; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, r = i ? 1.49 : 0; pos.push(px + Math.sin(a) * r, .036, pz + Math.cos(a) * r); flow.push(0, 0, 1, -1); lift.push(2); foam.push(-1); if (i) ix.push(i0, i0 + i, i0 + i % n + 1); } } // the pond: the same water, still (foam < 0: no streaks)
   for (const z of N.PIPES) { const x = 42.64, v = (y, e) => ({ p: [x, y, z + e * .022], f: [1 - y * 2, .15 + e * .02, 1, -1], l: 2, m: 0 }); quad([v(.225, -1), v(.225, 1)], [v(.06, -1), v(.06, 1)]); }
   const wg = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['aFlow', flow, 4], ['aLift', lift, 1], ['aFoam', foam, 1]]) wg.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); wg.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => +(i % 3 === 1)), 3)); wg.setIndex(ix);
-  const U = { uLevel: { value: N.level }, uHigh: { value: N.flood }, uFront: { value: -99 }, uPhase: { value: new THREE.Vector3() }, uBase: { value: new THREE.Color('#7d9088') }, uPale: { value: new THREE.Color('#c3d6ca') }, uRich: { value: new THREE.Color('#7fa59c') }, uFoamC: { value: new THREE.Color('#e4efe6') } };
+  const U = { uLevel: { value: N.level }, uHigh: { value: N.flood }, uFront: { value: -99 }, uPhase: { value: new THREE.Vector3() }, uBase: { value: new THREE.Color('#648f93') }, uPale: { value: new THREE.Color('#cde6e2') }, uRich: { value: new THREE.Color('#6fa9ab') }, uFoamC: { value: new THREE.Color('#eaf4ef') } };
   const wm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); // the town's own light, fog, dusk and night; the streaks are drawn into its colour
   wm.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute vec4 aFlow; attribute float aLift; attribute float aFoam; uniform float uLevel, uHigh, uFront; varying vec4 vFlow; varying float vFoam;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -66,10 +70,11 @@ export function buildDrains(W) {
       float dHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float streaks(float u, float v, float ph, float much) { v += .025 * sin(u * 1.7) + 4.; float lane = floor(v / ${LANE.toFixed(2)}), q = (u - ph) / 1.2 + 10. * dHash(vec2(lane, 7.)), cell = floor(q), f = fract(q), h = dHash(vec2(mod(cell, 10.), lane)), e = abs(fract(v / ${LANE.toFixed(2)}) * 2. - 1.);
         return step(1. - much, h) * smoothstep(0., .2, f) * (1. - smoothstep(.45 + .3 * h, .98, f)) * (1. - e * e * e); }
+      float bubbles(float u, float v, float ph, float much) { vec2 q = vec2((u - ph) / .16, v / .12 + 40.), c = floor(q); c.x = mod(c.x, 75.); float h = dHash(c), r = .5 * smoothstep(1. - much, 1.3 - much * .5, h + .12); return r < .06 ? 0. : 1. - smoothstep(r - .14, r, length(fract(q) - .5 - .18 * vec2(h - .5, dHash(c + 9.) - .5))); } // round flecks, more of them the nearer to a slab
       ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { float d = streaks(vFlow.x, vFlow.y, vFlow.z < .5 ? uPhase.x : uPhase.y, .5), n = streaks(vFlow.x, vFlow.y, uPhase.z, .72), high = vFlow.w;
-        float side = smoothstep(.12, .27, abs(vFlow.y)); vec3 slow = mix(uBase * (1. - .22 * side), uPale, d * .75), fast = mix(uRich * (1. - .1 * side), uPale, n);
-        float b = dHash(floor(vec2(mod(vFlow.x - uPhase.z, 12.) / .12, vFlow.y / .09 + 40.))); fast = mix(fast, uFoamC, vFoam * step(.42, b) * .85);
+        if (vFoam < -.5) d = n = 0.; float side = smoothstep(.12, .27, abs(vFlow.y)); vec3 slow = mix(uBase * (1. - .22 * side), uPale, d * .75), fast = mix(uRich * (1. - .1 * side), uPale, n);
+        fast = mix(fast, uFoamC, bubbles(vFlow.x, vFlow.y, uPhase.z, vFoam) * .9);
         diffuseColor.rgb = mix(slow, fast, high); }`); };
   wm.customProgramCacheKey = () => 'drains1';
   const water = add(wg, wm);
@@ -78,7 +83,7 @@ export function buildDrains(W) {
   const paint = (l, c) => l.map(([a, b, d]) => [a, b, d, c]);
   const inst = (tris, n, name) => { const p = [], c = [], col = new THREE.Color(); for (const [a, b, d, k] of tris) { p.push(...a, ...b, ...d); col.set(k); for (let i = 0; i < 3; i++) c.push(col.r, col.g, col.b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
     const m = W.keep(new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n)); m.name = name; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; scene.add(m); return m; };
-  const FLOATS = 21, LOOKS = ['#f2b92e', '#f2b92e', '#c9963a', '#7f9a4a', '#b8653d'], tip = [.075, .012, 0], tail = [-.075, .02, 0], lo = [.005, .002, .034], hi = [.005, .002, -.034], leaf = inst(paint([[tail, lo, tip], [tail, tip, hi]], '#ffffff'), FLOATS, 'ground');
+  const FLOATS = 21, LOOKS = ['#f2b92e', '#f2b92e', '#c9963a', '#7f9a4a', '#b8653d'], tip = [.1, .016, 0], tail = [-.1, .026, 0], lo = [.005, .002, .048], hi = [.005, .002, -.048], leaf = inst(paint([[tail, lo, tip], [tail, tip, hi]], '#ffffff'), FLOATS, 'ground');
   const boatTris = parts('paper_boat').flatMap(({ geo, color }) => { const a = geo.attributes.position, i = geo.index.array, out = []; for (let k = 0; k < i.length; k += 3) out.push([...[0, 1, 2].map(j => [a.getX(i[k + j]), a.getY(i[k + j]), a.getZ(i[k + j])]), color]); return out; }), BOATS = PLAY.BOATS.length, craft = inst(boatTris, BOATS * 2, 'boats'); // the ones that lie on their slabs, then the ones on the water
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(0, 0, 0, 'YXZ'), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), dye = new THREE.Color();
   const set = (m, i, x, y, z, ry, rz, s) => m.setMatrixAt(i, m4.compose(p4.set(x, y, z), q4.setFromEuler(e4.set(0, ry, rz)), s4.setScalar(s)));
@@ -91,8 +96,9 @@ export function buildDrains(W) {
   const opens = Object.values(L).flatMap(l => l.open.filter(o => o.s1 - o.s0 > .8).map(o => ({ l, o })));
   const things = Array.from({ length: FLOATS }, (_, i) => ({ i, l: null, s: 0, v: 0, ry: rr(0, 6), k: rr(.85, 1.1), rich: i >= 12 }));
   for (const t of things) { leaf.setColorAt(t.i, dye.set(LOOKS[t.rich ? t.i % 2 : t.i % LOOKS.length])); set(leaf, t.i, 0, -9, 0, 0, 0, 0); }
-  function sow(t, h) { // somewhere on open water 3–24 m from you (the last nine only on the big road's water)
-    for (let i = 0; i < 12; i++) { const { l, o } = opens[(rnd() * opens.length) | 0], s = rr(o.s0 + .3, o.s1 - .3), [x, z] = l.at(s), d = Math.hypot(x - h.x, z - h.z); if (d < 3 || d > 24 || t.rich && highAt(l, s) < .9) continue; Object.assign(t, { l, s, v: rr(-.14, .14) * l.w / .8, size: 0 }); return; } t.l = null; t.wait = 1; }
+  function sow(t, h) { // somewhere on open water 3–24 m from you (once the big road's water comes, the last nine only on that)
+    const by = opens.filter(({ l, o }) => { const s = Math.min(o.s1, Math.max(o.s0, (h.x - l.a) * l.ux + (h.z - l.b) * l.uz)), [x, z] = l.at(s); return Math.hypot(x - h.x, z - h.z) < 22 && (!t.rich || front < 0 || highAt(l, s) > .9); });
+    if (by.length) for (let i = 0; i < 12; i++) { const { l, o } = by[(rnd() * by.length) | 0], s = rr(o.s0 + .3, o.s1 - .3), [x, z] = l.at(s), d = Math.hypot(x - h.x, z - h.z); if (d < 3 || d > 24 || t.rich && front > 0 && highAt(l, s) < .9) continue; Object.assign(t, { l, s, v: rr(-.14, .14) * l.w / .8, size: 0 }); return; } t.l = null; t.wait = 1; }
   const boats = PLAY.BOATS.map(([x, z], i) => { const l = Object.values(L).find(l => l.cross.some(c => c.kind === 'slab' && Math.hypot(l.at((c.s0 + c.s1) / 2)[0] - x, l.at((c.s0 + c.s1) / 2)[1] - z) < .3)), c = l.cross.find(c => { const [a, b] = l.at((c.s0 + c.s1) / 2); return Math.hypot(a - x, b - z) < .3; }); return { i, x, z, l, s: c.s1 + .3, there: 1, sail: null }; });
 
   const splash = new THREE.Vector3(); let t0 = 0;
