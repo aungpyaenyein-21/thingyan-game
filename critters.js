@@ -1,6 +1,6 @@
 // critters.js — Yangon street dogs and cats (ခွေး / ကြောင်) in the same chibi style: code-built rig + procedural gait. No model files.
 import * as THREE from 'three';
-import { outline, emoteTex, shade, skin, setFar } from './chibi.js?v=47';
+import { outline, emoteTex, shade, skin, setFar } from './chibi.js?v=48';
 
 // coats: main fur, belly / muzzle, mark (patches), pattern ('plain' | 'patch' | 'tabby' | 'calico')
 export const DOG_COATS = [

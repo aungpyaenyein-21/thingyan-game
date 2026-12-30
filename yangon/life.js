@@ -5,10 +5,10 @@
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL, lump } from '../world.js?v=40';
-import { has, hang, place } from '../props.js?v=4'; // the Blender props (docs/PROPS.md)
-import { glbTrishaw } from './set.js?v=45';
-import { makeChibi, ChibiAnimator } from '../chibi.js?v=47';
+import { PAL, lump } from '../world.js?v=41';
+import { has, hang, place } from '../props.js?v=5'; // the Blender props (docs/PROPS.md)
+import { glbTrishaw } from './set.js?v=46';
+import { makeChibi, ChibiAnimator } from '../chibi.js?v=48';
 import { ROAD, LIFE } from './layout.js?v=3'; // T27 P0: every place in the ward
 import { startFolk } from './folk.js?v=3'; // T27 D5: the new ground's people
 
