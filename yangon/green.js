@@ -3,9 +3,9 @@
 // merged here in squares of its own (bake()'s 8 m ones cost 40 more draws in the views across the ward, a plant or two in each): the weeds by themselves, drawn only near by.
 // Every place is a row of a table below. Each one is looked at before it goes down (why()): off the roads, courts and people's ways, clear of what you can use and of the story's
 // places; a row that does not hold is left out and noted in W.green.skip (docs/green/check.cjs wants that empty). Dice of its own, never the town's W.rnd().
-import { has, place } from '../props.js?v=5';
+import { has, place } from '../props.js?v=6';
 import { weld } from '../lean.js?v=1';
-import { BANANAS } from './plots.js?v=4';
+import { BANANAS } from './plots.js?v=5';
 import { BOUNDS, RECTS, DAY1, LIFE, PLAY, M1, M2, M6, MARBLES, DRAWN as D } from './layout.js?v=3';
 
 const WEEDY = { cell: 40, far: 32, cast: false }, BIG = { cell: 37, far: 45, cast: true }; // a square's side (m), how far from the camera it is still drawn (11 m behind the kid; a tuft is 4 px high there), whether it throws a shadow

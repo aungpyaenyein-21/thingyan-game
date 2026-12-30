@@ -1,8 +1,8 @@
 // cast.js — the named characters of the story (CHARACTERS.md), built on chibi.js: fixed looks, their props, and the
 // animation tics that belong to each of them. makeCast(id) → { ch, anim, acts } where acts = this character's own buttons.
 import * as THREE from 'three';
-import { has, model } from './props.js?v=5'; // the Blender props (docs/PROPS.md)
-import { makeChibi, ChibiAnimator, LOOPS, ONESHOT, SKINS, HAIRS, HAIR_GREY, IRIS, registerTic, setFaces } from './chibi.js?v=48';
+import { has, model } from './props.js?v=6'; // the Blender props (docs/PROPS.md)
+import { makeChibi, ChibiAnimator, LOOPS, ONESHOT, SKINS, HAIRS, HAIR_GREY, IRIS, registerTic, setFaces } from './chibi.js?v=49';
 import { HERO_GLB } from './gltfchibi.js?v=8'; // T19: ?glb= re-skins the hero (null otherwise)
 
 const BLUE = '#2f8fd6', RED = '#e0574f', YELLOW = '#ffc83d';
