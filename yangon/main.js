@@ -882,7 +882,7 @@ buildDrains(W); // T32: (play.js asks it where the water is)
 const things = createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, stream, handsFull: () => !!(pc.item || pc.busy || W.handsFull),
   ok: () => homeOk() && S.step !== '1-11' && !story.playing && !inside && !checking && !chasing && W.night() <= .3 });
 
-createBreeze(W, { hero });
+createBreeze(W, { hero, GANG, kick: life.folk.kick, pools: things.POOLS });
 
 // ---------- go ----------
 stage(S.step); save();
