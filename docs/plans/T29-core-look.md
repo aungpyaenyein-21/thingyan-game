@@ -182,3 +182,19 @@ Steps, hoods and open door leaves stand outside the `solid()` boxes (compound ho
 `docs/core/kit-1.jpg`, `kit-2.jpg`, with a grown-up by each door. The console's "map … undefined" warnings come from the people (three a head, the old row has them too).
 
 **Not checked.** Nothing was seen in the ward itself: neighbours of the wider eaves, the ladder on Htoo Htoo's wall, story cameras, the roofs' fade in the market, the budget, phones. The comparison with `timber_house` was by eye, on the sheets.
+
+### Review (A) — Fable 5.2, 2026-12-30
+**Accepted as parts; run B waits for the creator's look at `kit.html?set=core`.** Looked at: Results (A), `docs/core/kit-1.jpg` and `kit-2.jpg`
+(all twelve stops, each from two heights, a grown-up and the kid at every door), and one load of `kit.html?set=core` in the app's browser
+pane (the first stop, 0 page errors). Not opened: the fourteen single sheets, the `.blend`, the script line by line.
+- What the creator asked for is there: zinc roofs with eaves and a ridge, carved fascia on the houses, open shutters, a door a grown-up
+  fits and that stands where the steps and the gate lead; the buildings' kinds, colours and footprints are today's.
+- **Decided here:** the school's name board hangs on the veranda's edge (the wall place cannot be seen from the game's camera). A small
+  Blender change at the start of run B, with the sheet redone.
+- Taken as built: home's number board on the porch edge and the .2 deck; Htoo Htoo's 1.5 m door; the sheds' extra pair of posts at the
+  east end and tops .08 over today's ridges; the kyaung's door 1.3 to the spring; eight veranda posts and 25° at the school; the tea
+  hall's boards on the eaves and its kitchen door in the part.
+- For the creator: one door or three at the school (both are in the row); whether the school's roof should be the same weathered zinc as
+  the others (it reads as new red sheet now).
+- Run B must show in the ward itself what nobody has seen: the wider eaves against neighbours, the ladder on Htoo Htoo's wall, the story
+  cameras at home and the tea shop, the market roofs' fade, the budget (about 22 k triangles come in, the old builders' go out).
