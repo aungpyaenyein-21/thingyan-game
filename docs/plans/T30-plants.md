@@ -30,7 +30,36 @@ crepe myrtle (Dec–Mar) and gardenia (May–Aug) do not flower in April and are
 - **Tints.** `tintflower` on every flowering part (the table's second and third colours are what the game will pass);
   `tintpot` on pot plants. A pot plant comes in its container: a clay pot, an oil tin, a cut plastic drum or a paint bucket
   (vary them; `pot_row` in `props_town.py` shows the hand).
-- **Results** (in this file, "### Results (A)"): a table of part · triangles · height; the sheets in `docs/plants/` (three parts a
+- **Results** (in this file, "**Blind review (a fresh Fable 5.2, 2026-12-30; it did not see this plan) and what was taken.** Each point was checked in the code first.
+| finding | where | taken as |
+|---|---|---|
+| `art/plants.glb` is not in `sw.js` `CORE`; a failed load is swallowed, so offline the plants and the bananas would vanish | `sw.js:10`, `props.js:34` | G7: glb and new module in `CORE`; `banana()` stays as the fallback behind `has('pl_banana')` |
+| the bake merges by family (shading, side, cast/receive, near) × 8 m square, not by tint; `near`, `cast:false`, `hang()`, `model()` and a `keep()`ed parent each make draws of their own | `world.js:937`, `props.js:42,50` | G8: `place()` only, default cast, never `near` |
+| two-sided leaves are doubled (10,193 triangles in game for the forty), nothing is culled by distance, the shadow pass counts too | `props.js:15,26`, `budget.cjs:19` | G5 stands; G8: the light parts in bulk, the 290–590 ones sparse |
+| every `tall()` is an occluder of its own (+1 draw, +1 in shadow, the view swings after 1 s hidden, `plots.cjs` counts it); a plant inside a house's `tall()` widens the house's fade box | `world.js:824-852`, `plots.cjs:8,24` | G4 changed: one `W.occluder(…, { low: true })` round a clump of tall plants, none per plant, none inside a house's |
+| a shrub of 1.9 m hides the kid within about 1.8 m behind it, with no fade; the talk director raycasts baked meshes | `camera.js:18`, `talk.js:56` | G9: by a walking line nothing over 1.2 m unless it stands against a wall or fence or 2 m back; 3 m clear round story spots for anything over .5 m |
+| `same.cjs` names solids and occluders by index and checks the town's dice; `petSpot` rolls the town's dice until it finds open ground | `same.cjs:22-28`, `world.js:343` | G10: everything of this task is built last, with its own dice; no solid on the old core; `banana()`'s solids stay where they are in `plots.js`, the plant itself comes from `green.js` |
+| walkers and bicycles go in straight lines and ignore solids; the crew follows the hero's trail | `life.js:55-64`, `layout.js:227-260` | G3 widened: nothing on `ROUNDS`, `RIDES` or the market street's verge lines (x 10.6–11.8, 14.2–15.4); what the crew may wade through is under .5 m |
+| `put()` sets y .01, pavements and floors are up to .4 higher; it adds its solid even if the part is missing | `plots.js:18`, `layout.js:69-86` | G8: y from `W.ground(x, z)`; `has()` first |
+| a string tint paints every `tint*` material, the pot too | `props.js:38` | G8: tints as objects |
+| the climbers stand 1.6–2.2 m, the compound walls .9 m; they are open behind | `plots.js:21` | G2 changed: climbers on house walls and on fences of their height (scale `s` to fit), looked at from behind in a picture |
+| white and yellow flowers may catch the bloom (suspected) | `world.js:138` | one of the pictures is a frangipani or jasmine in full sun; tone the tint down if it glows |
+| not taken: "leave `props.js` alone, 14 importers" | | this branch already changed `props.js` (the fourth glb), so its `?v=` goes up the chain anyway; the bump script does it |
+
+- **G7** `sw.js` `CORE` gets `art/plants.glb` and `yangon/green.js`; `banana()` keeps its code-built leaves when `pl_banana` is missing.
+- **G8** `place()` only, default shadows, y = `W.ground(x, z)`, `has()` before a part, tints as `{ flower, flowerb, flowerc, leaf, leafb, pod, podb, pot }`.
+  In bulk: grass, weeds, pots, the small shrubs. Sparse: banana, bamboo, papaya, moringa, frangipani, ngu.
+- **G9** Beside a street, lane or path: nothing over 1.2 m unless against a wall or fence, or 2 m back from the lane's edge.
+- **G10** `buildGreen` runs after everything else that builds scenery (solids and occluders are counted by index), never calls `W.rnd()`,
+  and puts no solid on the old core.
+
+Hints from the reviewer, to be checked in `layout.js` before use. Seen most on day 1's routes: the market street's outer verge strips
+(x 9.8–10.4, 15.6–16.4, z 13–36.5), the outside of the stupa's west wall and its gate posts, the football ground's east edge and shade,
+F-street's north side, the main street's ends behind the pavements, the N-street mouth by the mural wall, the yard fronts on W-, E- and
+N-street, both pumps, May Thu's yard walls, the halt's forecourt edges, the orchard and the gardens. To stay empty besides G3: the
+platform's edge and the crossing gate, the sight lines of people who sit and watch (bench → ball), the dog's and the cat's places.
+
+### Results (A)"): a table of part · triangles · height; the sheets in `docs/plants/` (three parts a
   sheet, front and back, with the 1 m post); what you changed from the table and why; anything that would not read at 11 m.
   Commit on `claude/plants` (one commit for the file and glb, one for the sheets and Results); trailer
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Do not push. Do not edit `docs/TASKS.md`.
