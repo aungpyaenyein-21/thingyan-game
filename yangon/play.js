@@ -3,10 +3,10 @@
 // The rules: nothing here is a goal or part of the story · all of it is off while a scene, a mission or the night is on (ok()) and lets go of you at once then · moving the stick
 // always leaves · nobody says a word: a body move, a bubble, a sound · dice of its own, never the town's W.rnd() · where things are: layout.js PLAY.
 import { PAL } from '../world.js?v=43';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeBike } from '../bike.js?v=9';
 import { has, hang, place } from '../props.js?v=7';
 import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=50';
+import { createBirds } from './birds.js?v=1'; // T33
 import { PLAY as AT, PUDDLES} from './layout.js?v=4';
 
 // ---------- poses of this file, put onto the shared animator the way cast.js does it ----------
@@ -292,23 +292,9 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   spot({ at: () => V(h.x, h.z), r: 1, label: () => !doing && ft?.mode === 'mine' ? 'ဂိုး သွင်း' : null, run: () => { if (ft?.mode === 'mine') shoot(); } });
   Object.defineProperty(debug, 'ball', { get: () => ft }); debug.pos = bp;
 
-  // ---------- 12. pigeons: they peck about; run at them, or throw water, and they are up, round and back. Once round the stupa clockwise: three strokes of the bell, and they circle it ----------
+  // ---------- 12. the birds are in birds.js (T33). Here: once round the stupa clockwise: three strokes of the bell, and the pigeons circle it ----------
   const paint = (g, c) => { const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
-  const PG = mergeGeometries([paint(new THREE.SphereGeometry(.1, 8, 6).scale(.85, .85, 1.5).translate(0, .12, 0), '#8d93a3'), paint(new THREE.SphereGeometry(.058, 7, 5).translate(0, .235, .13), '#5d7a78'), paint(new THREE.ConeGeometry(.018, .05, 4).rotateX(Math.PI / 2).translate(0, .23, .205), '#3a3446'), paint(new THREE.BoxGeometry(.09, .02, .13).translate(0, .12, -.19), '#5b6070'), paint(new THREE.BoxGeometry(.08, .1, .012).translate(0, .045, .01), '#d0675a')]);
-  const WG = paint(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .1, .3, 0, -.03, 0, 0, -.12, 0, 0, .1, .19, 0, .08, .3, 0, -.03], 3)).setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(12), 2)), '#a9afbd'); WG.computeVertexNormals();
-  const birdM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), qe = new THREE.Euler(0, 0, 0, 'YXZ'), qq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), FLY = 12;
-  const flocks = AT.PIGEONS.map(({ at: [x, z], n, r }) => { const body = W.keep(new THREE.InstancedMesh(PG, birdM, n)), wing = W.keep(new THREE.InstancedMesh(WG, birdM, n * 2)); for (const m of [body, wing]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); }
-    const land = () => { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r; return V(x + Math.sin(a) * d, z + Math.cos(a) * d, W.ground(x, z)); }; return { x, z, n, r, body, wing, land, up: 0, c: V(x, z, 2.9), R: 3.9, birds: Array.from({ length: n }, (_, i) => { const p = land(); return { p, ry: rnd() * 6.283, t: rnd() * 3, peck: 0, to: null, i, a: p.clone(), b: p.clone() }; }) }; });
-  function scare(f, c) { if (f.up > 0) { if (c) { if (f.up > 2.4 && f.up < FLY - 2.9) { f.up = 2.5; f.to = c; f.R = 3.7; } else f.next = c; } return; } f.up = 1e-6; f.to = null; f.c = c?.clone() ?? V(f.x, f.z, 2.9); f.R = c ? 3.7 : 3.9; /* low enough to be in the player's picture */ for (const b of f.birds) { b.a = b.p.clone(); b.b = f.land(); b.lag = rnd() * .35; } for (let i = 0; i < 7; i++) later(i * .07, () => W.onFx?.('tick', V(f.x, f.z, 1))); }
-  function stepBirds(dt, on) { for (const f of flocks) { const near = D2(h, f) < 48, day = W.night() < .3 && near; f.body.visible = f.wing.visible = day; if (!day) continue;
-    if (f.up > 0) { f.up += dt; if (f.to) f.c.lerp(f.to, Math.min(1, dt * 1.1)); if (f.up > FLY + .5) { f.up = 0; if (f.next) { const c = f.next; f.next = null; scare(f, c); } } } else if (on) { const d = D2(h, f); if (d < f.r + 2 && f.birds.some(b => D2(b.p, h) < (ha.loop === 'run' || ha.loop === 'jog' ? 1.7 : .7))) { scare(f); found('pigeons'); debug.flown = true; } }
-    f.birds.forEach((b, i) => { let flap = 0, pitch = 0;
-      if (f.up > 0) { const t = Math.max(0, f.up - b.lag), a = i * 6.283 / f.n + t * 1.05, R = f.R + (i % 3) * .45, ox = f.c.x + Math.cos(a) * R, oz = f.c.z + Math.sin(a) * R, oy = f.c.y + Math.sin(t * 1.3 + i) * .3 + (i % 3) * .25, k = ease(c01(t / 2)) * (1 - ease(c01((t - FLY + 2.4) / 2.2))), g = t < FLY / 2 ? b.a : b.b, px = b.p.x, pz = b.p.z, py = b.p.y; b.p.set(g.x + (ox - g.x) * k, g.y + (oy - g.y) * k, g.z + (oz - g.z) * k); if (Math.hypot(b.p.x - px, b.p.z - pz) > 1e-3) b.ry = Math.atan2(b.p.x - px, b.p.z - pz); pitch = Math.max(-.6, Math.min(.6, (py - b.p.y) * 12)); flap = b.p.y > g.y + .02 ? 1 : 0; }
-      else { if ((b.t -= dt) < 0) { b.t = rr(.7, 3); b.to = rnd() < .5 ? f.land() : null; b.peck = b.to ? 0 : rr(.6, 1.6); } b.peck -= dt; if (b.to) { const dx = b.to.x - b.p.x, dz = b.to.z - b.p.z, d = Math.hypot(dx, dz); if (d < .05) b.to = null; else { b.ry = Math.atan2(dx, dz); const st = Math.min(d, .5 * dt); b.p.x += dx / d * st; b.p.z += dz / d * st; pitch = Math.sin(W.time() * 16 + i) * .1; } } else if (b.peck > 0) pitch = .75 * Math.max(0, Math.sin(b.peck * 9)); }
-      qe.set(pitch, b.ry, 0); m4.compose(b.p, qq.setFromEuler(qe), one); f.body.setMatrixAt(i, m4); const w = flap ? Math.sin(W.time() * 21 + i * 2) * .9 + .15 : -1.35;
-      for (const s of [0, 1]) { qe.set(0, s ? Math.PI : 0, 0); m5.makeRotationZ(w); if (s) m5.premultiply(new THREE.Matrix4().makeScale(-1, 1, 1)); m5.setPosition((s ? -1 : 1) * .05, .16, 0); f.wing.setMatrixAt(i * 2 + s, m5.premultiply(m4)); } });
-    f.body.instanceMatrix.needsUpdate = f.wing.instanceMatrix.needsUpdate = true; } }
-  onThrow(reach => { for (const f of flocks) if (!(f.up > 0) && f.birds.some(b => reach(b.p.x, b.p.z, 3.2))) later(.35, () => { scare(f); found('pigeons'); }); });
+  const birds = createBirds(W, { hero, debug, later, onThrow, found }), { flocks, scare } = birds;
   const RD = AT.ROUND; let turnA = null, turned360 = 0;
   function stepRound(on) { const dx = h.x - RD.at[0], dz = h.z - RD.at[1], d = Math.hypot(dx, dz); if (!on || d < RD.r0 || d > RD.r1) { turnA = null; turned360 = 0; return; } const a = Math.atan2(dz, dx); if (turnA !== null) { let q = a - turnA; q = Math.atan2(Math.sin(q), Math.cos(q)); turned360 = Math.max(0, turned360 + q); } turnA = a; // (seen from above: the stupa stays on your right hand)
     if (turned360 > 6.2) { turned360 = 0; debug.round = (debug.round ?? 0) + 1; found('round'); for (const t of [0, 1.1, 2.2]) later(t, () => W.onFx?.('bell', V(RD.at[0], RD.at[1], 3))); ha.emote('heart', 1.6); scare(flocks[0], V(RD.at[0], RD.at[1], RD.hti)); } }
@@ -353,7 +339,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
     const th = !!ha.thrown && ['splash', 'squirt', 'bowl'].includes(ha.one); if (th && !thrown && on) for (const f of throws) f(inReach); thrown = th;
     if (doing) { if (W.steer && !W.frozen) stop('stick'); else if (doing.swing && ha.one === 'jump' || doing.saw && ha.one === 'jump') stop('jump'); else doing.step?.(dt); }
     stepMoves(dt); for (const f of fights) stepFight(f, dt, on); stepPipe(dt, on); stepBalloon(dt, on); stepPuddles(dt, on); stepRides(dt); stepTrain(dt, on); if (TR) TR.waved = (TR.waved ?? 0) - dt; stepBall(dt, on);
-    stepBirds(dt, on); stepRound(on); stepDog(dt, on); stepCat(dt, on); stepLines(dt, on);
+    birds.step(dt, on); stepRound(on); stepDog(dt, on); stepCat(dt, on); stepLines(dt, on);
   });
-  return Object.assign(Object.defineProperty(debug, 'doing', { get: () => doing }), { at: AT, GANG, friends, fights, free, POOLS, flocks, lines, total: FINDS.length });
+  return Object.assign(Object.defineProperty(debug, 'doing', { get: () => doing }), { at: AT, GANG, friends, fights, free, POOLS, flocks, birds, lines, total: FINDS.length });
 }
