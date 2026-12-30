@@ -1,0 +1,74 @@
+# T32 — the ward's drains (ရေမြောင်း): where they run, and the water in them (design)
+Fable 5.2, 2026-12-30. Base: main `1e4742a` (T30 in; T29 run B is being built and lands first). Day 1 only; the knob for day 2 is built but not used.
+
+**The creator's words (2026-12-30).** The township has no drains. In Myanmar there is one before the houses, a way for the water to run. On day 2, where they throw water at the big
+pandals, that water should run on towards the township, and you should see it run. "Design where the drains go."
+
+## 1. What is there today
+- One kit part, `drain_slab` (`art/props_town.py`): 4 m of open drain lying ON the ground (kerbs .17, water at .05, no hole), a slab across its middle. It stands in two places only:
+  20 m before the east frontage (x 42…62, z 13.6) and 12 m in the south-east pocket (x 44…56, z 58.4) with a pipe and a pond, the **outfall** (57.4, 58.5). Both have solids either side of each slab.
+- Painted slabs along the flats in the home lane (`set.js:125`): a covered drain.
+- T31's loose slabs (`PLAY.SLABS`): (48, 13.6), the south-east pocket, the west lane.
+- Nothing runs: the water is a still strip. No street of the ward has a drain before its houses. `docs/MAP.md` §line 48 says the ward's drain "flows east, under the big road, into the creek".
+
+## 2. The water's story (one rule the whole net follows)
+- **The ground falls to the south-east.** East–west drains run east, north–south drains run south. The ward's low corner is the outfall that is already built; from its pond the water
+  goes on south, off the map, to the creek's lower reach (the creek of day 4 flows south). So "all the ward's water ends in the creek" stays true.
+- **E-street's east side is the trunk** (the valley line): from the rail lane down to the south-east pocket, then the 12 m that exist, into the pond.
+- **The big road is built up** (Yangon's main roads are; the wards beside them lie lower). So the 20 m of drain that exist at the east end of the main street run WEST, down from the big road
+  to the trunk. That is the creator's picture: on day 2 the big drain of the big road (T28: x 70…72) cannot take the pandals' water, it comes over at the main street and runs **into the
+  ward**, against you as you walk east to the big road, then down the trunk past the brick lines. This replaces MAP.md's "①'s drain flows east under the big road" — **the creator decides** (§8).
+- Day 1: a thin, slow run everywhere (the ward's own pump, wash water, the kids' stations). Day 2: the east stretch and the trunk full and fast, with petals and foam; the rest as day 1.
+
+## 3. Where (world metres; x east, z south). P1 first; cut from the bottom if the budget says so
+Strips are .8 m wide. "Free" = no solid in the strip today (measured in the running game, 738 solids); the builder measures again after T29.
+
+| # | line | strip | runs | flows | crossings that get a slab or a grate | P |
+|---|---|---|---|---|---|---|
+| D1 | main street, south side, behind the pavement | z 13.2…14.0, x −48…38 (free) | 86 m | east → trunk | W-street's mouth (x −24…−20, culvert), the zebra's landing at x −3.4, the market street's mouth with its earth strips (x 9.8…16.2, one culvert, a grate each side), the stupa's gate, every worn path | 1 |
+| D2 | the stretch that exists | z 13.6, x 42…62 | 20 m | **west** → trunk | as built (five slabs) | 1 |
+| D3 | trunk: E-street, east side | x 42.0…42.8, z −45…5.8 and z 14.2…58 (two small things in the way, a 4 m thing at z 19…22) | 95 m | south → the pocket's drain → pond | a slab at every door of brick lines H and I (their fronts look on to it), N-street's mouth, the lane behind the shops, culvert under the main street (two grates on the pavements), the lane north of the school | 1 |
+| D4 | N-street, north edge, at the foot of the compound walls | z −15.5…−14.7 (the lane's own edge: the walls stand at z −16) , x −20…38 | 58 m | east → trunk | a slab at each gate of n1–n3 (dx 1.4) and each door of brick line A, the station lane's mouth (x 8.4…12), the kids' way at x 19…21 | 1 |
+| D5 | market street in the band, east side | x 14.4…15.2, z 14.2…36.5 (free) | 22 m | south → D7 | the stupa platform's west steps, F-street's mouth | 1 |
+| D6 | W-street, west side north of the main street, east side south of it | x −24.8…−24, z −45…5.8 (free) · x −20…−19.2, z 14.2…40 (free) | 51 + 26 m | south | the west loop's two mouths, the mango path opposite, culvert under the main street → joins D1 | 2 |
+| D7 | F-street, south side, before the market's front | z 40…40.8, x −20…38 (four things in the way: covered there) | 58 m | east → trunk | every shed mouth, the market street (culvert), the trishaw stand | 2 |
+| D8 | the market street past the market, and the home lane | — | — | — | **covered** only (flush slabs like the flats'), because people walk those verges; one slab missing by the market's wet corner so the water shows | 2 |
+| D9 | the railway's ditch | north side of the rail lane, at the fence's foot | ~60 m | east → trunk's head | earth, no kerb: weeds, a plank at the halt's steps | 3 |
+| D10 | earth ditches before brick lines C, D, F, G (west) | along each apron's outer edge | ~40 m | to D6 | a plank per door | 3 |
+
+P1 is 281 m with what exists, P2 135 m more, P3 about 100 m.
+
+## 4. Rules
+- **R1 Never a wall.** New drains have NO solids: you step over or into them (the eight slabs that exist keep theirs). Walkers, friends and the check bots keep their lines; `same.cjs` must show no new solid.
+- **R2 A crossing wherever feet or wheels go**: every gate and door, lane mouth, worn path, zebra landing, `ROUNDS`/`RIDES` line, story mark within 1.5 m gets a slab (doors, paths), a grate (pavements) or a culvert (roads: nothing drawn on the asphalt). A bike or a walker's line that runs ALONG an open strip closer than .3 m: that stretch is covered.
+- **R3 Before the houses, not through things.** A strip gives way to what stands there (T30's plants excepted: a weed or a pot in the strip moves to its bank, `green.js`'s table, and `W.green.skip` stays empty); where it cannot run open it runs covered. Nothing on the stupa's floor, the football ground, the playground, the kyaung's yard.
+- **R4 One height.** As `drain_slab`: on the ground, kerb .17, water .05. No holes in the ground, no change to `W.ground` except that standing in the strip is the water's height.
+- **R5 The net is one table** in `yangon/layout.js` (`DRAINS`: polylines in flow order, with `cover` stretches and crossings), built by one function after the plants' rules are known; the direction of flow is the order of the points and nothing else.
+- **R6 It reads as Yangon**: concrete, mossy at the water line, slabs a little askew, one or two broken; a tuft of grass from a crack, a sandal, a paper boat. Not a clean canal.
+
+## 5. Parts (lean: the triangle budget is nearly spent)
+New in `art/props_town.py` (kit page: `kit.html` gets them): `drain_run` (4 m, two kerbs and the moss line, no water, no slab; ≤ 40 triangles), `drain_cover` (one slab, three variants by `ry`/tint; ≤ 20),
+`drain_grate` (iron, for pavements; ≤ 40), `drain_end` (a culvert's mouth under a road; ≤ 40), `drain_plank` (for earth ditches), `ditch_run` (P3: earth, no kerb). `drain_slab` stays as it is.
+The water is NOT in the parts: one mesh for the whole net (§6).
+
+## 6. The water that runs
+- One mesh, one material, one draw: a ribbon along every open stretch, u along the flow. The run is drawn by the shader from `uTime`: paler streaks sliding downstream, the trunk a little faster. No texture file.
+- `W.drains.set({ level, speed, where })`: day 1 = level .05, slow. `where: 'festival'` (D2 + the trunk south of the main street) takes level .12, three times the speed, foam at the slabs and petals: built, shown by `?debug&drain=2`, not switched on in day 1.
+- Things that ride it (one instanced mesh, ≤ 24): leaves, padauk petals, a sandal, paper boats. They follow the polylines, duck under slabs, and are taken out at the pond.
+- **Stepping in**: a small splash at the feet and the wet-step sound that exists; no new wording. A find for the end card (`drain`), counted with T31's.
+- **The paper boat** (MAP.md already lists "စက္ကူလှေ မျှော"): at two places a folded boat lies on a slab; E puts it in, and it sails to the next grate, where a kid of the ward fishes it out. Needs one new label → the creator writes or corrects it.
+- Sound: a quiet run of water within 3 m, from the sounds that exist (the pump's), lower.
+
+## 7. Checks and budget
+- `budget.cjs`: limits unchanged; against the base, core p95 ≤ +12 k triangles and +6 draws, ward p95 the same. Merge the parts in squares of their own as `green.js` does if `bake()` costs draws.
+- `same.cjs`: no solid added, nobody moves, dice the same. `ward.cjs`, `plots.cjs`, `play/check.cjs`, `green/check.cjs`, `day1b`, `crew`, `mood`, `t26/a`.
+- A check of its own (`docs/drains/check.cjs`): every strip of the table stands or is listed as covered with its reason; R2 for every gate, door, mouth, `ROUNDS`/`RIDES` line; flow order ends at the pond for every line; nothing of the net inside a solid.
+- Pictures before/after from the game for each line, one at dusk, one with `?drain=2`.
+
+## 8. For the creator
+1. The direction: the ward falls to the south-east, the big road's water comes INTO the ward on day 2 (this design), instead of MAP.md's "the ward's water runs east under the big road". Yes?
+2. P1 only, or P1 + P2, or all three?
+3. The paper boat's label, and whether stepping into the drain should dirty the longyi (no: recommended).
+
+## 9. Not in this task
+Day 2 itself (M4's wallet, the big drain, the grates), rain, flooding lanes, frogs and tadpoles, anything on the old core beyond covered slabs.
