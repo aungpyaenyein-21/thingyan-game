@@ -6,7 +6,7 @@
 //   model(name, opt)                 one that moves: a Group of 1 mesh (vertex colours; + 1 if it has metal in it)
 //   hang(parent, name, x, y, z, opt) model() put onto something that moves
 //   place(W, name, x, y, z, opt)     a still one: ordinary town meshes in flat colours, so world.js bake() merges it into the town
-// opt: s scale · tint: '#…' for its "tint…" materials, or { bucket: '#…' } by name · place(), hang(): ry rx rz · place(): near (fades by the lens, W.nearM) · parent · cast
+// opt: s scale · tint: '#…' for its "tint…" materials, or { bucket: '#…' } by name · place(), hang(): ry rx rz · place(): near (fades by the lens, W.nearM) · parent · cast · sway (T33: how it goes with the wind, lean.js)
 import * as THREE from 'three';
 import { weld } from './lean.js?v=1';
 
@@ -38,10 +38,10 @@ const SRC = { ...PLANTS, ...TOWN, ...PLAY, ...DAY1 };
 export const has = n => !!SRC[n];
 export const parts = (n, { tint } = {}) => (SRC[n] ?? []).map(p => tint && p.name.startsWith('tint') ? { ...p, color: typeof tint === 'string' ? tint : tint[p.name.slice(4)] ?? p.color } : p);
 
-export function place(W, name, x, y, z, { s = 1, rx = 0, ry = 0, rz = 0, near = false, parent, cast, tint } = {}) {
+export function place(W, name, x, y, z, { s = 1, rx = 0, ry = 0, rz = 0, near = false, parent, cast, tint, sway } = {}) {
   for (const p of parts(name, { tint })) {
     const m = W.mesh(p.geo, near ? W.nearM(p.color, { flatShading: false }) : W.M(p.color, { flatShading: false }), x, y, z, { parent, cast });
-    m.rotation.set(rx, ry, rz, 'YXZ'); m.scale.setScalar(s);
+    m.rotation.set(rx, ry, rz, 'YXZ'); m.scale.setScalar(s); if (sway) m.userData.sway = sway;
   }
   return has(name);
 }

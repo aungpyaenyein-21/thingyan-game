@@ -34,7 +34,7 @@ import { buildGreen } from './green.js?v=4'; // T30: the plants
 import { buildDrains } from './drains.js?v=1'; // T32: the ward's drains and the water in them
 import { createPlay } from './play.js?v=5'; // T31: things to do on your way
 
-const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
+const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', wind: true, surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
 const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = W;
 const L = buildSet(W); W.fades = L.roofFade; // T24: prewarmed with the occluders
 const ROOMS = buildRooms(W); // the tea shop, the tailor's, the barber's off the street; home on the lane

@@ -22,6 +22,8 @@ const PART = {
 };
 
 // ---------- the houses of plots.js that get something: middle, the way the front looks. A row beneath is told from there: dx along the front (to the right as you look out), dz out of the door ----------
+// T33: how far the top goes at full wind, a share of its height; what stands at a wall half of it, along the wall (§11 L3)
+const LIMP = { grass: .24, cogon: .22, lemongrass: .2, tridax: .2, mimosa: .06, creeping_daisy: .05, snake: .04, adenium: .05, crinum: .09, hyacinth: .05, lotus: .1, taro: .1, elephant_ear: .1, thabyay: .08, bamboo: .11, banana: .13, papaya: .07, moringa: .09, ngu: .06, frangipani: .05 }, CROWN = { banana: .27, papaya: .6, moringa: .55, ngu: .5, frangipani: .5, bamboo: .15 }; // CROWN: the trunk below that share of its height stands still
 const HOUSE = { // timber houses: walls round the yard, the front one at dz 4.7 (the rail lane's: 4.4), the gate and the steps at dx 1.4
   n1: [-11.15, -20.7, S], n2: [-3.45, -20.7, S], n3: [4.25, -20.7, S], r1: [-16.1, -40.1, N], r2: [-8.7, -40.1, N], r3: [-1.5, -40.1, N], w1: [-36.7, -36.7, S], w2: [-28.9, -36.7, S], ws: [-29.7, -22.7, E], mt: [-30, -9.6, S],
   // brick lines, a unit every 4 m: the door at dx −.85 of each, its window at .98, the eave to dz 2
@@ -127,7 +129,8 @@ export function buildGreen(W) {
   function plant(row, { must = true, to } = {}) {
     const [part, x, z, ry = rnd() * Math.PI * 2, size = .92 + rnd() * .16, wall, y] = at(row), [, , hit, dye] = PART[part], tint = dye && (rnd() < .5 ? dye[0] : pick(dye)), no = why(part, x, z, size, wall);
     if (no) { if (must) skip.push(`${part} (${x.toFixed(1)}, ${z.toFixed(1)}): ${no}`); return; }
-    if (!place(to ?? (LOW.has(part) ? weedy : big), 'pl_' + part, x, y ?? W.ground(x, z), z, { ry, s: size, tint })) return;
+    const y0 = y ?? W.ground(x, z), h = PART[part][1] * size, turned = at(row)[3], face = turned !== undefined && Math.abs(Math.sin(turned * 2)) < .01 ? turned : HOUSE[row[0]]?.[2] ?? null, sway = { up: (LIMP[part] ?? .16) * h * (wall ? .5 : 1), y0: y0 + h * (CROWN[part] ?? 0), y1: y0 + h, ph: Math.abs(x * .13 + z * .17) % 1, ...(wall && face !== null ? { ax: Math.cos(face), az: -Math.sin(face) } : {}) };
+    if (!place(to ?? (LOW.has(part) ? weedy : big), 'pl_' + part, x, y0, z, { ry, s: size, tint, sway })) return;
     if (hit && wall !== 'soft' && !(z > 40 && x > -11 && x < 34)) solid(x, z, hit, hit); /* (nothing new to bump into in the south town's old part) */ list.push({ part, x, z, s: size, h: PART[part][1] * size, wall: !!wall });
   }
   // on the stupa's floor: a whitewashed ring of earth for what has a trunk, a big glazed jar of water for the lotus
@@ -139,10 +142,10 @@ export function buildGreen(W) {
     for (let j = 0; j < k; j++) { const u = (rnd() - .5) * 2.2, v = (rnd() * 2 - 1) * wide; plant([WEED[j < 2 ? first : rnd() < .6 ? 'g' : pick([...mix])], cx + u * Math.cos(a) - v * Math.sin(a), cz + u * Math.sin(a) + v * Math.cos(a), undefined, .85 + rnd() * .4], { must: false }); } }
   // T27's bananas (plots.js keeps what you bump into): a clump for every one, two or three that stand together
   const near3 = []; for (const b of BANANAS) { const c = near3.find(l => l.some(q => Math.hypot(q[0] - b[0], q[1] - b[1]) < 2.6)); c ? c.push(b) : near3.push([b]); }
-  for (const l of near3) W.occluder(() => l.forEach(([x, z], i) => { const size = [.95, .72, .6][i] ?? .6; place(W, 'pl_banana', x, W.ground(x, z), z, { ry: x * 1.7 + z, s: size }); list.push({ part: 'banana', x, z, s: size, h: 2.97 * size, old: true }); }), { low: true });
+  for (const l of near3) W.occluder(() => l.forEach(([x, z], i) => { const size = [.95, .72, .6][i] ?? .6; place(W, 'pl_banana', x, W.ground(x, z), z, { ry: x * 1.7 + z, s: size, sway: { up: .36 * size, y0: .8 * size, y1: 2.96 * size, ph: Math.abs(x * .13 + z * .17) % 1 } }); list.push({ part: 'banana', x, z, s: size, h: 2.97 * size, old: true }); }), { low: true });
   for (const l of Object.values(CLUMPS).flat()) W.occluder(() => l.forEach(r => plant(r, { to: W })), { low: true });
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const squares = [...cells.values()].map(({ kind, l }) => { const m = new THREE.Mesh(weld(l.map(({ g, o, color }) => { o.updateMatrix(); return { g, m: o.matrix, color }; }), { color: true }), mat); m.receiveShadow = true; W.scene.add(m);
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.sway = true; W.dress(mat);
+  const squares = [...cells.values()].map(({ kind, l }) => { const m = new THREE.Mesh(weld(l.map(({ g, o, color }) => { o.updateMatrix(); return { g, m: o.matrix, color, sway: o.userData.sway }; }), { color: true }), mat); m.receiveShadow = true; m.customDepthMaterial = W.wind.depth; W.scene.add(m);
     return { m, kind, at: [...new Set(l.map(({ o }) => o.position.x + ',' + o.position.z))].map(k => k.split(',').map(Number)) }; });
   // a square is drawn while one plant of it is near enough to the camera, and into the shadow picture (12 m round where the camera looks) while one can be in it
   const close = (l, p, r) => l.some(([x, z]) => (x - p.x) ** 2 + (z - p.z) ** 2 < r * r);
