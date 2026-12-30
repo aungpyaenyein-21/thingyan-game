@@ -136,3 +136,21 @@ The reviewer saw the code, the creator's wish and the constraints, not this docu
 | "soak without `shake` while moving" | not taken: it changes every hit on old ground; P8's spacing does the job |
 | rubber-band jumping, tyre rolling, hopscotch, mont lone yay paw, mango | the "later" list |
 | triangles had little room at T27 P1b; today's margin unknown | the builder measures first (`budget.cjs`) and reports before building the train |
+
+### Plan (builder)
+Opus 5.6, 2026-12-30. Order as in the design: (1) 1–5, (2) 6, 8, 9, then 7, (3) 10, 11, (4) 12–18; one commit an item or a tied pair, each with its line in `docs/play/check.cjs`.
+
+What the code says, and what changes because of it:
+- **Where things are** goes into `layout.js` (`PLAY`), like every place of the ward; `play.js` holds no coordinates of its own.
+- **Parking the crew (P11):** `anim.hold` freezes the pose, so a parked friend could not cheer. `m.paired` makes `crew.js` leave a friend alone just the same and he stays alive: used instead.
+- **Station kids (1):** they keep `life.js`'s stepping until you are within 8 m; only then `play.js` has them (`k.mine`), so passers-by are splashed as before and the
+  street's dice stand where they stood as long as you are elsewhere.
+- **The hero's thanaka (4):** only the glb hero can lose it (`setThanaka`); the public, procedural one never did. He gets the same switch (his face without the paste), so the rule the creator set
+  for the glb hero (T20b: a soaking washes it off) holds for both and the stone has a use.
+- **There is no water station at the halt (10)** (N-street, W-street, E-street): there it is you and the friends who splash the train.
+- **"The 👋 button" (10)** is the action button with a label on it; on a phone there is no other wave. So "wave" is a labelled spot while the train is moving past you, and while it stands the button is the bucket.
+- **`eat` (3) is a seated loop:** the drink is the standing `munch` of the cast with a cup in that hand.
+- **Drops only know people:** what is no person (a coach, a sheet, the pigeons) is hit by the throw itself: a bucket leaves your hand → what stands within its reach in front of you.
+- **The swing set** is one baked part in `town.glb`: `swing_frame` and `swing_seat` of `play.glb` take its place.
+
+Risky: the pose on a moving seat (feet, tilt), the seesaw's two heights, handing the football back and forth with the scripted ring, the crew after a ride, the triangles of the train at the halt.
