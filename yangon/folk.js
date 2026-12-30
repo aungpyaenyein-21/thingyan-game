@@ -37,9 +37,9 @@ export function startFolk(W, { npc: person, knot, walk, drive, show, bike, baske
     B.t += dt / B.dur; const k = Math.min(1, B.t); if (k <= dt / B.dur) foot(side[B.from], a); foot(side[B.to], end);
     ball.position.lerpVectors(a, end, k); ball.position.y += Math.sin(k * Math.PI) * B.hop; ball.rotation.x += dt * 8; ball.rotation.z += dt * 6;
     const R = side[B.to]; if (!B.kicked && (1 - k) * B.dur < .27) { B.kicked = true; R.anim.play('kick'); }
-    if (k >= 1) { const old = side[B.from]; if (!old.arrive && rnd() < .5) { const r = rnd() * 1.5, q = rnd() * 6.28; walk(old, [[old.spot[0] + Math.sin(q) * r, old.spot[1] + Math.cos(q) * r]], 'jog').then(() => old.anim.setLoop('ready')); }
-      B.from = B.to; const free = side.map((c, i) => i).filter(i => i !== B.from && !side[i].arrive); B.to = pick(free.length ? free : side.map((c, i) => i).filter(i => i !== B.from)); B.dur = 1 + rnd() * .5; B.hop = rnd() < .3 ? 1.1 : .25; B.t = 0; B.kicked = false; }
-    for (const c of side) { if (c.arrive) continue; let d = Math.atan2(ball.position.x - c.g.position.x, ball.position.z - c.g.position.z) - c.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.g.rotation.y += d * Math.min(1, dt * 5); }
+    if (k >= 1) { const old = side[B.from]; if (!old.arrive && !old.mine && rnd() < .5) { const r = rnd() * 1.5, q = rnd() * 6.28; walk(old, [[old.spot[0] + Math.sin(q) * r, old.spot[1] + Math.cos(q) * r]], 'jog').then(() => old.anim.setLoop('ready')); }
+      B.from = B.to; const free = side.map((c, i) => i).filter(i => i !== B.from && !side[i].arrive && !side[i].mine); B.to = pick(free.length ? free : side.map((c, i) => i).filter(i => i !== B.from)); B.dur = 1 + rnd() * .5; B.hop = rnd() < .3 ? 1.1 : .25; B.t = 0; B.kicked = false; }
+    for (const c of side) { if (c.arrive || c.mine) continue; let d = Math.atan2(ball.position.x - c.g.position.x, ball.position.z - c.g.position.z) - c.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.g.rotation.y += d * Math.min(1, dt * 5); }
   }
   W.seed(was);
   W.tick(dt => { stepKick(dt); for (const d of doers) if ((d.t -= dt) < 0) { d.t = 5 + rnd() * 9; if (d.c.g.visible && !d.c.asleep && !d.c.off && !d.c.anim.one) d.c.anim.play(pick(d.acts)); } });

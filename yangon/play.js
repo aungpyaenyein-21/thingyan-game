@@ -258,11 +258,11 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
 
   // ---------- 11. football: walk into the kick-about's ring and you are one of them ----------
   const FB = folk.kick, G = AT.GOALS, bp = FB.ball.position, foot = new THREE.Vector3(), BR = .14; let ft = null; // ft: { mode, t … } while you are in it
-  const inPitch = p => p.x > G.x[0] - 1.5 && p.x < G.x[1] + 1.5 && Math.abs(p.z - G.z) < 9.5, kids = () => FB.side.filter(c => !c.arrive && !held.has(c));
+  const inPitch = p => p.x > G.x[0] - 1.5 && p.x < G.x[1] + 1.5 && Math.abs(p.z - G.z) < 9.5, kids = () => FB.side.filter(c => !c.arrive && !c.mine && !held.has(c));
   const footOf = (c, o = foot) => { const r = c.g.rotation.y; return o.set(c.g.position.x + Math.sin(r) * .34, W.ground(c.g.position.x, c.g.position.z) + BR, c.g.position.z + Math.cos(r) * .34); };
   function pass(to, dur = 1, hop = .3) { Object.assign(ft, { mode: 'pass', to, dur, hop, t: 0, a: bp.clone(), kicked: false }); }
-  const run = (c, x, z, loop = 'jog', max = 5) => { c.arrive = true; return go(c, x, z, loop, max).then(ok => { c.arrive = false; if (c.g.visible) c.anim.setLoop('ready'); return ok; }); };
-  function leaveBall() { const at = ft; ft = null; if (!at) return; FB.on = false; const c = FB.side.reduce((a, b) => D2(a.g.position, bp) < D2(b.g.position, bp) ? a : b), i = FB.side.indexOf(c); Object.assign(FB.B, { from: i, to: (i + 1 + (rnd() * (FB.side.length - 1) | 0)) % FB.side.length, dur: 1.4, hop: .3, t: .03, kicked: false }); FB.a.copy(bp); for (const c of FB.side) if (Math.hypot(c.g.position.x - c.spot[0], c.g.position.z - c.spot[1]) > 1.6) run(c, ...c.spot, 'jog', 8); }
+  const run = (c, x, z, loop = 'jog', max = 5) => { c.mine = true; return go(c, x, z, loop, max).then(ok => { c.mine = false; if (c.g.visible) c.anim.setLoop('ready'); return ok; }); };
+  function leaveBall() { const at = ft; ft = null; if (!at) return; FB.on = false; const c = FB.side.reduce((a, b) => D2(a.g.position, bp) < D2(b.g.position, bp) ? a : b), i = FB.side.indexOf(c); Object.assign(FB.B, { from: i, to: (i + 1 + (rnd() * (FB.side.length - 1) | 0)) % FB.side.length, dur: 1.4, hop: .3, t: .03, kicked: false }); FB.a.copy(bp); for (const c of FB.side) if (!c.arrive && Math.hypot(c.g.position.x - c.spot[0], c.g.position.z - c.spot[1]) > 1.6) run(c, ...c.spot, 'jog', 8); }
   const shoot = () => { const gx = Math.abs(h.x - G.x[0]) < Math.abs(h.x - G.x[1]) ? G.x[0] : G.x[1], r = hero.g.rotation.y, fx = Math.sin(r), fz = Math.cos(r), d = Math.abs(gx - h.x), facing = fx * Math.sign(gx - h.x);
     let z = facing > .25 ? G.z + (h.z + fz / Math.abs(fx) * d - G.z) * .45 : G.z + rr(-2.6, 2.6); z += rr(-.5, .5) * Math.max(0, d - 7) * .22; // he turns to the nearer goal; the way you face decides most of it, the distance the rest
     z = Math.max(G.z - 5, Math.min(G.z + 5, z)); turnTo(hero, V(gx, z)); ha.play('kick'); W.onFx?.('hit', bp); const end = V(gx + Math.sign(gx - h.x) * .55, z, BR), l = Math.hypot(end.x - bp.x, end.z - bp.z); Object.assign(ft, { mode: 'shot', a: bp.clone(), end, t: 0, dur: Math.max(.35, l / 12), hop: .25 + l * .05, good: Math.abs(z - G.z) < G.half }); debug.shots = (debug.shots ?? 0) + 1; };
@@ -279,8 +279,8 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
     else if (ft.mode === 'mine') { const e = footOf(hero); bp.x += (e.x - bp.x) * Math.min(1, dt * 16); bp.z += (e.z - bp.z) * Math.min(1, dt * 16); bp.y = e.y + (W.steer ? Math.abs(Math.sin(ft.t * 7)) * .03 : 0); ft.still = W.steer ? 0 : ft.still + dt; debug.mine = true;
       if (ft.still > 2.2 && !ha.one) { const l = kids(); if (l.length) { const c = pick(l); turnTo(hero, c.g.position); ha.play('kick'); pass(c, 1.2, .3); } } } // stood there with it: he plays it on by himself
     const mv = Math.hypot(bp.x - p0.x, bp.z - p0.z); if (mv) { FB.ball.rotation.x += (bp.z - p0.z) / BR; FB.ball.rotation.z -= (bp.x - p0.x) / BR; }
-    if ((ft.follow = (ft.follow ?? 0) - dt) < 0) { ft.follow = .9; FB.side.slice(0, 3).forEach((c, i) => { if (c.arrive || held.has(c) || ft.mode !== 'mine' || D2(c.g.position, h) < 3.6) return; const a = i * 2.1 + 1; run(c, Math.max(G.x[0] + 1.5, Math.min(G.x[1] - 1.5, h.x + Math.sin(a) * 2.6)), h.z + Math.cos(a) * 2.6, 'jog', 1.6); }); } // two or three keep up with you
-    for (const c of FB.side) if (!c.arrive) turnTo(c, bp, Math.min(1, dt * 5));
+    if ((ft.follow = (ft.follow ?? 0) - dt) < 0) { ft.follow = .9; FB.side.slice(0, 3).forEach((c, i) => { if (c.arrive || c.mine || held.has(c) || ft.mode !== 'mine' || D2(c.g.position, h) < 3.6) return; const a = i * 2.1 + 1; run(c, Math.max(G.x[0] + 1.5, Math.min(G.x[1] - 1.5, h.x + Math.sin(a) * 2.6)), h.z + Math.cos(a) * 2.6, 'jog', 1.6); }); } // two or three keep up with you
+    for (const c of FB.side) if (!c.arrive && !c.mine) turnTo(c, bp, Math.min(1, dt * 5));
   }
   spot({ at: () => V(h.x, h.z), r: 1, label: () => !doing && ft?.mode === 'mine' ? 'ဂိုး သွင်း' : null, run: () => { if (ft?.mode === 'mine') shoot(); } });
   Object.defineProperty(debug, 'ball', { get: () => ft }); debug.pos = bp;
