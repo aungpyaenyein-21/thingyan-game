@@ -59,10 +59,15 @@ const FRONTS = [ // pots under the eave, by the window: [house, the unit's middl
   ['taro', 59, 59.8], ['elephant_ear', 59, 56.6, , .9], ['taro', 43.7, 59.4], ['taro', 49.6, 59.4], ['taro', 50.4, 59.6, , .8], ['crinum', 46.5, 59.6], ['canna', 53.4, 59.6], ['canna', 53.9, 59.3, , .85],
   ['canna', 31, -42.6, , .95], ['canna', 30.8, -41.8, , .85], ['taro', 31.2, -39.7], ['taro', 36.9, -43.2, , .9], ['taro', -33.3, -25.4, , .9], ['canna', -33.4, -24.6, , .9], ['canna', -27, 28.7, , .9, 'w'], ['canna', 45, -15.5], ['taro', -35.3, -10.6], ['taro', 31.4, -24], ['taro', -13.6, -24.9, , .9],
   ['elephant_ear', -38.9, 33.6], ['taro', 48.4, -18.3], ['taro', 6.9, -10.5, , .85], ['elephant_ear', 47, 39.3, , .9],
-], HOLY = [], EDGES = [];
-const BEDS = [], JAR = [19.6, 33.6];
+], HOLY = [ // the kyaung's yard · the stupa's floor, in its corners, outside the round
+  ['ixora', 25, 45.6, , .62, 'w'], ['ixora', 25, 46.5, , .62, 'w'], ['ixora', 25, 47.4, , .62, 'w'], ['crinum', 24.95, 44.1, , .75, 'w'], ['ixora', 29.6, 16.75, , .55, 'w'], ['ixora', 30.5, 16.75, , .55, 'w'], ['ixora', 32.5, 16.75, , .55, 'w'], ['ixora', 33.4, 16.75, , .55, 'w'],
+  ['thabyay', 16.24, 22.9, 0, .7, 'w'], ['thabyay', 16.24, 27.1, 1, .7, 'w'], ['thabyay', 15.75, 43.6, 2, .75, 'w'], ['thabyay', 15.75, 48.2, 3, .75, 'w'],
+  ['frangipani', 24.5, 42.1, , .63, 'w'], ['crinum', 34.8, 20.2, , .8, 'w'], ['periwinkle', 18.4, 34, , , 'w'], ['jasmine', 34.9, 30.4, , .75, 'w'], ['marigold', 28.8, 33.6, , , 'w'], ['marigold', 29.3, 33.7, , , 'w'],
+], EDGES = [];
+const BEDS = [[31.4, 18.1, .62], [32.4, 31.6, .62]], JAR = [19.6, 33.6];
 // what stands over 2 m: one see-through box round each line (a clump), built last
 const CLUMPS = {
+  holy: [[['frangipani', 31.4, 18.1, , .9]], [['frangipani', 32.4, 31.6, , .8]]],
   verges: [[['ngu', -32.4, 3.65, , .9]], [['ngu', -26.5, 17.7, , .95]], [['ngu', 35.3, 43.5]], [['ngu', 55.6, 41.6]], [['frangipani', -27.4, 61.6, , .85]]],
   yards: [[['n1', 'papaya', 2.7, 2.6]], [['n3', 'papaya', 2.75, 2.7, , .9]], [['r2', 'papaya', -2.8, 3.4, , .95]], [['w1', 'papaya', 2.8, 2.9, , .9]], [['papaya', 48, -33.2]], [['papaya', 26.8, -38.2]],
     [['r1', 'moringa', 2.7, 2.6, , .9]], [['w2', 'moringa', 2.75, 3.4, , .85]], [['moringa', 16.6, -30.8]], [['moringa', 57.4, -12.6]],
