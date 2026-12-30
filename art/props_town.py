@@ -2060,6 +2060,10 @@ def school(doors, windows, ajar, posts):
         box(2 * R0, .095, .03, WHITE, 0, y(Z) - .075, Z - (.005 if Z > 0 else -.005), bevel=0)
         for s in (-1, 1):
             plank((s * (R0 - .015), y(Z) - .075, Z), (s * (R0 - .015), yr - .09, 0), .095, .03, WHITE)
+    # the name's bare board stands on the veranda's edge, on three short irons: seen from the yard and from above, nothing of it under 1.9
+    box(6.52, .5, .035, "#3f7349", 0, 1.93, Z1 + .035, bevel=0)
+    for x in (-2.6, 0, 2.6):
+        rod((x, 2.32, Z1 + .02), (x, y(Z1 - .42) + .02, Z1 - .42), .018, STEEL_D, 4)
     # a brass bell on the end post: the school's day hangs on it
     lathe([(.09, 1.6), (.075, 1.68), (.045, 1.76), (0, 1.79)], PADAUK, 8, posts[0] + .3, 0, zp, close=False)
     rod((posts[0] + .3, 1.78, zp), (posts[0] + .3, 1.92, zp), .012, INK, 3)
@@ -2068,7 +2072,7 @@ def school(doors, windows, ajar, posts):
 @prop
 def school_block():
     """9.0 × 2.4 (solid()) + a .9 veranda along +z, one door in the middle · origin = the block's middle (set.js block school: cx, bz) on the ground (y .02),
-    ry 0: front +z, to the yard. The name board's plane goes on the wall over the window heads: its foot 1.77, z 1.24"""
+    ry 0: front +z, to the yard. The name board's plane (6.4 × .42) goes on the bare board on the veranda's edge: its middle y 2.18, z 2.13"""
     school((0,), (-3.75, -2.5, -1.25, 1.25, 2.5, 3.75), 1, [-4.45 + i * 8.9 / 7 for i in range(8)])
 
 

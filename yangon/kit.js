@@ -97,7 +97,7 @@ const PLANTS = [
 // ---- ?set=core (T29). roof = a second part put on it with model(), as the market will · man = the grown-up, by the door (x, z, the floor's height) · signs = [words, back, front, w, h, x, y, z, ry, size]: the names that
 // yangon/set.js draws, where the part has its bare board for them · more(X, Z) = what else stands there in the game
 const counters = (d, ...rows) => (X, Z) => rows.forEach((cuts, k) => { for (let i = 0; i < cuts.length; i += 2) { const a = cuts[i], b = cuts[i + 1], z = Z + (k ? 1 : -1) * (d / 2 - .6); W.box(b - a, .5, .7, '#bfb6a8', X + (a + b) / 2, .06, z); W.box(b - a + .04, .06, .74, '#e4dccd', X + (a + b) / 2, .56, z); W.solid(X + (a + b) / 2, z, b - a, .7); } });
-const SCHOOL_SIGN = [['အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 6.4, .42, 0, 1.985, 1.235, 0, 34]];
+const SCHOOL_SIGN = [['အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 6.4, .42, 0, 2.18, 2.13, 0, 34]];
 const TEA_SIGNS = [[0, 3.375, 0, 7.2, 6.77], [0, -3.375, Math.PI, 7.2, 6.77], [-3.785, 0, -Math.PI / 2, 4.8, 4.6]].flatMap(([x, z, ry, a, b]) => [['ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', '#c8553d', '#ffe7a3', a, .62, x, 2.6, z, ry, 30], ['လက်ဖက်ရည် · ပလာတာ · ပေါက်စီ · မုန့်ဟင်းခါး', '#fbf4e6', '#5a3a8a', b, .3, x, 2.07, z, ry, 20]]);
 const CORE = [
   ['home_house', 'မောင်မောင့်အိမ်', { w: 9, kid: [.4, 2.1], off: -1.6, r: [2.75, 1.75], man: [-.2, 1.65], signs: [['အမှတ် ၁၂', '#fff6ea', '#5a3550', .9, .3, -1.2, 2.11, 2.795, 0, 46]] }],
