@@ -72,3 +72,31 @@ The water is NOT in the parts: one mesh for the whole net (§6).
 
 ## 9. Not in this task
 Day 2 itself (M4's wallet, the big drain, the grates), rain, flooding lanes, frogs and tadpoles, anything on the old core beyond covered slabs.
+
+## 10. Blind review (a fresh Fable 5.2, 2026-12-30) and what was taken
+It did not see this document: it got the goal, the decisions of §2–§6 and the code. Each finding was checked in the code by the designer before it was taken. **Where §3–§6 differ from the rules below, the rules below win.**
+
+| finding | checked | taken as |
+|---|---|---|
+| a slab or culvert with a height of its own breaks `plots.cjs` (a step over .125 on a checked way), `same.cjs` (it samples `ground` over x −12…36, z −12…39) and the camera's height | `set.js:17` (first RECT wins), `plots.cjs:11`, `same.cjs:24` | **R7** |
+| three strips lie on people's lines: N-street's walkers at z −14.8 and −15.0 and the puddle (−16.6, −15.2); the pilgrims at x 14.8 on the market street; station 3's kids at x 42.1 and the pipe's pole (42.3, −11.7) on the trunk; a man of the corner knot at about (23.7, 13.6) | `layout.js:235, 256–259, 262–271, 276` | **R8** |
+| `green.js` has weed rows on every strip (z 13.4, x 42.4/42.5, −24.5, −19.5, z 40.4, −15.8); deleting a row re-rolls every later plant; a strip in `RECTS` trips `green/check.cjs` | `green.js:83–93`, its dice in sequence | **R9** |
+| `place()` + `bake()` cost a draw per 8 m square, twice with shadows: about fifty squares | `world.js:932–936`; T30's own Results (41 draws) | **R10** |
+| F-street's south side is the market's front: trishaws at z 40.8, the stall's poles at 40.6 | `set.js:478, 493` (+27 m) | **R8**: D7 covered from x −11 to 11.8 |
+| two aprons lie over the trunk (x 42…58, z 2.6…5.8 and z 14.2…17.6); the old part at x 42…44 has kerbs across the trunk's line | `layout.js:86`, `plots.js:123` | **R11** |
+| a raw `ShaderMaterial` gets no fog, no dusk, the wrong colour space; thin streaks do not survive the last blur; time and dice must be the world's | `world.js:135, 161` | **R12** |
+| the old `drain_slab` part has still water, a leaf and a paper boat of its own; its 16 solids contradict "step in anywhere" | `art/props_town.py:1561–1581`, `plots.js:123, 135` | **R13** |
+| `plots.js` is imported by `set.js` and `green.js`: bump one only and the browser loads two copies; a new module must be in `sw.js`; the table belongs in `layout.js` | grep | **R14** |
+| real wards: a PVC pipe dripping from each house, slabs broken or replaced by planks, sludge heaped beside a dredged drain, a lone slipper; drains nearly dry in April until Thingyan | reviewer's knowledge, fits §2 | six drip pipes at the brick lines, two heaps of sludge, one plank bridge: in R6's spirit, if the budget allows |
+| a main road's drain is usually UNDER the pavement's slabs | — | **not taken**: the creator wants to see the water run; D1 stays open behind the pavement |
+| play: sail the boat all the way to the pond and run beside it; a jump into the drain splashes friends (`stepPuddles`); day 2's water as a front that travels down the trunk; blue lines on the minimap | `play.js:165` | taken: the boat sails to the pond; the splash reuses `stepPuddles`; the knob is `W.drains.flood()` — a front from (62, 13.6) down the trunk; minimap lines only if `same.cjs`'s minimap picture is the only thing that changes |
+| three grates on the trunk now for M4's purse | — | **not taken**: M4 is day 2's and stands at the big road (SCENARIO.md) |
+
+- **R7 No height anywhere.** No RECT for any part of the net; `W.ground` is untouched. A crossing is flush: a cover whose top is ≤ .06 over the ground it lies on (dropped kerbs under it), or, at a street's or lane's mouth, the channel stops at a headwall and starts again on the other side — the lane is the cover. Replaces R2's "slab" for new work and R4's "standing in the strip is the water's height".
+- **R8 The strips, corrected.** D4 (N-street): a .5 m channel in the verge z −16.0…−15.5 at the walls' foot, covered before the three gates, station 1's kids, the bike row and the puddle. D5 (market street): covered for its whole length at x 15.0…15.8, the pilgrims stay where they are; open only where 3 m are free of the bunting posts and the flower stall (none: then none). D3 (trunk): covered from z −15.5 to −11.5 (station 3, the pole, N-street's mouth), at grandma's doorstep (42.9, −23.9), the nine doors, the two garden paths, the orchard's fence at z 45.8. D1: a cover under the corner knot at x 22.5…25. D7: covered x −11…11.8.
+- **R9 The plants give way by coordinates.** Weed rows on a strip are moved to its bank by changing their numbers in place; no row is deleted or added before another; `W.green.skip` stays empty and `green/check.cjs` passes. The hyacinth mats on the old water ride at the water's level.
+- **R10 Four draws for the whole net, not through `bake()`.** One kept merged mesh for kerbs, covers, grates and headwalls (`W.keep`, receives shadow, casts none), one for the water, one instanced for what floats, one spare. Built with `new THREE.Mesh`, not `W.mesh`. The kit page still shows the parts.
+- **R11 The trunk is seen where it turns.** The two aprons are cut back to x 42.9 (say so in Results: `RECTS` changes there); a cover on every junction hides the kerbs' joints and the streaks' turn.
+- **R12 The water is the town's Lambert material with `onBeforeCompile`** (fog, dusk, night for free), opaque, its colours below the bloom's threshold, streaks at least 8 cm wide; time from `W.time()`, dice of its own, the phase wrapped on the CPU per speed group so the day-2 knob never makes a streak jump.
+- **R13 The eight old slabs join the net.** `drain_slab` loses its still water, discs, leaf and boat (kerbs and slab byte-identical; `town.glb`'s `?v=` up, above T29's). Their 16 solids become zero-size in place, so indices stay and you can step in there too — unless `same.cjs` play or `crew` then differ: in that case they stay as they are, and Results says so.
+- **R14** The table (`DRAINS`) lives in `layout.js`; the new module is in `sw.js`'s list; `plots.js`'s `?v=` is bumped in both importers; `docs/MAP.md`'s line about the ward's drain running east under the big road is corrected in the same PR.
