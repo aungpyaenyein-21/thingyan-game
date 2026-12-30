@@ -111,3 +111,88 @@ Names the research could not confirm in Burmese script are shown as "—"; the c
 walls, weeds and grass along verges and wall feet, taro, canna and hyacinth at the drains, frangipani, ixora, thabyay, crinum and a
 lotus jar at the kyaung and the stupa, banana, papaya and moringa in the yards (the code-built bananas of T27 Db give way), bamboo by
 the creek side. A private dice; nothing under .5 m gets a `solid()`; `budget.cjs` limits unchanged decide how many.
+
+### Results (A)
+Opus 5.6, 2026-12-30. Forty parts, 10,193 triangles as drawn (8,495 in the file), `art/plants.glb` 354 KB. All within their caps; two runs give
+the same glb, byte for byte. Sheets: `docs/plants/sheet-1.jpg` … `sheet-14.jpg` (they cull back faces, as the game does).
+
+| part | triangles drawn / cap | height | width × depth | brief (H × S) |
+|---|---|---|---|---|
+| `pl_hibiscus` | 284 / 300 | 1.82 | 1.91 × 1.67 | 1.8 × 1.4 |
+| `pl_bougainvillea` | 299 / 300 | 2.08 | 2.46 × 0.68 | 2.0 × 2.2 |
+| `pl_ixora` | 289 / 300 | 1.11 | 1.21 × 1.15 | 1.1 × 1.0 |
+| `pl_jasmine` | 277 / 300 | 0.91 | 1.19 × 0.98 | 0.9 × 0.9 |
+| `pl_frangipani` | 560 / 600 | 3.14 | 2.88 × 2.76 | 3.2 × 2.6 |
+| `pl_oleander` | 289 / 300 | 2.30 | 2.11 × 1.74 | 2.4 × 1.8 |
+| `pl_peacock` | 287 / 300 | 2.37 | 2.17 × 2.07 | 2.2 × 1.6 |
+| `pl_zalat` | 285 / 300 | 1.56 | 1.73 × 1.53 | 1.6 × 1.5 |
+| `pl_lantana` | 299 / 300 | 0.89 | 1.52 × 1.08 | 0.9 × 1.3 |
+| `pl_thabyay` | 289 / 300 | 2.57 | 1.11 × 1.12 | 2.4 × 1.1 |
+| `pl_ngu` | 588 / 600 | 3.76 | 2.52 × 2.26 | 3.8 × 2.6 |
+| `pl_canna` | 220 / 300 | 1.62 | 0.96 × 1.02 | 1.5 × 0.7 |
+| `pl_crinum` | 260 / 300 | 1.13 | 1.50 × 1.38 | 1.0 × 1.3 |
+| `pl_ruellia` | 285 / 300 | 0.89 | 0.72 × 0.69 | 0.8 × 0.5 |
+| `pl_periwinkle` | 141 / 150 | 0.52 | 0.43 × 0.45 | 0.5 × 0.4 |
+| `pl_marigold` | 144 / 150 | 0.61 | 0.41 × 0.40 | 0.6 × 0.35 |
+| `pl_cockscomb` | 118 / 150 | 0.60 | 0.36 × 0.33 | 0.6 × 0.3 |
+| `pl_portulaca` | 134 / 150 | 0.19 | 0.53 × 0.44 | 0.18 × 0.4 |
+| `pl_adenium` | 148 / 150 | 0.68 | 0.50 × 0.47 | 0.7 × 0.5 |
+| `pl_croton` | 135 / 150 | 1.08 | 0.64 × 0.62 | 1.0 × 0.6 |
+| `pl_ti` | 107 / 150 | 1.24 | 0.83 × 0.82 | 1.3 × 0.6 |
+| `pl_snake` | 100 / 150 | 0.66 | 0.29 × 0.28 | 0.7 × 0.3 |
+| `pl_chilli` | 131 / 150 | 0.57 | 0.43 × 0.43 | 0.5 × 0.4 |
+| `pl_rangoon_creeper` | 299 / 300 | 1.64 | 2.39 × 0.57 | 1.6 × 2.0 |
+| `pl_butterfly_pea` | 267 / 300 | 1.48 | 2.14 × 0.18 | 1.5 × 2.0 |
+| `pl_ivy_gourd` | 251 / 300 | 1.56 | 2.03 × 0.18 | 1.5 × 2.0 |
+| `pl_creeping_daisy` | 58 / 60 | 0.20 | 1.00 × 0.92 | 0.2 × 1.0 |
+| `pl_mimosa` | 60 / 60 | 0.22 | 0.70 × 0.70 | 0.2 × 0.7 |
+| `pl_tridax` | 56 / 60 | 0.30 | 0.43 × 0.42 | 0.3 × 0.4 |
+| `pl_grass` | 30 / 30 | 0.22 | 0.45 × 0.54 | 0.2 × 0.5 |
+| `pl_cogon` | 60 / 60 | 1.00 | 0.66 × 0.73 | 1.0 × 0.7 |
+| `pl_taro` | 240 / 300 | 1.02 | 1.00 × 0.89 | 1.0 × 1.0 |
+| `pl_elephant_ear` | 216 / 300 | 1.82 | 1.42 × 1.67 | 1.9 × 1.5 |
+| `pl_hyacinth` | 266 / 300 | 0.39 | 0.88 × 0.78 | 0.35 × 0.9 |
+| `pl_lotus` | 213 / 300 | 0.88 | 1.09 × 1.02 | 0.9 × 1.0 |
+| `pl_banana` | 498 / 600 | 2.97 | 2.43 × 2.37 | 3.2 × 2.6 |
+| `pl_papaya` | 590 / 600 | 3.44 | 1.86 × 1.84 | 3.4 × 1.8 |
+| `pl_moringa` | 562 / 600 | 3.45 | 2.19 × 2.08 | 3.6 × 2.2 |
+| `pl_lemongrass` | 264 / 300 | 0.91 | 1.09 × 1.13 | 0.9 × 0.8 |
+| `pl_bamboo` | 594 / 600 | 3.75 | 2.27 × 2.14 | 4.0 × 2.0 |
+
+**How they are built.** A few lumps in a middle green with their hidden faces left out, and over them leaves of two triangles that look
+outwards and are drawn once. "leaf…" (drawn twice) only where both sides are seen: straps, palms, pot-plant leaves.
+
+**Tints.** Pass them by name: `{ flower: '#…' }`. A single string paints every tint material, the pot with the flowers.
+- `flower` on every flowering part; `flowerb` / `flowerc` where one plant has several colours (lantana, portulaca, rangoon creeper) or two
+  tones (ngu, cockscomb, lotus). To make a cockscomb pink or a lotus white, pass `flower` and `flowerb`.
+- `pot` on pot plants; `leaf`, `leafb` on `pl_ti`; `pod`, `podb` on the chilli, `pod` on the moringa. Hearts and yellow edges are plain.
+
+**Changed from the brief**
+- *Greens.* `LEAF_D` is not used: in the game's low sun it went nearly black on the round shrubs. `#4b8a44`, `#569650` and, inside a bush,
+  `#417a3a` stand in for it (also on thabyay and elephant ear, which asked for `#3f7a3a`).
+- *Sizes.* Leaf tips and flowers make some parts wider than asked: hibiscus, bougainvillea, oleander, peacock, crinum, canna, ruellia, ti,
+  lemongrass (see the table). Banana, moringa and bamboo are 5–7 % lower. `place()`'s `s` corrects any of them.
+- *Shapes made simpler for the cap.* Hibiscus leaves are not toothed; creeping daisy leaves are plain, not three-lobed; mimosa feathers are
+  single slivers; ngu's flowers are loose square petals in chains; marigold leaves are narrow, not feathery; the hibiscus column is all
+  yellow; the ngu's pods are plain sticks.
+- *Two canes on `pl_ti`*, a tall and a short one: one cane alone looked bare.
+- *Containers:* clay pot (periwinkle, cockscomb, adenium's low bowl, snake), oil tin (marigold, chilli, a shallow one for portulaca), paint
+  bucket (croton), half a plastic drum (ti).
+- *`kit.html?set=plants`* also shows the second and third colours, a bamboo fence behind the climbers, a wall behind the bougainvillea and a
+  disc of water under the hyacinth and the lotus. The page's warning now names the set it shows.
+
+**For run B**
+- The climbers and the bougainvillea are open behind: from the back only stems show. On a fence seen from both sides, put one on each side.
+- `art/plants.glb` is now fetched by the game too (354 KB), though nothing uses it yet. No `?v=` or `sw.js` `VERSION` was bumped, as this
+  run's file list leaves them out and T27/T31 are moving them: bump `props.js` in its importers when this is merged.
+
+**At 11 m.** Checked at the kit page's play distance. Weak: `pl_grass` (a faint tuft; it needs numbers), `pl_mimosa` (pink dots, the feathers
+do not read), `pl_portulaca` (dots of colour in a tin), `pl_snake` (reads as yellow-green swords; the green middle is lost), `pl_tridax` (from
+behind and low, its daisies are seen edge-on). The rest read by silhouette and colour.
+
+**Photos.** Two per plant from its Commons category, all forty fetched, kept outside the repo. The two for ixora (a far hedge, a stem close
+up) showed little, so its flower heads follow the brief and general knowledge.
+
+**Checked.** One headless load each of `kit.html?set=plants` (40 parts, 0 missing, 0 page errors) and `kit.html` (the old 35, 0 missing, 0 page
+errors), repeated after the last colour change. The only console warning, `THREE.Material: parameter 'map'…`, comes on both. `art/props.glb` and
+`art/town.glb` are unchanged. Not checked: the game itself (`yangon.html`), a phone, frame rate with hundreds of them.
