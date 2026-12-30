@@ -63,10 +63,14 @@ const FRONTS = [ // pots under the eave, by the window: [house, the unit's middl
   ['ixora', 25, 45.6, , .62, 'w'], ['ixora', 25, 46.5, , .62, 'w'], ['ixora', 25, 47.4, , .62, 'w'], ['crinum', 24.95, 44.1, , .75, 'w'], ['ixora', 29.6, 16.75, , .55, 'w'], ['ixora', 30.5, 16.75, , .55, 'w'], ['ixora', 32.5, 16.75, , .55, 'w'], ['ixora', 33.4, 16.75, , .55, 'w'],
   ['thabyay', 16.24, 22.9, 0, .7, 'w'], ['thabyay', 16.24, 27.1, 1, .7, 'w'], ['thabyay', 15.75, 43.6, 2, .75, 'w'], ['thabyay', 15.75, 48.2, 3, .75, 'w'],
   ['frangipani', 24.5, 42.1, , .63, 'w'], ['crinum', 34.8, 20.2, , .8, 'w'], ['periwinkle', 18.4, 34, , , 'w'], ['jasmine', 34.9, 30.4, , .75, 'w'], ['marigold', 28.8, 33.6, , , 'w'], ['marigold', 29.3, 33.7, , , 'w'],
-], EDGES = [];
+], EDGES = [ // the ward's edges and the empty lots: at their sides and corners, the middle stays open
+  ['bamboo', -43.2, -46.4], ['bamboo', -36.2, -47, , .9], ['bamboo', 57.8, -46.6], ['bamboo', 56, -47.2, , .8], ['bamboo', -43.6, 62], ['bamboo', -34.8, 62.2, , .9], ['bamboo', 58.4, 62], ['bamboo', -43.6, 36.6, , .9], ['bamboo', 49.8, 62, , .9], // (nobody's way goes by these: no see-through box)
+  ['lantana', -44.3, -37], ['lantana', -44.5, 4.6], ['lantana', -44.4, 33.6], ['lantana', -40.2, 62.6], ['lantana', -29.6, 62.4], ['lantana', 58.8, -41.6], ['lantana', 59, -17], ['lantana', 59.2, 24.8], ['lantana', 58.9, 35.6], ['hibiscus', 52.6, 25.4], ['zalat', -31.6, 37.4 - 2], ['hibiscus', 47.6, 62.2], ['lantana', 52.6, 62.4],
+];
 const BEDS = [[31.4, 18.1, .62], [32.4, 31.6, .62]], JAR = [19.6, 33.6];
 // what stands over 2 m: one see-through box round each line (a clump), built last
 const CLUMPS = {
+  edges: [[['bamboo', 49.4, 36.6, , .85]], [['banana', 57.2, 33], ['banana', 55.7, 34.3, , .75]], [['banana', 54.2, -4.6, , .9]], [['papaya', -36.6, 36 - 1.6]], [['moringa', 53.4, 36.8]]],
   holy: [[['frangipani', 31.4, 18.1, , .9]], [['frangipani', 32.4, 31.6, , .8]]],
   verges: [[['ngu', -32.4, 3.65, , .9]], [['ngu', -26.5, 17.7, , .95]], [['ngu', 35.3, 43.5]], [['ngu', 55.6, 41.6]], [['frangipani', -27.4, 61.6, , .85]]],
   yards: [[['n1', 'papaya', 2.7, 2.6]], [['n3', 'papaya', 2.75, 2.7, , .9]], [['r2', 'papaya', -2.8, 3.4, , .95]], [['w1', 'papaya', 2.8, 2.9, , .9]], [['papaya', 48, -33.2]], [['papaya', 26.8, -38.2]],
@@ -77,6 +81,8 @@ const CLUMPS = {
 const LOW = new Set(['grass', 'creeping_daisy', 'mimosa', 'tridax', 'cogon']);
 const WEED = { g: 'grass', d: 'creeping_daisy', m: 'mimosa', t: 'tridax', c: 'cogon' };
 const WEEDS = [
+  [-44.6, -46, -44.6, -30, .4, 5, 'ccg'], [-42, -47.4, -27, -47.4, .7, 4, 'ccg'], [-44.6, 15, -44.6, 37, .4, 4, 'cgg'], [-44.6, 42, -44.6, 61, .4, 4, 'ccg'], [-42, 62.8, -26, 62.8, .6, 4, 'cgt'], [59.6, -46, 59.6, -3, .8, 8, 'ccg'], [59.6, 18, 59.6, 38, .8, 4, 'ccg'], [59.6, 42, 59.6, 62, .8, 4, 'ccg'], [43, 62.8, 58, 62.8, .6, 4, 'cgt'], [44, -47.6, 55, -47.6, .5, 3, 'ccg'], // the edges
+  [-41, -42.5, -27, -45.5, 1.2, 3, 'gtc'], [-42, 31.6, -28, 32.6, .8, 3, 'gdt'], [44, 40.6, 58, 43.6, 1, 3, 'gtd'], [52.6, 27, 52.6, 38, .8, 3, 'gct'], [15, -36.5, 22, -36, 1, 2, 'gt'],                                                          // the lots, thinly
   [-24.5, -44.5, -24.5, -16, .35, 6, 'ggdt'], [-24.5, -11, -24.5, 4.5, .35, 4, 'gdm'], [-24.5, 14, -24.5, 22, .4, 2, 'gt'], [-24.5, 28.5, -24.5, 36, .4, 2, 'gdc'], [-24.5, 41, -24.5, 61, .4, 5, 'gtm'],                              // W-street, its west side
   [-19.7, -44.4, -19.7, -37.4, .15, 2, 'gt'], [-19.6, -36, -19.6, -18, .3, 4, 'gdm'], [-19.5, 14, -19.5, 36, .4, 5, 'gdt'], [-19.5, 45, -19.5, 61, .4, 4, 'gtd'],                                                                  // … its east side
   [-14.5, -15.76, 7.7, -15.76, .14, 5, 'gt'], [12.6, -15.8, 28, -15.8, .2, 3, 'gd'], [-19, -11.2, 7.6, -11.2, .25, 5, 'gmt'], [12.6, -11.2, 37, -11.2, .25, 4, 'gt'],                                                            // N-street
