@@ -34,7 +34,12 @@ const YARDS = [
   ['w1', 'jasmine', -2.7, 3.8], ['w1', 'chilli', .2, 2.7], ['w2', 'hibiscus', -2.6, 3.7, , .85], ['ws', 'zalat', 2.9, 3.8, , .8], ['ws', 'lemongrass', -2.9, 3.9, , .8], ['mt', 'jasmine', 3.7, 7.0],
   ['lemongrass', 22.4, -38.8], ['chilli', 18.0, -38.8], ['chilli', 18.6, -38.9], ['lemongrass', 30.4, -38.2], ['lemongrass', 55.6, -21.8], ['chilli', 49.6, -28.6], ['lemongrass', -18.7, 55.2], ['lemongrass', 47.8, 47.6],
 ];
-const FRONTS = [], WALLS = [], VERGES = [], CLUSTERS = [], WET = [], HOLY = [], EDGES = [];
+const FRONTS = [ // pots under the eave, by the window: [house, the unit's middle, what stands there]
+  ['A', -2, 'periwinkle marigold'], ['B', 0, 'croton'], ['B', -4, 'marigold marigold snake'], ['B', 4, 'ti periwinkle'], ['C', 0, 'cockscomb periwinkle'], ['C', 4, 'croton'], ['D', -6, 'periwinkle portulaca marigold'], ['D', 2, 'ti'], ['D', 6, 'cockscomb cockscomb'],
+  ['F', 2, 'adenium'], ['F', 6, 'marigold periwinkle chilli'], ['G', -6, 'croton snake'], ['G', 2, 'periwinkle'], ['H', -6, 'marigold cockscomb'], ['H', -2, 'ti'], ['H', 6, 'periwinkle periwinkle'], ['I', -2, 'croton portulaca'], ['J', 0, 'adenium marigold'], ['J', 4, 'snake snake croton'],
+  ['K', -2, 'periwinkle cockscomb'], ['K', 6, 'ti marigold'], ['L', -4, 'chilli'], ['L', 0, 'marigold periwinkle'],
+].flatMap(([h, u, l]) => l.split(' ').map((p, i) => [h, p, u + .62 + i * .52, 1.5 + (i % 2) * .12, , , 'w'])).concat([ // by the steps of the timber houses, and along the shops' corners
+  ['n1', 'periwinkle', .3, 2.45], ['n2', 'croton', .25, 2.5], ['n2', 'marigold', -.3, 2.6], ['n3', 'cockscomb', .3, 2.5], ['r2', 'marigold', .3, 2.5], ['r2', 'periwinkle', -.25, 2.6], ['r3', 'ti', .2, 2.5], ['w1', 'marigold', -.35, 2.6], ['w2', 'adenium', .25, 2.5], ['ws', 'periwinkle', .3, 2.5], ['ws', 'croton', -.3, 2.6]]), WALLS = [], VERGES = [], CLUSTERS = [], WET = [], HOLY = [], EDGES = [];
 const BEDS = [], JAR = [19.6, 33.6];
 // what stands over 2 m: one see-through box round each line (a clump), built last
 const CLUMPS = {
