@@ -2009,6 +2009,75 @@ def market_shed_b_roof():
     market_shed_roof(3.2, [(1, 26, 10, "#c08068", 0, 1), (1, 70, 8, ZINC_R, .35, 1), (1, 104, 6, "#d3dae0", 0, 1), (-1, 12, 8, ZINC_R, 0, 1), (-1, 60, 12, "#c08068", .4, 1), (-1, 96, 6, "#d3dae0", 0, .6)])
 
 
+# --------------------------------------------------------------------------------------------------------------- B8 မူလတန်းကျောင်း
+SCHOOL_G, SCHOOL_R = "#4f8f5a", "#c8553d"
+
+
+def school(doors, windows, ajar, posts):
+    """the classroom block, 9.0 × 2.4 (solid()), one storey, shut for the holiday; the front slope runs on over a .9 m veranda"""
+    W2, D2, F, yr, k = 4.5, 1.2, .08, 2.95, .47      # half the block · its floor · the ridge · the roof's pitch (25°)
+    top = lambda z: yr - .05 - abs(z) * k
+    # white over school green; the front wall runs up to the slope, the ends to the ridge
+    box(2 * W2, top(D2), 2 * D2, WHITE, 0, 0, 0, bevel=0)
+    box(2 * W2 + .03, .72, 2 * D2 + .03, SCHOOL_G, 0, 0, 0, bevel=0)
+    box(2 * W2 + .06, .05, 2 * D2 + .06, "#3f7349", 0, .72, 0, bevel=0)
+    for s in (-1, 1):
+        slab([(-D2, top(D2)), (D2, top(D2)), (0, top(0))], .06, WHITE, x=s * (W2 - .03), ry=-PI / 2)
+        for i in range(4):
+            box(.03, .05, .9 - i * .2, "#3f7349", s * (W2 + .01), top(D2) + .1 + i * .1, 0, bevel=0)
+    # the veranda: a low floor, slim posts, a beam 1.9 above the ground
+    box(2 * W2 + .1, F, .86, CONC, 0, 0, D2 + .41, bevel=0)
+    zp = D2 + .72
+    for x in posts:
+        box(.09, 1.92, .09, WHITE, x, 0, zp, bevel=0)
+        box(.12, .5, .12, SCHOOL_G, x, 0, zp, bevel=0)
+    box(2 * W2 + .2, .075, .08, "#3f7349", 0, 1.9, zp, bevel=0)
+    # doors shut, a hasp and a padlock
+    for x in doors:
+        doorway(1.0, 1.6, "#6b4a32", WOOD, (PI, PI), None, "#d9cdb8", x=x, y=F, z=D2)
+        box(.2, .035, .03, STEEL_D, x, F + .86, D2 + .115, bevel=0)
+        box(.075, .085, .04, PADAUK, x, F + .76, D2 + .12, bevel=0)
+    # six windows in green louvres, shut; one was left ajar
+    for i, x in enumerate(windows):
+        casement(.7, .8, SCHOOL_G, (2.35, PI) if i == ajar else (PI, PI), 0, None, "#d9cdb8", 6, x=x, y=.84, z=D2 + .01)
+    for x in (-3.3, -1.1, 1.1, 3.3):
+        casement(.7, .8, SCHOOL_G, (PI, PI), 0, None, "#d9cdb8", 6, x=x, y=.98, z=-D2 - .01, ry=PI)
+    for s in (-1, 1):
+        casement(.7, .8, SCHOOL_G, (PI, PI), 0, None, "#d9cdb8", 6, x=s * (W2 + .01), y=.98, z=0, ry=s * PI / 2)
+    # the roof: painted zinc, one slope longer than the other, plain boards along its edges
+    R0, Z1, Z0 = 4.8, D2 + .87, -D2 - .4
+    y = lambda z: yr - abs(z) * k
+    n = 58
+    zinc((-R0, yr, 0), (R0, yr, 0), (R0, y(Z1), Z1), (-R0, y(Z1), Z1), SCHOOL_R, n)
+    zinc((R0, yr, 0), (-R0, yr, 0), (-R0, y(Z0), Z0), (R0, y(Z0), Z0), SCHOOL_R, n)
+    st = 2 * R0 / n
+    for i, m, c, s, v0, v1 in ((8, 6, "#d97a62", 1, 0, 1), (40, 8, "#b0483a", 1, .45, 1), (20, 8, "#b0483a", -1, 0, 1), (46, 6, "#d97a62", -1, .3, 1)):
+        a, b, Z = -R0 + i * st, -R0 + (i + m) * st, Z1 if s > 0 else Z0
+        a, b = (a, b) if s > 0 else (b, a)
+        zinc((a, y(Z * v0) + .016, Z * v0), (b, y(Z * v0) + .016, Z * v0), (b, y(Z * v1) + .016, Z * v1), (a, y(Z * v1) + .016, Z * v1), c, m, under=None)
+    rod((-R0 - .02, yr + .015, 0), (R0 + .02, yr + .015, 0), .06, "#8f3a2c", 4)
+    for Z in (Z1, Z0):
+        box(2 * R0, .095, .03, WHITE, 0, y(Z) - .075, Z - (.005 if Z > 0 else -.005), bevel=0)
+        for s in (-1, 1):
+            plank((s * (R0 - .015), y(Z) - .075, Z), (s * (R0 - .015), yr - .09, 0), .095, .03, WHITE)
+    # a brass bell on the end post: the school's day hangs on it
+    lathe([(.09, 1.6), (.075, 1.68), (.045, 1.76), (0, 1.79)], PADAUK, 8, posts[0] + .3, 0, zp, close=False)
+    rod((posts[0] + .3, 1.78, zp), (posts[0] + .3, 1.92, zp), .012, INK, 3)
+
+
+@prop
+def school_block():
+    """9.0 × 2.4 (solid()) + a .9 veranda along +z, one door in the middle · origin = the block's middle (set.js block school: cx, bz) on the ground (y .02),
+    ry 0: front +z, to the yard. The name board's plane goes on the wall over the window heads: its foot 1.77, z 1.24"""
+    school((0,), (-3.75, -2.5, -1.25, 1.25, 2.5, 3.75), 1, [-4.45 + i * 8.9 / 7 for i in range(8)])
+
+
+@prop
+def school_block_3():
+    """school_block with a door to each of its three classrooms, to compare; same origin and turn"""
+    school((-3, 0, 3), (-4.0, -2.0, -1.0, 1.0, 2.0, 4.0), 1, (-4.45, -3.72, -2.28, -.74, .74, 2.28, 3.72, 4.45))
+
+
 # ---------------------------------------------------------------------------------------------------------------------- the file
 def slim(path):
     """a third of the file was its table of contents (three buffer views, two names and long numbers for every mesh): one view for all
