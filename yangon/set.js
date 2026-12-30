@@ -503,19 +503,11 @@ export function buildSet(W) {
   wallSeg(15, 14.0, 25.6, 14.0); wallSeg(15, 14.0, 15, 17.8); wallSeg(15, 19.8, 15, 24.8); wallSeg(15, 24.8, 25.6, 24.8); wallSeg(25.6, 14.0, 25.6, 24.8);
   { // gate arch with the kyaung's name board
     for (const s of [17.8, 19.8]) box(.4, 2.2, .4, '#fbf4e6', 15, .02, s);
-    box(.4, .3, 2.4, '#fbf4e6', 15, 2.2, 18.8); const t = mesh(new THREE.CylinderGeometry(.2, 1.0, .5, 4), '#8a3a2a', 15, 2.75, 18.8); t.rotation.y = Math.PI / 4; t.scale.set(.5, 1, 1.4);
+    box(.4, .3, 2.4, '#fbf4e6', 15, 2.2, 18.8); place(W, 'kyaung_gate_roof', 15, 2.5, 18.8, { ry: -Math.PI / 2 });
     mesh(new THREE.PlaneGeometry(2, .4), new THREE.MeshLambertMaterial({ map: textTex('ဓမ္မာရုံ ကျောင်း', '#8a3a2a', '#ffe7a3', 512, 100, 56), side: THREE.DoubleSide }), 14.75, 1.9, 18.8, { cast: false }).rotation.y = -Math.PI / 2;
   }
-  W.occluder(() => { // the kyaung: whitewashed brick below, teak above, a plain hipped zinc roof with one small tiered finial
-    const X = 21.2, Z = 18.6, w = 6.2, d = 4.0;
-    box(w, 1.4, d, PAL.cream, X, .02, Z); mesh(new THREE.BoxGeometry(w + .2, 1.3, d + .2), plankM, X, 2.07, Z);
-    for (let i = 0; i < 4; i++) { const ax = X - 2.2 + i * 1.47; box(.5, .8, .06, '#5a4a52', ax, .3, Z + d / 2 + .01); mesh(new THREE.CylinderGeometry(.25, .25, .06, 10, 1, false, 0, Math.PI), '#5a4a52', ax, 1.1, Z + d / 2 + .01).rotation.set(Math.PI / 2, 0, 0); box(.55, .55, .06, '#3b2a24', ax, 1.85, Z + d / 2 + .12); }
-    const rg = new THREE.CylinderGeometry(2.6, 2.6, w + .7, 3); rg.rotateX(-Math.PI / 2); rg.rotateY(Math.PI / 2); rg.scale(1, .42, 1); // a plain zinc gable, like the houses round it
-    mesh(rg, new THREE.MeshLambertMaterial({ map: stripeTex('#9a4a3a', '#7a3a2e', 16), flatShading: true }), X, 3.25, Z);
-    for (const [y, r, h] of [[3.95, .55, .3], [4.22, .4, .26], [4.45, .27, .22]]) { const t = mesh(new THREE.CylinderGeometry(r * .55, r, h, 4), '#7a3a2e', X, y + h / 2, Z); t.rotation.y = Math.PI / 4; } // one small tiered finial on the ridge
-    cyl(0, .06, .45, '#f2c14e', X, 4.67, Z, 6);
-    for (let i = 0; i < 3; i++) box(1.4, .14, .35, '#d9cdb8', X, .02 + i * .14, Z + d / 2 + .25 + (2 - i) * .3);
-    backs(W, frame(W, X, Z), w, d, 2.7, { y0: .02, wash: 0, door: false }); // the kyaung: plain windows round the sides and back
+  W.occluder(() => { // the kyaung: whitewashed brick below, teak above, a plain zinc gable with one small tiered finial
+    const X = 21.2, Z = 18.6, w = 6.2, d = 4.0; place(W, 'kyaung', X, .02, Z);
     solid(X, Z, w + .2, d + .2);
   });
   { // bell (ခေါင်းလောင်း), well (ရေတွင်း), fish tank (ငါးကန်) in the yard; a coconut palm and a padauk
