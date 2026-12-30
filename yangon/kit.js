@@ -1,16 +1,17 @@
 // yangon/kit.js — T27 parts K1 and K2 (docs/plans/T27-kit.md): the parts of art/town.glb in a row on a plain yard, in the game's light, with the
 // ordinary kid walking among them and each one's name on a board. Page: kit.html. A tool for the creator, not part of the game.
+// kit.html?set=plants: the forty plants of art/plants.glb instead (T30, docs/plans/T30-plants.md), each with the colours the game may pass.
 //   ◀ ▶ go from part to part (?at=3 or ?at=pole_tangle starts at one) · walk with the stick / WASD · Z C or ⟲ ⟳ turn · wheel / pinch zoom
 // The parts are put down with place() like the town's, so bake() merges them; the swing hangs with hang() and swings.
 // The ?v= below are the game's of the day this was written; an older number still loads today's file, so they need no bumping.
-import { createWorld, PAL } from '../world.js?v=40';
-import { makeCast, earBlush } from '../cast.js?v=31';
-import { has, hang, place } from '../props.js?v=4';
-import { shwedagon } from './set.js?v=45';
+import { createWorld, PAL } from '../world.js?v=41';
+import { makeCast, earBlush } from '../cast.js?v=32';
+import { has, hang, place } from '../props.js?v=5';
+import { shwedagon } from './set.js?v=46';
 
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search);
 // name · Burmese · w = room it takes in the row · ry = turned, to show its better side · kid = where he stands, from the part's middle · z = zoom · r = what you bump into (half w, half d)
-const ROW = [
+const KIT = [
   ['laundry_line', 'အဝတ်လှန်းကြိုး', { w: 7, kid: [.1, 1], r: null, look: [{ x: -1.5 }, { x: 1.5, tint: { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' } }] }],
   ['water_tank', 'ရေတိုင်ကီ', { w: 4.6, kid: [0, 1.2], r: [.5, .5], look: [{ x: -.9 }, { x: .9, tint: { tank: '#3a3446' } }] }],
   ['pole_tangle', 'ဓာတ်တိုင်', { w: 4, kid: [.75, .7], z: 1.2, r: [.15, .15] }],
@@ -48,6 +49,51 @@ const ROW = [
   ['fence_gap', 'ခြံပေါက်', { w: 4.6, kid: [1, .75], r: null, at: [[.5, .08, -1, 0], [.5, .08, 1, 0]] }],
   ['swing_bough', 'ဒန်းကိုင်း', { w: 5.6, kid: [.85, .5], r: null, at: [[.3, .3, -1.75, 0]] }],
 ];
+// T30 · name · Burmese (the creator's to correct; tridax has none yet) · how wide it is · the other colours it comes in
+const PLANTS = [
+  ['pl_hibiscus', 'ခေါင်ရမ်း', 2, { flower: '#f08aa8' }, { flower: '#f2c84a' }],
+  ['pl_bougainvillea', 'စက္ကူပန်း', 2.5, { flower: '#f08a3c' }, { flower: '#fbf7ee' }],
+  ['pl_ixora', 'ပုဏ္ဏရိပ်', 1.5, { flower: '#f08a3c' }, { flower: '#f2c84a' }],
+  ['pl_jasmine', 'စံပယ်', 1.3],
+  ['pl_frangipani', 'တရုတ်စကား', 3.2, { flower: '#f08aa8' }],
+  ['pl_oleander', 'နွယ်သာကီ', 2.3, { flower: '#fbf7ee' }, { flower: '#d8323a' }],
+  ['pl_peacock', 'စိန်ပန်းကလေး (ဒေါင်းဆုပ်)', 2.3],
+  ['pl_zalat', 'ဇလပ်', 1.9],
+  ['pl_lantana', 'စိန်နားကပ်', 1.6],
+  ['pl_thabyay', 'သပြေ', 1.3],
+  ['pl_ngu', 'ငုဝါ', 2.8],
+  ['pl_canna', 'ဗုဒ္ဓသရဏ', 1.2, { flower: '#f2c84a' }],
+  ['pl_crinum', 'ကိုယ်ရံကြီး', 1.6],
+  ['pl_ruellia', 'စင်ဒရဲလားပန်း', .9],
+  ['pl_periwinkle', 'သင်္ဘောမညိုး', .7, { flower: '#fbf7ee' }],
+  ['pl_marigold', 'ထပ်တရာ', .7, { flower: '#f2d84a' }],
+  ['pl_cockscomb', 'ကြက်မောက်', .7, { flower: '#f08aa8', flowerb: '#f6b3c4' }],
+  ['pl_portulaca', 'ဆယ်နာရီပန်း', .8],
+  ['pl_adenium', 'မလေးစကား', .8],
+  ['pl_croton', 'ရွက်လှ', .9],
+  ['pl_ti', 'ဇော်ဂျီတောင်ဝှေး', 1.1, { leaf: '#6f9a4a', leafb: '#8cbf5e' }],
+  ['pl_snake', 'နဂါးစက်', .6],
+  ['pl_chilli', 'ငရုတ်ပင်', .7],
+  ['pl_rangoon_creeper', 'ထားဝယ်မှိုင်း', 2.4],
+  ['pl_butterfly_pea', 'အောင်မဲညို', 2.4],
+  ['pl_ivy_gourd', 'ကင်းပုံ', 2.4],
+  ['pl_creeping_daisy', 'ပန်းဗိဇပ်', 1.1],
+  ['pl_mimosa', 'ထိကရုံး', .9],
+  ['pl_tridax', 'tridax daisy', .7],
+  ['pl_grass', 'မြေဇာမြက်', .6],
+  ['pl_cogon', 'သက်ကယ်', .9],
+  ['pl_taro', 'ပိန်း', 1.3],
+  ['pl_elephant_ear', 'ဆင်နားရွက်ပိန်း', 1.8],
+  ['pl_hyacinth', 'ဗေဒါ', 1.2],
+  ['pl_lotus', 'ပဒုမ္မာကြာ', 1.3, { flower: '#fbf7ee', flowerb: '#fbf7ee' }],
+  ['pl_banana', 'ငှက်ပျော', 2.8],
+  ['pl_papaya', 'သင်္ဘော', 2.2],
+  ['pl_moringa', 'ဒန့်သလွန်', 2.5],
+  ['pl_lemongrass', 'စပါးလင်', 1.2],
+  ['pl_bamboo', 'ဝါး', 2.6],
+].map(([n, my, w, ...tints]) => { const step = w + .35, k = tints.length, W = step * (k + 1), big = w > 2, tall = ['pl_frangipani', 'pl_ngu', 'pl_banana', 'pl_papaya', 'pl_moringa', 'pl_bamboo'].includes(n);
+  return [n, my, { w: Math.max(3.2, W + 1.4), kid: [W / 2 + .1, big ? .7 : .45], z: tall ? 1.2 : 1, r: null, look: [undefined, ...tints].map((tint, i) => ({ x: (i - k / 2) * step, tint })) }]; });
+const SET = P.get('set') === 'plants' ? 'plants' : 'town', ROW = SET === 'plants' ? PLANTS : KIT;
 const LEN = ROW.reduce((a, r) => a + r[2].w, 0), B = { x0: -9, x1: LEN + 8, z0: -7, z1: 16 };
 const path = z => z > 1.9 && z < 4.6, ground = (x, z) => path(z) ? .02 : .01;
 const W = createWorld({ bounds: B, ground, paintSky: shwedagon, camBounds: { x0: 0, x1: LEN, z0: -3, z1: 6 }, view: 16, camera: 'orbit', surround: { rects: [] } }), { THREE, scene } = W;
@@ -71,6 +117,10 @@ for (const [n, my, o] of ROW) {
     if (n === 'swing_bough') { const g = W.keep(new THREE.Group()); g.position.set(X, 2.3, 0); scene.add(g); if (hang(g, 'tyre_swing')) swings.push(g); }
     if (n === 'pole_tangle') for (const [dx, y, z, d] of [[.62, 4.08, .07, .35], [-.62, 4.08, .07, .35], [.95, 3.16, .14, .5], [-.95, 3.14, .14, .5], [.95, 3.08, .2, .6], [-.95, 3.04, .2, .6]]) // the town's own wires go on from its ends
       W.sag(new THREE.Vector3(X + dx, y, z), new THREE.Vector3(X + Math.sign(dx) * 7, y + .1, z - 5), d);
+    // the climbers hang on a fence, the bougainvillea leans on a wall, the water plants lie on water
+    if (['pl_rangoon_creeper', 'pl_butterfly_pea', 'pl_ivy_gourd'].includes(n)) place(W, 'fence_bamboo', X, .01, -.06);
+    if (n === 'pl_bougainvillea') W.box(2.3, 1.5, .1, PAL.card, X, 0, -.06);
+    if (n === 'pl_hyacinth' || n === 'pl_lotus') W.cyl(.66, .66, .012, '#3fd3e0', X, 0, 0, 14);
     if (n === 'mini_pandal') { W.solid(X - .5, .65, 1.1, .15); W.solid(X + .6, .2, .55, .55); }
   }
   for (const [w, d, px, pz] of o.at ?? []) W.solid(cx + px, pz, w * 2, d * 2);
@@ -90,5 +140,5 @@ $('prev').onclick = () => go(now - 1); $('next').onclick = () => go(now + 1);
 W.tick(() => { const t = W.time(); swings.forEach((g, i) => { g.rotation.x = Math.sin(t * 2.1 + i) * .16; }); });
 W.start();
 const at = P.get('at'), k = spots.findIndex(s => s.n === at); go(k >= 0 ? k : (+at || 1) - 1);
-if (missing.length) console.warn('kit: not in art/town.glb', missing);
+if (missing.length) console.warn(`kit: not in art/${SET}.glb`, missing);
 window.kit = { W, hero, spots, go, missing, has }; // docs/town/shots.cjs

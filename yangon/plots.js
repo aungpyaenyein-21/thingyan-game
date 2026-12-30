@@ -2,12 +2,14 @@
 // Called by set.js at the end of buildSet(): `block`, `trishaw`, `pickup`, `bunting` and `frond` are its own. A number here is a place on the sheet, as in set.js's blocks;
 // the middles that other files will want (May Thu's yard, the banyan …) are in layout.js (DRAWN). No people here, no words, nothing that moves.
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
-import { PAL } from '../world.js?v=40';
-import { has, place, hang } from '../props.js?v=4';
+import { PAL } from '../world.js?v=41';
+import { has, place, hang } from '../props.js?v=5';
 import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY } from './layout.js?v=3';
 
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
 const WALLS = ['#f4e6c8', '#bfd9c4', '#f1c2b8', '#cfe0e6', '#ecd5a0'], DOORS = ['#8a5a3a', '#4a78a8', '#3f7a5a', '#a8434a'], WASH = [undefined, { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' }, { longyi: '#a8434a', htamein: '#e2b45a', shirt: '#fff6ea', towel: '#e9a0b4' }];
+
+export const BANANAS = []; // where the bananas stand, [x, z] in the world (none of their districts is moved): green.js puts the Blender ones there (T30)
 
 export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   if (!has('row_house')) return; // without the kit the new ground stays bare
@@ -36,7 +38,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   const shelter = (x, z, ry = 0) => tall(() => put('bench_shade', x, z, ry, [1.15, .5, 0, -.2]));
   const tyre = (x, z, ry = 0) => { put('swing_bough', x, z, ry, [.3, .3, -1.75, 0], { near: true }); }; // (T31: the tyre itself hangs in play.js, and swings)
   const LEAF = (() => { const g = new THREE.PlaneGeometry(1.5, .42, 5, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 1.5 + .5, v = p.getY(i); p.setXYZ(i, t * 1.35, Math.sin(t * 2.3) * .5 - t * .25 + Math.abs(v) * .3, v * Math.sin(Math.PI * (.12 + t * .84))); } g.computeVertexNormals(); return g; })();
-  const banana = (x, z) => { cyl(.08, .13, 1.2, '#a9b06c', x, .01, z, 7); for (let i = 0; i < 6; i++) { const l = mesh(LEAF, W.M(i % 2 ? '#7fae5a' : '#6fa04a', { side: THREE.DoubleSide, flatShading: false }), x, 1.12 + (i % 3) * .08, z); l.rotation.y = i * 1.05 + x; l.scale.setScalar(.85 + (i % 3) * .12); } solid(x, z, .3, .3); };
+  const banana = (x, z) => { BANANAS.push([x, z]); solid(x, z, .3, .3); if (has('pl_banana')) return; /* the code-built leaves: only without art/plants.glb */ cyl(.08, .13, 1.2, '#a9b06c', x, .01, z, 7); for (let i = 0; i < 6; i++) { const l = mesh(LEAF, W.M(i % 2 ? '#7fae5a' : '#6fa04a', { side: THREE.DoubleSide, flatShading: false }), x, 1.12 + (i % 3) * .08, z); l.rotation.y = i * 1.05 + x; l.scale.setScalar(.85 + (i % 3) * .12); } };
   const fence = (x, z, ry = 0, n = 1, gap = -1) => { for (let i = 0; i < n; i++) { const [a, b] = turn(x, z, ry, (i - (n - 1) / 2) * 3, 0); put(i === gap ? 'fence_gap' : 'fence_bamboo', a, b, ry); if (i === gap) for (const s of [-1, 1]) block4(a, b, ry, .5, .08, s, 0); else block4(a, b, ry, 1.5, .08); } };
 
   // ---------- north: the back lanes behind the home row ----------
