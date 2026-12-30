@@ -27,7 +27,8 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
     box(.36, .3, .36, '#8a5a3a', SX + .9, H, SZ + .62, o); box(.42, .04, .42, '#d9a84a', SX + .9, H + .3, SZ + .62, o); /* the bowl's stand */ }, () => hang(o.parent, 'mandat_floor', SX, 0, SZ)); // the Blender one: jointed bamboo, rope lashings, a split-bamboo floor
   }
   { const o = part('cloth'); // the striped backdrop and the platform's skirt
-    mesh(new THREE.PlaneGeometry(3.0, 2.2), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6), side: THREE.DoubleSide }), SX, 1.6, SZ - .88, { ...o, cast: false });
+    const back = mesh(new THREE.PlaneGeometry(3.0, 2.2).translate(0, -1.1, 0), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6), side: THREE.DoubleSide }), SX, 2.7, SZ - .88, { ...o, cast: false });
+    W.tick((dt, T) => { if (o.parent.visible) { const a = W.wind.at(SX, SZ); back.rotation.x = -W.wind.dir.y * .11 * a + Math.sin(T * 2.7) * .02 * Math.sqrt(a); } }); // T33: tied at the top, it bellies a little
     mesh(new THREE.PlaneGeometry(3.2, .42), new THREE.MeshLambertMaterial({ map: stripeTex('#ffc83d', '#c8553d', 10) }), SX, .25, SZ + 1.05, { ...o, cast: false });
     hang(o.parent, 'mandat_roof', SX, 0, SZ); hang(o.parent, 'mandat_fronds', SX, 0, SZ); // a striped plastic sheet over the beams, coconut fronds up the front posts
   }
@@ -50,7 +51,7 @@ export function createMandat(W, { at, carry, onBreak = () => {} }) {
     mesh(new THREE.TubeGeometry(cv, 16, .009, 4), '#8a6a3a', 0, 0, 0, { ...o, cast: false });
     const paper = new THREE.PlaneGeometry(.17, .2).translate(0, -.1, 0), fl = [];
     for (let i = 0; i < 16; i++) { const p = cv.getPoint((i + .5) / 16); fl.push(mesh(paper, FLAG[i % 4], p.x, p.y, p.z, { ...o, cast: false })); }
-    W.tick((dt, T) => { if (o.parent.visible) fl.forEach((f, i) => { f.rotation.x = Math.sin(T * 2.1 + i * .7) * .22 + Math.sin(T * 5.3 + i) * .06; }); });
+    W.tick((dt, T) => { if (o.parent.visible) { const a = W.wind.at(SX, SZ), s = Math.sqrt(a) * 2.9; /* (1 in the usual shimmer) */ fl.forEach((f, i) => { f.rotation.x = -W.wind.dir.y * .8 * Math.max(0, a - .12) + (Math.sin(T * 2.1 + i * .7) * .22 + Math.sin(T * 5.3 + i) * .06) * Math.min(1.5, s); }); } });
   }
   { const o = part('sign'); // day 2 (T6 paints it): a blank board on the front beam
     mesh(new THREE.PlaneGeometry(2.4, .5), new THREE.MeshLambertMaterial({ color: '#ffe7a3' }), SX, 2.55, SZ + .95, { ...o, cast: false });

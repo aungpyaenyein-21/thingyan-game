@@ -33,6 +33,7 @@ import { createM3 } from './m3.js?v=8';
 import { buildGreen } from './green.js?v=4'; // T30: the plants
 import { buildDrains } from './drains.js?v=1'; // T32: the ward's drains and the water in them
 import { createPlay } from './play.js?v=5'; // T31: things to do on your way
+import { createBreeze } from './breeze.js?v=1'; // T33: petals, leaves, dust
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', wind: true, surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
 const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = W;
@@ -809,6 +810,7 @@ W.tick((dt, T) => {
     let engine = THREE.MathUtils.clamp((p.x - 50) / 8, 0, 1) * .2; /* T27 D5: the big road beyond the ward's east end, faint */ for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
     sound.env({ phase: { morning: 'morning', day: 'day', five: 'late', night: 'evening' }[day.at] ?? 'day', night: W.night(), inside, engine, market: shut ? 0 : mk, crowd: Math.max(murmur, music ? .6 : 0, Math.min(1, crowd / 10)),
       water: THREE.MathUtils.clamp(1 - nearest(p, WATER_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - nearest(p, BELLS_AT) / 14, 0, 1) }); }
+  W.wind.mood = { morning: 1.7, day: 1, five: .75 }[day.at] ?? 1.3; // T33: gusts are rare in the morning, more frequent in the afternoon
   for (const s of L.spin) s.rotation.y += dt * 2;
   for (const f of TR.spin) f.rotation.y += dt * 9;
 });
@@ -879,6 +881,8 @@ $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden 
 buildDrains(W); // T32: (play.js asks it where the water is)
 const things = createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, stream, handsFull: () => !!(pc.item || pc.busy || W.handsFull),
   ok: () => homeOk() && S.step !== '1-11' && !story.playing && !inside && !checking && !chasing && W.night() <= .3 });
+
+createBreeze(W, { hero });
 
 // ---------- go ----------
 stage(S.step); save();
