@@ -5,12 +5,12 @@
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL, lump } from '../world.js?v=42';
-import { has, hang, place } from '../props.js?v=6'; // the Blender props (docs/PROPS.md)
-import { glbTrishaw } from './set.js?v=47';
-import { makeChibi, ChibiAnimator } from '../chibi.js?v=49';
-import { ROAD, LIFE } from './layout.js?v=3'; // T27 P0: every place in the ward
-import { startFolk } from './folk.js?v=3'; // T27 D5: the new ground's people
+import { PAL, lump } from '../world.js?v=43';
+import { has, hang, place } from '../props.js?v=7'; // the Blender props (docs/PROPS.md)
+import { glbTrishaw } from './set.js?v=48';
+import { makeChibi, ChibiAnimator } from '../chibi.js?v=50';
+import { ROAD, LIFE } from './layout.js?v=4'; // T27 P0: every place in the ward
+import { startFolk } from './folk.js?v=4'; // T27 D5: the new ground's people
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {

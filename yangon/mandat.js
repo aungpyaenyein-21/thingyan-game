@@ -4,7 +4,7 @@
 // by the lot until 1-9, where the player puts them up one by one (main.js cue 'build'). The seat at the front is a carry.js target (Bwa Bwa sets the bowl there in 1-6, and 4-7).
 // Around it: rules.js's mandat zone (rule 4, no splashing within 2 m).
 import { createRules } from '../rules.js?v=1';
-import { hang } from '../props.js?v=6'; // the Blender props (docs/PROPS.md)
+import { hang } from '../props.js?v=7'; // the Blender props (docs/PROPS.md)
 
 export const PARTS = { floor: 1, cloth: 1, speaker: 1, blossom: 1, lights: 1, flags: 1, sign: 2, drum: 3, ice: 3, bowl: 4 }; // part → the day it goes up
 export const PART_NAME = { floor: 'ကြမ်းပြင်', cloth: 'ပိတ်စ', speaker: 'အသံချဲ့စက်', blossom: 'ပိတောက်ပန်း', lights: 'မီးကြိုး', flags: 'စက္ကူအလံ', sign: 'ဆိုင်းဘုတ်', drum: 'ရေစည်', ice: 'ရေခဲတုံး', bowl: 'ငွေဖလား' };
