@@ -66,8 +66,8 @@ The water is NOT in the parts: one mesh for the whole net (§6).
 - Pictures before/after from the game for each line, one at dusk, one with `?drain=2`.
 
 ## 8. For the creator
-1. The direction: the ward falls to the south-east, the big road's water comes INTO the ward on day 2 (this design), instead of MAP.md's "the ward's water runs east under the big road". Yes?
-2. P1 only, or P1 + P2, or all three?
+1. The direction: the ward falls to the south-east, the big road's water comes INTO the ward on day 2 (this design), instead of MAP.md's "the ward's water runs east under the big road". **Decided 2026-12-30: yes ("လက်ခံတယ်").** `docs/MAP.md`'s line is corrected in the build's PR.
+2. P1 only, or P1 + P2, or all three? Not answered; the designer's call until then: **P1 + P2**, P3 only if the budget has room.
 3. The paper boat's label, and whether stepping into the drain should dirty the longyi (no: recommended).
 
 ## 9. Not in this task
