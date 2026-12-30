@@ -46,7 +46,7 @@ const FRONTS = [ // pots under the eave, by the window: [house, the unit's middl
   ['rangoon_creeper', -28.6, -15.12, S, .8, 'w'], ['butterfly_pea', -28.6, -15.28, N, .86, 'w'], ['ivy_gourd', -29.9, -41.28, N, .82, 'w'], ['ivy_gourd', 46.5, 45.72, N, .82, 'w'], ['butterfly_pea', 46.5, 45.88, S, .86, 'w'], ['rangoon_creeper', 55.5, 45.72, N, .8, 'w'], ['ivy_gourd', 55.5, 45.88, S, .82, 'w'],
   ['butterfly_pea', -17.1, 46.68, S, .86, 'w'], ['ivy_gourd', 26.5, -34.92, S, .82, 'w'], ['butterfly_pea', 21.3, -44.48, N, .86, 'w'],
   ...[[-41, 'ivy_gourd'], [-29, 'rangoon_creeper'], [-14, 'butterfly_pea'], [-2, 'ivy_gourd'], [34.8, 'butterfly_pea'], [47, 'rangoon_creeper'], [56, 'ivy_gourd']].map(([x, p]) => [p, x, -48.67, S, p === 'rangoon_creeper' ? .8 : .84, 'w']), // the railway's fence
-], VERGES = [], CLUSTERS = [ // at corners, fence ends and the feet of walls, with gaps between them
+], CLUSTERS = [ // at corners, fence ends and the feet of walls, with gaps between them
   ...[['peacock', -26.8, 15.3], ['oleander', -27, 42.5], ['oleander', -27.2, -46.7], ['peacock', 14.6, -33.3], ['oleander', 44.7, -42.3], ['peacock', 35.4, 50.8], ['oleander', 35.2, 61.4]].map(p => [...p, , .84]), // (just under 2 m: no see-through box)
   ['hibiscus', -26.4, -16.7], ['lantana', -25.1, -15.7], ['cogon', -26.2, -15.5], ['cogon', -25.6, -47], ['cogon', -26, -46], ['lantana', -25.2, 14.3], ['hibiscus', -26.4, 35.3], ['lantana', -25.1, 34.3], ['cogon', -25.3, 33.2], ['lantana', -25.1, 42.1], ['cogon', -25.5, 43.3], ['cogon', -25.2, 60.8], ['cogon', -25, 59.7],
   ['lantana', -17.6, 14.5], ['cogon', -18.7, 14.3], ['ixora', -17.4, 41.5], ['lantana', -15.5, 41.6], ['lantana', -8.2, 14.5], ['jasmine', -7, 14.7], ['ixora', 1.6, 14.5], ['crinum', 5.6, 14.5],
@@ -132,7 +132,7 @@ export function buildGreen(W) {
   // on the stupa's floor: a whitewashed ring of earth for what has a trunk, a big glazed jar of water for the lotus
   for (const [x, z, r0] of BEDS) { const y = W.ground(x, z); cyl(r0, r0 + .05, .16, '#fbf4e6', x, y, z, 12); cyl(r0 - .1, r0 - .1, .02, '#a57c58', x, y + .16, z, 12, { cast: false }); }
   { const [x, z] = JAR, y = W.ground(x, z); cyl(.4, .27, .6, '#6a4a34', x, y, z, 12); cyl(.43, .43, .07, '#7d5a40', x, y + .56, z, 12); cyl(.36, .36, .01, '#5f8f96', x, y + .63, z, 12, { cast: false }); solid(x, z, .7, .7); plant(['lotus', x, z, .6, .62, 'w', y + .64]); }
-  for (const row of [...YARDS, ...FRONTS, ...WALLS, ...VERGES, ...CLUSTERS, ...WET, ...HOLY, ...EDGES]) plant(row);
+  for (const row of [...YARDS, ...FRONTS, ...WALLS, ...CLUSTERS, ...WET, ...HOLY, ...EDGES]) plant(row);
   for (const [x0, z0, x1, z1, wide, n, mix] of WEEDS) for (let i = 0; i < n; i++) {
     const t = (i + .15 + rnd() * .7) / n, cx = x0 + (x1 - x0) * t, cz = z0 + (z1 - z0) * t, a = Math.atan2(z1 - z0, x1 - x0), k = 3 + (rnd() * 2.4 | 0), first = pick([...mix]);
     for (let j = 0; j < k; j++) { const u = (rnd() - .5) * 2.2, v = (rnd() * 2 - 1) * wide; plant([WEED[j < 2 ? first : rnd() < .6 ? 'g' : pick([...mix])], cx + u * Math.cos(a) - v * Math.sin(a), cz + u * Math.sin(a) + v * Math.cos(a), undefined, .85 + rnd() * .4], { must: false }); } }
@@ -144,7 +144,7 @@ export function buildGreen(W) {
   const squares = [...cells.values()].map(({ kind, l }) => { const m = new THREE.Mesh(weld(l.map(({ g, o, color }) => { o.updateMatrix(); return { g, m: o.matrix, color }; }), { color: true }), mat); m.receiveShadow = true; W.scene.add(m);
     return { m, kind, at: [...new Set(l.map(({ o }) => o.position.x + ',' + o.position.z))].map(k => k.split(',').map(Number)) }; });
   // a square is drawn while one plant of it is near enough to the camera, and into the shadow picture (12 m round where the camera looks) while one can be in it
-  const close = (l, p, r) => l.some(([x, z]) => (x - p.x) ** 2 + (z - p.z) ** 2 < r * r); let t = 0;
-  W.tick(dt => { if ((t -= dt) > 0) return; t = .15; const eye = W.cam.position, to = W.orbit?.state.target ?? W.player.g.position, back = Math.max(0, eye.distanceTo(to) - 11); /* zoomed out: as much farther */ for (const { m, kind, at: l } of squares) { m.visible = close(l, eye, kind.far + back); m.castShadow = kind.cast && close(l, to, 19); } });
+  const close = (l, p, r) => l.some(([x, z]) => (x - p.x) ** 2 + (z - p.z) ** 2 < r * r);
+  W.tick(() => { const eye = W.cam.position, to = W.orbit?.state.target ?? W.player.g.position, back = Math.max(0, eye.distanceTo(to) - 11); /* zoomed out: as much farther */ for (const { m, kind, at: l } of squares) { m.visible = close(l, eye, kind.far + back); m.castShadow = kind.cast && close(l, to, 19); } });
   W.green = { list, skip, squares: squares.map(q => q.m) };
 }
