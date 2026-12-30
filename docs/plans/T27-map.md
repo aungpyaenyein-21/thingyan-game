@@ -667,3 +667,105 @@ What is left for D5's people on main's ground: about 0.17 M triangles at p95. Th
 - **D3 item 3 has a price I do not accept as it is** (`yards.jpg`, pair 3: before the kid was seen through the whole compound; now a wall that never fades covers him from the chest down). Db: a compound's walls fade too, each side a thin box of its own, when the kid is behind that side; if that cannot be had within the budget, undo item 3 for the compounds and say so.
 - **The three plain stretches** (the north's east half, behind E-street's houses, west of the market): Db gives them ground, not houses: vegetable beds and a worn path as plain rectangles, a banana clump or two, a fence line, washing; a few of D5's people. Within the budget.
 - Not verified by anybody yet: q=low, evening and night on the new plots, `day1m`, `t26/a`, `t26/b`, `mood`, `first`, `landscape`, `matrix` on the built ward (Db), a real phone.
+
+### Results (D)
+Run Db: Review (Da)'s two points, D5, D6. Base for comparison 9c9217d (this branch before the run), served beside this tree. All on the creator's Mac, one headless browser at a time. No real phone, nobody has played it by hand, and the sound was not listened to.
+
+**New file:** `yangon/folk.js` (the new ground's people; `life.js` calls it once). **At the merge, `?v=`:** `world.js`, `sky.js`, `yangon/layout.js`, `set.js`, `plots.js`, `life.js`, `folk.js` (new, `?v=1`), `marbles.js`, `hud.js`, `main.js` and their importers; `yangon.html` itself changed (the opened map's size, the arrow in two hide lists). `sw.js` must list `yangon/folk.js` and, from Da, `yangon/plots.js`. (`sound.js` is not changed.)
+
+**1. The compounds' walls** (`walls.jpg`). Every yard's wall, the four old ones and the new, is four see-through things now, one a side. `W.occluder(f, { low: true })` is new: a low wall fades like a house, but the view never swings or turns on because of it, or walking along a wall would set the camera going all the time.
+
+**2. The three bare stretches** (block `gardens`): 24 vegetable beds in eleven patches, worn paths through them, eight banana plants, two washing lines, two lengths of fence. The fence behind the playground got a gap and the wall behind E-street's houses a way through at z −36, so that the paths lead somewhere.
+
+**3. People by place** (`people.jpg`, `ward-above.jpg`)
+
+| place | people | after dark |
+|---|---|---|
+| the football ground: a kick-about of 6, 2 watching from the shelter | 8 | – |
+| the stupa: two before its steps, two talking by the hall, all `dry` | 4 | 4 |
+| the west: 3 at the pump, 2 washing in May Thu's yard (its middle is open), 1 behind the brick line, 1 under the banyan, 1 by the tyre | 8 | – |
+| the halt: 3 waiting, the fritter seller and 2 eating; 2 on the playground's swings | 8 | 3 |
+| the shop corners east: rice (2), bicycles, ices, one on her doorstep | 5 | – |
+| the two south pockets | 4 | – |
+| round the streets: 6 on foot, 2 on bicycles | 8 | 3 + 2 |
+| the vegetable beds | 3 | – |
+| F-street: the tailor, the lottery table | 2 | – |
+| **the brief's 45, and 5 more** | **50** | **12** |
+| the three stations, two kids each (bucket, water gun) | 6 | – |
+
+Nobody had to be taken out for the budget. They have dice of their own: every one of the 119 who were there before starts where they did.
+
+**4. The rest of D5**
+- **Stations** (`stations.jpg`): `mini_pandal` in three colours, `water_drums`, two kids who splash you and whoever walks past. They run in `life.js`'s `roadKids`.
+- **Pets:** a dog in the orchard; a cat on the west wall at (−45.4, −18.4) that stays up there, wet or not.
+- **Sound:** `water` from the nearest of four places, `kyaung` from the nearer of monastery and stupa, the market heard from 18 m (6 before), `traffic` at a fifth of its strength east of x 50, growing to x 58.
+- **The arrow** (`arrow.jpg`): when no goal's cone is in the picture, a gold arrow at the edge shows the way to the nearest one. It moves farther in where a panel or a button is in the way. Hidden while lines, menus or story shots are on, and indoors.
+- **The maps** (`maps.jpg`): small, 30 m either side of the kid (25 m up and down: the panel is wider than high), goals held at the edge; opened, the whole ward with every street and seven plain patches. Names measured: 0 overlaps. Your arrow and a goal's dot are drawn over the names, so they can still cross one while you stand there.
+- **Twelve marbles.** Count from the list's length in both places. Seen from the camera: every new one in the clear in at least 2 of 8 turns, the old five in 2–7.
+
+**5. `sky.js` `paintBand`** (`sky.jpg`, before | after): it runs now. If the hour changes while you play, the halo round the far Shwedagon now brightens towards evening; nothing else in the band changes (5,070 pixels of 329,160 at dusk .6, 8,682 at 1, in one view of eight; the other seven are the same). A page opened at that hour was right before too. Kept.
+
+**6. The budget** (`budget.cjs`, final tree, 175 people and 10 pets; the 210 / 36 / 14 spots and 181 story shots): ALL PASS. `q=low` gives the same counts as `q=high` in every line: it changes the picture's size, not what is drawn.
+
+| table | draws median / p95 / max | triangles median / p95 / max | limit p95, max |
+|---|---|---|---|
+| ward | 436 / 735 / 1,067 | 469,770 / 971,766 / 1,382,070 | 1,233 · 2,042 and 1.36 M · 2.71 M |
+| core | 618 / 927 / 1,067 | 841,524 / 1,201,822 / 1,408,170 | the same |
+| zoom | 600 / 995 / 1,069 | 815,983 / 1,159,167 / 1,204,722 | none |
+| story | 525 / 884 / 1,271 | 685,269 / 1,431,333 / 1,806,127 | none; 0 shots over the ward's max |
+
+About 0.16 M triangles are left in the core at p95. The most people awake at any spot: 101. The story table was 1.40 M at p95 (Da).
+
+**7. The camera** (`camera.cjs`)
+
+| | limit | Da | now | now, `SAME=1` |
+|---|---|---|---|---|
+| **main's ground:** hidden | ≤ 3 % | 12.8 | 12.8 | 11.3 |
+| seen through a faded house | ≤ 15 % | 28.0 | 28.5 | 26.0 |
+| hidden in more than 4 of 8 turns | 0 | 4.1 % | 4.1 % | 3.1 % (main 3.3 %) |
+| … market's roofs faded, as in the game | | 0.0 % | **0.0 %** (main 0.3 %) | 0.0 % |
+| wider than 8 m | ≥ 25 % | 0.0 | 0.0 | 0.0 |
+| **the whole ward:** hidden | ≤ 3 % | 3.8 | 3.8 | 3.6 |
+| seen through a faded house | ≤ 15 % | 25.6 | 26.8 | 26.5 |
+| hidden in more than 4 turns | 0 | 0.7 % | 0.7 % | 0.5 % |
+| … market's roofs faded | | – | 0.1 % | 0.1 % |
+| wider than 8 m | ≥ 25 % | 8.4 | 7.0 | 7.0 |
+
+The script counts the yards' walls as fading things now, which probably makes the small rise; the 1.4 points of open ground go most likely to the stations, posts and fences. Neither was looked into further.
+
+**8. The checks.** One tree for all, except: the four marked * ran before the `stand` marble moved 1.5 m, which touches only the marbles, and the marbles were run again.
+
+| check | result |
+|---|---|
+| `ward.cjs` data | **FAIL, as it must:** it compares with the base. Of the base's 591 solids four are gone (three fence pieces at z −28.4 and the wall at x 49.4, which got the ways through) and 27 are new; the 62 missing mesh corners include that fence's; the script's other lines are lists shifted by those. A comparison by value: all 119 people of the base stand where they stood |
+| `ward.cjs` life, 6 min each at the lot, in the market street's middle (13, 26), at the stalls | PASS, three times: 0 jumps, 0 stood in a road, 0 came or went in the picture |
+| `ward.cjs` play, day at jog and run | PASS: 531.1 and 513.1 game seconds (base 531.6 and 513.1) |
+| `budget.cjs` high, low | PASS |
+| `plots.cjs` walk, every street both ways | PASS, 30 of 30; hidden at most 2.7 s on end |
+| `day1b` *, `crew` *, `matrix` * | PASS |
+| `first`, `landscape` | PASS on the second run. In the first run `first` could not open a page in 2 minutes and `landscape` had 10 dropped connections, most likely Python's plain server with its queue of 5. The second runs used one with a longer queue |
+| `t26/a` * | first run FAIL twice. (1) The marble by the water-pot stand could not be picked up: moved, all twelve pass now, also after a reload. (2) `1-5` "careless" stuck at (0.1, 0.8): 1 of 4 runs here, 1 of 3 on the base, at the same place |
+| `day1m` | FAIL, 3 lines in 3 of 3 runs (`cat:run` time-out, the ladder's band on desk and phone); the same 3 on the base in 2 of 2 |
+| `talkcam` | FAIL in `play:phone`, 1–2 lines in 3 of 3 runs, base 2 lines in 2 of 2. In the one full run also `play:desk` (3 lines; not in 2 later runs, nor in 2 on the base), `phone:b` (2 lines; known from main, not run on the base) and one dropped connection |
+| **`mood`, ten runs** | 9 PASS. One stopped because a page did not open within 3 minutes; no line of the check failed. Part R's overlap (3 of 10) did not come back |
+| **`t26/b` d14, ten runs** | 10 PASS |
+
+**One thing not explained:** three times in this run a page did not open in time (`mood` once, `first` once, a script of mine once). I opened the game 115 times on this tree and 115 times on the base, each with an empty cache: no hang on either, 1.9 s against 1.8 s on average. So I could not tie it to the game, nor rule it out.
+
+**Different from the brief, and why**
+- **"You can refill there" is not built.** The hero's bucket never runs empty, so there is nothing to refill, and a bucket that empties would be a new mechanic.
+- The station at (40, −13.5) would have stood in the middle of the N-street / E-street crossing. It stands on its east side, at (43.5, −13.5).
+- The marble "between the sleepers": nobody can walk on the line, so it lies at the end of the platform next to it.
+- 50 people instead of about 45: three for the vegetable beds (Review (Da)) and two sellers, because F-street's tables stood there with nobody at them.
+- The new people are drawn lean when far off in story shots too (`c.crowd`); the others stay full there, as before.
+- **At most 110 people awake, not 90** (`world.js` `FAR.cap`). At 90 the new ones pushed somebody 32–40 m off out of the picture round the market.
+- The opened map is taller than before (240 × 262 on a phone), as the ward is. While it is open it lies over one turn button, most of the bucket button and the top of the splash button.
+- The marble by the water-pot stand lies on its open side, not under it; the one at the mural as near behind it as you can walk.
+- The scripts: `docs/t26/a.cjs` expects twelve marbles; `plots.cjs` takes `STEP` and `Q`, does not count the low walls as hiding, and shows everybody in the view from above.
+- `minimap-small.jpg` and `minimap-open.jpg` are Part R's pictures; today's maps are in `maps.jpg`.
+
+**Evening, night, `q=low`** (`evening.jpg`, `night.jpg`, `low.jpg`; steps 1-9 and 1-11), looked at: nothing wrong in the evening or at low quality. At night the new ground is dark: no lamp stands on the new streets, light comes only from the main road, and the stupa is not lit. You can still see the kid and the streets. No lamps were added; that is a choice for you.
+
+**Not done:** the refill at the stations (above); no `?v=` or `sw.js` bump, no push.
+
+**Not verified:** a real phone (speed and touch); how anything sounds; a person playing it; whether it looks like Yangon (the creator judges); `docs/perf` other than `matrix`; `t26/b` other than d14.
