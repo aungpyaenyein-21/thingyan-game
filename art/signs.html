@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ဆိုင်းဘုတ် ပုံ</title>
-<!-- art/building.py (camlab ဆိုင်) နဲ့ art/buildings.py (T2 ရပ်ကွက် hero ၃ ခု) က ဒီ PNG တွေကို ဆိုင်းဘုတ် texture အဖြစ် သုံး။
+<!-- art/building.py (camlab ဆိုင်) နဲ့ art/buildings.py (T2 ဈေးဆိုင် ၂ ခု) က ဒီ PNG တွေကို ဆိုင်းဘုတ် texture အဖြစ် သုံး။
      Blender ရဲ့ text object က ဗမာစာ ပေါင်းစပ်ပုံ (shaping) မမှန်လို့ စာကို browser မှာ ဆွဲပြီး PNG ထုတ်တာ။
      ထုတ်ပုံ: ဒီစာမျက်နှာ ဖွင့် → ပုံ ၄ ခုပေါ် ညာကလစ် သိမ်း → art/signs/sign-<n>.png
      (ဒါမှမဟုတ် Playwright နဲ့ window.signs() က dataURL ကို ယူ) -->
@@ -21,11 +21,8 @@ const SIGNS = [
   ['back', 'ကွမ်းယာ', '#ffc83d', '#5a3550', 'အေး · ချို · စပ်'],
   ['left', 'သင်္ကြန် မင်္ဂလာ', '#2f6fb3', '#fff6ea', 'ရေ ပက်ပါ'],
   // T2 ရပ်ကွက် (yangon/set.js ရဲ့ textTex နဲ့ စာ/အရောင် တူ)
-  ['tea-name', 'ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', '#c8553d', '#ffe7a3', '', 1536, 132],
-  ['tea-menu', 'လက်ဖက်ရည် · ပလာတာ · ပေါက်စီ · မုန့်ဟင်းခါး', '#fbf4e6', '#5a3a8a', '', 1536, 76],
   ['mohinga', 'မုန့်ဟင်းခါး', '#c8553d', '#fff6ea', 'မနက် ၆ နာရီ', 512, 160],
   ['veg', 'ဟင်းသီးဟင်းရွက်', '#4f8f5a', '#fff6ea', 'လတ်လတ်ဆတ်ဆတ်', 512, 160],
-  ['home-no', 'အမှတ် ၁၂', '#fff6ea', '#5a3550', '', 256, 84],
 ];
 function draw([, text, bg, ink, sub, w = 512, h = 160]) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), m = Math.min(10, h * .07);

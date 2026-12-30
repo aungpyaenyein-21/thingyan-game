@@ -872,7 +872,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
   setTimeout(() => prewarm([...occluders.flatMap(o => o.mats), ...(W.fades ?? [])]), 1000);
   function fadeTo(c, a) { c.opacity = a; c.depthWrite = a > .95; const t = a < 1 || !!c.userData.base?.transparent; if (c.transparent !== t) { c.transparent = t; c.needsUpdate = true; } }
-  // hero buildings (T2): build() puts up a code-built stand-in at once; the Blender .glb (art/buildings.py) replaces it when it
+  // hero buildings (T2; since T29 only the market stalls): build() puts up a code-built stand-in at once; the Blender .glb (art/buildings.py) replaces it when it
   // arrives — never awaited, so the town opens as fast as before. Both fade like an occluder. place = where the .glb origin goes.
   const gltf = new GLTFLoader();
   function hero(url, { x = 0, z = 0, ry = 0 } = {}, build) {

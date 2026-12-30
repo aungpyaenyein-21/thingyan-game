@@ -542,7 +542,7 @@ export function buildSet(W) {
     place(W, 'trike_stand', X, .02, Z);
     box(2.4, .1, .45, '#8a5a3a', X, .45, Z + .4); for (const sx of [-1, 1]) box(.08, .45, .4, '#8a5a3a', X + sx, .02, Z + .4); solid(X, Z + .4, 2.4, .45);
     W.swap(() => cyl(.22, .18, .45, '#b8653d', X + 1.25, .02, Z - .5, 10), () => place(W, 'pot', X + 1.25, .02, Z - .5, { s: 1.1 }));                // a pot of drinking water
-    mesh(new THREE.PlaneGeometry(1.8, .4), new THREE.MeshLambertMaterial({ map: textTex('ဆိုက်ကားဂိတ်', '#2f6f8f', '#fff6ea', 512, 110, 60), side: THREE.DoubleSide }), X, 2.1, Z + .925, { cast: false }); // on the board under the front beam, over everybody's head
+    if (has('trike_stand')) mesh(new THREE.PlaneGeometry(1.8, .4), new THREE.MeshLambertMaterial({ map: textTex('ဆိုက်ကားဂိတ်', '#2f6f8f', '#fff6ea', 512, 110, 60), side: THREE.DoubleSide }), X, 2.1, Z + .925, { cast: false }); // on the board under the front beam, over everybody's head
     for (const sx of [-1.5, 1.5]) solid(X + sx, Z - .9, .2, .2); for (const sx of [-1.5, 1.5]) solid(X + sx, Z + .9, .2, .2);
     L.STAND_TRIKES = [[14.95, 25.9], [14.95, 27.7]].map(([x, z]) => ({ x, z, ry: Math.PI / 2, y: .02 })); // nose to the market, sidecars off the street
     for (const t of L.STAND_TRIKES) { trishaw(t.x, t.z, t.ry, t.y); out(t); }
@@ -631,8 +631,7 @@ export function buildSet(W) {
     mesh(new THREE.PlaneGeometry(.9, .5), new THREE.MeshLambertMaterial({ map: textTex('သင်္ကြန် ကျောင်းပိတ်ရက်', '#fff6ea', '#c8553d', 256, 140, 30), side: THREE.DoubleSide }), x0 - .05, .8, gz, { cast: false }).rotation.y = -Math.PI / 2;
     const bx0 = 15.6, bx1 = 24.6, cx = (bx0 + bx1) / 2, bw = bx1 - bx0, bz = 31.5, bd = 2.4;  // the classroom block, its front on the yard
     W.occluder(() => { // T27 D3: along its front you were behind it in six turns of eight
-    place(W, 'school_block', cx, .02, bz);
-    mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, 2.2, bz + 2.13, { cast: false }); }); // the name, on the veranda's edge
+    if (place(W, 'school_block', cx, .02, bz)) mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, 2.2, bz + 2.13, { cast: false }); }); // the name, on the veranda's edge
     solid(cx, bz, bw, bd);
     { // the swing (ဒန်း) and a little slide
       const sx = 17.4, sz = 35.2;
