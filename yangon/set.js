@@ -4,9 +4,10 @@
 // Everything here is scenery: it is baked into a few meshes at start (world.bake). People and what they do live in main.js / story.js.
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL, lump } from '../world.js?v=38';
-import { has, hang, parts, place, dice } from '../props.js?v=2'; // the Blender props (docs/PROPS.md)
-import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=1';
+import { PAL, lump } from '../world.js?v=39';
+import { has, hang, parts, place, dice } from '../props.js?v=3'; // the Blender props (docs/PROPS.md)
+import { buildPlots } from './plots.js?v=2'; // T27 D2: the new ground round the old
+import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=2';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 // T27 P0: every place comes from layout.js: the lanes, roads, areas, the island and the landmarks as they stand in the world; the buildings below are drawn on the sheet
@@ -107,14 +108,16 @@ export function buildSet(W) {
   box(sx, 1.4, sz, PAL.soil, cx, -1.4, cz);
   box(sx - .6, .5, sz - .6, PAL.soilDark, cx, -1.9, cz, { cast: false });
   box(sx - .02, .06, sz - .02, PAL.grass, cx, -0.05, cz, { cast: false });
-  for (const r of [...RECTS].reverse()) box(r.x1 - r.x0, r.h, r.z1 - r.z0, PAL[r.c] ?? r.c, (r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2, { cast: false });
-  for (const lz of ROAD.lines) for (let x = B.x0 + .6; x < B.x1; x += 1.4) if (!CROSSINGS.some(c => Math.abs(x - c) < 1.3)) box(.7, .05, .1, PAL.roadLine, x, 0, lz, { cast: false }); // lane lines
+  for (const r of [...RECTS].reverse()) if (!r.bare) box(r.x1 - r.x0, r.h, r.z1 - r.z0, PAL[r.c] ?? r.c, (r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2, { cast: false });
+  const onGrid = (x, d, x0) => x - Math.floor((x - x0) / d) * d; // the first place ≥ x0 of a row that has one at x, d apart: a longer street keeps the marks it had
+  const [sx0] = P('street', -10.4, 0);
+  for (const lz of ROAD.lines) for (let x = onGrid(sx0, 1.4, B.x0 + .3); x < B.x1; x += 1.4) if (!CROSSINGS.some(c => Math.abs(x - c) < 1.3)) box(.7, .05, .1, PAL.roadLine, x, 0, lz, { cast: false }); // lane lines
   for (let z = MARKET_ST.dash; z < B.z1; z += 1.4) box(.1, .05, .7, PAL.roadLine, MARKET_ST.mid, 0, z, { cast: false });
   for (const cx of CROSSINGS) for (let z = ROAD.z0 + .35; z < ROAD.z1 - .2; z += .55) if (Math.abs(z - ROAD.mid) > .35) box(2.0, .05, .3, '#f3f1ea', cx, 0, z, { cast: false }); // zebra (မြင်းကျား)
   { // the median: short white concrete blocks with gaps between, one solid strip per run so you cross at the zebras
     const gap = 1.3, runs = []; let a = B.x0;
     for (const cx of CROSSINGS) { runs.push([a, cx - gap]); a = cx + gap; } runs.push([a, B.x1]);
-    for (const [x0, x1] of runs) { for (let x = x0 + .4; x < x1 - .2; x += .85) box(.6, .26, .3, '#f3f1ea', x, .045, ROAD.mid, { cast: false }); solid((x0 + x1) / 2, ROAD.mid, x1 - x0, .34); }
+    for (const [x0, x1] of runs) { for (let x = x0 < sx0 ? onGrid(sx0 - .2, .85, x0 + .3) : x0 + .4; x < x1 - .2; x += .85) box(.6, .26, .3, '#f3f1ea', x, .045, ROAD.mid, { cast: false }); solid((x0 + x1) / 2, ROAD.mid, x1 - x0, .34); }
   }
   { const [mx, mz] = P('market', .9, 21.1), [yx, yz] = P('monastery', 20.3, 19.4);
   box(21.6, .02, 15.8, '#cfae86', mx, 0, mz, { cast: false });    // ③ market: packed earth
@@ -334,29 +337,31 @@ export function buildSet(W) {
   block('yards');
   // ---------- behind the shops: walled compounds (ခြံဝင်း), a small chinlone lot, a condo going up ----------
   const wallM = '#e9e1d2';
-  const compound = (...a) => W.occluder(() => compound0(...a)); // tall: see-through when you walk behind it
-  function compound0(x0, x1, z0, z1, house) {
+  function compound(x0, x1, z0, z1, house) {
     const gx = (x0 + x1) / 2 + .6, seg = (a, b, z) => { box(b - a, .95, .18, wallM, (a + b) / 2, .02, z); solid((a + b) / 2, z, b - a, .18); };
-    seg(x0, gx - .8, z1); seg(gx + .8, x1, z1); seg(x0, x1, z0);
-    for (const x of [x0, x1]) { box(.18, .95, z1 - z0, wallM, x, .02, (z0 + z1) / 2); solid(x, (z0 + z1) / 2, .18, z1 - z0); }
+    const low = f => W.occluder(f, { low: true }); /* T27 D5: each side of the wall goes see-through by itself, when you are right behind that one */
+    low(() => { seg(x0, gx - .8, z1); seg(gx + .8, x1, z1); }); low(() => seg(x0, x1, z0));
+    for (const x of [x0, x1]) { low(() => box(.18, .95, z1 - z0, wallM, x, .02, (z0 + z1) / 2)); solid(x, (z0 + z1) / 2, .18, z1 - z0); }
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), gx, .5, z1 + .02).rotation.y = .5;      // iron gate, left ajar
+    /* T27 D3: what goes see-through is the house, and the tree by itself: not with the walls round them, or the whole compound ghosts when you walk along one */
     const hx = house.x ?? (x0 + x1) / 2 - .4, hz = (z0 + z1) / 2 - .3, hw = house.w ?? (x1 - x0 - 2.2), hd = z1 - z0 - 2.4;
+    W.occluder(() => {
     box(hw, 1.3, hd, house.c, hx, .02, hz); mesh(new THREE.BoxGeometry(hw + .2, 1.2, hd + .2), plankM, hx, 1.94, hz); gable(hx, 2.95, hz, hw + .6, hd * .62, .45);
     box(.7, 1.0, .06, '#6b4a32', hx - hw / 4, .02, hz + hd / 2 + .01); for (const wx of [.3, hw / 2 - .5]) { box(.5, .45, .06, '#3b2a24', hx + wx, .55, hz + hd / 2 + .01); box(.5, .45, .06, '#3b2a24', hx + wx, 1.8, hz + hd / 2 + .11); }
-    backs(W, frame(W, hx, hz), hw, hd, 2.5, { y0: .02, wash: .35 });
+    backs(W, frame(W, hx, hz), hw, hd, 2.5, { y0: .02, wash: .35 }); });
     solid(hx, hz, hw, hd);
-    if (house.tree) { const tx = x1 - .9, tz = z1 - 1; cyl(.12, .16, 1.3, PAL.trunk, tx, .02, tz, 6); for (const [ox, oy, oz, r] of [[0, 1.8, 0, .8], [.4, 1.5, .3, .55], [-.4, 1.6, -.2, .6]]) mesh(new THREE.IcosahedronGeometry(r, 0), PAL.leaf, tx + ox, oy, tz + oz); solid(tx, tz, .4, .4); } // a mango tree
+    if (house.tree) W.occluder(() => { const tx = x1 - .9, tz = z1 - 1; cyl(.12, .16, 1.3, PAL.trunk, tx, .02, tz, 6); for (const [ox, oy, oz, r] of [[0, 1.8, 0, .8], [.4, 1.5, .3, .55], [-.4, 1.6, -.2, .6]]) mesh(new THREE.IcosahedronGeometry(r, 0), PAL.leaf, tx + ox, oy, tz + oz); solid(tx, tz, .4, .4); }); // a mango tree
     return out(new THREE.Vector3(gx, 0, z1 + .6));
   }
   compound(11 + EX, 17.2, -9.6, -2.6, { c: PAL.pink, tree: true }); // T12: its lane wall .8 m further east (the east lane is 2.4 m); the east wall stays (the chinlone lot)
-  { // T5: ④'s side (SCENARIO v6 1-7) — the pink compound across the east lane is where the ④ kids are: a tall fence of zinc sheets on
+  W.occluder(() => { // T5: ④'s side (SCENARIO v6 1-7) — the pink compound across the east lane is where the ④ kids are: a tall fence of zinc sheets on
     // bamboo along its lane side, so from the lot you can't see in. The silver bowl goes over it in 1-7 and lands in the yard (L.LAND4)
     const X = 11.14 + EX, z0 = -9.4, z1 = -2.75, n = 9, w = (z1 - z0) / n;
     for (let i = 0; i < n; i++) { const sh = mesh(new THREE.BoxGeometry(.04, 1.05, w + .04), zinc, X, 1.38, z0 + w * (i + .5)); sh.rotation.x = (i % 2 ? .03 : -.03); }
     for (let i = 0; i <= n; i += 3) cyl(.05, .05, 2.0, PAL.bamboo, X - .06, .02, z0 + w * i, 5);
     box(.06, .06, z1 - z0, PAL.bamboo, X - .06, 1.92, (z0 + z1) / 2);
     /* T23a: the painted ④ on the fence is gone (a quarter marker; quarter ④ is a future quarter) */
-  }
+  });
   compound(22.8, 27.4, -9.6, -2.6, { c: PAL.teal, w: 2.6 });
   box(5, .02, 5.2, '#c99a6b', 20, 0, -5.6, { cast: false });   // the chinlone lot (L.FIELD): a patch of beaten earth between two compound walls
   W.occluder(() => { // the condo going up (2015–19): concrete frame, bamboo scaffolding, green netting, a tower crane
@@ -525,6 +530,13 @@ export function buildSet(W) {
     for (let i = 0; i < 5; i++) { const f = mesh(new THREE.SphereGeometry(.06, 6, 4), '#e8954a', TX - .8 + i * .4, .61, TZ - .3 + (i % 2) * .5, { cast: false }); f.scale.set(1.8, .5, .8); }
     solid(TX, TZ, 2.4, 1.4);
   }
+  function pickup(tx, tz) { // the market's pickup, its cab to the east → { parent } for what lies on the bed
+    const g = new THREE.Group(); g.position.set(tx, .02, tz); scene.add(g); const o = { parent: g };
+    box(2.4, .5, 1.1, '#4f8f5a', 0, .18, 0, o); box(.9, .62, 1.06, '#4f8f5a', .8, .66, 0, o); box(.06, .36, .98, PAL.window, 1.26, .78, 0, o);      // cab + body
+    for (const z of [-.54, .54]) box(1.45, .24, .05, '#4f8f5a', -.42, .68, z, o); box(.05, .24, 1.1, '#4f8f5a', -1.17, .68, 0, o);                    // the bed's sides
+    for (const [x, z] of [[.75, .5], [.75, -.5], [-.75, .5], [-.75, -.5]]) { const w = mesh(new THREE.CylinderGeometry(.22, .22, .14, 10), '#2b2730', x, .22, z, o); w.rotation.x = Math.PI / 2; }
+    solid(tx, tz, 2.5, 1.2); return o;
+  }
   // coconut palms (အုန်းပင်): curved trunk, a crown of fronds
   function palm(x, z, h = 3.4, lean = .5) {
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 0, z), new THREE.Vector3(x + lean * .2, h * .6, z + lean * .3), new THREE.Vector3(x + lean * .7, h, z + lean));
@@ -621,12 +633,8 @@ export function buildSet(W) {
   }
   {
     // the loading yard (ကုန်ချတဲ့နေရာ): the morning pickup in from the market street, baskets of greens on its bed, crates and banana leaf piles
-    const tx = -6.4, tz = 31.4, g = new THREE.Group(); g.position.set(tx, .02, tz); scene.add(g); const o = { parent: g };
-    box(2.4, .5, 1.1, '#4f8f5a', 0, .18, 0, o); box(.9, .62, 1.06, '#4f8f5a', .8, .66, 0, o); box(.06, .36, .98, PAL.window, 1.26, .78, 0, o);      // cab + body
-    for (const z of [-.54, .54]) box(1.45, .24, .05, '#4f8f5a', -.42, .68, z, o); box(.05, .24, 1.1, '#4f8f5a', -1.17, .68, 0, o);                    // the bed's sides
-    for (const [x, z] of [[.75, .5], [.75, -.5], [-.75, .5], [-.75, -.5]]) { const w = mesh(new THREE.CylinderGeometry(.22, .22, .14, 10), '#2b2730', x, .22, z, o); w.rotation.x = Math.PI / 2; }
+    const tx = -6.4, tz = 31.4, o = pickup(tx, tz);
     for (let i = 0; i < 4; i++) { const bx = -.95 + (i % 2) * .5, bz = i < 2 ? -.22 : .22; W.swap(() => { cyl(.2, .16, .26, '#b8925a', bx, .7, bz, 9, o); for (let k = 0; k < 3; k++) mesh(new THREE.IcosahedronGeometry(.08, 0), pick([PAL.leaf, PAL.leafLight, '#e0574f']), bx - .06 + k * .06, .98, bz, o); }, () => place(W, 'basket', bx, .68, bz, o) && place(W, HEAP.veg[i % 2], bx, .85, bz, o)); }
-    solid(tx, tz, 2.5, 1.2);
     for (const [cx2, cz2] of [[-8.6, 33.6], [-8.0, 33.6], [-8.3, 33.6]]) for (let k = 0; k < 2; k++) box(.5, .3, .4, pick(['#e0574f', '#3f6fa8', '#f2c14e']), cx2, .02 + k * .3, cz2 + (cx2 === -8.3 ? .45 : 0)); // plastic crates
     solid(-8.3, 33.8, 1.2, .9);
     for (let i = 0; i < 6; i++) { const lf = mesh(new THREE.PlaneGeometry(1.0, .45), M('#6fa04a', { side: THREE.DoubleSide }), -4.2 + (i % 3) * .2, .05 + i * .03, 34.2 + (i >> 1) * .1); lf.rotation.set(-Math.PI / 2, 0, rnd() - .5); } // banana leaves for wrapping
@@ -648,11 +656,12 @@ export function buildSet(W) {
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), x0 - .5, .55, gz - .6).rotation.y = Math.PI / 2 + 1.1;  // the iron gate, left open a crack
     mesh(new THREE.PlaneGeometry(.9, .5), new THREE.MeshLambertMaterial({ map: textTex('သင်္ကြန် ကျောင်းပိတ်ရက်', '#fff6ea', '#c8553d', 256, 140, 30), side: THREE.DoubleSide }), x0 - .05, .8, gz, { cast: false }).rotation.y = -Math.PI / 2;
     const bx0 = 15.6, bx1 = 24.6, cx = (bx0 + bx1) / 2, bw = bx1 - bx0, bz = 31.5, bd = 2.4, H = 1.6, fz = bz + bd / 2;  // the classroom block, its front on the yard
+    W.occluder(() => { // T27 D3: along its front you were behind it in six turns of eight
     box(bw, H, bd, '#fbf4e6', cx, .02, bz); box(bw + .02, .7, bd + .02, '#4f8f5a', cx, .02, bz);
     for (let i = 0; i < 7; i++) { const x = bx0 + .8 + i * 1.2; if (i === 3) continue; box(.62, .55, .06, '#3b5a4a', x, .8, fz + .01); box(.66, .06, .1, '#d9cdb8', x, .76, fz + .04); } // windows with green shutters
     box(.8, 1.15, .07, '#6b4a32', cx, .02, fz + .01);                                                                 // the door
     box(bw + .5, .06, .9, '#c8553d', cx, H + .02, fz + .3); gable(cx, H + .05, bz, bw + .5, bd * .62, .3, M('#c8553d', { flatShading: true }));
-    mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, H - .26, fz + .03, { cast: false });
+    mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, H - .26, fz + .03, { cast: false }); });
     solid(cx, bz, bw, bd);
     { // the swing (ဒန်း) and a little slide
       const sx = 17.4, sz = 35.2;
@@ -718,16 +727,22 @@ export function buildSet(W) {
   block('stop');
   // ---------- bus stop (ဘတ်စ်ကားမှတ်တိုင်) on the main street ----------
   {
-    const [X, Z] = DRAWN.STOP;
+    const [X, Z] = DRAWN.STOP; W.occluder(() => { // T27 D3: the panel and the roof go see-through
     box(2.6, 1.7, .08, '#3f6fa8', X, .14, Z - .3); box(2.4, .9, .1, '#9fc4e8', X, .7, Z - .29);
     for (const px of [-1.25, 1.25]) cyl(.05, .05, 2.1, '#d9dde3', X + px, .14, Z + .25, 6);
     const rf = box(2.9, .1, 1.0, '#3f6fa8', X, 2.2, Z); rf.rotation.x = -.08;
     box(2, .1, .35, '#d9dde3', X, .5, Z - .1); box(2, .4, .06, '#d9dde3', X, .14, Z - .1);
-    mesh(new THREE.PlaneGeometry(2.3, .4), new THREE.MeshLambertMaterial({ map: textTex('ဘတ်စ်ကားမှတ်တိုင်', '#3f6fa8', '#fff6ea', 512, 90, 52) }), X, 2.04, Z + .51, { cast: false });
+    mesh(new THREE.PlaneGeometry(2.3, .4), new THREE.MeshLambertMaterial({ map: textTex('ဘတ်စ်ကားမှတ်တိုင်', '#3f6fa8', '#fff6ea', 512, 90, 52) }), X, 2.04, Z + .51, { cast: false }); });
     cyl(.04, .04, 2.4, F('#d9dde3'), X + 1.9, .14, Z + .2, 6); // the route sign on its post
     mesh(new THREE.PlaneGeometry(.6, .6), W.furniture(new THREE.MeshLambertMaterial({ map: textTex('၃၆ · ၄၃', '#c8553d', '#fff6ea', 256, 256, 70), side: THREE.DoubleSide })), X + 1.9, 2.25, Z + .2, { cast: false });
     solid(X, Z - .2, 2.7, .5);
   }
+  block('road');
+  // ---------- T27 R: the main street's new ends: its pavement trees, poles, wires and lamps carry on as they were (no paper flags: those are the old street's) ----------
+  for (const [x, z, s, turn] of TREES.road) padauk(x, z, s, false, turn);
+  WIRES.road.forEach((run, e) => { let [a, b] = e ? [north.at(-1), south.at(-1)] : [north[0], south[0]], i = e ? north.length : -1;
+    for (const [n, s] of run) { const c = poleAt(n), d = poleAt(s, 3.3); sag(a, c, .6); sag(off(a, 0, -.12), off(c, 0, -.12), .85); sag(b, d, .5); if (i % 2) lamp(d, 0, -1); else lamp(c, 0, 1); a = c; b = d; i += e ? 1 : -1; } });
+  buildPlots(W, { block, trishaw, pickup, bunting, frond: (x, y, z, dry, ry, s) => { const f = mesh(FROND, dry ? dryM : frondM, x, y, z); f.scale.setScalar(s); f.rotation.y = ry; } });
   block(null); W.seed(PEOPLE_SEED); L.blocks = blocks.map(b => ({ name: b.name, in: b.in, solids: b.solids })); // (which solids are whose: docs/map/move.cjs)
   return L;
 }

@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { Pathfinding } from 'three-pathfinding';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeCast } from './cast.js?v=29';
+import { makeCast } from './cast.js?v=30';
 import { createOrbit } from './camera.js?v=8';
-import { createSky } from './sky.js?v=4';
+import { createSky } from './sky.js?v=5';
 import { PAL } from './palette.js?v=1';
 
 const $ = id => document.getElementById(id);

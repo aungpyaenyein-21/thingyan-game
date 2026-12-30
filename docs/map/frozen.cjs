@@ -3,20 +3,20 @@
 // have done exactly the same things — two builds can be compared pixel by pixel, and person by person.
 //   const { open } = require('./frozen.cjs')(browser)  ·  const p = await open(port, 'new&day=1&step=1-4')  ·  await p.evaluate(n => __f.step(n), 30)
 const INIT = () => {
-  let t = 1000, id = 1, seed = 12345, virtual = false, raf = [], timers = []; const real = { st: window.setTimeout.bind(window), si: window.setInterval.bind(window), ct: window.clearTimeout.bind(window) };
-  let own = 777; Error.stackTraceLimit = 10; Math.random = () => { const E = Error, l = E.stackTraceLimit; E.stackTraceLimit = 2; const three = /three/.test(new E().stack.split('\n')[2]); E.stackTraceLimit = l; /* three.js draws four numbers for the uuid of every mesh it makes: from a sequence of its own, so that one mesh more does not turn everybody's head */
-    return three ? (own = (own * 16807) % 2147483647) / 2147483647 : (seed = (seed * 16807) % 2147483647) / 2147483647; }; performance.now = () => t; Date.now = () => 1.8e12 + t;
+  let t = 1000, id = 1, virtual = false, raf = [], timers = []; const real = { st: window.setTimeout.bind(window), si: window.setInterval.bind(window), ct: window.clearTimeout.bind(window) };
+  const own = {}; Error.stackTraceLimit = 10; Math.random = () => { const E = Error, l = E.stackTraceLimit; E.stackTraceLimit = 2; const f = /([\w.-]+)\.js/.exec(new E().stack.split('\n')[2])?.[1] ?? ''; E.stackTraceLimit = l; /* each file has a sequence of its own: three.js draws four numbers for the uuid of every mesh it makes, the passers-by (life.js) as many as there are of them: neither turns the gang's heads (crew.js) */
+    const k = f in own ? own[f] : 777 + [...f].reduce((n, c) => n * 31 + c.charCodeAt(0) & 0xfffff, 7); return (own[f] = (k * 16807) % 2147483647) / 2147483647; }; performance.now = () => t; Date.now = () => 1.8e12 + t;
   window.requestAnimationFrame = f => { raf.push([++id, f]); return id; }; window.cancelAnimationFrame = i => { raf = raf.filter(r => r[0] !== i); };
   window.setTimeout = (f, ms = 0, ...a) => { if (!virtual) return real.st(f, ms, ...a); timers.push({ id: ++id, at: t + ms, f: () => f(...a) }); return id; }; // (real while the page loads)
   window.setInterval = (f, ms = 0, ...a) => { if (!virtual) return real.si(f, ms, ...a); timers.push({ id: ++id, at: t + ms, every: Math.max(1, ms), f: () => f(...a) }); return id; };
   window.clearTimeout = window.clearInterval = i => { if (timers.some(x => x.id === i)) timers = timers.filter(x => x.id !== i); else real.ct(i); };
   const ch = new MessageChannel(), wake = []; ch.port1.onmessage = () => wake.shift()?.(); const breathe = () => new Promise(r => { wake.push(r); ch.port2.postMessage(0); });
   window.__f = {
-    begin() { virtual = true; seed = 12345; }, get t() { return t; }, seed: () => seed,
+    begin() { virtual = true; for (const k in own) delete own[k]; }, get t() { return t; },
     async step(n = 1, each) { for (let i = 0; i < n; i++) { t += 1000 / 60;
       for (const x of timers.filter(x => x.at <= t).sort((a, b) => a.at - b.at || a.id - b.id)) { if (!timers.includes(x)) continue; if (x.every) x.at += x.every; else timers = timers.filter(y => y !== x); x.f(); }
       const q = raf; raf = []; for (const [, f] of q) f(t); await breathe(); if (await each?.(i)) break; } },
-    blind(on = true) { const R = zone.W.renderer, S = zone.W.scene; if (on) R.render = s => { if (s === S) { S.updateMatrixWorld(); zone.W.cam.updateMatrixWorld(); } }; else delete R.render; }, // play on without drawing
+    blind(on = true) { const R = zone.W.renderer, S = zone.W.scene; R.__own ??= R.render; if (on) R.render = s => { if (s === S) { S.updateMatrixWorld(); zone.W.cam.updateMatrixWorld(); } }; else R.render = R.__own; }, // play on without drawing
   };
 };
 module.exports = b => ({

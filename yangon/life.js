@@ -5,11 +5,12 @@
 // T12 (issue #41 §1): quiet zones (main.js: the home lane, the east lane, where the gang gathers) — none of these extras
 // spawn, park, idle or pass there; ① has them only on the side lane ↔ the main street. clearFor(secs): a story scene is on —
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
-import { PAL, lump } from '../world.js?v=38';
-import { has, hang, place } from '../props.js?v=2'; // the Blender props (docs/PROPS.md)
-import { glbTrishaw } from './set.js?v=43';
-import { makeChibi, ChibiAnimator } from '../chibi.js?v=45';
-import { ROAD, LIFE } from './layout.js?v=1'; // T27 P0: every place in the ward
+import { PAL, lump } from '../world.js?v=39';
+import { has, hang, place } from '../props.js?v=3'; // the Blender props (docs/PROPS.md)
+import { glbTrishaw } from './set.js?v=44';
+import { makeChibi, ChibiAnimator } from '../chibi.js?v=46';
+import { ROAD, LIFE } from './layout.js?v=2'; // T27 P0: every place in the ward
+import { startFolk } from './folk.js?v=2'; // T27 D5: the new ground's people
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
@@ -42,7 +43,17 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     Object.assign(c, w); walkers.add(c); }); }
   const halt = c => { if (c.off || !walkers.delete(c)) return; c.arrive = null; c.anim.setLoop('idle'); }; // drop a walk that timed out: a left-over .arrive keeps the player's own input off
   const back = list => [...list].reverse();
+  // T27 R: the main street is 110 m long now. Whoever comes from outside or goes home walks (rides, drives) as far as in the small ward, not the whole street: they start at the first place from there on that the camera does not see, and are gone at the first such place
+  const fr = new THREE.Frustum(), fm = new THREE.Matrix4(), orb = new THREE.Sphere(), [ENDW, ENDE] = LIFE.ENDS;
+  const seen = (x, z, r = 1.3) => { fr.setFromProjectionMatrix(fm.multiplyMatrices(W.cam.projectionMatrix, W.cam.matrixWorldInverse)); orb.center.set(x, .9, z); orb.radius = r; return fr.intersectsSphere(orb); };
+  const gate = (s, z, out, r) => { const end = (s > 0 ? BOUNDS.x1 : BOUNDS.x0) + s * out; let x = (s > 0 ? ENDE : ENDW) + s * out; while ((end - x) * s > 0 && seen(x, z, r)) x += s * 3; return (end - x) * s > 0 ? x : end; }; // onto the street from the west (−1) / east (1)
+  const gone = (p, s, out, r) => { const past = (p.x - (s > 0 ? ENDE : ENDW)) * s - out; return past > 0 && (!seen(p.x, p.z, r) || (p.x - (s > 0 ? BOUNDS.x1 : BOUNDS.x0)) * s > out); };
+  const len = l => { let n = 0; for (let i = 1; i < l.length; i++) n += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return n; };
+  const asWas = (l, far = 0) => len(l) - far - (l[0][0] < ENDW ? ENDW - .6 - l[0][0] : l[0][0] - ENDE - .6); // a way in from the ward's edge: how long it was in the small ward
+  const comeIn = (l, m) => { let i = l.length - 1, k = 0; for (; i > 0; i--) { const [bx, bz] = l[i], [ax, az] = l[i - 1], d = Math.hypot(ax - bx, az - bz); for (let q = Math.max(0, m - k); q < d; q += 1.5) { const x = bx + (ax - bx) * q / d, z = bz + (az - bz) * q / d; if (!seen(x, z)) return [[x, z], ...l.slice(i)]; } k += d; } return l; }; // the way l from m metres before its end, or farther back out of the picture
+  async function leave(c, l, m) { const a = c.g.position.clone(); let n = 0; c.out = p => { n += Math.hypot(p.x - a.x, p.z - a.z); a.copy(p); return n > m && !seen(p.x, p.z); }; await walk(c, l); c.out = null; show(c, false); }
   function stepWalker(c, dt) {
+    if (c.out && !c.off && c.out(c.g.position)) c.pi = c.path.length - 1, c.path[c.pi].copy(c.g.position); /* out of the picture on the way home: that's the end of it */
     const p = c.g.position, t = c.path[c.pi], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
     if (d < .12 || (c.extra && !c.off && inQuiet(t.x, t.z))) { if (++c.pi >= c.path.length) { walkers.delete(c); c.anim.setLoop('idle'); const r = c.arrive; c.arrive = null; r(); } return; } // (a point in a quiet zone is skipped)
     const pp = W.player.g.position, blocked = c !== W.player && !c.off && Math.hypot(pp.x - (p.x + dx / d * .45), pp.z - (p.z + dz / d * .45)) < .5; // give way to you (not yourself: a scripted walk of the hero's never moved)
@@ -55,6 +66,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   // vehicles: a group that faces +x locally, moved along a path at its own speed (bike, trishaw, cart)
   function drive(v, list) { return new Promise(r => { v.path = pts(list); v.pi = 0; v.arrive = r; drivers.add(v); }); }
   function stepDriver(v, dt) {
+    if (v.out?.(v.g.position)) v.pi = v.path.length - 1, v.path[v.pi].copy(v.g.position);
     const p = v.g.position, t = v.path[v.pi], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
     if (d < .15 || inQuiet(t.x, t.z)) { if (++v.pi >= v.path.length) { drivers.delete(v); v.moving = false; const r = v.arrive; v.arrive = null; r(); } return; }
     if (clear && W.time() < clear.until) { const c = clear.at, dn = Math.hypot(p.x - c.x, p.z - c.z); if (dn > 5 && dn < 16 && Math.hypot(p.x + dx / d * .3 - c.x, p.z + dz / d * .3 - c.z) < dn) { v.moving = false; return; } } // T23b: a story scene on — nothing rides in on it: one coming in waits 5–16 m out (one within 5 m goes on its way; the talk camera frames round it)
@@ -174,7 +186,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     mesh(new THREE.PlaneGeometry(1.1, .26), new THREE.MeshLambertMaterial({ map: textTex('၃၆ ဆူးလေ', '#2b2730', '#ffb347', 256, 64, 40) }), BUS.len / 2 + .03, 1.62, 0, { ...o, cast: false }).rotation.y = Math.PI / 2;
     for (const wx of [-1.5, 1.4]) for (const wz of [-.72, .72]) { const w = mesh(new THREE.CylinderGeometry(.3, .3, .2, 12), '#2b2730', wx, .3, wz, o); w.rotation.x = Math.PI / 2; }
     loadGlb('bus').then(m => { if (!m) return; for (const c of bus.children) if (c.isMesh && !(c.geometry instanceof THREE.PlaneGeometry)) c.visible = false; bus.add(m); }); // art/bus.glb; the signs stay
-    bus.rotation.y = Math.PI; bus.position.set(BOUNDS.x1 + 6, .045, BUS.lane); // front (+x) faces west
+    bus.rotation.y = Math.PI; bus.position.set(ENDE + 6, .045, BUS.lane); // front (+x) faces west
   }
   const conductor = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('ဆူးလေ~ ဆူးလေ~'), depthWrite: false }))); conductor.scale.set(2.8, .88, 1); conductor.position.set(1.7, 2.7, .9); conductor.visible = false; bus.add(conductor);
   // waiting on the bench: walk up, sit down; when the bus stops, stand up and get on
@@ -182,7 +194,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   async function waiter(c, seatX) {
     for (;;) {
       show(c, false); await wait(3 + rnd() * 14);
-      const from = rnd() < .5 ? [[BOUNDS.x0 - .6, PZ], [LIFE.STOP.in[0], PZ]] : [[BOUNDS.x1 + .6, PZ], [LIFE.STOP.in[1], PZ]]; // in along the north pavement from either end of the street
+      const all = rnd() < .5 ? [[BOUNDS.x0 - .6, PZ], [LIFE.STOP.in[0], PZ]] : [[BOUNDS.x1 + .6, PZ], [LIFE.STOP.in[1], PZ]], from = comeIn(all, asWas(all)); // in along the north pavement from either end of the street
       c.g.position.copy(V(...from[0])); show(c, true);
       await walk(c, [...from.slice(1), [seatX, LIFE.STOP.seat[1]]]);
       c.g.rotation.y = 0; c.anim.setLoop('sit'); c.anim.play('sitdown'); lift(c, BENCH_Y);
@@ -193,7 +205,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   }
   [[LIFE.STOP.seat[0], { age: 'elder' }]].forEach(([x, o]) => waiter(npc(o), x));
   const alighter = npc({ age: 'adult', hair: 'long', topStyle: 'shirt', bottom: 'htamein' }); alighter.ch.hang = shopBag(alighter); show(alighter, false);
-  async function getOff() { const c = alighter; c.g.position.copy(DOOR()); show(c, true); await walk(c, [[LIFE.STOP.off, PZ], [BOUNDS.x0 - .6, PZ]]); show(c, false); } // off along the pavement, out of the ward
+  async function getOff() { const c = alighter; c.g.position.copy(DOOR()); show(c, true); await leave(c, [[LIFE.STOP.off, PZ], [BOUNDS.x0 - .6, PZ]], LIFE.STOP.off - ENDW); } // off along the pavement, out of the ward
   function stepBus(dt) {
     if (BUS.away > 0) { BUS.away -= dt; return; }
     if (BUS.wait > 0 || BUS.boarding > 0) { BUS.wait -= dt; conductor.visible = BUS.wait > .8; if (BUS.wait < -8) BUS.boarding = 0; return; }
@@ -202,7 +214,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     if (!clearAhead(bus, -1, BUS.lane, BUS.len / 2 + .6)) return;
     bus.position.x -= BUS.speed * slow * dt;
     if (!BUS.stopped && toStop < .03) { BUS.stopped = true; BUS.wait = 5; if (rnd() < .6 && !alighter.g.visible) getOff(); }
-    if (bus.position.x + BUS.len / 2 < BOUNDS.x0 - 4) { bus.position.x = BOUNDS.x1 + BUS.len; BUS.stopped = false; BUS.away = 6 + rnd() * 10; }
+    if (gone(bus.position, -1, 4 + BUS.len / 2, 3)) { bus.position.x = gate(1, BUS.lane, BUS.len, 3); BUS.stopped = false; BUS.away = 6 + rnd() * 10; }
   }
 
   // ---------- cars: now and then one goes by (westbound in the north lanes, eastbound in the south ones; mostly the inner lane) ----------
@@ -228,7 +240,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   function stepCars(dt) {
     if ((carT -= dt) < 0) {
       carT = 12 + rnd() * 14; const v = pick(CARS.filter(c => !c.on)); // a car now and then, not traffic
-      if (v) { v.since = W.time(); v.on = true; v.dir = rnd() < .5 ? 1 : -1; v.lane = v.dir > 0 ? ROAD.east[rnd() < .7 ? 0 : 1] : ROAD.west[rnd() < .7 ? 1 : 0]; v.g.rotation.y = v.dir > 0 ? 0 : Math.PI; v.g.position.set(v.dir > 0 ? BOUNDS.x0 - 3 : BOUNDS.x1 + 3, .045, v.lane); v.g.visible = true; v.speed = v.max; }
+      if (v) { v.since = W.time(); v.on = true; v.dir = rnd() < .5 ? 1 : -1; v.lane = v.dir > 0 ? ROAD.east[rnd() < .7 ? 0 : 1] : ROAD.west[rnd() < .7 ? 1 : 0]; v.g.rotation.y = v.dir > 0 ? 0 : Math.PI; v.g.position.set(gate(-v.dir, v.lane, 3, 1.8), .045, v.lane); v.g.visible = true; v.speed = v.max; }
     }
     for (const v of CARS) {
       if (!v.on) continue;
@@ -236,7 +248,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       v.speed = free ? Math.min(v.max, v.speed + dt * 2.5) : Math.max(0, v.speed - dt * 9);
       if (!free && v.speed < .3 && (v.honkT -= dt) < 0) { v.honkT = 4; const pp = W.player.g.position; if (Math.abs(pp.z - v.lane) < .8) { say(v.who, 'ပီ ပီ!', 1.2, 1.9); W.onFx?.('horn', v.g.position); } }
       v.g.position.x += v.dir * v.speed * dt;
-      if (v.g.position.x > BOUNDS.x1 + 4 || v.g.position.x < BOUNDS.x0 - 4) { v.on = false; v.g.visible = false; }
+      if (gone(v.g.position, v.dir, 4, 1.8)) { v.on = false; v.g.visible = false; }
     }
   }
   // you can't walk through a bus or a car
@@ -262,15 +274,15 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     const v = { g, speed: 2.4, rider: c, wheels: wheelsOf(g), bell: 'ကလင် ကလင်!', roll(s) { for (const w of this.wheels) w.rotation.z -= s / .28; } };
     g.visible = false; return v;
   }
-  const ROUTES = [
-    [[BOUNDS.x0 - 2, LIFE.KERBS.south], [BOUNDS.x1 + 2, LIFE.KERBS.south]], [[BOUNDS.x1 + 2, LIFE.KERBS.north], [BOUNDS.x0 - 2, LIFE.KERBS.north]], // along each kerb
+  const ROUTES = [ // (the way, which end it leaves by)
+    () => [[[gate(-1, LIFE.KERBS.south, 2), LIFE.KERBS.south], [BOUNDS.x1 + 2, LIFE.KERBS.south]], 1], () => [[[gate(1, LIFE.KERBS.north, 2), LIFE.KERBS.north], [BOUNDS.x0 - 2, LIFE.KERBS.north]], -1], // along each kerb
     // (T12: the loop up the side lane, along the back lane and out by the east lane is gone — the home lane is a quiet zone)
-    [[LIFE.BIKES[0][0], BOUNDS.z1 + 1], ...LIFE.BIKES, [BOUNDS.x1 + 2, LIFE.KERBS.south]],                                            // down the market street (the ice cart keeps to the other side)
+    () => [[[LIFE.BIKES[0][0], BOUNDS.z1 + 1], ...LIFE.BIKES, [BOUNDS.x1 + 2, LIFE.KERBS.south]], 1],                                            // down the market street (the ice cart keeps to the other side)
   ];
   async function cyclist(v, first) {
     for (let k = first; ; k++) {
       v.g.visible = false; await wait(2 + rnd() * 10);
-      const r = ROUTES[(k + (rnd() * 2 | 0)) % ROUTES.length]; v.g.position.set(r[0][0], .03, r[0][1]); v.g.rotation.y = Math.atan2(r[1][0] - r[0][0], r[1][1] - r[0][1]) - Math.PI / 2;
+      const [r, s] = ROUTES[(k + (rnd() * 2 | 0)) % ROUTES.length](); v.out = p => gone(p, s, 2); v.g.position.set(r[0][0], .03, r[0][1]); v.g.rotation.y = Math.atan2(r[1][0] - r[0][0], r[1][1] - r[0][1]) - Math.PI / 2;
       v.g.visible = true; await drive(v, r.slice(1));
     }
   }
@@ -295,7 +307,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       await wait(6 + rnd() * 8); await until(() => !isNight() && !clear); // parked for the night (or while a scene plays)
       const fetch = !fare.g.visible && (morning() || rnd() < .4);
       if (fetch) { // she walks out of the flats, climbs into the sidecar
-        fare.g.position.set(BOUNDS.x0 - .6, 0, PZ); show(fare, true); await walk(fare, LIFE.FARE_IN); // in from the street, up the side lane
+        const all = [[BOUNDS.x0 - .6, PZ], ...LIFE.FARE_IN], w = comeIn(all, asWas(all)); fare.g.position.set(w[0][0], 0, w[0][1]); show(fare, true); await walk(fare, w.slice(1)); // in from the street, up the side lane
         trike.g.add(fare.g); fare.g.position.set(-.08, .58 - .24, .5); fare.g.rotation.y = Math.PI / 2; /* faces forward, back to the backrest, feet to the footboard */ fare.anim.setLoop('sit'); fare.anim.play('sitdown');
       }
       await drive(trike, TRIKE_OUT);
@@ -340,7 +352,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   }
   // people come into the ward along the main street from either end (off the map), and leave the same way
   const WEST = [[BOUNDS.x0 - .6, LIFE.EDGE_Z], ...LIFE.SIDEWALK], EAST = [[BOUNDS.x1 + .6, LIFE.EDGE_Z], ...LIFE.FROM_EAST]; // on the pavement's edge, clear of the bikes (z 11.7)
-  const way = () => pick([WEST, EAST]), { MARKET_IN, LANE_X, LANE_Z, LANE_END, STREET_X } = LIFE;
+  const way = () => pick([WEST, EAST]), { MARKET_IN, MARKET_OUT, LANE_X, LANE_Z, LANE_END, STREET_X } = LIFE;
   async function shopper(c, laneI = rnd() < .5 ? 0 : 1) {
     const lz = LANE_Z[laneI];
     if (laneI) await walk(c, [[STREET_X, lz]]);
@@ -349,13 +361,13 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       c.anim.setLoop('squat'); await wait(2 + rnd() * 3); c.anim.setLoop('idle'); if (rnd() < .4) c.anim.play('laugh');
       await wait(.6);
     }
-    await walk(c, [[LANE_END, lz], [STREET_X, lz], MARKET_IN[0], ...back(way())]); show(c, false);
+    const out = way(); await walk(c, [[LANE_END, lz], [STREET_X, lz]]); await leave(c, [...MARKET_OUT, ...back(out)], asWas([...out, ...back(MARKET_OUT)], LIFE.FARTHER));
   }
   async function marketGoer(c, delay) {
     for (;;) {
       show(c, false); await wait(delay + rnd() * 12); await until(() => morning() || (!isNight() && rnd() < .002));
-      const w = way(); c.g.position.set(w[0][0], 0, w[0][1]); show(c, true);
-      await walk(c, [...w.slice(1), ...MARKET_IN]); await shopper(c); delay = 6;
+      const all = [...way(), ...MARKET_IN], w = comeIn(all, asWas(all, LIFE.FARTHER)); c.g.position.set(w[0][0], 0, w[0][1]); show(c, true);
+      await walk(c, w.slice(1)); await shopper(c); delay = 6;
     }
   }
   [{ hair: 'bun', topStyle: 'yinphone', bottom: 'htamein' }, { age: 'elder', hair: 'bun', bottom: 'htamein' }, { hair: 'long', topStyle: 'tee', bottom: 'skirt' }]
@@ -364,11 +376,11 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const { TO_KYAUNG, KADAW } = LIFE;
   async function pilgrim(c, i) {
     show(c, false); await wait(4 + i * 3); await until(morning);
-    const w = way(); c.g.position.set(w[0][0] + (w === WEST ? -i : i) * .8, 0, w[0][1]); show(c, true);
-    await walk(c, [...w.slice(1), ...TO_KYAUNG, [KADAW[0] + i * .7, KADAW[1]]], 'carry');
+    const all = [...way(), ...TO_KYAUNG, [KADAW[0] + i * .7, KADAW[1]]], w = comeIn(all, asWas(all, LIFE.FARTHER) + i * .8); c.g.position.set(w[0][0], 0, w[0][1]); show(c, true);
+    await walk(c, w.slice(1), 'carry');
     c.g.rotation.y = Math.PI; for (let k = 0; k < 3; k++) { c.anim.play('kadaw'); await wait(2.7); }
     c.tray.visible = false; c.dry = false; c.anim.chat = 'listen'; await wait(8 + rnd() * 6); c.anim.chat = null;
-    await walk(c, [...back(TO_KYAUNG), ...back(way())]); show(c, false);
+    const out = [...way(), ...TO_KYAUNG]; await leave(c, back(out), asWas(out, LIFE.FARTHER));
   }
   [{ age: 'elder', hair: 'bun', topStyle: 'yinphone', bottom: 'htamein', flower: true }, { age: 'elder', topStyle: 'taikpon', bottom: 'longyi', hat: 'none' }]
     .forEach((o, i) => { const c = npc(o); c.tray = tray(c); c.dry = true; people.push(c); pilgrim(c, i); }); // nobody splashes someone carrying food for the monks
@@ -383,8 +395,8 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   async function lollyRun() {
     for (let up = true; ; up = !up) {
       const { x, z0: a, z1: b } = LIFE.LOLLY, z0 = up ? a : b, z1 = up ? b : a; // up the market street past the market to the tea shop and back
-      for (let z = z0; up ? z < z1 : z > z1; z += up ? 3.7 : -3.7) {
-        await walk(lolly, [[x, z + (up ? 3.7 : -3.7)]], 'push'); if (rnd() < .6) { say(lolly, 'ဒင် ဒင်~ ရေခဲချောင်း~', 2.2); W.onFx?.('icebell', lolly.g.position); await wait(2.6); }
+      for (let i = 1, n = Math.round(Math.abs(z1 - z0) / 3.7); i <= n; i++) { // (counted: adding 3.7 up rounded to one step too many, out into the main street)
+        await walk(lolly, [[x, z0 + (z1 - z0) * i / n]], 'push'); if (rnd() < .6) { say(lolly, 'ဒင် ဒင်~ ရေခဲချောင်း~', 2.2); W.onFx?.('icebell', lolly.g.position); await wait(2.6); }
       }
     }
   }
@@ -394,17 +406,17 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   const DRUM = V(...LIFE.DRUM); cyl(.3, .3, .7, PAL.teal, DRUM.x, .14, DRUM.z, 12); mesh(new THREE.CircleGeometry(.27, 12), PAL.water, DRUM.x, .85, DRUM.z, { cast: false }).rotation.x = -Math.PI / 2;
   W.solid(DRUM.x, DRUM.z, .6, .6);
   const [K1, K2] = LIFE.KIDS, roadKids = [npc({ age: 'kid', tool: 'bucket', hat: 'none', x: K1[0], z: K1[1], ry: Math.PI }), npc({ age: 'kid', tool: 'gun', hat: 'goggles', x: K2[0], z: K2[1], ry: Math.PI })];
-  roadKids.forEach(k => { k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; k.star = true; /* T27 P1: they never sleep far off: their water rolls the town's dice */ });
+  roadKids.forEach(k => { k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; k.drum = LIFE.DRUM; k.star = true; /* T27 P1: they never sleep far off: their water rolls the town's dice (T27 D5: the kids at the stations, folk.js, do sleep: they splash only who is by them) */ });
   function stepRoadKids(dt) {
     for (const k of roadKids) {
-      if (!k.g.visible || away.has(k) || (k.coolT -= dt) > 0 || k.anim.one) continue;
+      if (!k.g.visible || k.asleep || away.has(k) || (k.coolT -= dt) > 0 || k.anim.one) continue;
       const range = k.ch.tool === 'gun' ? 4.5 : 1.9, kp = k.g.position;
       let best = null, bd = range;
       const consider = (g, pos) => { const d = Math.hypot(pos.x - kp.x, pos.z - kp.z); if (d < bd && d > .5) { bd = d; best = pos; } };
       consider(W.player.g, W.player.g.position);
       for (const c of people) if (c.g.visible && !c.dry && !roadKids.includes(c)) consider(c.g, c.g.getWorldPosition(v3).clone());
       if (best) { k.g.rotation.y = Math.atan2(best.x - kp.x, best.z - kp.z); k.anim.play('splash'); k.coolT = k.ch.tool === 'gun' ? 1.6 : 2.6; if (rnd() < .5) setTimeout(() => k.anim.emote('haha', 1.2), 700); }
-      else if (k.ch.tool === 'bucket' && k.anim.loop !== 'squat' && rnd() < .3) { k.g.rotation.y = Math.atan2(DRUM.x - kp.x, DRUM.z - kp.z); k.anim.setLoop('squat'); k.coolT = 1.5; setTimeout(() => k.anim.setLoop('idle'), 1400); } // fill up again
+      else if (k.ch.tool === 'bucket' && k.anim.loop !== 'squat' && rnd() < .3) { k.g.rotation.y = Math.atan2(k.drum[0] - kp.x, k.drum[1] - kp.z); k.anim.setLoop('squat'); k.coolT = 1.5; setTimeout(() => k.anim.setLoop('idle'), 1400); } // fill up again
       else k.coolT = .5;
     }
   }
@@ -476,6 +488,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     if (!left) clear = null;
   }
 
+  startFolk(W, { npc, knot, walk, drive, show, bike, basket, isNight, ground, people, roadKids, bikes, dayOnly });
   let lastDay = true;
   // ---------- the frame ----------
   W.tick(dt => {

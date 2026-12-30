@@ -3,6 +3,9 @@
 //   look     18 spots × 2 directions: mean difference ≤ .02 / 255, no pixel over 8 a channel · and the minimap
 //   dice     NEW against NEW with one more block of flats in the middle of the building (?dummy): every other solid, seat, person and picture stays as it was
 //   play     the day played by zone.next() in both (pro … 1-11; 1-5, 1-6 and 1-7 once more without the short cuts): the same step at the same frame, everybody within 1 mm every 6 frames, the camera too
+//            T27 R (the ward at ×2.4, WARD=1): the south town stands 27 m further south, so what is there is measured that much less; the steps, the cast, the gang and the camera must be the same, the passers-by and the pets are only told of.
+//            PLAIN=1: Part R's five changes to the cast and the camera taken out of NEW on the way to the page (the even camera bounds, the three bugs of R3, the friends' hurry): then only what the passers-by touch may differ
+//            STILL=1 (with PLAIN): in both builds the passers-by and the vehicles stand where they start: then nothing at all may differ
 //   NODE_PATH=$(npm root -g) OLD=8897 NEW=8898 nice -n 15 node docs/map/same.cjs     (ONLY=data,look,dice,play · STEPS=1-4,1-7 · SPOTS=lot,shed · OUT=dir for pictures of what differs · LOOK=mean,max: look's limits, .02,8 if not given; T27 P1's signs were held to .3,255)
 const { chromium } = require('playwright'), fs = require('fs');
 const { OLD = 8897, NEW = 8898, OUT } = process.env, [MEAN, MAX] = (process.env.LOOK ?? '.02,8').split(',').map(Number), ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
@@ -44,15 +47,21 @@ const PLAY = async arg => { const [slow, nonap] = [arg].flat(); if (nonap && zon
   return { log, ids, chars: W.chars.length, step: zone.S().step, frames: log.length * 6, dice: W.rnd() };
 };
 
+const alone = t => t.replaceAll('W.chars.filter(c => ', 'W.chars.filter(c => !c.extra && '); // (the talk camera keeps clear of the passers-by's heads too, and they are elsewhere now: here it looks at the cast only)
+const still = process.env.STILL && { 'life.js': t => { const n = t.replace('function stepWalker(c, dt) {', '$& if (c.extra) return;').replace('function stepDriver(v, dt) {', '$& return;').replace('function stepBus(dt) {', '$& return;').replace('function stepCars(dt) {', '$& return;'); if ((n.match(/\{ (if \(c\.extra\) )?return;/g) ?? []).length < 4) throw new Error('life.js: the steps are gone'); return n; } };
+const PLAIN = process.env.PLAIN && Object.fromEntries(Object.entries({
+  'layout.js': [['CAM_BOUNDS = { ...BOUNDS };', 'CAM_BOUNDS = { x0: -4, x1: 31, z0: -5, z1: 62.5 };']], 'main.js': [['face(bwabwa, L.BENCH.at);', 'face(bwabwa, V(5.7, 0));']], 'carry.js': [['faceTo(ch.root, it.g.getWorldPosition(new THREE.Vector3()));', 'faceTo(ch.root, it.g.position);']],
+  'crew.js': [['* hurry)', ')']], 'talk.js': [['const wp = c => c.g.getWorldPosition(new THREE.Vector3());', 'const wp = c => c.g.position;']] }).map(([f, l]) => [f, t => { if (f === 'talk.js') t = alone(t); for (const [a, b] of l) { if (!t.includes(a)) throw new Error(`${f}: ${a} is gone`); t = t.replace(a, b); } return t; }]));
+const south = z => z > 38 ? z - 27 : z, home = log => log.ids && log.log.map(row => { const x = [...row]; let k = 1; for (const id of log.ids) { if (x[k] === '-') { k++; continue; } if (x[k] < 100) x[k + 1] = south(x[k + 1]); k += 3; } const n = x.length; if (x[n - 3] < 100) x[n - 1] = south(x[n - 1]); return x; }); // (WARD=1: a new build's log, the south town put back)
 const apart = (a, c) => { // who is apart, from which frame to which, how far at most: first of all whether it is anybody of the cast, the camera, or the step
   const who = new Map(), put = (k, i, d) => { const e = who.get(k) ?? { from: i * 6, max: 0 }; e.to = i * 6; e.max = Math.max(e.max, d); who.set(k, e); };
-  for (let i = 0; i < Math.min(a.log.length, c.log.length); i++) { const x = a.log[i], y = c.log[i]; if (x[0] !== y[0]) put('STEP', i, 1); if (x.length !== y.length) { put('VISIBLE', i, 1); continue; } let k = 1; const see = (n, w) => { for (let j = 0; j < n; j++, k++) { const d = typeof x[k] === 'number' ? Math.abs(x[k] - y[k]) : +(x[k] !== y[k]); if (!(d <= .002)) put(w, i, d); } };
+  for (let i = 0; i < Math.min(a.log.length, c.log.length); i++) { const x = a.log[i], y = c.log[i]; if (x[0] !== y[0]) put('STEP', i, 1); if (x.length !== y.length) { put('VISIBLE', i, 1); continue; } let k = 1; const see = (n, w) => { for (let j = 0; j < n; j++, k++) { const d = typeof x[k] === 'number' ? Math.abs(x[k] - y[k]) : +(x[k] !== y[k]); if (!(d <= (w === 'CAMERA' ? .005 : .002))) put(w, i, d); } };
     for (const id of a.ids) see(x[k] === '-' ? 1 : 3, 'cast ' + id); see(a.chars, 'the crowd'); see(x.length - 3 - k, 'the pets'); see(3, 'CAMERA'); }
   return [...who].map(([k, e]) => `${k} ${e.from}–${e.to}, ≤ ${e.max.toFixed(3)}`).join(' · '); };
 module.exports = { DATA, SHOT, PIC, PLAY }; // (docs/map/move.cjs)
 if (require.main === module) (async () => {
   const b = await chromium.launch({ args: ['--use-angle=metal'] }), { open } = require('./frozen.cjs')(b), AT = await spots(); const errs = [];
-  const both = async (q, f, arg) => { const pages = [await open(OLD, q), await open(NEW, q)]; const r = []; for (const p of pages) r.push(await p.evaluate(f, arg)); return { pages, r }; };
+  const both = async (q, f, arg) => { const pages = [await open(OLD, q, PLAIN ? { patch: { 'talk.js': alone, ...still } } : {}), await open(NEW, q, PLAIN ? { patch: { ...PLAIN, ...still } } : {})]; const r = []; for (const p of pages) r.push(await p.evaluate(f, arg)); return { pages, r }; };
   const close = async pages => { for (const p of pages) { errs.push(...p.errs); await p.context().close(); } };
   if (want('data') || want('look')) {
     const { pages, r: [A, B] } = await both('new&day=1&step=1-4&q=high', () => { zone.acts.arm(null); return 0; });
@@ -74,7 +83,10 @@ if (require.main === module) (async () => {
     for (const s of ['lot', 'shed', 'yard', 'school', 'kitchen']) { const [x, y] = [await pages[0].evaluate(SHOT, [...AT[s], Math.PI / 4]), await pages[1].evaluate(SHOT, [...AT[s], Math.PI / 4])].map(v => Buffer.from(v.px, 'base64')); let m = 0, n = 0; for (let i = 0; i < x.length; i++) { const e = Math.abs(x[i] - y[i]); m = Math.max(m, e); if (e > 8) n++; } if (m > 8) console.log(`       ${s}: ${n} values over 8`); peak = Math.max(peak, m); }
     ok(peak <= 8, `dice: 5 pictures after it, largest single difference ${peak}`); await close(pages);
   }
-  if (want('play')) for (const s of STEPS) {
+  if (want('play') && process.env.WARD) { for (const s of STEPS) {
+    const { pages, r: [a, c] } = await both(`new&day=1&step=${s.split(':')[0]}&q=low${s.includes(':') ? '&autotalk' : ''}`, PLAY, [s.split(':')[1]]); c.log = home(c); await close(pages); if (process.env.JSONS) fs.writeFileSync(`${process.env.JSONS}/${s}.json`, JSON.stringify([a, c]));
+    const t = apart(a, c).split(' · ').filter(Boolean), bad = t.filter(k => /^(STEP|VISIBLE|cast|CAMERA)/.test(k)); ok(!bad.length && a.log.length === c.log.length, `play ${s} → ${c.step}: ${a.frames} / ${c.frames} frames; steps, cast, gang and camera ${bad.length ? 'APART: ' + bad.join(' · ') : 'the same all the way'} (${t.filter(k => !bad.includes(k)).join(' · ') || 'the passers-by too'})`); } }
+  else if (want('play')) for (const s of STEPS) {
     const { pages, r: [a, c] } = await both(`new&day=1&step=${s.split(':')[0]}&q=low${s.includes(':') ? '&autotalk' : ''}`, PLAY, [s.split(':')[1], process.env.NAP === '0']); let at = -1, off = 0;
     for (let i = 0; i < Math.max(a.log.length, c.log.length) && at < 0; i++) { const x = a.log[i], y = c.log[i]; if (!x || !y || x.length !== y.length || x.some((v, k) => typeof v === 'number' ? !(Math.abs(v - y[k]) <= (k > x.length - 4 ? .005 : .002)) : v !== y[k])) at = i; else for (let k = 0; k < x.length; k++) if (typeof x[k] === 'number') off = Math.max(off, Math.abs(x[k] - y[k])); }
     if (process.env.JSONS) fs.writeFileSync(`${process.env.JSONS}/${s}.json`, JSON.stringify([a, c]));

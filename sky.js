@@ -53,7 +53,8 @@ export function createSky(scene, { paintSky = null, sunBearing = new THREE.Vecto
   function paintBand(dusk) {
     if (!band || Math.abs(dusk - bandDusk) < .04) return; bandDusk = dusk;
     const gc = bandC.getContext('2d'), W = bandC.width; gc.clearRect(0, 0, W, bandC.height);
-    gc.save(); gc.translate(W / 2 - Math.max(W * .1, 70), 0); paintSky(gc, W, bandC.height, dusk); gc.restore(); // set.js draws its centrepiece at max(W·.1, 70): move it to the middle band.material.map.needsUpdate = true;
+    gc.save(); gc.translate(W / 2 - Math.max(W * .1, 70), 0); paintSky(gc, W, bandC.height, dusk); gc.restore(); // set.js draws its centrepiece at max(W·.1, 70): move it to the middle
+    band.material.map.needsUpdate = true;
   }
 
   let horizon = C(SKY[3][0]);
@@ -74,19 +75,19 @@ export function createSky(scene, { paintSky = null, sunBearing = new THREE.Vecto
 // outside the island: so turning the camera never shows the edge of the world
 // rects: [{ x0, x1, z0, z1, c }] ground strips that carry on outside (a street running off the map) · avoid: same, kept clear of buildings
 export function createSurround(scene, bounds, { rects = [], seed = 7, reach = 34 } = {}) {
-  const g = new THREE.Group(); g.name = 'surround'; scene.add(g);
+  const g = new THREE.Group(); g.name = 'surround'; scene.add(g); const sx = bounds.x1 - bounds.x0, sz = bounds.z1 - bounds.z0, most = Math.max(190, Math.round(190 * (sx + sz + reach * 2) / (93 + reach * 2))); // (190 stood round the 45 × 48 m ward: as close together round a bigger one)
   const lam = c => new THREE.MeshLambertMaterial({ color: c });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), lam(PAL.dust)); ground.rotation.x = -Math.PI / 2; ground.position.y = -.03; ground.receiveShadow = true; g.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(sx + 300, sz + 300), lam(PAL.dust)); ground.rotation.x = -Math.PI / 2; ground.position.set((bounds.x0 + bounds.x1) / 2, -.03, (bounds.z0 + bounds.z1) / 2); /* 150 m on every side: the fog has it all at 115 */ ground.receiveShadow = true; g.add(ground);
   for (const r of rects) { const m = new THREE.Mesh(new THREE.BoxGeometry(r.x1 - r.x0, .04, r.z1 - r.z0), lam(r.c)); m.position.set((r.x0 + r.x1) / 2, -.01, (r.z0 + r.z1) / 2); m.receiveShadow = true; g.add(m); }
   // low town all round: plain blocks in the five wall colours, taller the further out (so the near ring doesn't wall you in)
   let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const walls = [PAL.cream, PAL.mint, PAL.pink, PAL.ochre, PAL.teal], spots = [], pad = 2.5;
+  const walls = [PAL.cream, PAL.mint, PAL.pink, PAL.ochre, PAL.teal], spots = [], pad = 8; // T27 R: 8 m of open ground (it was 2.5), and none taller than the line from a camera on this side down to you at the very edge: they never stand before the lens
   const inRect = (x, z, r, m = 1.2) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
-  for (let k = 0; k < 900 && spots.length < 190; k++) {
+  for (let k = 0; k < most * 5 && spots.length < most; k++) {
     const x = bounds.x0 - reach + rnd() * (bounds.x1 - bounds.x0 + reach * 2), z = bounds.z0 - reach + rnd() * (bounds.z1 - bounds.z0 + reach * 2);
     const out = Math.max(bounds.x0 - x, x - bounds.x1, bounds.z0 - z, z - bounds.z1); // how far outside the island
     if (out < pad || rects.some(r => inRect(x, z, r)) || spots.some(p => Math.abs(p.x - x) < 3.6 && Math.abs(p.z - z) < 3.6)) continue;
-    spots.push({ x, z, w: 2.8 + rnd() * 2.6, d: 2.8 + rnd() * 2.6, h: 1.6 + rnd() * 2.5 + Math.min(out, 24) * .22 });
+    const w = 2.8 + rnd() * 2.6, d = 2.8 + rnd() * 2.6; spots.push({ x, z, w, d, h: Math.min(1.6 + rnd() * 2.5 + Math.min(out, 24) * .22, .3 + (out - Math.max(w, d) / 2) * .5) });
   }
   const town = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshLambertMaterial({ flatShading: true }), spots.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();

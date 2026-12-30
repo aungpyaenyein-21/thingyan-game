@@ -4,34 +4,34 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=38';
-import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=43';
-import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, DAY1, CHECKS } from './layout.js?v=1'; // T27 P0: every place in the ward
-import { createHud, play } from './hud.js?v=13';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=19';
-import { buildRooms } from './rooms.js?v=31';
+import { createWorld, PAL, SKINS } from '../world.js?v=39';
+import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=44';
+import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=2'; // T27 P0: every place in the ward
+import { createHud, play } from './hud.js?v=14';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=20';
+import { buildRooms } from './rooms.js?v=32';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=45';
+import { startLife } from './life.js?v=46';
 import { createSound } from '../sound.js?v=4';
-import { makeCast, earBlush } from '../cast.js?v=29';
-import { createCarry, ITEMS } from '../carry.js?v=5';
-import { makeBike, seatOn } from '../bike.js?v=4';
-import { load as loadSave, save as store, fresh } from './save.js?v=24';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=25';
-import { createStory, GOALS, NIGHT } from './story.js?v=17';
-import { createMandat, PART_NAME } from './mandat.js?v=5';
-import { createDirector } from './talk.js?v=11';
-import { createCrew } from './crew.js?v=3';
-import { createList, SHEET, ACT_OF, flowers } from './list.js?v=10';
+import { makeCast, earBlush } from '../cast.js?v=30';
+import { createCarry, ITEMS } from '../carry.js?v=6';
+import { makeBike, seatOn } from '../bike.js?v=5';
+import { load as loadSave, save as store, fresh } from './save.js?v=25';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=26';
+import { createStory, GOALS, NIGHT } from './story.js?v=18';
+import { createMandat, PART_NAME } from './mandat.js?v=6';
+import { createDirector } from './talk.js?v=12';
+import { createCrew } from './crew.js?v=4';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=11';
 import { createActs } from './acts.js?v=8';
-import { createMarbles } from './marbles.js?v=2'; // T26 A6
-import { hang } from '../props.js?v=2'; // the Blender props (docs/PROPS.md)
-import { createM1 } from './m1.js?v=4';
-import { createM2 } from './m2.js?v=6';
-import { createPadauk } from './padauk.js?v=6';
-import { createM3 } from './m3.js?v=5';
+import { createMarbles } from './marbles.js?v=3'; // T26 A6
+import { hang } from '../props.js?v=3'; // the Blender props (docs/PROPS.md)
+import { createM1 } from './m1.js?v=5';
+import { createM2 } from './m2.js?v=7';
+import { createPadauk } from './padauk.js?v=7';
+import { createM3 } from './m3.js?v=6';
 
-const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] })) } });
+const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
 const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = W;
 const L = buildSet(W); W.fades = L.roofFade; // T24: prewarmed with the occluders
 const ROOMS = buildRooms(W); // the tea shop, the tailor's, the barber's off the street; home on the lane
@@ -76,7 +76,7 @@ const GANG = [ngazwe, maythu, phoekyaw, chocho];
 const kozaw = npc({ age: 'adult', hair: 'spiky', topStyle: 'jacket', bottom: 'pants', hat: 'none', x: AT0.kozaw[0], z: AT0.kozaw[1], ry: Math.PI }); // Ko Zaw brings his string of lights to the lot (M3)
 const PEOPLE = { hero, mom, bwabwa, ngazwe, maythu, phoekyaw, chocho, sayagyi, kozaw, thura }; // (+ the grown-ups of the ward, below)
 const crew = createCrew(W, { members: GANG, hero, ground, inRoom: () => !!inside, busy: () => hud.busy() || !!story?.playing });
-const marbles = createMarbles({ W, S, save, hud, sound, hero }); // T26 A6: five glass marbles off the long walks
+const marbles = createMarbles({ W, S, save, hud, sound, hero }); // T26 A6: glass marbles off the long walks
 const list = createList({ S, hud, at: id => ({ cloth: BUCKET_SPOT, speaker: L.UNCLE, blossom: L.SCHOOL_TREE, lights: L.LIGHTS, flags: L.GROCER, floor: L.STAGE, ribbon: L.CLOTHES, pipe: L.TEA })[id] ?? null });
 const bowl = cw.item('bowl', 0, 0); // ငွေဖလား — Bwa Bwa's silver bowl
 // T5b: the bamboo bench by the door (set.js L.BENCH) is a carry target like the mandat's seat — the bowl sits on it all of T5b-1, and T5b-2's 「ဖလား ယူ」 lifts it from here
@@ -184,11 +184,13 @@ const boyBack = () => { doorBoy.asking = false; const gen = ++rounds; life.walk(
 
 W.addPet('dog', 'house', ...DAY1.PETS.house); // home dog on the porch step
 const stray = W.addPet('cat', 'house', ...DAY1.PETS.stray); // cat at the stairwell (hidden in 1-5: Shwe Wa has a ginger coat too)
-W.addPet('dog', 'walker', ...DAY1.PETS.walker);
+W.addPet('dog', 'walker', ...DAY1.PETS.walker, { roam: DAY1.PETS.roam });
 W.addPet('dog', 'shop', ...DAY1.PETS.tea);      // waiting by the tea shop for scraps
 W.addPet('dog', 'shop', ...DAY1.PETS.mohinga);  // and by the mohinga pot
 W.addPet('dog', 'park', ...DAY1.PETS.stand);    // asleep in the shade at the trishaw stand
 W.addPet('cat', 'house', ...DAY1.PETS.pharmacy); // pharmacy step
+{ const was = W.seed(); W.seed(270531); /* T27 D5: two more, with dice of their own */ W.addPet('dog', 'park', ...DAY1.PETS.orchard); // in the shade of the south-east pocket
+  const [x, z, y] = DAY1.PETS.wall, c = W.addPet('cat', 'house', x, z); c.held = true; c.g.position.y = y; c.g.rotation.y = Math.PI / 2; c.anim.setLoop('sit'); c.hit = () => { c.anim.soak(); c.anim.play('hop'); c.anim.emote('bang'); }; W.seed(was); } // she stays up on the west wall, wet or not
 // ---------- T23a: the rest of day 1's people (beans) ----------
 const grocer = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none', x: L.GROCER.x, z: L.GROCER.z - 1.0, ry: 0 }); // the grocer in front of his shop (1-8)
 const htoohtoo = npc({ age: 'kid', hair: 'short', topStyle: 'tee', shirt: '#6fbf73', bottom: 'shorts', hat: 'none' }); // on the school swing (1-6)
@@ -416,7 +418,7 @@ const CUES = {
   bwabwaOut: async () => {
     put(bwabwa, HOME_OUT.x + .2, HOME_OUT.z - .8, Math.PI); bwabwa.ch.umbrellaOpen?.(false); bwabwa.anim.setLoop('idle');
     await walk(bwabwa, [[HOME_OUT.x - .4, HOME_OUT.z + .5]], 'walk', 5);
-    face(bwabwa, V(...DAY1.GLANCE)); await wait(.7); face(bwabwa, hero); // a glance at the bowl on the bench: still there
+    face(bwabwa, L.BENCH.at); await wait(.7); face(bwabwa, hero); // a glance at the bowl on the bench: still there
   },
   bwabwaLeave: () => { walk(bwabwa, [[HOME_OUT.x - .8, DAY1.DOOR_Z], ...DAY1.BWABWA_WAY], 'walk', 24).then(() => { if (ix(S, S.step) <= ix(S, '1-4')) toMonastery(); }); },
   card15: () => day.timecard('၁၅ မိနစ် အကြာ', 1400),
@@ -785,25 +787,25 @@ function goalsAt() {
   const g = SPOTS.filter(s => s.goal() && (s.label() || s.auto || s.hold)).map(s => s.mark?.() ?? s.at()), A = ACTS[acts.running];
   return g.length || !A || S.goal !== GOALS['list.' + acts.running.slice(2)] ? g : [A.at()]; // (T26 B6: the mission is on but its first press is not up yet: the mark stays where the goal line says)
 }
-hud.initMap(AREAS.map(a => ({ ...a, label: a.short })), [{ x0: BOUNDS.x0, x1: BOUNDS.x1, z0: ROAD.z0, z1: ROAD.z1 }, { x0: MARKET_ST.x0, x1: MARKET_ST.x1, z0: MARKET_ST.z0, z1: BOUNDS.z1 }], BOUNDS,
-  [{ label: 'အိမ်', x: DAY1.MAP_HOME[0], z: DAY1.MAP_HOME[1] }, { label: 'ကွက်လပ်', x: L.STAGE.x, z: L.STAGE.z + 1.2 }, { label: 'ဈေး', x: DAY1.MAP_MARKET[0], z: DAY1.MAP_MARKET[1] }, { label: 'ဘုန်းကြီးကျောင်း', x: L.MONASTERY.x + 1, z: L.MONASTERY.z }, { label: 'မူလတန်းကျောင်း', x: DAY1.MAP_SCHOOL[0], z: DAY1.MAP_SCHOOL[1] }]); // T26 B6: the names on the opened map
+hud.initMap([...AREAS, ...MAP.patches, ...MAP.streets], BOUNDS,
+  [{ label: 'အိမ်', x: DAY1.MAP_HOME[0], z: DAY1.MAP_HOME[1] - 7 }, { label: 'ကွက်လပ်', x: L.STAGE.x, z: L.STAGE.z + 7.5 }, { label: 'ဈေး', x: DAY1.MAP_MARKET[0], z: DAY1.MAP_MARKET[1] - 8 }, { label: 'ဘုန်းကြီးကျောင်း', x: L.MONASTERY.x + 19, z: L.MONASTERY.z - 7 }, { label: 'မူလတန်းကျောင်း', x: DAY1.MAP_SCHOOL[0] + 18, z: DAY1.MAP_SCHOOL[1] - 6 }]); // T26 B6: the names on the opened map
 
 // ---------- the ward's own ticks: the vendor's call, the gang at play, lamps, shutters, the market roofs, the sound ----------
 let roofA = 1, roofA0 = 1, wasClosed = null, lampK = -1;
-const KIDS_AT = L.STAGE.clone();
+const WATER_AT = [L.STAGE.clone(), ...LIFE.FOLK.STATIONS.map(s => V(s.at[0], s.at[1]))], BELLS_AT = [L.MONASTERY, L.STUPA], nearest = (p, l) => Math.min(...l.map(q => p.distanceTo(q))); // T27 D5: a sound comes from the nearest of its places
 W.tick((dt, T) => {
   const p = hero.g.position;
   VD.callT -= dt; if (VD.callT < 0 && vendor.g.visible) { call.visible = !call.visible; VD.callT = call.visible ? 2.6 : 5 + rnd() * 3; if (call.visible && !vendor.anim.one) vendor.anim.play('call'); }
-  const inMarket = !inside && p.x < MARKET.x1 && p.z > MARKET.z0; roofA += ((inMarket ? .15 : 1) - roofA) * Math.min(1, dt * 4); if (Math.abs(roofA - (inMarket ? .15 : 1)) < .01) roofA = inMarket ? .15 : 1;
+  const offMarket = Math.max(MARKET.x0 - p.x, p.x - MARKET.x1, MARKET.z0 - p.z, p.z - MARKET.z1), inMarket = !inside && offMarket < 0; /* (metres outside it) */ roofA += ((inMarket ? .15 : 1) - roofA) * Math.min(1, dt * 4); if (Math.abs(roofA - (inMarket ? .15 : 1)) < .01) roofA = inMarket ? .15 : 1;
   if (roofA !== roofA0) { roofA0 = roofA; for (const m of L.roofFade) W.fadeTo(m, roofA); } // T24: see-through only while fading
   const lit = THREE.MathUtils.clamp((W.dusk() - .7) / .3, 0, 1) * (.5 + .5 * W.night());
   if (Math.abs(lit - lampK) > .005) { lampK = lit; const bk = W.orbit ? .55 : 1; L.lamp.bulb.color.setRGB(.85 + 2.0 * lit * bk, .82 + 1.5 * lit * bk, .77 + .6 * lit * bk); L.lamp.glow.opacity = .5 * lit; }
   const shut = W.night() > .3; if (shut !== wasClosed) { wasClosed = shut; for (const n of [vendor, frondMan, mohingaLady, betelMan, phoneGirl]) n.g.visible = !shut; call.visible = false; for (const sh of L.shutters) sh.visible = shut; }
   { let crowd = 0; for (const ch of W.chars) if (ch.on && ch !== hero && ch.g.parent === scene && Math.abs(ch.g.position.x - p.x) + Math.abs(ch.g.position.z - p.z) < 7) crowd++;
-    const mk = p.x < MARKET.x1 && p.z > MARKET.z0 ? 1 : THREE.MathUtils.clamp(1 - Math.max(p.x - MARKET.x1, MARKET.z0 - p.z) / 6, 0, 1);
-    let engine = 0; for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
+    const mk = THREE.MathUtils.clamp(1 - offMarket / 18, 0, 1); /* T27 D5: heard from F-street and the football ground (it was 6 m) */
+    let engine = THREE.MathUtils.clamp((p.x - 50) / 8, 0, 1) * .2; /* T27 D5: the big road beyond the ward's east end, faint */ for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
     sound.env({ phase: { morning: 'morning', day: 'day', five: 'late', night: 'evening' }[day.at] ?? 'day', night: W.night(), inside, engine, market: shut ? 0 : mk, crowd: Math.max(murmur, music ? .6 : 0, Math.min(1, crowd / 10)),
-      water: THREE.MathUtils.clamp(1 - p.distanceTo(KIDS_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - p.distanceTo(L.MONASTERY) / 14, 0, 1) }); }
+      water: THREE.MathUtils.clamp(1 - nearest(p, WATER_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - nearest(p, BELLS_AT) / 14, 0, 1) }); }
   for (const s of L.spin) s.rotation.y += dt * 2;
   for (const f of TR.spin) f.rotation.y += dt * 9;
 });
@@ -838,7 +840,7 @@ day.onCard = () => {
     if (ACT_OF[id]) { li.type = 'button'; li.dataset.act = ACT_OF[id]; li.append(flowers(S.marks[ACT_OF[id]] ?? 0)); li.addEventListener('click', ev => { ev.stopPropagation(); if (!$('end').classList.contains('pick')) return; S.replay = li.dataset.act; save(); const P = keep(); location.search = P.size ? '?' + P : '?'; }); }
     const t = document.createElement('u'); t.textContent = ok(id) ? '✓' : ''; li.append(t); return li; }));
   $('ephoto').querySelector('img').hidden = !S.photo; if (S.photo) $('ephoto').querySelector('img').src = S.photo;
-  $('emarb').textContent = `🔵 ဂေါ်လီ ${MM(S.marbles?.length ?? 0)}/၅`; $('end').classList.remove('pick'); $('eday').hidden = false; $('eone').hidden = false;
+  $('emarb').textContent = `🔵 ဂေါ်လီ ${MM(S.marbles?.length ?? 0)}/${MM(marbles.total)}`; $('end').classList.remove('pick'); $('eday').hidden = false; $('eone').hidden = false;
 };
 $('eone').addEventListener('click', e => { e.stopPropagation(); const on = $('end').classList.toggle('pick'); $('eone').textContent = on ? '← နောက်သို့' : '🌼 တစ်ခု ပြန်ကစားမယ်'; $('ebody').textContent = on ? 'ဘယ်ဟာ ပြန်ကစားမလဲ' : ''; if (on) $('epage').querySelector('button')?.focus({ preventScroll: true }); });
 $('end').addEventListener('pointerdown', e => e.stopPropagation());

@@ -3,7 +3,7 @@
 // API: const cw = createCarry(scene, { onThrow, onMessage }) · cw.item(kind, x, z) · cw.carrier(person) · cw.target(socket, name) · cw.update(dt)
 //      carrier.actions() → ['pick' | 'drop' | 'place' | 'give' | 'throw'] · pick() drop() place() give() throw() hit()
 import * as THREE from 'three';
-import { model } from './props.js?v=2'; // the Blender props (docs/PROPS.md)
+import { model } from './props.js?v=3'; // the Blender props (docs/PROPS.md)
 
 // size: hand (လက်ထဲ) · front (လက် ၂ ဖက် ရင်ဘတ်ရှေ့) · head (ခေါင်းရွက်) — bike rack ကို target အဖြစ် တင်
 // weight 0..1 → ခြေလှမ်း ×(1 − .4·weight)၊ weight > .5 ခုန် မရ · melt: စက္ကန့် · wet: ရေထိရင် စို (ရင့်)
@@ -124,7 +124,7 @@ export function createCarry(scene, { onThrow = null, onMessage = () => {}, onBur
       pick(it = this.near(1)) {
         if (!it || this.item || this.busy) return false;
         if (it.at) { it.at.item = null; it.at = null; }
-        it.state = 'lift'; it.by = this; this.item = it; anim.play('pick'); faceTo(ch.root, it.g.position);
+        it.state = 'lift'; it.by = this; this.item = it; anim.play('pick'); faceTo(ch.root, it.g.getWorldPosition(new THREE.Vector3())); /* (the bowl on the bench is the bench's child) */
         const from = it.g.getWorldPosition(new THREE.Vector3()), fromQ = it.g.getWorldQuaternion(new THREE.Quaternion());
         this.busy = { kind: 'pick', t: 0, it, from, fromQ };
         anim.reach.R = { target: it.def.size === 'hand' ? it.g : it.grips.R, w: 0 };

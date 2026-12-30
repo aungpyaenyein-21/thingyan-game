@@ -29,12 +29,13 @@ export function createDirector({ W, hud, who, cast, room = () => null, fast = ()
   const head = c => { if (!c.ch?.head) return c.g.position.clone().setY(c.g.position.y + 1.2);
     const b = c.ch.body, a = b.matrixWorldAutoUpdate; b.matrixWorldAutoUpdate = true; const p = c.ch.head.getWorldPosition(new THREE.Vector3()); b.matrixWorldAutoUpdate = a; return p; }; // (off screen world.js stops the body's matrix: a speaker who walked there would be framed where they were)
   const here = c => c && c.g.visible && c.g.parent;
-  const dist = (a, b) => Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z);
+  const wp = c => c.g.getWorldPosition(new THREE.Vector3()); // where they are in the ward: a rider's g.position is his place on the seat (T27 R3)
+  const dist = (a, b) => { const p = wp(a), q = wp(b); return Math.hypot(p.x - q.x, p.z - q.z); };
   const hero = () => W.player;
   const member = c => { if (c && !sc.members.has(c)) sc.members.set(c, { chat: c.anim.chat }); return c; };
   const nearest = (c, max = 9) => { let best = null, bd = max; for (const o of cast()) if (o !== c && here(o) && dist(o, c) < bd) { bd = dist(o, c); best = o; } return best; };
   const group = (S, L, r = 4.5) => { const g = [S]; if (L && L !== S) g.push(L); for (const o of cast()) if (here(o) && !g.includes(o) && dist(o, S) < r) g.push(o); return g; };
-  const yawTo = (c, to) => Math.atan2(to.g.position.x - c.g.position.x, to.g.position.z - c.g.position.z);
+  const yawTo = (c, to) => { const p = wp(c), q = wp(to); return Math.atan2(q.x - p.x, q.z - p.z); };
   // T16: is the line of sight from a shot's camera to a head free? camCollide only knows walls; trees, awnings and stalls hang in the way too. A near-lens-faded thing
   // (< NEAR_M from the camera) is see-through and does not count; characters, the ground and transparent things are skipped.
   const rc = new THREE.Raycaster(), sph = new THREE.Sphere(), cp = new THREE.Vector3(), dir = new THREE.Vector3();
