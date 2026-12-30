@@ -2260,6 +2260,88 @@ def home_house():
     tin_plant(.02, F, 1.8, .09)
 
 
+# ------------------------------------------------------------------------------------------------------------------- B6 ဆိုက်ကားဂိတ်
+@prop
+def trike_stand():
+    """posts at x ±1.5, z ±.9 (solid()), beams 2.3, eaves 2.41, ridge 3.09 · origin = set.js DRAWN.STAND on the ground (y .02), ry 0: front +z. The name's plane goes on the
+    bare board under the front beam: 1.84 × .42, its middle y 2.08, face z .925"""
+    k, yr, S, R0 = .52, 3.09, 1.3, 1.8
+    for x in (-1.5, 1.5):
+        for z in (-.9, .9):
+            box(.12, 2.3, .12, WOOD, x, 0, z, bevel=0)
+            box(.24, .1, .24, CONC_D, x, 0, z, bevel=0)
+            rod((x, 1.92, z), (x - math.copysign(.36, x), 2.32, z), .03, WOOD_D, 4)
+        box(.1, .12, 1.96, WOOD_D, x, 2.42, 0, bevel=0)
+        box(.08, yr - 2.62, .08, WOOD_D, x, 2.54, 0, bevel=0)
+        for s in (-1, 1):
+            plank((x, 2.46, s * .98), (x, yr - .16, 0), .09, .07, WOOD_D)
+    for z in (-.9, .9):
+        box(3.3, .12, .1, WOOD, 0, 2.3, z, bevel=0)
+    gable_roof(R0, S, yr - S * k, yr, ZINC, [(1, 4, 6, ZINC_R, 0, 1), (-1, 12, 6, "#c08068", .3, 1)], None, WOOD, ridge="#8f8794")
+    box(1.9, .44, .03, "#2f6f8f", 0, 1.86, .905, bevel=0)
+    # on the back beam: a spare inner tube
+    ring(.18, .03, INK, .9, 2.11, -.83, seg=11, tseg=3, rx=PI / 2)
+
+
+# ---------------------------------------------------------------------------------------------------------------- B7 လက်ဖက်ရည်ဆိုင်
+@prop
+def tea_hall():
+    """7.4 × 5.6, walls and columns to 2.76, eaves .5 out at 2.62, ridge 4.2 · origin = set.js block tea: cx 6.1, cz 33 on the ground (y .02), turned ry PI: here the
+    front +z is the market's side (three −z) and −x is the street's (three +x); the walls are at −z and +x, the kitchen's door in the +x one at z −.6.
+    Bare boards for the names, middles y 2.6 (.62 tall) and 2.07 (.3 tall): market z 3.37, lane z −3.37 (7.2 and 6.8 long), street x −3.78 (4.8 and 4.6)"""
+    W2, D2, H, WALL, G, COL = 3.7, 2.8, 2.6, "#f3ead8", "#7fae9a", "#e9e1d2"
+    box(2 * W2 - .3, .08, 2 * D2 - .1, "#9a948c", 0, 0, 0, bevel=0)
+    box(2 * W2, H, .2, WALL, 0, 0, -D2 + .1, bevel=0)
+    box(.2, H, 2 * D2, WALL, W2 - .1, 0, 0, bevel=0)
+    box(2 * W2 + .02, 1.0, .23, G, 0, 0, -D2 + .1, bevel=0)
+    box(.23, 1.0, 2 * D2 + .02, G, W2 - .1, 0, 0, bevel=0)
+    # columns: a green foot, a cap; the plate they carry
+    for x, z in ((3.59, 2.69), (1.2, 2.69), (-1.2, 2.69), (-3.59, 2.69), (-3.59, 0), (-3.59, -2.69)):
+        box(.22, H, .22, COL, x, 0, z, bevel=0)
+        box(.25, 1.0, .25, G, x, 0, z, bevel=0)
+        box(.32, .09, .32, COL, x, H - .09, z, bevel=0)
+    for s in (-1, 1):
+        box(2 * W2 + .1, .16, .2, WOOD, 0, H, s * (D2 - .1), bevel=0)
+        box(.2, .16, 2 * D2 - .3, WOOD, s * (W2 - .1), H, 0, bevel=0)
+    # the dim inside beyond the front tables: shelves of tins and jars, a clock
+    box(5.73, H - .08, .06, DARK, .635, .08, 1.3, bevel=0)
+    box(.06, H - .08, 4.0, DARK, -2.2, .08, -.75, bevel=0)
+    C = ("#e2b45a", "#c8553d", "#f4e6c8", "#5585bd", "#8fb5b0")
+    for y in (1.35, 1.72):
+        box(3.0, .035, .2, PLANK, 1.7, y, 1.43, bevel=0)
+        for i in range(8):
+            if (i + int(y * 10)) % 5:
+                box(.17, .2 + .05 * (i % 2), .14, C[(i * 2 + int(y * 10)) % 5], .4 + i * .37, y + .035, 1.43, bevel=0)
+    disc(.17, WHITE, 0, 9, x=-.75, y=1.7, z=1.345, rx=PI / 2)
+    rod((-.75, 1.7, 1.355), (-.75, 1.82, 1.355), .012, INK, 3)
+    rod((-.75, 1.7, 1.355), (-.67, 1.67, 1.355), .012, INK, 3)
+    # the walled sides: windows, and the way to the kitchen yard
+    for i, x in enumerate((-2.75, -.95, .95, 2.75)):
+        casement(.66, .8, G, ((.5, .5), (.5, 2.35), (.5, .5), (.6, .5))[i], 4, frame=LIME, x=x, y=1.05, z=-D2 - .015, ry=PI)
+    for z in (1.6, -2.0):
+        casement(.66, .8, G, (.55, .55), 4, frame=LIME, x=W2 + .015, y=1.05, z=z, ry=PI / 2)
+    doorway(.84, 1.6, "#6f9a78", "#5c8466", (.2, .2), "#e2b45a", frame=LIME, x=W2 + .01, y=.08, z=-.6, ry=PI / 2)
+    # the roof on its rafters, plastered gables with a slatted vent
+    k, S, R0 = .478, D2 + .5, W2 + .3
+    yr = 2.86 + D2 * k
+    for s in (-1, 1):
+        for i in range(9):
+            x = -R0 + .25 + i * (2 * R0 - .5) / 8
+            rod((x, yr - (D2 - .5) * k - .09, s * (D2 - .5)), (x, yr - (S - .05) * k - .09, s * (S - .05)), .035, WOOD_D, 3)
+        slab([(-D2, H + .16), (D2, H + .16), (0, yr - .06)], .08, WALL, x=s * (W2 - .06), ry=-PI / 2)
+        for i in range(4):
+            box(.04, .06, 1.5 - i * .3, DARK, s * (W2 - .01), 3.25 + i * .14, 0, bevel=0)
+    gable_roof(R0, S, yr - S * k, yr, "#a4584a", [(1, 8, 8, "#c08068", 0, 1), (1, 34, 6, ZINC, .4, 1), (-1, 14, 6, ZINC, 0, 1), (-1, 30, 10, "#c08068", .35, 1)], None, WOOD)
+    # the names' boards: over the eaves on the long sides, on the gable by the street
+    for s in (-1, 1):
+        box(7.3, .7, .04, SCHOOL_R, 0, 2.25, s * (S + .045), bevel=0)
+        box(6.9, .35, .04, WHITE, 0, 1.9, s * (S + .045), bevel=0)
+        for x in (-3.2, 0, 3.2):      # the irons that hold them
+            rod((x, 2.85, s * (S + .02)), (x, 3.0, s * (S - .55)), .015, INK, 3)
+    box(.04, .7, 4.9, SCHOOL_R, -W2 - .055, 2.25, 0, bevel=0)
+    box(.04, .35, 4.7, WHITE, -W2 - .055, 1.9, 0, bevel=0)
+
+
 # ---------------------------------------------------------------------------------------------------------------------- the file
 def slim(path):
     """a third of the file was its table of contents (three buffer views, two names and long numbers for every mesh): one view for all
