@@ -67,3 +67,46 @@ The E label for the rice; where the wind comes from; how often a gust (now every
 
 ## 10. Not in this task
 Crows, mynas, kites in the sky; rain; birds that react to the drains; days 2–4; anything spoken.
+
+## 11. Blind review (a fresh Fable 5.2, 2026-12-30) and what was taken
+It did not see this document: it got the creator's words, the decisions of §2–§6 and the code. The designer checked each claim it leans on in the code (`budget.cjs:19`, `world.js:150, 163–168, 680, 711, 830, 868`,
+`same.cjs:28`, `play/check.cjs:39`, `green.js:101–103, 141–143`, `set.js:679`, `chibi.js:991`, `world.js:636`, `plots.js:91, 114, 118`, `play.js:68`). **Where §2–§8 differ from the rules below, the rules below win.**
+
+| finding | taken as |
+|---|---|
+| flocks as built today (two instanced meshes each, shadows on, never culled) would cost about 60 draws and 18 k triangles for the planned birds; the budget counts the shadow pass | **L1** |
+| a `sway` mark on leaf materials cannot go through `M()`/`nearM()` (three warns on unknown properties and two checks fail on warnings; the caches are keyed by colour, so pot plants and stacked fronds would move); `furniture()` overwrites `onBeforeCompile`; clones and the prewarm lose hooks; branches and fruit are other colours and would stand still | **L2** |
+| "height²" from world y is wrong for wall plants, the lotus on its jar and the hyacinth; bananas and the clumps are not in `green.js`'s material at all | **L3** |
+| the town's dice roll at run time (every drop that lands, every petal that respawns) and `same.cjs` compares them; a one-shot on an existing person shifts folk's dice; a new solid shifts every later index | **L4** |
+| every number pair under `PLAY` is swept by `green.js` into "in use": a listed bush is removed, a perch `[x, y, z]` is read as a place | **L5** |
+| `docs/play/check.cjs`'s pigeon line wants the flock on its floor 14 s after the scare; `flocks[0]` and `f.up` are relied on by the stupa's bell round; distances are flat, so a runner under a wire would scare the row | **L6** |
+| the shadow pass uses three's own depth material: a crown would slide under its frozen shadow; `normalize(vec2(0))` is NaN in calm | **L7** |
+| the one padauk in flower (1-6) has its flowers, petals, ladder and solid fixed to a still crown | **L8** |
+| looking down on the scene for perch heights walks every triangle after the bake (seconds), hits invisible meshes, reads stand-ins before a glb arrives; wires are not recorded; roofs fade | **L9** |
+| `emit('dust')` fires only in `run` and nobody listens; the default gait is `jog`; editing `chibi.js` bumps nearly every module; the football earth is not in `RECTS`; a basic material glows at dusk; `Q` is not on `W` | **L10** |
+| where cloth is: about 20 baked lines, three T31 lines that already wobble on the clock, balcony washing inside each building's family, bunting merged with poles, the mandat's 16 flags waving on the CPU | **L11** |
+| leaves pile at walls after ten minutes; `W.collide` stops 30 cm short; they fight the football lines | **L12** |
+| `?calm` reaches no check: URLs are built in `frozen.cjs:27`; under `blind()` nothing renders | **L13** |
+| unknown sound names are dropped silently; no audio context before the first tap; a missing file in `sw.js` CORE fails the whole install | **L14** |
+| no motion fits throwing rice (the others throw water and scare the birds); a find must be in `FINDS` | **L15** |
+| flocks pop out at night | **L16** |
+| a real street: rice at the rice shops that already stand (`rice_bins` at (17.8, 35.65) and (48, 3)); crows (heard, never seen); the hti's bells in a gust; a dust devil on the football ground; birds on a wire face the wind; sparrows to one tree at dusk; a soaked kid raises no dust; little wind in the morning, more in the afternoon | **L17** |
+| balcony washing should sway too | **not taken**: it is inside every building's own see-through family; it stays still |
+
+- **L1 Birds are three draws.** One body and one wing mesh for ALL pigeons (crows are the same mesh, darker and 1.3× by instance colour and scale), one sparrow mesh of ≤ 25 triangles that casts no shadow. `count` = the birds within 35 m; pigeons cast a shadow only within 19 m of where the camera looks; `frustumCulled = false`; instance colours made before the first frame; no `new` per bird per frame. The birds end at or under today's 8 draws.
+- **L2 Sway is a weight per vertex, not a material.** A mesh says how it moves (`userData.sway = { up | down, y0 }`); `bake()` hands that to `weld()`, which writes the weight (0 for trunks and posts, a curve of height for everything of a tree above its trunk — branches and fruit go with the crown —, distance below the cord for cloth). ONE composed hook (lens fade + sway, cache key from both flags) for the vertex-colour families; clones, the prewarm and `hero()` re-apply the composed hook; alpha stays 1. No new draw. This is stage 3 and may be cut whole if `same.cjs`, the prewarm or the budget say no: then trees and baked cloth stand still and Results says so.
+- **L3 `green.js`** writes its own weight from each plant's base (`into().mesh` has it): wall rows move along the wall only, half as much; the lotus and the hyacinth from their own level. Bananas and the clumps follow L2 or stand still with it.
+- **L4 Nobody's dice, nobody's body.** Own dice everywhere, never `W.rnd()`; dust and gust petals in pools of their own, never `W.spawn`; no one-shot, emote or turn on any existing person because of wind or birds; no new solid, no new see-through box, no new person; `Math.random` only in new files. Birds also give way to walkers and bikes within .8 m (a hop or a short flight; no find, the people do nothing).
+- **L5 New tables outside `PLAY`**: `BIRDS` (flocks 3 and 4, rows, sparrows, perches with their heights, roost), `WIND`, `LEAVES`, `DUSTY` (floors with their colour) as exports of their own in `layout.js`. `PLAY.PIGEONS` keeps its two entries, the stupa's first.
+- **L6 The pigeon states**: floor → up (one round; the bell round still circles a point) → perched → floor. `f.up > 0` keeps meaning "not on the floor". Distances to perched birds are in 3-D: a runner below does not scare them, water thrown within 3.2 m does. `land()` tests solids. `docs/play/check.cjs`'s line is rewritten to: scared within 1 s, a bird above 2.5 m at 3.8 s, all on perches within 8 s, all on the floor within 60 s with the hero 6 m off — say so in Results.
+- **L7** Swaying meshes that cast get a `customDepthMaterial` with the same hook. Calm is exactly zero and the shader never normalises a zero vector.
+- **L8** The padauk in flower at (20.6, 35.3) and everything on it stand still.
+- **L9 Perch heights are numbers in `BIRDS`**, checked by a ray in the check script only. `sag()` records its curves (`W.cables`) and wire-sitters take y from the curve. Birds use the lens-fade material; when the roof they sit on starts to go see-through they fly to another perch.
+- **L10 Dust**: footfalls are read in the task's own tick from the sign change of `cos(anim.phi)` for the hero, the friends and the kick-about kids while jogging or running (`chibi.js` is not edited); a kid whose `wet` is over .3 raises none; floors and their colours come from `DUSTY`; a Lambert material, drawn after faded walls and puddles; `W.quality()` is added for `?q=low`. Once every 3–5 minutes of game time the gust on the football ground is a small dust devil (လေပွေ) that crosses it, lifting leaves.
+- **L11 Cloth**: T31's three lines keep their wobble and take its size from the wind (the check's .25 rad on a run-through stays); the mandat's flags and cloth are scaled by the wind on the CPU; baked washing lines and the bunting move by L2's weights or stand still with it; nothing baked becomes a kept mesh (`ward.cjs` counts corners).
+- **L12 Leaves** go home when out of sight, test walls themselves, and lie at `W.ground` with a polygon offset.
+- **L13** `frozen.cjs` adds `calm` to every check's URL unless a check asks for `wind`; everything that moves is stepped in `W.tick`.
+- **L14 Sound**: every new name is registered in `sound.js`; the wind's bed is made in `start()` and is silent inside rooms; chirps at most 3 a second; the sparrow samples that exist are used; a new file goes into `sw.js` CORE.
+- **L15 The rice** is thrown at the rice shop on F-street (17.8, 35.65) — its bins are there — and from a bowl before the timber house n2 (the creator's picture of the home). A one-shot of its own with an empty hand; `rice` goes into `FINDS` (the end card's total goes up by one; with T32's `drain`, by two). At the east end's rice shop (48, 3) a dozen sparrows come down by themselves every minute or two: nobody is animated for it.
+- **L16** At dusk the pigeons fly up to their ridges and stay; the sparrows gather, loud, in one tree (the mango nearest the kyaung) and fall silent at night.
+- **L17 Also in**: two crows on a ridge that hop down to steal rice; the hti's bells in a gust that reaches the stupa (a sound that exists, higher); birds on a wire turn to face the wind; gusts rare in the morning scenes and more frequent in the afternoon, always from the south-west ± 20°.
