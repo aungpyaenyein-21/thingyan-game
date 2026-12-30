@@ -551,11 +551,10 @@ export function buildSet(W) {
   {
     const [X, Z] = DRAWN.STAND;
     box(7.2, .02, 3.9, '#c9a27a', 19.0, 0, 27.05, { cast: false });         // beaten earth
-    for (const sx of [-1.5, 1.5]) for (const sz of [-.9, .9]) cyl(.06, .06, 2.3, '#8f8794', X + sx, .02, Z + sz, 6);
-    gable(X, 2.4, Z, 3.6, 1.4, .3);
+    place(W, 'trike_stand', X, .02, Z);
     box(2.4, .1, .45, '#8a5a3a', X, .45, Z + .4); for (const sx of [-1, 1]) box(.08, .45, .4, '#8a5a3a', X + sx, .02, Z + .4); solid(X, Z + .4, 2.4, .45);
     W.swap(() => cyl(.22, .18, .45, '#b8653d', X + 1.25, .02, Z - .5, 10), () => place(W, 'pot', X + 1.25, .02, Z - .5, { s: 1.1 }));                // a pot of drinking water
-    mesh(new THREE.PlaneGeometry(1.8, .4), new THREE.MeshLambertMaterial({ map: textTex('ဆိုက်ကားဂိတ်', '#2f6f8f', '#fff6ea', 512, 110, 60), side: THREE.DoubleSide }), X, 1.75, Z + 1.05, { cast: false }); // under the eave on the side you see
+    mesh(new THREE.PlaneGeometry(1.8, .4), new THREE.MeshLambertMaterial({ map: textTex('ဆိုက်ကားဂိတ်', '#2f6f8f', '#fff6ea', 512, 110, 60), side: THREE.DoubleSide }), X, 2.1, Z + .925, { cast: false }); // on the board under the front beam, over everybody's head
     for (const sx of [-1.5, 1.5]) solid(X + sx, Z - .9, .2, .2); for (const sx of [-1.5, 1.5]) solid(X + sx, Z + .9, .2, .2);
     L.STAND_TRIKES = [[14.95, 25.9], [14.95, 27.7]].map(([x, z]) => ({ x, z, ry: Math.PI / 2, y: .02 })); // nose to the market, sidecars off the street
     for (const t of L.STAND_TRIKES) { trishaw(t.x, t.z, t.ry, t.y); out(t); }
