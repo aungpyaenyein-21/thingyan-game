@@ -147,3 +147,23 @@ The net is 4 draws: 5,708 triangles of concrete, about 600 of water, 42 of leave
 **New wording for the creator:** the button 「စက္ကူလှေ မျှော」 (from MAP.md). In `kit.html` only: ရေမြောင်း (အဖုံးမပါ), မြောင်းဖုံး, မြောင်းဖုံး (ကျိုး), သံဇကာ, မြောင်းဝ, ပျဉ်တံတား, ရေဆိုးပိုက်, မြောင်းနုန်း, ဖိနပ်တစ်ဖက်, စက္ကူလှေ. The end card counts 24 finds, not 23.
 
 **Not verified:** a phone (speed, how the streaks read there); the sounds by ear; night (the dusk picture is there); the look of the motion by eye (the check measures it).
+
+### Review (build)
+Fable 5.2, 2026-12-31, on head `c42db88`. Read: Results above, the 18 picture sets on contact sheets, the diff of `yangon/drains.js`, `layout.js`, `play.js`, `plots.js`, `green.js`, `kit.js`, `sound.js`, `main.js`, `docs/MAP.md`, `docs/drains/check.cjs`; no file from `art/private`; the server on 8941 is bound to 127.0.0.1.
+
+**Run by me (one browser, Metal):** `docs/drains/check.cjs` ALL PASS, 27 lines, exit 0. A look of my own at phone size (844×390, q=high) by the trunk at z 27.5: 60.2 frames a second over 10 s, 21 leaves afloat, 0 page errors; the minimap small and opened (the blue lines are thin and sit beside the streets, nothing is covered); the flood 12 s and 25 s after `flood()`. Every changed module is imported under a higher `?v=` than on main in every importer (35 modules, 0 left behind); `sw.js` y65; `town.glb?v=3`.
+
+**Accepted as built** (the ten differences in Results): the trunk closed under K's end house, N-street's back kerb inside the walls, D5 at .5 m, D8 on the east verge with its slab missing across from the first lane, the first old slab cut at x 42.9, the 16 old solids kept in the list at no size (every test on them is `x > x0 − m && x < x1 + m`: with x0 > x1 none can be true; `world.js:253, 343`, `life.js:448`), the sheet of water over flush covers in the flood, 942 plants, `hit` for a wet foot, covers up to .064.
+
+**The careless bot of 1-5 normal (`t26/a`): not T32's.** 3 stuck of 13 here against 1 of 11 on main is no difference (Fisher two-sided p = .60), and nothing of T32 can hold a body: the net has no solid, the only solids that changed lie at x ≥ 42.75 on the big road's side, and `W.drains.at()` only makes a splash. The bot picks its side with `Math.random()` (`docs/t26/a.cjs:61`). It is a fault of main: a runner who pushes straight at the lot's sign can stay there. To be looked at apart from this task.
+
+**To the creator's eye, not settled here**
+- The flood's foam is rows of round flecks; close up it reads as a pattern. It shows only with `?debug&drain=2` until day 2 is built: to be tuned then, moving, on a phone.
+- The water is grey-teal with pale streaks (the old drains and the pond were olive). It reads as running water at the game's blur; whether a ward drain should be that clean is the creator's call.
+- Leaves and petals are small (.2 m): seen when you stand by the drain, hardly from the street camera.
+- N-street's wall foot lost its flowers to the channel.
+- `play.js` now takes one number from its own dice every .7–1.5 s for the running-water sound, so the free-play dice (pigeons, train, football) fall differently from main's. `play/check.cjs` passes; no check compares them with main.
+
+**Not verified by anybody:** a phone; the sounds by ear; full night; the motion by eye over minutes; `budget.cjs` zoom / story / q=low; `same.cjs` look; `day1m`, `talkcam`, `first`, `landscape`.
+
+**Stays on the branch.** Not on main until the creator says so. T33 is stacked on this branch.
