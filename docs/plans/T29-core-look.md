@@ -211,3 +211,77 @@ Base for every before/after: `6299c38`. Files: `art/props_town.py` → `art/town
 
 What the checks should show: `same.cjs` / `ward.cjs` data: solids, dice, people, marks equal; only `occ…` boxes and `look` differ · `budget.cjs` core p95 ≤ 1.30 M, draws no higher · the play parts frame for frame as before,
 except where a camera steers clear of an occluder's box · an empty-cache load clean, `home.glb` / `teashop.glb` never asked for · `town.glb` blocked: 0 page errors.
+
+### Results (B) — Opus 5.6, 2026-12-30
+Run B is in the game. **One core check fails that did not before: `mood` (below).** Rebased in the middle of the run onto `1e4742a` (T30); every number and picture below is `1e4742a` against this branch. `sw.js` y64.
+Pictures (one camera each, `docs/core/ward.cjs`): `docs/core/ward-<name>-before.jpg` / `-after.jpg`, 27 pairs, all looked at.
+
+| | before | after | limit |
+|---|---|---|---|
+| core p95 / max, draws | 945 / 1,110 | 947 / 1,111 | 1,233 / 2,042 |
+| core p95 / max, triangles | 1.240 / 1.467 M | **1.255 / 1.472 M** (+15 k) | 1.36 / 2.71 M (aim 1.30) |
+| ward p95 / max, draws | 761 / 1,096 | 754 / 1,094 | 1,233 / 2,042 |
+| ward p95 / max, triangles | 1.018 / 1.439 M | 1.025 / 1.441 M (+8 k) | 1.36 / 2.71 M |
+| q=low | the same counts as q=high in both builds | | |
+| `camera.cjs`, main's ground: hidden · in more than 4 turns of 8 · seen through a faded house | 12.9 · 4.1 · 29.4 % | 12.9 · 3.2 · 30.7 % | not worse by .5 |
+| … with the market's roofs faded | 7.4 · 0.0 % | 7.2 · 0.0 % | |
+| solids, dice, people, pets, marks (`same.cjs` numbers without the see-through boxes) | 22,656 | 0 differ | 0 |
+| see-through boxes | 165 | 163 (the home's three are one) | |
+| page errors, empty cache | | 0; 78 requests, none failed, no module under two `?v=`, nothing missing from `CORE` | 0 |
+
+**Solids: none changed.** 738 before, 738 after, each to 1 mm, so nothing to list for the plants; `docs/green/check.cjs` passes, `W.green.skip` is empty, 937 plants in both.
+What now reaches *past* the solids (you walk through or under it), in world coordinates, roof edges included:
+
+| | solid | all of the part |
+|---|---|---|
+| home | x 2.85 … 8.35, z −9.25 … −5.00 | x 2.49 … 8.71, z −9.66 … −4.65 |
+| pink house | x 12.5 … 15.7, z −8.7 … −4.1 | x 11.99 … 16.21, z −9.15 … −3.47 (steps at x 15.1) |
+| teal house | x 23.4 … 26.0, z −8.7 … −4.1 | x 22.89 … 26.51, z −9.16 … −3.47 (steps at x 25.4) |
+| kyaung | x 18.0 … 24.4, z 43.5 … 47.7 | x 17.64 … 24.76, z 43.09 … 48.65 (steps as before) |
+| tea hall | x 2.4 … 9.3, z 57.2 … 62.8 | x 2.08 … 10.12, z 56.63 … 63.38 |
+| school | x 15.6 … 24.6, z 57.3 … 59.7 | x 15.28 … 24.92, z 56.89 … 60.63; **eight thin veranda posts at z 60.42, not solid** |
+
+Of the 937 plants none stands inside any of these, nor inside Htoo Htoo's house, the sheds or the stand; the nearest is a crinum .19 m from the kyaung's box. No person stood in one at the start of 1-4 (Htoo Htoo's house and the sheds not checked for people).
+
+**Different from the design, and why**
+- *The market's tarps*: confirmed opaque in the market (`ward-market-in-before.jpg`: the kid is under a green sheet and cannot be seen). One line in `world.js` `plain()`; they fade now with the roofs.
+- *Nothing burnt for `backs()`* (R10): in the blocks that lost it nobody rolls after it, and each block has its own seed. The dice stand at the same number.
+- *The school's board* stands on the veranda's edge (y 1.93–2.43, on three short irons), in both school parts, because they share a function. The other 47 parts are byte for byte what run A made.
+- *Porch pots* belong to the house's see-through box now: when the house faded they stayed hanging in the air.
+- *Without `art/town.glb`* there are no code-built houses to fall back on (R8): the game loads with 0 page errors and shows bare ground, counters and walls where the core's buildings were; you still bump into them. T27's new plots are gone too then, as before.
+- *`art/buildings.py`* keeps only the stalls; the three signs only the T2 files used are deleted. The part `porch` in `art/props.glb` has no user now; that file was left alone.
+- *`kit.js`*: merged with T30's `?set=plants`; the three sets share one line.
+
+**Seen, not changed: for the designer**
+1. **The ochre house east of the kyaung** (`compound()` in block `east`, x 26.4 … 33.6) is the old recipe too: prism roof, 1 m door. The design names only pink and teal, so it is as it was, and it now stands out (`ward-east-after.jpg`). It is 5.0 × 3.2, a size no part has.
+2. **Lit windows**: the old home, tea shop, kyaung and compound houses had blue panes that glow at dusk on their sides and backs; the kit's dark openings do not (nor do T27's houses). See `ward-home-dusk`.
+3. **Beams and trusses in the market** stay when the roof fades, as B4 asks. From some angles a brown beam crosses the kid (`ward-tea-market-after.jpg`).
+4. The tea hall's name on the market's side hangs .3 m from the south shed's eave: readable only once the roofs fade, as before.
+5. The stand's name is under its eave: easy to read from the road, half covered from a high camera.
+
+**Story scenes** (every camera shot of pro … 1-11 at reading time: 163 before, 156 after, the seven fewer all in 1-2). About a third of the new ones were looked at on a sheet, from every scene that stands at these buildings (home door, school yard, Htoo Htoo's
+step, kyaung yard, the lights stall): the cast stands in front of the doors, nobody in a wall. Everybody's place is frame for frame the old one (below). The camera itself stands more than 5 cm elsewhere in 13 shots, all but one of 1-2 round the home: the talk camera steers by what is
+in the way and by the see-through boxes, and the porch is part of the home's box now. Those 13 pairs were all looked at:
+the speaker is in each, but a few are weaker than before (in “ကဲ ပြီးပြီ။ …” the new one looks down on the backs of heads).
+
+**Checks** (one browser at a time; base = `1e4742a`)
+
+| | this branch | base |
+|---|---|---|
+| `mood` at its own step (`DT=.2`) | **FAIL 6 of 6**: “never shows the speaker's back”, 1.93 rad (limit 1.85), 1-2's line 22, May Thu → Cho Cho | pass 5 of 5 (1.66) |
+| … at `DT=.15` and `.1` | pass, 1 run each | pass, 1 run each |
+| `mood`, a phone's over-the-shoulder shots (375×667) | **FAIL in 2 of 3** full runs | pass 2 of 2 |
+| `talkcam` `play:phone` + `phone:b`, bad lines of 44 | 9 · 5 · 8 | 4 · 3 · 5 |
+| `talkcam`, the other parts (1 full run) | `play:desk` 1 of 17, `desk:b` 1 of 27, the rest 0 | `play:desk` 0, `desk:b` 1 (1 run; the rest not run) |
+| `same.cjs` | numbers, dice, cast the same in every step; the see-through boxes differ, and the camera in 1-2 (≤ 2.7 m) and 1-6 (≤ 16.7 m, the crowd and pets then differ too) | |
+| `docs/map/ward.cjs` | 1 FAIL, expected: corners of the old buildings are gone (3,085; all but 2 inside the replaced footprints, those 2 on the kyaung gate's old roof) | |
+| `t26/a` | 1 FAIL: 1-5 easy, careless 17 % longer, not 20 (known) | not run whole |
+| careless 1-5 bot stuck near (0.1, 0.6) | **0 of 8 runs** (4 normal, 4 easy) | 0 of 6 |
+| `day1m` | FAIL, 3 lines: `cat:run` time-out, the ladder's band on desk and phone; the same 3 T27 lists for main | not run |
+| `day1b`, `play`, `plots`, `green`, `crew`, `budget` | pass, 1 run each | `green` pass; `budget` ward + core only |
+| `kit.html`, three sets | 0 errors, nothing missing | |
+
+*What is known about `mood`*: in a dump of that line, no part of the house stood between the base's camera spot and the face. Cho Cho had stopped 10 cm from their place in the base (x 3.23, not 3.33), and with the frozen clock everybody is in the same place in both builds. So it looks
+like the pace of the frames tipping a close choice in `talk.js`, not the house in the way; that is a reading, **not proven**. (Letting the camera stand over the porch roof was tried and changed nothing; taken out.) `talk.js` was left alone: its yaw cost, `score0`, is soft beyond 1.5 rad, and changing it moves shots all through day 1.
+
+**Not verified by anybody:** a real phone; the other checks (`first`, `landscape`, `matrix`, `t26/b`); the glb hero at the new door; day 1 played by hand; whether it looks like Yangon (the creator judges).
