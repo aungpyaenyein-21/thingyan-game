@@ -35,12 +35,12 @@ export function createBreeze(W, { hero, GANG, kick, pools }) {
     let x = l.p.x, z = l.p.z; const y = W.ground(x, z); for (let i = 1; i <= 5; i++) { const a = l.p.x + dx * i / 5, b = l.p.z + dz * i / 5; if (walled(a, b) || W.ground(a, b) > y + .03) break; x = a; z = b; }
     l.hop = { x0: l.p.x, z0: l.p.z, x, z, t: 0, d: rr(.28, .45), up, y0: y, y1: W.ground(x, z), spin: rr(-5, 5) }; }
   const drop = a => { a.on = false; for (let i = leaves.length - 1; i >= 0; i--) if (leaves[i].a === a) leaves.splice(i, 1); };
-  function stepLeaves(dt) {
+  function stepLeaves(dt, T) {
     const running = hero.anim.loop === 'run' || hero.anim.loop === 'jog';
     for (const a of areas) { const d = a.far = Math.hypot(a.x - eye.x, a.z - eye.z); if (a.on && d > FAR + 4) drop(a); else if (!a.on && d < FAR) { let q; while (leaves.length + a.k > LYING && (q = areas.reduce((m, b) => b.on && b.far > (m?.far ?? d + 6) ? b : m, null))) drop(q); if (leaves.length + a.k > LYING) continue; /* (the near ones first) */ a.on = true; for (let i = 0; i < a.k; i++) { const l = { a, p: new THREE.Vector3(), c: new THREE.Color(pick(TINT[a.kind])), ry: rr(0, 6.28), s: rr(.8, 1.25) * (a.kind === 'm' ? 1.3 : 1), left: 0, hop: null, gust: wind.gusts }; home(l); leaves.push(l); } } }
     for (const l of leaves) { const p = l.p;
       if (wind.at(p.x, p.z) > .5 && l.gust !== wind.gusts) { l.gust = wind.gusts; l.left = 2 + (rnd() < .5); l.far = rr(1, 3) / l.left; l.wait = rr(0, .7); }
-      if (running && !l.hop) { const dx = p.x - h.x, dz = p.z - h.z, d = Math.hypot(dx, dz); if (d < .6 && Math.abs(h.y - p.y) < .3) hop(l, dx / (d || 1) * rr(.3, .7), dz / (d || 1) * rr(.3, .7), .14); }
+      if (running && !l.hop && T > (l.rest ?? 0)) { const dx = p.x - h.x, dz = p.z - h.z; if (Math.hypot(dx, dz) < .6 && Math.abs(h.y - p.y) < .3) { const r = hero.g.rotation.y, fx = Math.sin(r), fz = Math.cos(r), side = dx * fz - dz * fx < 0 ? -1 : 1, a = rr(.3, .6) * side, b = rr(.1, .35); hop(l, fz * a + fx * b, -fx * a + fz * b, .14); l.rest = T + 1; } } // aside, and a little along
       if (!l.hop && lifted(l)) hop(l, wind.dir.x * rr(.4, 1.6) + rr(-.6, .6), wind.dir.y * rr(.4, 1.6) + rr(-.6, .6), rr(.5, 1.3));
       if (l.left && !l.hop && (l.wait -= dt) < 0) { l.left--; l.wait = rr(.05, .3); const q = rr(-.5, .5), c = Math.cos(q), s = Math.sin(q); hop(l, (wind.dir.x * c - wind.dir.y * s) * l.far, (wind.dir.x * s + wind.dir.y * c) * l.far, rr(.08, .2)); }
       if (l.hop) { const o = l.hop, k = Math.min(1, (o.t += dt) / o.d); p.set(o.x0 + (o.x - o.x0) * k, o.y0 + (o.y1 - o.y0) * k + Math.sin(k * Math.PI) * o.up, o.z0 + (o.z - o.z0) * k); l.ry += o.spin * dt; l.tip = Math.sin(k * Math.PI) * 1.2; if (k >= 1) { l.hop = null; l.tip = 0; } }
@@ -86,10 +86,11 @@ export function createBreeze(W, { hero, GANG, kick, pools }) {
       dk.setX(i, p.k * Math.min(1, k * 7) * (1 - k) ** 1.3); dust.setMatrixAt(i, m4.compose(p.p, W.cam.quaternion, s4.setScalar(p.r0 + (p.r1 - p.r0) * Math.sqrt(k)))); dust.setColorAt(i++, p.c); }
     dust.count = i; dust.visible = i > 0; if (i) dk.needsUpdate = dust.instanceMatrix.needsUpdate = dust.instanceColor.needsUpdate = true;
   }
+  let rang = 0; const RD = PLAY.ROUND.at, chime = []; function stepHti(dt) { if (rang !== wind.gusts && wind.behind(...RD) > 4) { rang = wind.gusts; for (let i = 0; i < 6; i++) chime.push(rr(0, 3.2)); } for (let i = chime.length - 1; i >= 0; i--) if ((chime[i] -= dt) < 0) { chime.splice(i, 1); W.onFx?.('hti', { x: RD[0], z: RD[1] }); } } // the hti's little bells, when a gust gets there
   const lifted = l => devil.t >= 0 && Math.hypot(l.p.x - devil.x, l.p.z - devil.z) < 1.5;
 
-  W.tick(dt => {
-    n = 0; stepPetals(dt); stepDust(dt); stepLeaves(dt); if (n) mesh.instanceColor.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
+  W.tick((dt, T) => {
+    n = 0; stepPetals(dt); stepDust(dt); stepLeaves(dt, T); stepHti(dt); if (n) mesh.instanceColor.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
     mesh.count = n; mesh.visible = n > 0;
   });
   return W.breeze = { mesh, petals, leaves, areas, dust, puffs, floorAt, devil, get puffed() { return puffed; } };

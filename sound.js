@@ -71,6 +71,8 @@ export function createSound(W, { manual = false } = {}) {
         beds[k] = { g, v: 0, want: beds[k]?.want ?? 0 }; setBed(k, beds[k].want);
       }
     }).catch(() => {});
+    { const n = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate), d = n.getChannelData(0); let q = 0; for (let i = 0; i < d.length; i++) { q = q * .96 + (R() * 2 - 1) * .04; d[i] = q * 4; } // T33: the air of a gust and the leaves of a tree beside you, made here (no sample)
+      for (const [k, type, f, Q] of [['wind', 'lowpass', 480, .5], ['rustle', 'bandpass', 3400, .7]]) { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = n; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = Q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(master); s.start(0, R() * 4); beds[k] = { g, v: 0, want: 0 }; } }
     removeEventListener('pointerdown', start, true); removeEventListener('keydown', start, true);
   }
   if (!manual) { addEventListener('pointerdown', start, true); addEventListener('keydown', start, true); }
@@ -92,7 +94,7 @@ export function createSound(W, { manual = false } = {}) {
     if (!started || !buf[k]) return; const o = out(pos, vol); if (!o) return;
     const s = ctx.createBufferSource(); s.buffer = pickOne(buf[k]); s.playbackRate.value = rate * rr(.96, 1.04); s.connect(o); s.start();
   }
-  const FX = { splash: [1], squirt: [.7], hit: [.6], horn: [.8], bike: [.8], bell: [.9], handbell: [.6], icebell: [.6, 'handbell', 1.6], run: [.07, 'splash', .62] /* T32: a drain running beside you: the pump's splash, low and far down */, chirp: [.4, 'sparrow'], caw: [.5, 'crow'] /* T33: a bird right there */ }; // name: [volume, sample?, rate]
+  const FX = { splash: [1], squirt: [.7], hit: [.6], horn: [.8], bike: [.8], bell: [.9], handbell: [.6], icebell: [.6, 'handbell', 1.6], run: [.07, 'splash', .62] /* T32: a drain running beside you: the pump's splash, low and far down */, chirp: [.4, 'sparrow'], caw: [.5, 'crow'] /* T33: a bird right there */, hti: [.22, 'handbell', 2.2] /* the little bells of the stupa's hti in a gust */ }; // name: [volume, sample?, rate]
   function clink(pos) { // T26 A6: a glass marble, made here (no sample): three short sine partials
     if (!started) return; const o = out(pos, .5); if (!o) return; const t = ctx.currentTime;
     for (const [f, a] of [[2637, 1], [3951, .5], [5274, .25]]) { const s = ctx.createOscillator(), g = ctx.createGain(); s.frequency.value = f * rr(.98, 1.02); g.gain.setValueAtTime(a * .35, t); g.gain.exponentialRampToValueAtTime(.001, t + .28); s.connect(g); g.connect(o); s.start(t); s.stop(t + .3); }
@@ -104,7 +106,7 @@ export function createSound(W, { manual = false } = {}) {
   function fx(name, pos) { if (!vol) return; if (name === 'clink') return clink(pos); if (name === 'tick') return tick(pos); const f = FX[name]; if (f) shot(f[1] || name, pos, f[0], f[2] || 1); }
   function play(key) { start(); if (ctx.state === 'suspended') ctx.resume(); shot(key, null, 1); } // test page
 
-  // e: { phase, night 0..1, inside, market 0..1, crowd 0..1, water 0..1, kyaung 0..1, engine 0..1 }
+  // e: { phase, night 0..1, inside, market 0..1, crowd 0..1, water 0..1, kyaung 0..1, engine 0..1, wind 0..1 (a gust over you), tree 0..1 (one beside you) }
   const SCH = { bird: 2, crow: 5, gecko: 25, dog: 14, bell: 25, splash: 2 };
   let last = 0;
   function update(e, force) {
@@ -116,6 +118,7 @@ export function createSound(W, { manual = false } = {}) {
     setBed('night', outside * night * .45);
     setBed('traffic', outside * (e.engine || 0) * .6);
     setBed('stadium', tea ? .12 : 0);
+    setBed('wind', outside * (e.wind || 0) * .3); setBed('rustle', outside * (e.wind || 0) * (e.tree || 0) * 1.2); // T33
     if (inn) return;
     if ((SCH.bird -= dt) < 0) { SCH.bird = rr(2, 7) / (.5 + morning); if (day > .5) shot('sparrow', null, .35 + morning * .25); }
     if ((SCH.crow -= dt) < 0) { SCH.crow = rr(6, 15); if (day > .3) shot('crow', null, .45); }

@@ -809,7 +809,7 @@ W.tick((dt, T) => {
     const mk = THREE.MathUtils.clamp(1 - offMarket / 18, 0, 1); /* T27 D5: heard from F-street and the football ground (it was 6 m) */
     let engine = THREE.MathUtils.clamp((p.x - 50) / 8, 0, 1) * .2; /* T27 D5: the big road beyond the ward's east end, faint */ for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
     sound.env({ phase: { morning: 'morning', day: 'day', five: 'late', night: 'evening' }[day.at] ?? 'day', night: W.night(), inside, engine, market: shut ? 0 : mk, crowd: Math.max(murmur, music ? .6 : 0, Math.min(1, crowd / 10)),
-      water: THREE.MathUtils.clamp(1 - nearest(p, WATER_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - nearest(p, BELLS_AT) / 14, 0, 1) }); }
+      water: THREE.MathUtils.clamp(1 - nearest(p, WATER_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - nearest(p, BELLS_AT) / 14, 0, 1), wind: Math.max(0, W.wind.at(p.x, p.z) - .12), tree: THREE.MathUtils.clamp(1.25 - W.trees.reduce((m, [x, z]) => Math.min(m, Math.hypot(x - p.x, z - p.z)), 99) / 8 * 1.25, 0, 1) }); }
   W.wind.mood = { morning: 1.7, day: 1, five: .75 }[day.at] ?? 1.3; // T33: gusts are rare in the morning, more frequent in the afternoon
   for (const s of L.spin) s.rotation.y += dt * 2;
   for (const f of TR.spin) f.rotation.y += dt * 9;
