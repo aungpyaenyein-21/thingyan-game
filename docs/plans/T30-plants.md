@@ -427,6 +427,9 @@ same, and `same.cjs` plays 1-5 (bolt, tiptoe) frame by frame the same.
 - *Stages*: seven commits, but I looked at the pictures of all stages together (about fifty views), not after each one. Taken out then: weeds on the swept earth before the brick lines.
 - The doc itself: a stretch of "Run B" stands twice near its top, inside Run A's text (it was so before). I left it.
 
+**Order of the runs.** `budget`, `same` play, `ward`, `plots` walk, `play` and `day1b` ran before the one ixora lost its solid (nothing drawn changed), `day1b` and part of `play` also before the squares were looked
+at every frame instead of every .15 s. After the last code change: `green/check`, the empty-cache load; after the ixora: `same` data, `crew`, `t26/a`.
+
 **Not verified**: a phone (speed); the Burmese look of each corner, which is the creator's; plants beside every one of day 1's shots by eye (only counted); a house gone
 see-through leaves the climber on its end wall solid; offline from the service worker's cache (only that `CORE` names every file).
 To try: `http://localhost:8911/yangon.html?new&debug&day=1&step=1-4`.
