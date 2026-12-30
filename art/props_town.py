@@ -2171,6 +2171,95 @@ def kyaung_gate_roof():
         lathe([(.05, .4), (.065, .46), (0, .4 + h)], GOLD, 5, x, 0, 0, close=False)
 
 
+# -------------------------------------------------------------------------------------------------------- B3 ထူးထူးတို့အိမ် · B1 မောင်မောင့်အိမ်
+def deck(w, z0, z1, y, n=5):
+    """a porch floor of planks laid along x, its top at y"""
+    box(w - .06, y - .05, z1 - z0 - .06, WOOD_D, 0, 0, (z0 + z1) / 2, bevel=0)
+    for k in range(n):
+        b = (z1 - z0) / n
+        box(w, .05, b - .012, (PLANK, "#9c6a42")[k % 2], 0, y - .05, z0 + (k + .5) * b, bevel=0)
+
+
+@prop
+def htoo_house():
+    """walls 4.6 × 3.2, the porch z 1.6 … 2.5 and its step to 2.83 as before; floor and porch .2, eaves at the wall 3.05, ridge 4.01; the door at x −.9
+    · origin = set.js block school: X 29.4, Z 31.8, on the ground (y .02), ry 0: front +z. The upper wall's +x face is x 2.4 as before and is bare round z .4:
+    the ladder leans there"""
+    w, d, F, T, up, SH = 4.6, 3.2, .2, 3.05, .53, "#e8d9b4"
+    u, L = w / 2 + .1, d / 2 + .1
+    storeys(w, d, .1, MINT_W, up, True)
+    deck(w, 1.6, 2.5, F)
+    box(.8, .12, .35, WOOD, -.9, 0, 2.65, bevel=0)
+    doorway(.8, 1.5, "#6f9a78", "#5c8466", (.25, 1.2), "#f1c2b8", x=-.9, y=F, z=d / 2)
+    hood(-.9, d / 2)
+    for i, x in enumerate((.5, 1.65)):
+        casement(.66, .8, SH, ((.9, .9), (.9, 2.35))[i], 4, x=x, y=F + .7, z=d / 2 + .01)
+    for i, x in enumerate((-1.5, 0, 1.5)):
+        casement(.66, .8, SH, ((.5, .6), (2.7, .5), (.6, .5))[i], 0, (None, None, "#f1c2b8")[i], x=x, y=2.16, z=L + .015)
+        casement(.66, .8, SH, ((.5, .5), (.6, .5), (.5, 2.7))[i], 0, x=x, y=2.12, z=-L - .015, ry=PI)
+    for x in (-1.2, 1.2):
+        casement(.66, .8, SH, (.5, .5), 4, x=x, y=F + .7, z=-d / 2 - .01, ry=PI)
+    casement(.66, .8, SH, (.6, .6), 4, x=w / 2 + .01, y=F + .7, z=-.85, ry=PI / 2)
+    casement(.66, .8, SH, (.6, .6), 0, x=u + .015, y=2.12, z=-.85, ry=PI / 2)
+    casement(.66, .8, SH, (.5, .5), 4, x=-w / 2 - .01, y=F + .7, z=0, ry=-PI / 2)
+    casement(.66, .8, SH, (.5, 2.3), 0, x=-u - .015, y=2.12, z=0, ry=-PI / 2)
+    yr = T + .06 + L * up
+    gable_roof(u + .3, L + .4, yr - (L + .4) * up, yr, ZINC, [(1, 6, 8, ZINC_R, 0, 1), (1, 24, 6, "#d3dae0", 0, 1), (-1, 10, 10, "#c08068", .4, 1)])
+    # by the door: a water pot, a plant, slippers, a mat rolled up
+    small_pot(-1.98, F, 1.82, .85, 8)
+    tin_plant(2.1, F, 1.8, .09, "#e0574f", (LEAF_D, LEAF), 6)
+    slippers(-.62, F, 1.95, "#5585bd")
+    rod((.9, F + .06, 1.72), (1.7, F + .06, 1.72), .06, "#e0a09a", 6)
+
+
+@prop
+def home_house():
+    """အမှတ် ၁၂: walls 5.2 × 3.2, the upper storey .15 further out, the porch z 1.6 … 2.5 with its step to 2.85; the porch .2, its beam 2.0, eaves at the wall 3.05,
+    ridge 3.96; the door at x −1.2 · origin = set.js HOME on the ground (y .02), ry 0: front +z. The bare board on the porch's edge (.96 × .34, middle
+    x −1.2 y 2.11, face z 2.79) is for the house number's plane. The porch bench's seat: .5 at (1.4, 1.95)"""
+    w, d, F, T, up, SB, ST = 5.2, 3.2, .2, 3.05, .488, "#6f9fc8", "#d9b98f"
+    u, L, RU = w / 2 + .15, d / 2 + .15, "#a4584a"
+    storeys(w, d, .15, CREAM, up, True, dado=TEAL_W)
+    deck(w, 1.6, 2.5, F)
+    box(1.2, .11, .4, WOOD, -1.2, 0, 2.65, bevel=0)
+    # the story's door: two leaves back on the wall, a curtain
+    doorway(.84, 1.45, "#7f9f94", "#66857b", (.2, .25), "#f1c2b8", x=-1.2, y=F, z=d / 2)
+    for i, x in enumerate((.5, 1.85)):
+        casement(.66, .8, SB, ((.7, .7), (.7, 2.35))[i], 4, (None, CREAM)[i], x=x, y=F + .7, z=d / 2 + .01)
+    for i, x in enumerate((-1.7, 0, 1.7)):
+        casement(.66, .72, ST, ((.5, .5), (.6, 2.75), (.5, .5))[i], 0, (None, None, "#f1c2b8")[i], x=x, y=2.28, z=L + .015)
+        casement(.66, .8, ST, ((.5, 2.7), (.5, .5), (.5, .6))[i], 0, louvres=3, x=x, y=2.12, z=-L - .015, ry=PI)
+    for x in (-1.2, 1.2):
+        casement(.66, .8, SB, (.5, .5), 3, louvres=3, x=x, y=F + .7, z=-d / 2 - .01, ry=PI)
+    for s in (-1, 1):
+        casement(.66, .8, SB, (.5, .5), 3, louvres=3, x=s * (w / 2 + .01), y=F + .7, z=0, ry=s * PI / 2)
+        casement(.66, .8, ST, (.5, .6), 0, louvres=3, x=s * (u + .015), y=2.12, z=0, ry=s * PI / 2)
+    # the porch: four posts, brackets, a beam, zinc with two newer sheets, a carved edge
+    for x in (-2.5, -.45, 1.02, 2.5):
+        box(.1, 2.0 - F, .1, WOOD, x, F, 2.42, bevel=0)
+        for s in (-1, 1):
+            if abs(x + s * .2) < 2.55:
+                slab([(0, 0), (0, -.1), (s * .1, -.055), (s * .26, 0)][::s], .035, CREAM, x=x + s * .05, y=2.0, z=2.42)
+    box(w + .1, .08, .09, WOOD, 0, 2.0, 2.42, bevel=0)
+    P = u + .15
+    y = lambda z: 2.3 - (z - 1.76) * .2
+    zinc((-P, y(1.76), 1.76), (P, y(1.76), 1.76), (P, y(2.76), 2.76), (-P, y(2.76), 2.76), "#b86f5a", 34)
+    st = 2 * P / 34
+    zinc((-P + 20 * st, y(1.76) + .015, 1.76), (-P + 26 * st, y(1.76) + .015, 1.76), (-P + 26 * st, y(2.76) + .015, 2.765), (-P + 20 * st, y(2.76) + .015, 2.765), ZINC, 6, under=None)
+    teeth((-P, y(2.76) - .005, 2.765), (P, y(2.76) - .005, 2.765), .06, 30, CREAM, (0, 0, 1), .06)
+    box(.96, .34, .03, WOOD, -1.2, 1.94, 2.775, bevel=0)
+    # the roof
+    yr = T + .06 + L * up
+    gable_roof(u + .3, L + .4, yr - (L + .4) * up, yr, RU, [(1, 8, 6, ZINC, 0, 1), (1, 26, 6, "#c08068", .4, 1), (-1, 20, 8, "#c08068", 0, 1)])
+    # the porch bench, a worn mat, slippers, a plant
+    box(1.4, .05, .4, PLANK, 1.4, .45, 1.95, bevel=0)
+    for s in (-1, 1):
+        box(.06, .25, .34, WOOD_D, 1.4 + s * .6, F, 1.95, bevel=0)
+    box(1.1, .012, .42, "#b98a5a", -1.2, F, 2.05, bevel=0)
+    slippers(-.72, F, 2.2)
+    tin_plant(.02, F, 1.8, .09)
+
+
 # ---------------------------------------------------------------------------------------------------------------------- the file
 def slim(path):
     """a third of the file was its table of contents (three buffer views, two names and long numbers for every mesh): one view for all
