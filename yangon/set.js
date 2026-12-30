@@ -568,19 +568,13 @@ export function buildSet(W) {
   // the big tea shop (လက်ဖက်ရည်ဆိုင်ကြီး): an open hall under a zinc roof, open to the market (north) and to the street (east),
   // its name board on every side you can see; two tables out on the terrace by the street. Inside (rooms.js) it's packed.
   {
-    const x0 = 2.4, x1 = 9.8, cx = (x0 + x1) / 2, w = x1 - x0, zf = 30.2, zb = 35.8, d = zb - zf, H = 2.7, cz = (zf + zb) / 2;
-    hero('art/teashop.glb', { x: cx, z: cz }, () => { // T2: the shell (walls, columns, roof, name boards) is a Blender .glb once loaded; the tables stay as they are
-    box(w, H, .2, '#f3ead8', cx, .02, zb - .1); box(w, 1.0, .22, '#7fae9a', cx, .02, zb - .1);
-    box(.2, H, d, '#f3ead8', x0 + .1, .02, cz); box(.22, 1.0, d, '#7fae9a', x0 + .1, .02, cz);                     // the lower half green like every tea shop
-    box(w - .4, .06, d - .2, '#9a948c', cx, .03, cz, { cast: false });                                           // concrete floor
-    box(w - 1.9, 2.2, .06, '#4a3c3a', cx - .75, .08, zf + 1.5, { cast: false }); box(.06, 2.2, d - 1.6, '#4a3c3a', x1 - 1.5, .08, cz + .75, { cast: false }); // the dim inside beyond the front tables
-    for (const x of [x0 + .2, cx - 1.2, cx + 1.2, x1 - .1]) box(.16, H, .16, '#e9e1d2', x, .02, zf + .1);       // columns along the market side…
-    for (const z of [cz, zb - .2]) box(.16, H, .16, '#e9e1d2', x1 - .1, .02, z);                                // …and the street side
-    box(w + .3, .14, d + .5, '#bdb6ae', cx, H + .02, cz); gable(cx, H + .15, cz, w + .3, d * .62, .22);          // roof
-    const sign = (txt, bg, fg, W2, h, y) => [[cx, zf - .02, Math.PI, w - .2], [x1 + .02, cz, Math.PI / 2, d - .2], [cx, zb + .02, 0, w - .2]].forEach(([x, z, ry, len]) => {
-      const ch = Math.round(512 * h / (len * W2)); mesh(new THREE.PlaneGeometry(len * W2, h), new THREE.MeshLambertMaterial({ map: textTex(txt, bg, fg, 512, ch, Math.round(ch * .62)) }), x, y, z, { cast: false }).rotation.y = ry; });
-    sign('ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', '#c8553d', '#ffe7a3', 1, .62, H - .2);
-    sign('လက်ဖက်ရည် · ပလာတာ · ပေါက်စီ · မုန့်ဟင်းခါး', '#fbf4e6', '#5a3a8a', .94, .34, H - .72);
+    const x0 = 2.4, x1 = 9.8, cx = (x0 + x1) / 2, w = x1 - x0, zf = 30.2, zb = 35.8, d = zb - zf, cz = (zf + zb) / 2;
+    W.occluder(() => { // T29: walls, columns, roof (art/town.glb); its names on the eaves' edges and on the gable by the street
+      if (!place(W, 'tea_hall', cx, .02, cz, { ry: Math.PI })) return;
+      const sign = (txt, bg, fg, h, y, a, b) => [[cx, cz - 3.375, Math.PI, a], [x1 + .085, cz, Math.PI / 2, b], [cx, cz + 3.375, 0, a]].forEach(([x, z, ry, len]) => {
+        const ch = Math.round(512 * h / len); mesh(new THREE.PlaneGeometry(len, h), new THREE.MeshLambertMaterial({ map: textTex(txt, bg, fg, 512, ch, Math.round(ch * .62)) }), x, y, z, { cast: false }).rotation.y = ry; });
+      sign('ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', '#c8553d', '#ffe7a3', .62, 2.62, 7.2, 4.8);
+      sign('လက်ဖက်ရည် · ပလာတာ · ပေါက်စီ · မုန့်ဟင်းခါး', '#fbf4e6', '#5a3a8a', .3, 2.09, 6.77, 4.6);
     });
     W.swap(() => { for (const tx of [cx - 2.0, cx - .4]) { box(.7, .6, .5, '#a8744a', tx, .08, zf + .9); box(.76, .04, .56, '#c89a6a', tx, .66, zf + .9); cyl(.05, .05, .2, '#e86aa6', tx + .2, .7, zf + .85, 8); } // tables you can see from outside
     for (const tz of [cz, zb - .9]) { box(.5, .6, .7, '#a8744a', x1 - .9, .08, tz); box(.56, .04, .76, '#c89a6a', x1 - .9, .66, tz); box(.16, .1, .12, '#e0302f', x1 - .9, .7, tz + .15); }
@@ -603,7 +597,6 @@ export function buildSet(W) {
     // the kitchen yard (မီးဖိုချောင်ဝင်း) against the tea shop's west wall: charcoal stoves with the big pots on, firewood, water drums, a wash place
     const kx0 = -1.9, kx1 = 2.3;
     box(kx1 - kx0, .03, 5.2, '#bdb3a4', (kx0 + kx1) / 2, 0, 33.0, { cast: false });                                 // a concrete apron
-    box(.06, 1.9, 1.0, '#3b2a24', 2.28, .02, 33.6);                                                                    // the back door into the shop
     for (let i = 0; i < 7; i++) if (i !== 3) cyl(.04, .04, 1.1, PAL.bamboo, kx0, .02, 30.6 + i * .8, 5);              // a bamboo fence, open in the middle
     box(.04, .04, 5.0, PAL.bamboo, kx0, .9, 33.0); box(.04, .04, 5.0, PAL.bamboo, kx0, .5, 33.0);
     L.STOVES = [];
