@@ -2,12 +2,12 @@
 // balloons, the hand pumps, the water-pot stands, the thanaka stone, puddles to stomp in. main.js calls createPlay() once, when the ward and its people are there.
 // The rules: nothing here is a goal or part of the story · all of it is off while a scene, a mission or the night is on (ok()) and lets go of you at once then · moving the stick
 // always leaves · nobody says a word: a body move, a bubble, a sound · dice of its own, never the town's W.rnd() · where things are: layout.js PLAY.
-import { PAL } from '../world.js?v=39';
+import { PAL } from '../world.js?v=40';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeBike } from '../bike.js?v=5';
-import { has, hang, place } from '../props.js?v=3';
-import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=46';
-import { PLAY as AT, PUDDLES} from './layout.js?v=2';
+import { makeBike } from '../bike.js?v=6';
+import { has, hang, place } from '../props.js?v=4';
+import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=47';
+import { PLAY as AT, PUDDLES} from './layout.js?v=3';
 
 // ---------- poses of this file, put onto the shared animator the way cast.js does it ----------
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t));

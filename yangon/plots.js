@@ -2,9 +2,9 @@
 // Called by set.js at the end of buildSet(): `block`, `trishaw`, `pickup`, `bunting` and `frond` are its own. A number here is a place on the sheet, as in set.js's blocks;
 // the middles that other files will want (May Thu's yard, the banyan …) are in layout.js (DRAWN). No people here, no words, nothing that moves.
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
-import { PAL } from '../world.js?v=39';
-import { has, place, hang } from '../props.js?v=3';
-import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY } from './layout.js?v=2';
+import { PAL } from '../world.js?v=40';
+import { has, place, hang } from '../props.js?v=4';
+import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY } from './layout.js?v=3';
 
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
 const WALLS = ['#f4e6c8', '#bfd9c4', '#f1c2b8', '#cfe0e6', '#ecd5a0'], DOORS = ['#8a5a3a', '#4a78a8', '#3f7a5a', '#a8434a'], WASH = [undefined, { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' }, { longyi: '#a8434a', htamein: '#e2b45a', shirt: '#fff6ea', towel: '#e9a0b4' }];
