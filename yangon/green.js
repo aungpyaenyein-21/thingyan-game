@@ -65,12 +65,12 @@ const FRONTS = [ // pots under the eave, by the window: [house, the unit's middl
   ['frangipani', 24.5, 42.1, , .63, 'w'], ['crinum', 34.8, 20.2, , .8, 'w'], ['periwinkle', 18.4, 34, , , 'w'], ['jasmine', 34.9, 30.4, , .75, 'w'], ['marigold', 28.8, 33.6, , , 'w'], ['marigold', 29.3, 33.7, , , 'w'],
 ], EDGES = [ // the ward's edges and the empty lots: at their sides and corners, the middle stays open
   ['bamboo', -43.2, -46.4], ['bamboo', -36.2, -47, , .9], ['bamboo', 57.8, -46.6], ['bamboo', 56, -47.2, , .8], ['bamboo', -43.6, 62], ['bamboo', -34.8, 62.2, , .9], ['bamboo', 58.4, 62], ['bamboo', -43.6, 36.6, , .9], ['bamboo', 49.8, 62, , .9], // (nobody's way goes by these: no see-through box)
-  ['lantana', -44.3, -37], ['lantana', -44.5, 4.6], ['lantana', -44.4, 33.6], ['lantana', -40.2, 62.6], ['lantana', -29.6, 62.4], ['lantana', 58.8, -41.6], ['lantana', 59, -17], ['lantana', 59.2, 24.8], ['lantana', 58.9, 35.6], ['hibiscus', 52.6, 25.4], ['zalat', -31.6, 37.4 - 2], ['hibiscus', 47.6, 62.2], ['lantana', 52.6, 62.4],
+  ['lantana', -44.3, -37], ['lantana', -44.5, 4.6], ['lantana', -44.4, 33.6], ['lantana', -40.2, 62.6], ['lantana', -29.6, 62.4], ['lantana', 58.8, -41.6], ['lantana', 59, -17], ['lantana', 59.2, 24.8], ['lantana', 58.9, 35.6], ['hibiscus', 52.6, 25.4], ['zalat', -31.6, 35.4], ['hibiscus', 47.6, 62.2], ['lantana', 52.6, 62.4],
 ];
 const BEDS = [[31.4, 18.1, .62], [32.4, 31.6, .62]], JAR = [19.6, 33.6];
 // what stands over 2 m: one see-through box round each line (a clump), built last
 const CLUMPS = {
-  edges: [[['bamboo', 49.4, 36.6, , .85]], [['banana', 57.2, 33], ['banana', 55.7, 34.3, , .75]], [['banana', 54.2, -4.6, , .9]], [['papaya', -36.6, 36 - 1.6]], [['moringa', 53.4, 36.8]]],
+  edges: [[['bamboo', 49.4, 36.6, , .85]], [['banana', 57.2, 33], ['banana', 55.7, 34.3, , .75]], [['banana', 54.2, -4.6, , .9]], [['papaya', -36.6, 34.4]], [['moringa', 53.4, 36.8]]],
   holy: [[['frangipani', 31.4, 18.1, , .9]], [['frangipani', 32.4, 31.6, , .8]]],
   verges: [[['ngu', -32.4, 3.65, , .9]], [['ngu', -26.5, 17.7, , .95]], [['ngu', 35.3, 43.5]], [['ngu', 55.6, 41.6]], [['frangipani', -27.4, 61.6, , .85]]],
   yards: [[['n1', 'papaya', 2.7, 2.6]], [['n3', 'papaya', 2.75, 2.7, , .9]], [['r2', 'papaya', -2.8, 3.4, , .95]], [['w1', 'papaya', 2.8, 2.9, , .9]], [['papaya', 48, -33.2]], [['papaya', 26.8, -38.2]],

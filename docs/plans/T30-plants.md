@@ -366,3 +366,67 @@ ivy gourd, papaya, moringa: 40 parts, 0 missing. At the game's distance each rea
   wall seen from one side; grass, mimosa, tridax, portulaca and the snake plant are weak alone: put them in groups of three to five
   and near where the kid walks. `?v=` and `sw.js` at the merge (`props.js` up its importers, `art/plants.glb` in `CORE`).
 - Run B is built on top of T31's branch when that is done, so the two share one budget measurement and one local URL for the creator.
+
+### Results (B)
+Opus 5.6, 2026-12-30. 937 plants of all forty parts: 651 weeds and tufts of grass, 286 others (13 of them T27's bananas). `yangon/green.js` (new), `banana()` in
+`plots.js`, one line in `main.js`, `sw.js` y63, `?v=` up the chain. Check of its own: `docs/green/check.cjs`. Pictures: `docs/green/`.
+
+**What stands where** (N: north of the main street, between W- and E-street · W: west of W-street · E: east of E-street · B: the band · S: the south town's sides)
+
+| parts | how many | where |
+|---|---|---|
+| grass · tridax · cogon · creeping daisy · mimosa | 370 · 97 · 90 · 62 · 32 | along the new streets, the mango path, the west loop, the rail fence, the ward's edges; thinly in the lots |
+| lantana · hibiscus · ixora · jasmine · zalat | 29 · 15 · 14 · 10 · 7 | corners and wall feet of the streets, the compounds' front yards; ixora: 3 in the kyaung, 4 on the stupa's floor |
+| peacock · oleander · ruellia · crinum | 3 · 4 · 6 · 6 | street corners, yards, one crinum in the kyaung and one at the stupa |
+| periwinkle · marigold · chilli · croton · cock's comb · ti · snake · adenium · portulaca | 14 · 14 · 8 · 7 · 6 · 5 · 4 · 3 · 2 | under the eaves of the brick lines (about half of the units), by the steps of the timber houses |
+| ivy gourd · butterfly pea · rangoon creeper · bougainvillea | 12 · 10 · 7 · 5 | end walls of the brick lines (11 of 22), the bamboo fences (both sides where both are seen), the railway's fence |
+| taro · canna · hyacinth · elephant ear · lotus | 12 · 7 · 7 · 3 · 1 | drains, outfall, both pumps, tanks; the lotus in a glazed jar at the stupa |
+| banana · bamboo · papaya · moringa · lemongrass | 22 · 10 · 7 · 5 · 9 | bananas: 13 in T27's places, 9 new at the edges; bamboo at the far corners; papaya and moringa in the yards; lemongrass by the beds |
+| frangipani · thabyay · ngu | 4 · 4 · 4 | frangipani: 2 at the stupa, 1 kyaung, 1 south-west · thabyay: a pair at the stupa's gate and at the kyaung's · ngu: three street sides and a lot in the south-east |
+
+**Numbers** (before = `efc1eb6`; both qualities gave the same counts)
+
+| check | before | after | |
+|---|---|---|---|
+| `budget.cjs` core p95 | 943 draws, 1,220,094 triangles | 945, 1,240,383 | +2, +20 k (allowed +10, +50 k) |
+| `budget.cjs` ward p95 | 753, 979,230 | 761, 1,017,525 | +8, +38 k (allowed +60 k) |
+| … max, core · ward | 1,104 / 1.45 M · 1,078 / 1.43 M | 1,110 / 1.47 M · 1,096 / 1.44 M | all limits hold |
+| … zoomed in p95 · story p95 | 1,070 / 1.18 M · 895 / 1.44 M | 1,110 / 1.24 M · 909 / 1.49 M | no limit; no story shot over the ward's max |
+| town geometry | 33.4 MB | 40.0 MB | |
+| `same.cjs` data | 621 solids | 738 | the only number of 23,650 that differs; the dice too are the same |
+| `same.cjs` play | | same step, same frame, nobody moved: 0.0000 | all steps |
+| `ward.cjs` life, play, day | | same as before (day: 531.1 game seconds in both) | pass |
+| `plots.cjs` walk · `play/check.cjs` · `day1b/check.cjs` | | all pass | |
+| `crew/check.cjs` | 2 runs: 1 all pass, 1 with the server's resets only | after the fix below 2 runs: 1 all pass, 1 with one frame through a corner (Phoe Kyaw, 0.7, 49.1, in the market, no plant near) | see below |
+| `t26/a.cjs`, whole, twice | | run 1: all but "no page errors" (`ERR_CONNECTION_RESET`). Run 2, from a server with a longer waiting line: **that line passes**, but the careless bot of 1-5 got stuck on normal and was 17 % slower, not 20, on easy | see below |
+| … `play:1-5` again | careless: finished 2 of 2 on normal; easy 1 pass, 1 FAIL (17 %) | finished 1 of 2; easy 1 pass, 1 FAIL (2 flowers) | |
+| `green/check.cjs` | | every row stands, nothing in the way, 40 of 40 parts | pass |
+| empty cache, `yangon.html?new` | | 0 page errors, no failed request, 45 modules, none under two `?v=`, none missing from `CORE` | |
+| without `plants.glb` (blocked) | | 0 page errors, no plants, T27's code-built bananas | |
+
+**What a check found.** With the first tables the crew check failed twice: May Thu brushed the kids' drum on the main street for one frame. On a frozen clock the cause was mine:
+an ixora's solid at (1.6, 14.5) made the check's route from the school to the lot bend by a metre. That ixora is now `'soft'` (nothing to bump into), and on the frozen clock the route
+and all four friends are at the same place in every frame as before, six runs of about 3,300 frames; so
+are the check's three other walks (32 runs in all). The one frame left in the table is therefore the real-time run's own, not the plants'.
+
+**`t26/a.cjs`.** The resets are Python's `http.server` (it keeps five connections waiting); with 256 there is no page error. The careless bot of 1-5 stuck at (0.1, 0.6) is known from T27 (`T27-map.md`: 1 of 4, and 1 of 3
+on the base, same place). Here 2 of 4 with the plants, 0 of 2 on `efc1eb6`: too few runs to call it equal by counting. Against the plants as a cause: none stands near the lot, the solids there are the
+same, and `same.cjs` plays 1-5 (bolt, tiptoe) frame by frame the same.
+
+**Differs from the design**
+- *Not through `bake()`* (G8). `bake()`'s 8 m squares cost 41 more draws at core p95: a plant or two in each. Everything still goes down through `place()`, but `green.js` collects what has no
+  see-through box and merges it itself: weeds in 40 m squares, the rest in 37 m ones.
+- *Culled by distance* (new): a weed square is drawn while one of its plants is within 32 m of the camera (the kid is 11 m away), the others within 45 m, farther when zoomed out. Weeds throw no shadow. Measured
+  walking W- and E-street both ways at a run: 52 changes, 12 of them in the picture, the largest changing .1 % of its pixels (specks near the fog).
+- *Called from `main.js`* just before `W.start()`, not at the end of `buildPlots` (G10 against G1: solids are added after it).
+- *See-through boxes*: 25 new ones, and 8 round T27's bananas. None for bamboo at the ward's corners (no way goes by) and none for peacock, oleander, thabyay and the kyaung's frangipani, which are
+  scaled to just under 2 m instead: each box is a draw of its own, two in the shadow.
+- *Solids*: none for cogon, lemongrass, lantana, pots and climbers over .9 m (you walk through or they lean on a wall); none in the south town's old part.
+- *Bougainvillea and climbers not on the compound walls*: those are .9 m high and the open backs would show. They are on end walls and fences.
+- *More plants than the 400–700 expected*: the weeds are nearly free (50 triangles, no shadow).
+- *Stages*: seven commits, but I looked at the pictures of all stages together (about fifty views), not after each one. Taken out then: weeds on the swept earth before the brick lines.
+- The doc itself: a stretch of "Run B" stands twice near its top, inside Run A's text (it was so before). I left it.
+
+**Not verified**: a phone (speed); the Burmese look of each corner, which is the creator's; plants beside every one of day 1's shots by eye (only counted); a house gone
+see-through leaves the climber on its end wall solid; offline from the service worker's cache (only that `CORE` names every file).
+To try: `http://localhost:8911/yangon.html?new&debug&day=1&step=1-4`.
