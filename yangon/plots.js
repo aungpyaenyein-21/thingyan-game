@@ -3,8 +3,8 @@
 // the middles that other files will want (May Thu's yard, the banyan …) are in layout.js (DRAWN). No people here, no words, nothing that moves.
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
 import { PAL } from '../world.js?v=39';
-import { has, place } from '../props.js?v=3';
-import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D } from './layout.js?v=2';
+import { has, place, hang } from '../props.js?v=3';
+import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY } from './layout.js?v=2';
 
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
 const WALLS = ['#f4e6c8', '#bfd9c4', '#f1c2b8', '#cfe0e6', '#ecd5a0'], DOORS = ['#8a5a3a', '#4a78a8', '#3f7a5a', '#a8434a'], WASH = [undefined, { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' }, { longyi: '#a8434a', htamein: '#e2b45a', shirt: '#fff6ea', towel: '#e9a0b4' }];
@@ -29,7 +29,8 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     earth(x0, x1, z0, z1, '#d8bf98'); low(() => walled(x0, x1, z0, true, sz < 0 ? gate : [], c)); low(() => walled(x0, x1, z1, true, sz > 0 ? gate : [], c)); low(() => walled(z0, z1, x0, false, sx < 0 ? gate : [], c)); low(() => walled(z0, z1, x1, false, sx > 0 ? gate : [], c));
     for (const s of [-1, 1]) sz ? post(gx + s * .98, sz > 0 ? z1 : z0) : post(sx > 0 ? x1 : x0, gz + s * .98); house(X, Z, ry, k); };
   const mango = (x, z, ry = 0, s = 1) => tall(() => { put('mango_tree', x, z, ry, null, { s }); solid(x, z, .6, .6); });
-  const wash = (x, z, ry = 0, k = 0) => { for (const s of [-1.25, 1.25]) { const [a, b] = turn(x, z, ry, s, 0); cyl(.04, .05, 1.8, nearM(PAL.bamboo), a, .01, b, 6); solid(a, b, .16, .16); } put('laundry_line', x, z, ry, null, { y: 1.74, near: true, tint: WASH[k % 3] }); };
+  const wash = (x, z, ry = 0, k = 0) => { for (const s of [-1.25, 1.25]) { const [a, b] = turn(x, z, ry, s, 0); cyl(.04, .05, 1.8, nearM(PAL.bamboo), a, .01, b, 6); solid(a, b, .16, .16); } if (PLAY.LINES.some(([a, b]) => Math.hypot(a - x, b - z) < .1)) { const g = W.keep(new THREE.Group()); g.position.set(x, 1.74, z); g.rotation.set(0, ry, 0, 'YXZ'); W.scene.add(g); hang(g, 'laundry_line', 0, 0, 0, { tint: WASH[k % 3] }); (W.lines ??= []).push({ g, x, z, ry }); return; } /* (T31: it flaps when you run through, play.js) */
+    put('laundry_line', x, z, ry, null, { y: 1.74, near: true, tint: WASH[k % 3] }); };
   const pots = (x, z, ry = 0) => put('pot_row', x, z, ry, [.78, .28]), drums = (x, z, ry = 0, bowl) => put('water_drums', x, z, ry, [.9, .3], bowl ? { tint: { bowl } } : {}), pump = (x, z, ry = 0) => put('hand_pump', x, z, ry, [.3, .35]);
   const tank = (x, z, c) => put('water_tank', x, z, 0, [.5, .5], { near: true, tint: c ? { tank: c } : undefined }), tree = (x, z, s = .85) => W.padauk(x, z, s, false);
   const shelter = (x, z, ry = 0) => tall(() => put('bench_shade', x, z, ry, [1.15, .5, 0, -.2]));

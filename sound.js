@@ -97,7 +97,11 @@ export function createSound(W, { manual = false } = {}) {
     if (!started) return; const o = out(pos, .5); if (!o) return; const t = ctx.currentTime;
     for (const [f, a] of [[2637, 1], [3951, .5], [5274, .25]]) { const s = ctx.createOscillator(), g = ctx.createGain(); s.frequency.value = f * rr(.98, 1.02); g.gain.setValueAtTime(a * .35, t); g.gain.exponentialRampToValueAtTime(.001, t + .28); s.connect(g); g.connect(o); s.start(t); s.stop(t + .3); }
   }
-  function fx(name, pos) { if (!vol) return; if (name === 'clink') return clink(pos); const f = FX[name]; if (f) shot(f[1] || name, pos, f[0], f[2] || 1); }
+  function tick(pos) { // T31: wood on wood (the seesaw's end, a swing's bar, wings): a short low knock, made here
+    if (!started) return; const o = out(pos, .5); if (!o) return; const t = ctx.currentTime, s = ctx.createOscillator(), g = ctx.createGain(); s.type = 'triangle'; s.frequency.setValueAtTime(rr(190, 230), t); s.frequency.exponentialRampToValueAtTime(80, t + .07);
+    g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); s.connect(g); g.connect(o); s.start(t); s.stop(t + .1);
+  }
+  function fx(name, pos) { if (!vol) return; if (name === 'clink') return clink(pos); if (name === 'tick') return tick(pos); const f = FX[name]; if (f) shot(f[1] || name, pos, f[0], f[2] || 1); }
   function play(key) { start(); if (ctx.state === 'suspended') ctx.resume(); shot(key, null, 1); } // test page
 
   // e: { phase, night 0..1, inside, market 0..1, crowd 0..1, water 0..1, kyaung 0..1, engine 0..1 }

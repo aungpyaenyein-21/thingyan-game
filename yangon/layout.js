@@ -281,6 +281,12 @@ export const PLAY = {
     halt: [[18.4, -49.56, Math.PI, .19], [19.0, -49.56, Math.PI, .19], [19.8, -49.56, Math.PI, .19], [20.4, -49.56, Math.PI, .19]], banyan: [[-36.32, -25.35, 1.4, .1], [-36.4, -25.98, 1.87, .1]] },
   TRAIN: { rail: -52, stop: 6.6, east: 92, west: -88, bell: [8.2, -49.2], line: [15.4, 20.2, 24.6] },    // it comes from the east; the loco stands at stop (the crossing), its two coaches along the platform · where the three who wait step up to the line
   GOALS: { x: [-17, 9], z: 25, half: 1.4, mid: -4 },                                                     // the football ground's goal lines
+  PIGEONS: [{ at: P('band', 24.0, 30.6), n: 8, r: 1.7 }, { at: [10.6, -40.6], n: 6, r: 1.4 }],            // the stupa's floor · the halt's forecourt
+  ROUND: { at: P('band', 22.4, 25), r0: 3, r1: 8.5, hti: 4.3 },                                          // once round the stupa, clockwise
+  LINES: [P('west', -33.8, -4.6), [-1.0, -33.6], P('band', -41.4, 25)],                                   // the washing that flaps: May Thu's yard, a north compound, the rows
+  SLABS: [[48, 13.6], P('southeast', 48, 58.4), P('west', -42.5, -11)],                       // a loose slab: under the east frontage, in the south-east pocket, on the west lane
+  BIKES: [{ at: [-8.6, 35.3], stall: true }, { at: [-31.3, -7.2], ry: .1, colour: '#4a78a8' }, { at: [34.2, -15.0], ry: -.15, colour: '#8a4f9a' }], // the repair stall · May Thu's house · a row by N-street
+  KADAW: [19.05, 25], ICE: [{ at: [8.2, 36.2], seller: [8.2, 34.75, 0] }, { at: [52.8, 15.7], who: 3 }],  // before the stupa's niche · the two ice carts: where you stand, who serves
 };
 // ---------- the missions ----------
 export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at the cart, the two fixed shots, the vendor's splash
