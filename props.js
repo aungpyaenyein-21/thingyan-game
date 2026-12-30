@@ -8,7 +8,7 @@
 //   place(W, name, x, y, z, opt)     a still one: ordinary town meshes in flat colours, so world.js bake() merges it into the town
 // opt: s scale · tint: '#…' for its "tint…" materials, or { bucket: '#…' } by name · place(), hang(): ry rx rz · place(): near (fades by the lens, W.nearM) · parent · cast · sway (T33: how it goes with the wind, lean.js)
 import * as THREE from 'three';
-import { weld } from './lean.js?v=1';
+import { weld } from './lean.js?v=2';
 
 // the file keeps 16-bit positions and 8-bit normals: back to floats before anything is moved or merged. two: leaves, cloth, zinc — a
 // second skin facing the other way, so nothing needs a double-sided material (that would be one more draw call everywhere)

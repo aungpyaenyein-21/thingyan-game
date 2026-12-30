@@ -5,10 +5,10 @@
 //   ◀ ▶ go from part to part (?at=3 or ?at=pole_tangle starts at one) · walk with the stick / WASD · Z C or ⟲ ⟳ turn · wheel / pinch zoom
 // The parts are put down with place() like the town's, so bake() merges them; the swing hangs with hang() and swings.
 // The ?v= below are the game's of the day this was written; an older number still loads today's file, so they need no bumping.
-import { createWorld, PAL } from '../world.js?v=43';
-import { makeCast, earBlush } from '../cast.js?v=34';
-import { has, hang, model, place } from '../props.js?v=7';
-import { shwedagon } from './set.js?v=48';
+import { createWorld, PAL } from '../world.js?v=44';
+import { makeCast, earBlush } from '../cast.js?v=35';
+import { has, hang, model, place } from '../props.js?v=8';
+import { shwedagon } from './set.js?v=49';
 
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search);
 // name · Burmese · w = room it takes in the row · ry = turned, to show its better side · kid = where he stands, from the part's middle · z = zoom · r = what you bump into (half w, half d)

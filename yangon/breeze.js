@@ -2,7 +2,7 @@
 // main.js calls createBreeze() once, behind play.js. The rules: dice of its own, never the town's W.rnd(), nothing in the drops' pool (W.spawn) · no solid, no see-through box · everything is stepped in W.tick,
 // near the camera only (30 m) · nobody does anything because of it · where: layout.js.
 
-import { LEAVES, DUSTY, RECTS, LIFE, PLAY } from './layout.js?v=4';
+import { LEAVES, DUSTY, RECTS, LIFE, PLAY } from './layout.js?v=5';
 
 export function createBreeze(W, { hero, GANG, kick, pools }) {
   const { THREE, scene, wind } = W, eye = W.cam.position;

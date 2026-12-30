@@ -2,7 +2,7 @@
 // play.js calls createBirds() once with its own tools and steps it. The rules: dice of its own · no solid, no new person, nobody does anything because of a bird · all pigeons and crows are ONE body and ONE wing mesh,
 // written every frame with what is within 35 m · where: layout.js PLAY.PIGEONS (the first two floors) and BIRDS (the rest; perches are numbers there, a wire's height comes from the wire: W.cables).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PLAY, BIRDS } from './layout.js?v=4';
+import { PLAY, BIRDS } from './layout.js?v=5';
 
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t));
 const DRAW = 35, NEAR = 48, CAST = 19, LATE = .75; // metres round where the camera looks: drawn · stepped (round the hero) · with a shadow · W.dusk() from which they go to roost (17:30)

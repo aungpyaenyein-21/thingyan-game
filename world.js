@@ -6,15 +6,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { weld, rounded } from './lean.js?v=1'; // T27 P1: merged geometry that takes little memory
+import { weld, rounded } from './lean.js?v=2'; // T27 P1: merged geometry that takes little memory
 import { createWind } from './wind.js?v=1'; // T33: the ward's wind
 import { createAtlas } from './atlas.js?v=1'; // … and the signs' shared pages
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { has, parts } from './props.js?v=7'; // the Blender props (docs/PROPS.md)
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=50';
+import { has, parts } from './props.js?v=8'; // the Blender props (docs/PROPS.md)
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=51';
 import { setFaceRenderer } from './gltfchibi.js?v=8'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=26';
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=27';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK, STEP } from './camera.js?v=8';
 import { createSky, createSurround } from './sky.js?v=5';

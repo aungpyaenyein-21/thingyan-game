@@ -9,7 +9,7 @@
 // Then the three strings light one after another (cue lightsOn). Nothing is saved mid-mission (a reload starts 1-7 again).
 // createM3(deps) → { mission, cleanup, stage(after), cues, shots, debug }
 
-import { M3 } from './layout.js?v=4'; // T27 P0: every place in the ward
+import { M3 } from './layout.js?v=5'; // T27 P0: every place in the ward
 const MY = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 const GOAL = { coil: n => `ကိုဇော် ကူ — မီးကြိုး ယူ ${MY(n)}/၃`, hand: n => `ကိုဇော် ကူ — မီးကြိုး ကမ်းပေး ${MY(n)}/၃`, guard: (s, z) => `ပလပ်ခုံ စောင့် — ${MY(s)} စက္ကန့် ${'⚡'.repeat(z)}` };
 const { LADX, LAD_Z, STRING_Z } = M3, LEAN = .17, LEN = 2.3, TOP = .62; // where the ladder stands, one per string (west → east: either side of his stall, then one more) · its foot (north edge of the lane) · its lean · rails · how high he stands

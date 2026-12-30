@@ -1,9 +1,9 @@
 // chibi.js — cute 2.2-head character with a code-driven rig + procedural animation.
 // Used by character-lab.html now, by the diorama later. No model files.
 import * as THREE from 'three';
-import { weld } from './lean.js?v=1';
+import { weld } from './lean.js?v=2';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { has, parts, model } from './props.js?v=7'; // the Blender props (docs/PROPS.md)
+import { has, parts, model } from './props.js?v=8'; // the Blender props (docs/PROPS.md)
 import { attachModel } from './gltfchibi.js?v=8'; // T19: opts.model (a loaded glTF) re-skins the character; nothing runs without it
 
 // ---------- proportions (units ≈ 0.75 m) ----------
