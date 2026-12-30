@@ -254,6 +254,22 @@ walls, weeds and grass along verges and wall feet, taro, canna and hyacinth at t
 lotus jar at the kyaung and the stupa, banana, papaya and moringa in the yards (the code-built bananas of T27 Db give way), bamboo by
 the creek side. A private dice; nothing under .5 m gets a `solid()`; `budget.cjs` limits unchanged decide how many.
 
+### Plan (builder, run B)
+Opus 5.6, 2026-12-30.
+- **Shape.** `yangon/green.js`, `buildGreen(W)`, called by `main.js` behind `createPlay()` and just before `W.start()` (G10 wins over "at the end of
+  `buildPlots`": the drum, the vegetable cart and `play.js` add solids after `buildSet`, and the checks count by index). A row is `[part, x, z, turn, size, 'w']` in the
+  world, or `[house, part, dx, dz, …]` told from a house of `plots.js` (the ten timber houses, the eleven brick lines) in the house's own directions. One table a
+  stage: `YARDS`, `FRONTS`, `WALLS`, `VERGES`, `CLUSTERS`, `WET`, `HOLY`, `EDGES`; `WEEDS` are lines along which groups of three to five fall by the private dice;
+  `CLUMPS` are what stands over 2 m, one `W.occluder(…, { low: true })` a clump, last.
+- **Keeping clear** is code, not care: `why()` looks at each place before it goes down (roads and lanes, courts, `PLAY`, `FOLK`, the marbles, the pets' homes, the rounds and
+  rides, the market street's walking lines, 3 m round `DAY1` and `M1`, `M2`, `M6` for what is over .5 m, the stupa's round, 2 m from a road for what is over 1.2 m unless it is marked `w`, the
+  solids). A row that fails is not built and is listed in `W.green.skip`; `docs/green/check.cjs` wants that list empty and measures the distances again by itself.
+- **Where.** Yards of the ten compounds and May Thu's (`MAYTHU_HOME`); bananas where T27 has them (`plots.js` hands over their places, `BANANAS`); the eave side of about half of the brick
+  units; the brick lines' end walls and the bamboo fences for climbers; verges of W-, E-, N- and F-street, the station lane and the rail lane; the drains at (44…60, 13.6) and
+  (44…52, 58.4), the outfall, both pumps, the station drums; the kyaung yard (x 15…25.6, z 41…51.8) and the corners of the stupa's floor outside `ROUND` (8.5 m); bamboo
+  and tall grass along the west wall, the rail fence, the south edge and the corners of the empty lots north-west, north-east, south-west and east.
+- **How many.** About 550: 60 pots, 90 shrubs, 25 climbers, 45 tall ones in 30 clumps, 300 weeds, 25 at the water.
+
 ### Results (A)
 Opus 5.6, 2026-12-30. Forty parts, 10,193 triangles as drawn (8,495 in the file), `art/plants.glb` 354 KB. All within their caps; two runs give
 the same glb, byte for byte. Sheets: `docs/plants/sheet-1.jpg` … `sheet-14.jpg` (they cull back faces, as the game does).
