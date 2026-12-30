@@ -657,13 +657,10 @@ export function buildSet(W) {
     for (const s of [-1, 1]) box(.22, 1.3, .22, '#fbf4e6', x0, .02, gz + s * .85);
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), x0 - .5, .55, gz - .6).rotation.y = Math.PI / 2 + 1.1;  // the iron gate, left open a crack
     mesh(new THREE.PlaneGeometry(.9, .5), new THREE.MeshLambertMaterial({ map: textTex('သင်္ကြန် ကျောင်းပိတ်ရက်', '#fff6ea', '#c8553d', 256, 140, 30), side: THREE.DoubleSide }), x0 - .05, .8, gz, { cast: false }).rotation.y = -Math.PI / 2;
-    const bx0 = 15.6, bx1 = 24.6, cx = (bx0 + bx1) / 2, bw = bx1 - bx0, bz = 31.5, bd = 2.4, H = 1.6, fz = bz + bd / 2;  // the classroom block, its front on the yard
+    const bx0 = 15.6, bx1 = 24.6, cx = (bx0 + bx1) / 2, bw = bx1 - bx0, bz = 31.5, bd = 2.4;  // the classroom block, its front on the yard
     W.occluder(() => { // T27 D3: along its front you were behind it in six turns of eight
-    box(bw, H, bd, '#fbf4e6', cx, .02, bz); box(bw + .02, .7, bd + .02, '#4f8f5a', cx, .02, bz);
-    for (let i = 0; i < 7; i++) { const x = bx0 + .8 + i * 1.2; if (i === 3) continue; box(.62, .55, .06, '#3b5a4a', x, .8, fz + .01); box(.66, .06, .1, '#d9cdb8', x, .76, fz + .04); } // windows with green shutters
-    box(.8, 1.15, .07, '#6b4a32', cx, .02, fz + .01);                                                                 // the door
-    box(bw + .5, .06, .9, '#c8553d', cx, H + .02, fz + .3); gable(cx, H + .05, bz, bw + .5, bd * .62, .3, M('#c8553d', { flatShading: true }));
-    mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, H - .26, fz + .03, { cast: false }); });
+    place(W, 'school_block', cx, .02, bz);
+    mesh(new THREE.PlaneGeometry(6.4, .42), new THREE.MeshLambertMaterial({ map: textTex('အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 768, 64, 34) }), cx, 2.2, bz + 2.13, { cast: false }); }); // the name, on the veranda's edge
     solid(cx, bz, bw, bd);
     { // the swing (ဒန်း) and a little slide
       const sx = 17.4, sz = 35.2;
