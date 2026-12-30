@@ -433,3 +433,18 @@ at every frame instead of every .15 s. After the last code change: `green/check`
 **Not verified**: a phone (speed); the Burmese look of each corner, which is the creator's; plants beside every one of day 1's shots by eye (only counted); a house gone
 see-through leaves the climber on its end wall solid; offline from the service worker's cache (only that `CORE` names every file).
 To try: `http://localhost:8911/yangon.html?new&debug&day=1&step=1-4`.
+
+### Review (B) — Fable 5.2, 2026-12-30
+**Accepted on the branch** (`9fc431e`); not on main, the creator has not seen it. Looked at: Results (B), the twelve before/after pairs and the two dusk pictures, the diff outside `docs/`
+(`green.js` read in its rules — `why()`, the tables' shape, the squares and their culling — not row by row), one load in the browser pane of
+`yangon.html?new&debug&day=1&step=1-4`: `sw.js` y63, 937 plants, `W.green.skip` empty, no page error.
+
+- The look holds G6: weeds and a few shrubs at corners and wall feet, colour in single spots (bougainvillea on end walls, ixora, the frangipani in its whitewashed ring), the swept earth
+  before the brick lines left bare. Nothing stands in a way or hides the kids in the pictures.
+- Taken as built, against the design: merged in `green.js` and not by `bake()` (41 draws saved), distance culling (largest pop .1 % of the picture), `buildGreen` from `main.js`,
+  937 plants instead of 400–700 (the weeds cost 50 triangles each and no shadow), climbers on end walls and fences only.
+- Budget: core p95 +2 draws / +20 k triangles, ward p95 +8 / +38 k; all limits hold. T29 run B comes on top of main, so the sum must be measured again when the two meet.
+- Open, not the plants' by the evidence (frozen-clock walks identical to the base): `crew`'s one-frame corner in a real-time run; `t26/a`'s careless 1-5 bot stuck 2 of 4 against 0 of 2
+  on the base — too few runs either way, to be counted again after the rebase onto main.
+- Before a merge: rebase onto main (T31 went in as a squash, `6299c38`), `?v=` and `sw.js` above whatever T29 run B takes, checks once more.
+- For the creator: the Burmese names of the plants, whether each corner looks like Yangon, the Mandalay set (left out). Not verified by anybody: a phone, offline from the cache.
