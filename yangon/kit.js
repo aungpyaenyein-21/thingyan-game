@@ -1,12 +1,13 @@
 // yangon/kit.js — T27 parts K1 and K2 (docs/plans/T27-kit.md): the parts of art/town.glb in a row on a plain yard, in the game's light, with the
 // ordinary kid walking among them and each one's name on a board. Page: kit.html. A tool for the creator, not part of the game.
 // kit.html?set=plants: the forty plants of art/plants.glb instead (T30, docs/plans/T30-plants.md), each with the colours the game may pass.
+//   ?set=core: T29's row, the old core's buildings made anew (docs/plans/T29-core-look.md), a grown-up by each door
 //   ◀ ▶ go from part to part (?at=3 or ?at=pole_tangle starts at one) · walk with the stick / WASD · Z C or ⟲ ⟳ turn · wheel / pinch zoom
 // The parts are put down with place() like the town's, so bake() merges them; the swing hangs with hang() and swings.
 // The ?v= below are the game's of the day this was written; an older number still loads today's file, so they need no bumping.
 import { createWorld, PAL } from '../world.js?v=41';
 import { makeCast, earBlush } from '../cast.js?v=32';
-import { has, hang, place } from '../props.js?v=5';
+import { has, hang, model, place } from '../props.js?v=5';
 import { shwedagon } from './set.js?v=46';
 
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search);
@@ -93,7 +94,26 @@ const PLANTS = [
   ['pl_bamboo', 'ဝါး', 2.6],
 ].map(([n, my, w, ...tints]) => { const step = w + .35, k = tints.length, W = step * (k + 1), big = w > 2, tall = ['pl_frangipani', 'pl_ngu', 'pl_banana', 'pl_papaya', 'pl_moringa', 'pl_bamboo'].includes(n);
   return [n, my, { w: Math.max(3.2, W + 1.4), kid: [W / 2 + .1, big ? .7 : .45], z: tall ? 1.2 : 1, r: null, look: [undefined, ...tints].map((tint, i) => ({ x: (i - k / 2) * step, tint })) }]; });
-const SET = P.get('set') === 'plants' ? 'plants' : 'town', ROW = SET === 'plants' ? PLANTS : KIT;
+// ---- ?set=core (T29). roof = a second part put on it with model(), as the market will · man = the grown-up, by the door (x, z, the floor's height) · signs = [words, back, front, w, h, x, y, z, ry, size]: the names that
+// yangon/set.js draws, where the part has its bare board for them · more(X, Z) = what else stands there in the game
+const counters = (d, ...rows) => (X, Z) => rows.forEach((cuts, k) => { for (let i = 0; i < cuts.length; i += 2) { const a = cuts[i], b = cuts[i + 1], z = Z + (k ? 1 : -1) * (d / 2 - .6); W.box(b - a, .5, .7, '#bfb6a8', X + (a + b) / 2, .06, z); W.box(b - a + .04, .06, .74, '#e4dccd', X + (a + b) / 2, .56, z); W.solid(X + (a + b) / 2, z, b - a, .7); } });
+const SCHOOL_SIGN = [['အ.မ.က (၁၂) · အခြေခံပညာ မူလတန်းကျောင်း', '#4f8f5a', '#fff6ea', 6.4, .42, 0, 1.985, 1.235, 0, 34]];
+const TEA_SIGNS = [[0, 3.375, 0, 7.2, 6.77], [0, -3.375, Math.PI, 7.2, 6.77], [-3.785, 0, -Math.PI / 2, 4.8, 4.6]].flatMap(([x, z, ry, a, b]) => [['ရွှေလမင်း လက်ဖက်ရည်ဆိုင်', '#c8553d', '#ffe7a3', a, .62, x, 2.6, z, ry, 30], ['လက်ဖက်ရည် · ပလာတာ · ပေါက်စီ · မုန့်ဟင်းခါး', '#fbf4e6', '#5a3a8a', b, .3, x, 2.07, z, ry, 20]]);
+const CORE = [
+  ['home_house', 'မောင်မောင့်အိမ်', { w: 9, kid: [.4, 2.1], off: -1.6, r: [2.75, 1.75], man: [-.2, 1.65], signs: [['အမှတ် ၁၂', '#fff6ea', '#5a3550', .9, .3, -1.2, 2.11, 2.795, 0, 46]] }],
+  ['yard_house_pink', 'ခြံဝင်းအိမ် (ပန်းရောင်)', { w: 6.6, kid: [.1, 2], off: -1.8, r: [1.6, 2.3], man: [-.35, 1.15] }],
+  ['yard_house_teal', 'ခြံဝင်းအိမ် (စိမ်းပြာ)', { w: 6.2, kid: [-.1, 2], off: -1.8, r: [1.3, 2.3], man: [-.45, 1.15] }],
+  ['htoo_house', 'ထူးထူးတို့အိမ်', { w: 8.2, kid: [.6, 2], off: -1.6, r: [2.3, 1.6], man: [-.05, 1.3] }],
+  ['market_shed_a', 'ဈေးရုံ', { w: 24, kid: [.6, 1.6], off: -1.2, r: null, roof: 'market_shed_a_roof', man: [-7.1, -1.2], more: counters(3, [-8.8, -7.75, -6.65, 2.65, 3.75, 8.8], [-8.8, -7.75, -6.65, .75, 1.85, 8.8]), signs: [['ရပ်ကွက် ဈေး', '#c8553d', '#ffe7a3', 3, .55, 0, 2.58, 1.55, 0, 60]] }],
+  ['market_shed_b', 'ဈေးရုံ (တောင်ဘက်)', { w: 24, kid: [.6, 1.6], off: -1.4, r: null, roof: 'market_shed_b_roof', man: [2.2, -1.4], more: counters(3.2, [-8.8, -2.55, -1.45, .05, 1.15, 2.65, 3.75, 5.25, 6.35, 8.8], [-8.8, 8.8]) }],
+  ['kyaung', 'ဘုန်းကြီးကျောင်း', { w: 10, kid: [.5, 2.1], off: -2, r: [3.2, 2.1], man: [-1.35, .8] }],
+  ['kyaung_gate_roof', 'ဘုန်းကြီးကျောင်း မုခ်ဦး', { w: 5.4, kid: [.3, 1.2], off: 0, y: 2.5, r: null, man: [-.35, .5], more: (X, Z) => { for (const s of [-1, 1]) { W.box(.4, 2.2, .4, '#fbf4e6', X + s, .02, Z); W.solid(X + s, Z, .4, .4); } W.box(2.4, .3, .4, '#fbf4e6', X, 2.2, Z); } }],
+  ['trike_stand', 'ဆိုက်ကားဂိတ်', { w: 6, kid: [.5, 1.7], off: -.4, r: null, man: [-.4, -.1], signs: [['ဆိုက်ကားဂိတ်', '#2f6f8f', '#fff6ea', 1.8, .4, 0, 2.08, .925, 0, 60]] }],
+  ['tea_hall', 'လက်ဖက်ရည်ဆိုင်', { w: 11, kid: [.5, 1.7], off: -2.6, r: [3.5, 1.35], rz: -1.4, man: [-.4, -.4, .07], signs: TEA_SIGNS }],
+  ['school_block', 'မူလတန်းကျောင်း', { w: 12.4, kid: [.6, 1.9], off: -1.5, r: [4.5, 1.2], man: [-1.25, .15, .07], signs: SCHOOL_SIGN }],
+  ['school_block_3', 'မူလတန်းကျောင်း (တံခါး ၃ ပေါက်)', { w: 12.4, kid: [.6, 1.9], off: -1.5, r: [4.5, 1.2], man: [-1.25, .15, .07], signs: SCHOOL_SIGN }],
+];
+const SET = P.get('set') ?? 'town', ROW = { plants: PLANTS, core: CORE }[SET] ?? KIT;
 const LEN = ROW.reduce((a, r) => a + r[2].w, 0), B = { x0: -9, x1: LEN + 8, z0: -7, z1: 16 };
 const path = z => z > 1.9 && z < 4.6, ground = (x, z) => path(z) ? .02 : .01;
 const W = createWorld({ bounds: B, ground, paintSky: shwedagon, camBounds: { x0: 0, x1: LEN, z0: -3, z1: 6 }, view: 16, camera: 'orbit', surround: { rects: [] } }), { THREE, scene } = W;
@@ -104,7 +124,7 @@ W.box(B.x1 - B.x0, .02, 2.7, PAL.dust, (B.x0 + B.x1) / 2, 0, 3.25, { cast: false
 
 // ---------- the row ----------
 const swings = [], spots = [], missing = []; let x = 0;
-const put = (n, X, tint, ry = 0, z = 0) => { if (!place(W, n, X, .01, z, { tint, ry })) missing.push(n); };
+const put = (n, X, tint, ry = 0, z = 0, y = 0) => { if (!place(W, n, X, .01 + y, z, { tint, ry })) missing.push(n); };
 for (const [n, my, o] of ROW) {
   const cx = x + o.w / 2; x += o.w;
   for (const l of o.look ?? [{ x: 0 }]) {
@@ -113,7 +133,7 @@ for (const [n, my, o] of ROW) {
     else if (n === 'tyre_swing') { // a beam between two forked posts stands in for the branch it will hang from
       for (const s of [-.95, .95]) { W.cyl(.06, .08, 2.3, PAL.trunk, X + s, 0, 0, 7); W.solid(X + s, 0, .25, .25); } W.box(2.2, .1, .1, PAL.trunk, X, 2.24, 0);
       const g = W.keep(new THREE.Group()); g.position.set(X, 2.24, 0); scene.add(g); if (hang(g, n)) swings.push(g); else missing.push(n); }
-    else { put(n, X, l.tint, o.ry, o.off); if (o.r) W.solid(X, (o.off ?? 0) + (o.rz ?? 0), o.r[0] * 2, o.r[1] * 2); }
+    else { put(n, X, l.tint, o.ry, o.off, o.y); if (o.r) W.solid(X, (o.off ?? 0) + (o.rz ?? 0), o.r[0] * 2, o.r[1] * 2); }
     if (n === 'swing_bough') { const g = W.keep(new THREE.Group()); g.position.set(X, 2.3, 0); scene.add(g); if (hang(g, 'tyre_swing')) swings.push(g); }
     if (n === 'pole_tangle') for (const [dx, y, z, d] of [[.62, 4.08, .07, .35], [-.62, 4.08, .07, .35], [.95, 3.16, .14, .5], [-.95, 3.14, .14, .5], [.95, 3.08, .2, .6], [-.95, 3.04, .2, .6]]) // the town's own wires go on from its ends
       W.sag(new THREE.Vector3(X + dx, y, z), new THREE.Vector3(X + Math.sign(dx) * 7, y + .1, z - 5), d);
@@ -124,6 +144,10 @@ for (const [n, my, o] of ROW) {
     if (n === 'mini_pandal') { W.solid(X - .5, .65, 1.1, .15); W.solid(X + .6, .2, .55, .55); }
   }
   for (const [w, d, px, pz] of o.at ?? []) W.solid(cx + px, pz, w * 2, d * 2);
+  if (o.roof) { const g = model(o.roof); if (g) { g.position.set(cx, .01, o.off); scene.add(W.keep(g)); } else missing.push(o.roof); }
+  o.more?.(cx, o.off);
+  for (const [t, bg, fg, w, h, px, py, pz, ry, size] of o.signs ?? []) { const m = W.mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: W.textTex(t, bg, fg, 512, Math.round(512 * h / w), size) }), cx + px, .01 + py, o.off + pz, { cast: false }); m.rotation.y = ry; }
+  if (o.man) { const m = W.bean({ prop: 'none', print: '', age: 'adult', hair: 'short', topStyle: 'taikpon', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none' }); m.g.position.set(cx + o.man[0], ground(cx, o.man[1]) + (o.man[2] ?? 0), o.man[1]); m.g.rotation.y = 0; }
   // its name: a board on a peg at the path's edge, on the side the kid does not stand
   const side = o.kid[0] > 0 ? -1 : 1, bx = cx + side * Math.min(1.35, o.w / 2 - .5), bz = n === 'banyan_shrine' ? 2.25 : o.kid[1] > 1.6 ? o.kid[1] + .1 : 1.75;
   W.box(.06, .5, .05, PAL.trunk, bx, 0, bz); W.box(1.38, .46, .04, PAL.trunk, bx, .4, bz);
@@ -140,5 +164,5 @@ $('prev').onclick = () => go(now - 1); $('next').onclick = () => go(now + 1);
 W.tick(() => { const t = W.time(); swings.forEach((g, i) => { g.rotation.x = Math.sin(t * 2.1 + i) * .16; }); });
 W.start();
 const at = P.get('at'), k = spots.findIndex(s => s.n === at); go(k >= 0 ? k : (+at || 1) - 1);
-if (missing.length) console.warn(`kit: not in art/${SET}.glb`, missing);
+if (missing.length) console.warn(`kit: not in art/${SET === 'plants' ? 'plants' : 'town'}.glb`, missing);
 window.kit = { W, hero, spots, go, missing, has }; // docs/town/shots.cjs

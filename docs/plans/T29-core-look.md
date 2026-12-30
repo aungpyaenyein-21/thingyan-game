@@ -132,3 +132,53 @@ The reviewer saw the code, fourteen pictures, the complaint and the constraints,
 | `timber_house` steps .42 m off its door, door sizes differ in the kit, `kit.js` imports `props.js?v=1` | the kit is accepted work; not this task |
 | the flats and shop row stay at 1.25 m storeys, so the mismatch remains there | known (§6.4); said to the creator |
 | a mixed occluder (smooth kit materials + flat code boxes) costs one more draw and its shadow; +20–30 k triangles guessed | for run B's numbers; `budget.cjs` decides |
+
+### Results (A)
+
+Built by Opus 5.6, 2026-12-30: fourteen parts in `art/props_town.py` → `art/town.glb`. Sheets (front and back, a 1 m post): `docs/core/<part>.jpg`; the two
+sheds are shown with their roofs on, the roofs also alone. Row: `kit.html?set=core`.
+
+| part | triangles drawn (cap) | width × depth × height over all, m | eaves edge / ridge (ridge today) | door (w × h, where) |
+|---|---|---|---|---|
+| *`timber_house`, the yardstick* | *2,034 (2,500)* | *5.1 × 4.2 × 4.0* | *2.5 / 3.7* | *.84 × 1.6* |
+| `yard_house_pink` | 2,232 (2,600) | 4.2 × 5.7 × 4.4 | 2.87 / 4.13 (4.23) | .8 × 1.5, x 1.0: on the gate's line, two steps, hood |
+| `yard_house_teal` | 2,162 (2,600) | 3.6 × 5.7 × 4.2 | 2.87 / 3.95 (4.23) | .8 × 1.5, x .72: .28 off the gate's line, two steps, hood |
+| `htoo_house` | 2,428 (2,600) | 5.5 × 4.9 × 4.3 | 2.90 / 4.01 (3.84) | .8 × 1.5, x −.9 as now, on the porch, hood |
+| `home_house` | 2,508 (2,600) | 6.2 × 5.0 × 4.2 | 2.91 / 3.96 (3.78) | .84 × 1.45, x −1.2 as now, on the .2 porch |
+| `market_shed_a` / `_roof` | 1,136 (1,800) / 1,162 (1,200) | 20.0 × 4.0 × 4.17 | 2.75 / 3.77, vent 4.17 (4.09) | – |
+| `market_shed_b` / `_roof` | 1,136 (1,800) / 1,174 (1,200) | 20.0 × 4.2 × 4.22 | 2.75 / 3.82, vent 4.22 (4.15) | – |
+| `kyaung` | 3,200 (3,500) | 7.1 × 5.6 × 5.3 | 3.13 / 4.57 (4.34), finial 5.32 (4.90) | 1.1 × 1.56 arched, x 0, at the head of the steps |
+| `kyaung_gate_roof` | 223 (300) | 3.0 × .9 × .8 | on the lintel (y 2.5) | – |
+| `trike_stand` | 522 (700) | 3.6 × 2.6 × 3.1 | 2.41 / 3.09 (2.82) | – |
+| `tea_hall` | 1,977 (2,500) | 8.0 × 6.7 × 4.3 | 2.62 / 4.20 (4.32) | open hall; kitchen door .84 × 1.6 in the west wall |
+| `school_block` | 2,104 (3,000) | 9.6 × 3.7 × 3.0 | veranda 1.98, back 2.20 / 2.95 (2.10) | 1.0 × 1.6, x 0, shut, padlock |
+| `school_block_3` | 2,396 (3,000) | the same | the same | three, x −3, 0, 3 |
+
+All but `school_block_3`: 21,964 triangles before what the old builders cost is taken off (that was not measured here). `art/town.glb` grows from 854 to 1,663 KB;
+`home.glb` and `teashop.glb` go in run B. The 35 older parts are unchanged: positions, normals, indices and materials compared byte for byte.
+
+**Where run B puts them.** Each docstring has it. y .02, ry 0, front +z, at the old builder's X / Z, except: `tea_hall` ry π (its front is the market's side, three −z);
+`kyaung_gate_roof` at (15, 2.5, 18.8) with ry −π/2; the shed roofs with `model()` at the frames' place.
+
+**Different from the design**
+- *Home, porch.* The .9 × .3 number board no longer fits between the door and the first window. The part has a bare board for it on the porch's edge over the step (middle x −1.2, y 2.11, z 2.795).
+  The upper front windows are .72 tall, not .8, so that they clear the porch roof. The deck drops from .32 to .2 (pots and whatever stands on the porch: y .2) and the porch bench is in the part (seat .5).
+- *Htoo Htoo's door* is 1.5, not 1.55: on a .2 porch under a 1.85 storey line, as R2 asks. The upper wall's +x face is where it was and bare around z .4 for the ladder; the ladder's top is at y 2.57, below the eave (by the numbers; not seen in the game).
+- *Sheds.* The posts stand at today's places, counted as the code counts them: today there is none at the east end (the loop stops one short), so the roof hung free there. One pair is added
+  at x 8.69 inside the end of the counters' own `solid()` (.1 m sticks out to the side); no new solid is needed. "Top at 3.9, .25 above today's ridge" does not hold: today's ridges are 4.09 and 4.15. The eaves stay at 2.75 as today,
+  so the vent's top is .08 above today's ridge.
+- *Kyaung door.* 1.55 to the spring plus an arch does not fit under a storey line of 2.1: it is 1.3 to the spring, 1.56 to the crown. The bays are at 0, ±1.35, ±2.5.
+- *School.* Eight veranda posts, not seven: with seven the middle one stands in front of the door. The roof is 25°: with the ridge at 2.95 and a beam at 1.9 over the veranda it cannot be steeper. The front wall runs up to the slope, and
+  the name board goes at y 1.77–2.19 (not 1.6–2.0), because the door's frame ends at 1.76.
+- *Tea hall.* Two name boards (.62 and .34) do not fit between 1.9 m and an eave at 2.62 with the overhang in front of them. On the two long sides they hang on the eaves' edge (.56 m further out than now), on the street side on the gable. The lower
+  board is .3 tall; on the street side the planes are 4.8 and 4.6 long. The kitchen door is in the part, so the dark box "the back door into the shop" in `set.js` can go.
+- *Trishaw stand.* The name plane: middle y 2.08, z .925.
+
+**For run B to look at.** The market's name board (y 2.58) is behind the shed's eave, as today; from a high camera the eave covers part of it. **The school's board cannot be seen on the wall**: in none of the four
+`kit.html` pictures (camera .16 and .30 rad up) does any of it show from under the veranda roof. Hung on the veranda's edge it would (as the tea shop's now do); that is a choice for the design.
+Steps, hoods and open door leaves stand outside the `solid()` boxes (compound houses: up to .63 m), as steps do today.
+
+**Checked.** Every part is within its cap (the run stops if one is not). `art/props.glb` is untouched. `kit.html?set=core` and `kit.html`, one headless load each: 0 page errors, no missing part (12 and 35 stops); pictures from the first in
+`docs/core/kit-1.jpg`, `kit-2.jpg`, with a grown-up by each door. The console's "map … undefined" warnings come from the people (three a head, the old row has them too).
+
+**Not checked.** Nothing was seen in the ward itself: neighbours of the wider eaves, the ladder on Htoo Htoo's wall, story cameras, the roofs' fade in the market, the budget, phones. The comparison with `timber_house` was by eye, on the sheets.
