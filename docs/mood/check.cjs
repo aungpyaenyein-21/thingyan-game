@@ -12,7 +12,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const OUT = process.env.MOOD_OUT || __dirname, URL = `http://localhost:${process.env.PORT || 8804}/yangon.html`;
-const DT = process.env.DT || '0.2', Q = '&debug&upright&q=low&dt=' + DT + (process.env.XQ || ''); /* XQ: extra query, e.g. &glb=art/private/hero-face.glb (T20); MOOD_OUT keeps such screenshots out of the repo */
+const DT = process.env.DT || '0.1' /* T29: was .2; a step that coarse moves where a walker stops by 10 cm and tips line 22's shot (two → free, 1.93 rad) once the scene draws slower. At the game's own pace main and T29 choose the same shot, 1.09 rad */, Q = '&debug&upright&q=low&dt=' + DT + (process.env.XQ || ''); /* XQ: extra query, e.g. &glb=art/private/hero-face.glb (T20); MOOD_OUT keeps such screenshots out of the repo */
 const errs = [], ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.includes(k);
 const log = (...a) => console.log(...a);
 const fails = [], ok = (c, m) => { log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };

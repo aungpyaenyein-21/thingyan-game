@@ -285,3 +285,14 @@ the speaker is in each, but a few are weaker than before (in “ကဲ ပြီ
 like the pace of the frames tipping a close choice in `talk.js`, not the house in the way; that is a reading, **not proven**. (Letting the camera stand over the porch roof was tried and changed nothing; taken out.) `talk.js` was left alone: its yaw cost, `score0`, is soft beyond 1.5 rad, and changing it moves shots all through day 1.
 
 **Not verified by anybody:** a real phone; the other checks (`first`, `landscape`, `matrix`, `t26/b`); the glb hero at the new door; day 1 played by hand; whether it looks like Yangon (the creator judges).
+
+### Review (B) — Fable 5.2, 2026-12-30
+**Accepted; goes to main.** Read: Results (B), all 27 pairs, the diff outside `docs/`, the builder's logs (`mood` ×6, `talkcam` ×3 a build) and its 13 story-shot pairs.
+
+- **Pictures.** Every replaced building reads as the kit's hand; the names can be read; nobody stands in a wall. Nothing to send back.
+- **`mood` is the check's step, not the game.** Played 1-1 + 1-2 once in each build at the game's own pace (Metal, 60 fps, 25,150 frames, no `dt`): line 22 is `two` at 1.09 rad in both, Cho Cho at (3.13, −2.4) in both, the worst line 1.66 rad in both. Four lines choose another shot: 14 (free 1.38 → free .88), 19 (free .85 → free 1.13), 24 and 26 (free .86 → ots .51). None shows a back.
+  `docs/mood/check.cjs` now steps `.1` by default (it was `.2`, the cloud container's). One full run on this branch at `.1`: ALL PASS, 28 lines, the phone's over-the-shoulder shots too (worst overlap 0).
+- **`talkcam`.** The bad lines are Aunt Sein's three balcony lines, hidden by her own rail 2.8 m from the lens: bad on main in every run too. The others (Cho Cho behind the cart, U Ba Tin behind the hero) come and go in both builds. Not T29's.
+- **Taken as built:** the tarps fade; no dice burnt for `backs()`; the board on both school parts; the pots in the house's box; no stand-ins without `town.glb`.
+- **Later, not this task:** the ochre house in block `east` (with the flats and the shop row); lit windows at dusk for the kit's parts, T27's houses too; the market's beams across the kid from low cameras; `porch` in `props.glb` has no user.
+- **Not verified by anybody:** a real phone; the glb hero at the new door; day 1 by hand; `first`, `landscape`, `matrix`, `t26/b`.
