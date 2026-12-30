@@ -5,7 +5,7 @@
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, lump } from '../world.js?v=41';
-import { has, hang, parts, place, dice } from '../props.js?v=5'; // the Blender props (docs/PROPS.md)
+import { has, hang, model, parts, place, dice } from '../props.js?v=5'; // the Blender props (docs/PROPS.md)
 import { buildPlots } from './plots.js?v=4'; // T27 D2: the new ground round the old
 import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=3';
 
@@ -446,9 +446,10 @@ export function buildSet(W) {
     const X = .2, w = 19.4, xa = X - w / 2, xb = X + w / 2;
     for (const [z, gaps] of [[z0 + .15, gapsS], [z1 - .15, gapsN]]) for (let x = xa + .2; x <= xb; x += 2.4) {
       if (gaps.some(g => Math.abs(g - x) < .7)) continue; // keep the way in clear
-      cyl(.12, .12, 2.6, '#bdb6ae', x, .02, z, 6); solid(x, z, .3, .3);
+      solid(x, z, .3, .3); // (its posts: the part's)
     }
-    gable(X, 3.2, (z0 + z1) / 2, w + .8, (z1 - z0) * .78, .38, fade(zinc));
+    { const n = z0 < 20 ? 'market_shed_a' : 'market_shed_b', roof = model(n + '_roof'); place(W, n, X, .02, (z0 + z1) / 2); /* T29: posts, beams, trusses · the roof is a mesh of its own, out of the bake, or it would be merged into the town and never fade (main.js: in the market) */
+      if (roof) { roof.position.set(X, .02, (z0 + z1) / 2); for (const m of roof.children) m.material = fade(m.material); scene.add(W.keep(roof)); } }
     for (const [cz, gaps, face] of [[z0 + .6, gapsS, 0], [z1 - .6, gapsN, Math.PI]]) { // the two stall counters
       const cuts = [xa + .9, ...gaps.flatMap(g => [g - .55, g + .55]), xb - .9]; // leave the ends open for the aisle
       for (let i = 0; i + 1 < cuts.length; i += 2) {

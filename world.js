@@ -916,7 +916,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     // is a vertex-colour family of its own, so it keeps the fade hook (merged into the town's material it would lose it).
     const owner = new Map(); occluders.forEach((o, i) => o.mats.forEach(c => owner.set(c, i)));
     const win = M(PAL.window), vcMats = {};
-    const plain = mt => mt.isMeshLambertMaterial && !mt.map && !mt.emissiveMap && !mt.vertexColors && !mt.emissive.getHex() && mt !== win && mt.userData.base !== win
+    const plain = mt => mt.isMeshLambertMaterial && !mt.map && !mt.emissiveMap && !mt.vertexColors && !mt.emissive.getHex() && mt !== win && mt.userData.base !== win && !W.fades?.includes(mt) /* T29: the market's tarps fade too, so they keep a material of their own */
       && (!mt.transparent || owner.has(mt));
     // T27 P1: painted boards and other small pictures go onto shared pages (atlas.js), one material a page (and one a see-through building), merged in the same 8-unit squares as the flat
     // colours. Pictures that tile (planks, grilles), the market's fading roofs and anything that glows keep their own.
