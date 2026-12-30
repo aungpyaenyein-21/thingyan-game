@@ -194,22 +194,10 @@ export function buildSet(W) {
   const zinc = new THREE.MeshLambertMaterial({ map: stripeTex('#b4bcc4', '#8f99a3', 16), flatShading: true });
   const gable = (x, y, z, len, r, k = .5, mat = zinc) => { const rg = new THREE.CylinderGeometry(r, r, len, 3); rg.rotateX(-Math.PI / 2); rg.rotateY(Math.PI / 2); rg.scale(1, k, 1); return mesh(rg, mat, x, y, z); }; // triangular prism, ridge along x
   const HOME = { x: DRAWN.HOME[0], z: DRAWN.HOME[1] };
-  hero('art/home.glb', HOME, () => { // the home house (T2: Blender .glb once loaded; this is its stand-in) fades when it hides you
-    const X = HOME.x, Z = HOME.z;
-    box(5.2, 1.4, 3.2, PAL.cream, X, .02, Z); box(5.22, .5, 3.22, PAL.teal, X, .02, Z, { cast: false });
-    mesh(new THREE.BoxGeometry(5.5, 1.3, 3.5), plankM, X, 2.08, Z);
-    gable(X, 3.26, Z, 6, 2.1);
-    box(1, 1.15, .06, '#6b4a32', X - 1.2, .14, Z + 1.6); box(.9, 1.05, .07, '#3b2a24', X - 1.2, .14, Z + 1.61);
-    for (const wx of [.6, 1.8]) { box(.6, .55, .06, '#3b2a24', X + wx, .55, Z + 1.61); for (const s of [-1, 1]) box(.3, .55, .05, '#6f9fc8', X + wx + s * .48, .55, Z + 1.66); }
-    for (const wx of [-1.6, 0, 1.6]) { box(.7, .6, .06, '#3b2a24', X + wx, 1.82, Z + 1.76); for (const s of [-1, 1]) box(.34, .6, .05, '#d9b98f', X + wx + s * .53, 1.82, Z + 1.8); }
-    box(5.2, .3, .9, '#8a5a3a', X, .02, Z + 2.05); box(1.2, .14, .4, '#8a5a3a', X - 1.2, .02, Z + 2.65);
-    box(1.4, .38, .36, '#7a5038', X + 1.4, .3, Z + 1.95); box(1.4, .06, .4, '#a8744a', X + 1.4, .66, Z + 1.95);
-    mesh(new THREE.PlaneGeometry(.9, .3), new THREE.MeshLambertMaterial({ map: textTex('အမှတ် ၁၂', '#fff6ea', '#5a3550', 256, 84, 46) }), X + .2, 1.25, Z + 1.62, { cast: false });
-    backs(W, frame(W, X, Z), 5.2, 3.2, 2.7, { y0: .02, wash: .7, door: false });
+  { const X = HOME.x, Z = HOME.z; W.occluder(() => { place(W, 'home_house', X, .02, Z); // T29: the house with its porch (art/town.glb), the number on the porch's edge over the step
+      if (has('home_house')) mesh(new THREE.PlaneGeometry(.9, .3), new THREE.MeshLambertMaterial({ map: textTex('အမှတ် ၁၂', '#fff6ea', '#5a3550', 256, 84, 46) }), X - 1.2, 2.13, Z + 2.795, { cast: false }); });
     solid(X, Z, 5.5, 3.5); solid(X, Z + 2.05, 5.2, .9);
-  });
-  if (has('porch')) W.occluder(() => place(W, 'porch', HOME.x, 0, HOME.z)); // the zinc lean-to over the front step, on its two posts
-  W.occluder(() => W.swap(() => { const X = HOME.x, Z = HOME.z; for (const px of [-2.2, -1.8]) { mesh(new THREE.SphereGeometry(.2, 12, 8), M('#b8653d', { flatShading: false }), X + px, .5, Z + 2.2); cyl(.13, .13, .03, '#d9b98f', X + px, .67, Z + 2.2, 10); } }, () => [-2.2, -1.75].map(px => place(W, 'pot', HOME.x + px, .32, HOME.z + 2.2, { s: .85 }))[0])); // the water pots on the porch
+    if (has('home_house')) W.occluder(() => W.swap(() => { for (const px of [-2.2, -1.8]) { mesh(new THREE.SphereGeometry(.2, 12, 8), M('#b8653d', { flatShading: false }), X + px, .4, Z + 2.2); cyl(.13, .13, .03, '#d9b98f', X + px, .57, Z + 2.2, 10); } }, () => [-2.2, -1.75].map(px => place(W, 'pot', X + px, .22, Z + 2.2, { s: .85 }))[0])); } // the water pots on the porch
   { // T5b: the bamboo bench by the door, east of it and out of the lane (x 5.05…6.35, z −4.9…−4.5; the home lane is z −4.4…−1.4) — the silver bowl sits on it
     const [X, Z] = DRAWN.BENCH, Y = .51, BAMBOO = '#c9a45c', o = {};
     for (const dx of [-.52, .52]) for (const dz of [-.14, .14]) cyl(.035, .035, .47, '#a8844a', X + dx, .02, Z + dz, 6, o);
