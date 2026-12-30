@@ -1921,6 +1921,94 @@ def yard_house_teal():
     tin_plant(-.68, .94, 2.37, .06, "#e0574f")
 
 
+# --------------------------------------------------------------------------------------------------------------- B4 ဈေးရုံ
+SHED_X = [-9.5 + 2.4 * i for i in range(8)]
+
+
+def market_shed(d, skip_s, skip_n):
+    """posts, beams, trusses: rows at z ±(d / 2 − .15); skip: the posts left out where people step in (SHED_X's numbers), row −z and row +z"""
+    r, Y, HX = d / 2 - .15, 2.6, 9.7      # the posts' rows · their top · half the floor
+    yr = 2.75 + (d / 2 + .5) * .51      # the roof's ridge: market_shed_roof()
+    for s, skip in ((-1, skip_s), (1, skip_n)):
+        for i, x in enumerate(SHED_X):
+            if i in skip:
+                continue
+            box(.2, Y, .2, CONC, x, 0, s * r, bevel=0)
+            box(.27, .5, .27, "#c8705a", x, 0, s * r, bevel=0)
+            for q in (-1, 1):
+                if x + q * .5 > -HX:
+                    rod((x + q * .08, 2.2, s * r), (x + q * .46, Y + .02, s * r), .035, WOOD_D, 4)
+        # the last one stands in the end of the counter (its solid(): x 8.8), the beam runs on
+        box(.2, Y, .2, CONC, 8.69, 0, s * (r - .13), bevel=0)
+        box(.27, .5, .27, "#c8705a", 8.69, 0, s * (r - .13), bevel=0)
+        for q in (-1, 1):
+            rod((8.69 + q * .08, 2.2, s * (r - .06)), (8.69 + q * .46, Y + .02, s * (r - .02)), .035, WOOD_D, 4)
+        box(2 * HX + .3, .18, .16, WOOD, 0, Y, s * r, bevel=0)
+    # trusses: a tie, two rafters, a king post, two struts
+    for x in (-9.5, -2.3, 4.9, 8.69):
+        box(.1, .12, 2 * r + .24, WOOD_D, x, Y + .18, 0, bevel=0)
+        for s in (-1, 1):
+            plank((x, Y + .2, s * (r + .1)), (x, yr - .2, 0), .11, .09, WOOD_D)
+            rod((x, Y + .3, s * .08), (x, Y + .28 + (yr - Y - .5) * .5, s * r * .5), .035, WOOD_D, 4)
+        box(.09, yr - Y - .42, .09, WOOD_D, x, Y + .28, 0, bevel=0)
+    # lived in: enamel lamps over the aisle on their cord, a spring scale
+    for x in (-5.9, 1.3, 6.8):
+        rod((x, 2.5, 0), (x, yr - .1, 0), .01, INK, 3)
+        lathe([(.17, 2.36), (.05, 2.5), (.03, 2.56)], GREEN_P, 7, x, 0, 0, close=False)
+        lathe([(.16, 2.365), (.045, 2.49)], CREAM, 7, x, 0, 0, close=False)
+        ball(.045, "#ffe7a3", x, 2.4, 0)
+    rod((-7.4, .0 + Y, r), (-7.4, 2.3, r), .01, INK, 3)
+    disc(.11, WHITE, 0, 8, x=-7.4, y=2.2, z=r + .03, rx=PI / 2)
+    lathe([(.12, -.02), (.12, .02)], RED, 8, -7.4, 2.2, r, rx=PI / 2, close=False)
+
+
+def market_shed_roof(d, fresh):
+    """27°, eaves .5 out at 2.75 (as the old roof's, so that the ward's name board still hangs free), a ridge vent under a little roof of its own"""
+    S, R0, ye = d / 2 + .5, 10.0, 2.75
+    yr = ye + S * .51
+    gable_roof(R0, S, ye, yr, ZINC, fresh, None, "#8f8794", ridge="#8f8794")
+    # the vent: a slatted band, short posts, its own zinc
+    V0, w = 6.0, .42
+    for s in (-1, 1):
+        y0 = yr - w * .51
+        face([(-V0, y0, s * w), (V0, y0, s * w), (V0, yr + .14, s * w), (-V0, yr + .14, s * w)], DARK, to=(0, 0, s))
+        face([(s * V0, y0, -w), (s * V0, y0, w), (s * V0, yr + .14, w), (s * V0, yr + .33, 0), (s * V0, yr + .14, -w)], DARK, to=(s, 0, 0))
+        for y in (.0, .13, .26):
+            box(2 * V0 + .06, .045, .05, "#d9cdb8", 0, y0 + y + .02, s * (w + .02), bevel=0)
+        for i in range(5):
+            box(.07, yr + .14 - y0, .06, "#d9cdb8", -V0 + i * V0 / 2, y0, s * (w + .02), bevel=0)
+    n = 74
+    for s in (-1, 1):
+        P, Q = V0 + .25, w + .2
+        zinc((-P * s, yr + .36, 0), (P * s, yr + .36, 0), (P * s, yr + .36 - Q * .4, s * Q), (-P * s, yr + .36 - Q * .4, s * Q), "#c3cad1", n)
+    rod((-P, yr + .37, 0), (P, yr + .37, 0), .05, "#8f8794", 4)
+
+
+@prop
+def market_shed_a():
+    """the north market shed's posts, beams and trusses, 19.4 × 3.0 · origin = the floor's middle (set.js block sheds: X .2, z 20.3) on the ground (y .02), ry 0;
+    +z is the side with the ward's name board. Its roof is market_shed_a_roof, put down at the same place with model() (it fades)"""
+    market_shed(3.0, (1,), (1,))
+
+
+@prop
+def market_shed_b():
+    """the south market shed's posts, beams and trusses, 19.4 × 3.2 · origin = the floor's middle (set.js block sheds: X .2, z 27.2) on the ground (y .02), ry 0. Its roof: market_shed_b_roof"""
+    market_shed(3.2, (3, 4), ())
+
+
+@prop
+def market_shed_a_roof():
+    """origin and turn as market_shed_a; eaves 2.75, ridge 3.77, the vent's top 4.17"""
+    market_shed_roof(3.0, [(1, 10, 8, ZINC_R, 0, 1), (1, 52, 12, "#c08068", .4, 1), (1, 88, 6, "#d3dae0", 0, 1), (-1, 24, 10, ZINC_R, .3, 1), (-1, 74, 8, "#c08068", 0, 1)])
+
+
+@prop
+def market_shed_b_roof():
+    """origin and turn as market_shed_b; eaves 2.75, ridge 3.82, the vent's top 4.22"""
+    market_shed_roof(3.2, [(1, 26, 10, "#c08068", 0, 1), (1, 70, 8, ZINC_R, .35, 1), (1, 104, 6, "#d3dae0", 0, 1), (-1, 12, 8, ZINC_R, 0, 1), (-1, 60, 12, "#c08068", .4, 1), (-1, 96, 6, "#d3dae0", 0, .6)])
+
+
 # ---------------------------------------------------------------------------------------------------------------------- the file
 def slim(path):
     """a third of the file was its table of contents (three buffer views, two names and long numbers for every mesh): one view for all
