@@ -345,7 +345,8 @@ export function buildSet(W) {
     mesh(new THREE.PlaneGeometry(1.5, .95), grilleM(2, 1), gx, .5, z1 + .02).rotation.y = .5;      // iron gate, left ajar
     /* T27 D3: what goes see-through is the house, and the tree by itself: not with the walls round them, or the whole compound ghosts when you walk along one */
     const hx = house.x ?? (x0 + x1) / 2 - .4, hz = (z0 + z1) / 2 - .3, hw = house.w ?? (x1 - x0 - 2.2), hd = z1 - z0 - 2.4;
-    W.occluder(() => {
+    if (house.part) { if (has(house.part)) W.occluder(() => place(W, house.part, hx, .02, hz)); } /* T29: art/town.glb, its door on the gate's line (without the file: only what you bump into) */
+    else W.occluder(() => {
     box(hw, 1.3, hd, house.c, hx, .02, hz); mesh(new THREE.BoxGeometry(hw + .2, 1.2, hd + .2), plankM, hx, 1.94, hz); gable(hx, 2.95, hz, hw + .6, hd * .62, .45);
     box(.7, 1.0, .06, '#6b4a32', hx - hw / 4, .02, hz + hd / 2 + .01); for (const wx of [.3, hw / 2 - .5]) { box(.5, .45, .06, '#3b2a24', hx + wx, .55, hz + hd / 2 + .01); box(.5, .45, .06, '#3b2a24', hx + wx, 1.8, hz + hd / 2 + .11); }
     backs(W, frame(W, hx, hz), hw, hd, 2.5, { y0: .02, wash: .35 }); });
@@ -353,7 +354,7 @@ export function buildSet(W) {
     if (house.tree) W.occluder(() => { const tx = x1 - .9, tz = z1 - 1; cyl(.12, .16, 1.3, PAL.trunk, tx, .02, tz, 6); for (const [ox, oy, oz, r] of [[0, 1.8, 0, .8], [.4, 1.5, .3, .55], [-.4, 1.6, -.2, .6]]) mesh(new THREE.IcosahedronGeometry(r, 0), PAL.leaf, tx + ox, oy, tz + oz); solid(tx, tz, .4, .4); }); // a mango tree
     return out(new THREE.Vector3(gx, 0, z1 + .6));
   }
-  compound(11 + EX, 17.2, -9.6, -2.6, { c: PAL.pink, tree: true }); // T12: its lane wall .8 m further east (the east lane is 2.4 m); the east wall stays (the chinlone lot)
+  compound(11 + EX, 17.2, -9.6, -2.6, { part: 'yard_house_pink', tree: true }); // T12: its lane wall .8 m further east (the east lane is 2.4 m); the east wall stays (the chinlone lot)
   W.occluder(() => { // T5: ④'s side (SCENARIO v6 1-7) — the pink compound across the east lane is where the ④ kids are: a tall fence of zinc sheets on
     // bamboo along its lane side, so from the lot you can't see in. The silver bowl goes over it in 1-7 and lands in the yard (L.LAND4)
     const X = 11.14 + EX, z0 = -9.4, z1 = -2.75, n = 9, w = (z1 - z0) / n;
@@ -362,7 +363,7 @@ export function buildSet(W) {
     box(.06, .06, z1 - z0, PAL.bamboo, X - .06, 1.92, (z0 + z1) / 2);
     /* T23a: the painted ④ on the fence is gone (a quarter marker; quarter ④ is a future quarter) */
   });
-  compound(22.8, 27.4, -9.6, -2.6, { c: PAL.teal, w: 2.6 });
+  compound(22.8, 27.4, -9.6, -2.6, { part: 'yard_house_teal', w: 2.6 });
   box(5, .02, 5.2, '#c99a6b', 20, 0, -5.6, { cast: false });   // the chinlone lot (L.FIELD): a patch of beaten earth between two compound walls
   W.occluder(() => { // the condo going up (2015–19): concrete frame, bamboo scaffolding, green netting, a tower crane
     const X = 30.8, Z = -6.2, w = 5, d = 5.2, F = 6;
