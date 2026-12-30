@@ -1,6 +1,6 @@
-"""ရပ်ကွက် ပစ္စည်းများ (docs/plans/T27-kit.md K1, K2 · docs/MAP.md §၁၂) → art/town.glb + art/src/props_town.blend
+"""ရပ်ကွက် ပစ္စည်းများ (docs/plans/T27-kit.md K1, K2 · docs/plans/T29-core-look.md · docs/MAP.md §၁၂) → art/town.glb + art/src/props_town.blend
 
-Run:   blender -b -P art/props_town.py [-- --preview DIR [--only a,b]]     (--preview: DIR/sheet-1.jpg …, each part from two sides, a 1 m post beside it)
+Run:   blender -b -P art/props_town.py [-- --preview DIR [--only a,b] [--each]]     (--preview: DIR/sheet-1.jpg …, each part from two sides, a 1 m post beside it; --each: one sheet a part, by its name; a+b: two parts at one place)
 
 What makes a Yangon ward look like one. Same rules as props_day1.py, whose helpers this file borrows (nothing there is changed, and
 art/props.glb is not written): three.js axes, 1 unit = 1 m, origin = bottom centre unless the part says otherwise, front = +z.
@@ -23,7 +23,9 @@ from props_day1 import (ALU, ALU_D, BAMBOO, CLAY, CLAY_D, CREAM, INK, LEAF, LEAF
                         at, ball, box, emit, lathe, leaf, prop, put, ring, sheet, tube)
 
 D.PROPS.clear()      # only this file's parts from here on
-BUDGET = {"tyre_swing": 150, "banyan_shrine": 4000, "stupa": 4000, "dhamma_hall": 4000, "rail_halt": 4000, "timber_house": 2500, "mango_tree": 1200, "row_house": 500}      # everything else: 600
+BUDGET = {"tyre_swing": 150, "banyan_shrine": 4000, "stupa": 4000, "dhamma_hall": 4000, "rail_halt": 4000, "timber_house": 2500, "mango_tree": 1200, "row_house": 500,
+          "yard_house_pink": 2600, "yard_house_teal": 2600, "htoo_house": 2600, "home_house": 2600, "market_shed_a": 1800, "market_shed_b": 1800, "market_shed_a_roof": 1200,
+          "market_shed_b_roof": 1200, "kyaung": 3500, "kyaung_gate_roof": 300, "trike_stand": 700, "tea_hall": 2500, "school_block": 3000, "school_block_3": 3000}      # everything else: 600
 
 CONC, CONC_D, WET = "#c9c0b4", "#a89f98", "#a39a98"
 CABLE, STEEL_G, STEEL_D = "#3b3040", "#8f8794", "#6b6470"
@@ -1714,6 +1716,211 @@ def swing_bough():
     ball(.5, G[2], -.62, 3.0, .3, sy=.66, noise=.18, angle=180)
 
 
+# T29: the old core in the kit's hand. These come last, so that everything above keeps its dice and its place in the file.
+PINK_W, TEAL_W, MINT_W, RIDGE = "#f1c2b8", "#8fb5b0", "#cfe3d2", "#8f5a4a"
+BOARD, BOARD_D = "#a8744a", "#8a5a38"      # the upper storeys' planks
+
+
+def plank(a, b, h, d, col):
+    """a board standing on the line a → b (three axes, b higher or lower), h tall, d thick across"""
+    a, b = Vector(a), Vector(b)
+    n = Vector((b.x - a.x, 0, b.z - a.z)).cross(Vector((0, 1, 0))).normalized() * d / 2
+    bm = bmesh.new()
+    up = Vector((0, h, 0))
+    p = [[bm.verts.new(V(*(q + s * n + t))) for q, t in ((a, up * 0), (b, up * 0), (b, up), (a, up))] for s in (1, -1)]
+    bm.faces.new(p[0])
+    bm.faces.new(p[1][::-1])
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((p[0][j], p[0][i], p[1][i], p[1][j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return emit(bm, col, False)
+
+
+def leaves(w, h, y, z, a, col, on, off=.0):
+    """a pair of leaves hinged at the opening's two edges; a = (left, right): 0 flat back on the wall … PI shut; on(width) draws what is
+    on the side you see (looking at +z, its foot at 0), so a leaf that is more shut than open wears it outside"""
+    for s, q in zip((-1, 1), a):
+        with put(s * (w / 2 + off), y, z, ry=-s * q):
+            box(w / 2 + off - .008, h, .026, col, s * (w / 4 + off / 2), 0, 0, bevel=0)
+            with put(s * (w / 4 + off / 2), 0, .014 if q < PI / 2 else -.014, ry=0 if q < PI / 2 else PI):
+                on(w / 2 + off)
+
+
+def casement(w, h, shut, a=(.5, .5), bars=0, curtain=None, frame=CREAM, louvres=4, **k):
+    """window() with each shutter at its own angle (leaves()), and a curtain drawn half across"""
+    with put(**k):
+        window(w, h, None, None, bars, frame)
+        if shut:
+            leaves(w, h, 0, .04, a, shut, lambda b: clap(b * .74, h * .09, h * .91, louvres, shut, .025))
+        if curtain:
+            sheet(lambda u, v: (-w / 2 + .02 + w * .5 * u, h * (.98 - .9 * v), .02 + .012 * math.sin(u * 11)), 3, 1, curtain, False)
+
+
+def doorway(w, h, leaf, panel, a=(.2, .2), curtain=None, frame=CREAM, **k):
+    """the way in: a dark opening looking at +z, frame, threshold, two panelled leaves"""
+    with put(**k):
+        face([(-w / 2, 0, .012), (w / 2, 0, .012), (w / 2, h, .012), (-w / 2, h, .012)], DARK, to=(0, 0, 1))
+        for s in (-1, 1):
+            box(.08, h, .08, frame, s * (w / 2 + .04), 0, .03, bevel=0)
+        box(w + .22, .08, .1, frame, 0, h, .035, bevel=0)
+        box(w + .16, .035, .14, WOOD_D, 0, 0, .05, bevel=0)
+
+        def on(b):
+            for y, t in ((.07, .34), (.5, .42)):
+                box(b * .64, h * t, .016, panel, 0, h * y, 0, bevel=0)
+        leaves(w, h - .05, .04, .075, a, leaf, on, .03)
+        if curtain:
+            sheet(lambda u, v: (-w / 2 + .02 + w * .5 * u, h * (.97 - .68 * v), .025 + .014 * math.sin(u * 13)), 4, 1, curtain, False)
+
+
+def gable_wall(hw, y0, rise, n, col, lap=.022, vent=True, **k):
+    """the boarded triangle under a gable, looking at +z, a slatted vent near its top"""
+    with put(**k):
+        bm = bmesh.new()
+        for i in range(n):
+            lo, hi = i / n, (i + 1) / n
+            a, b = hw * (1 - lo), hw * (1 - hi)
+            v = [bm.verts.new(V(*p)) for p in ((-a, y0 + rise * lo, 0), (a, y0 + rise * lo, 0), (a, y0 + rise * lo, lap), (-a, y0 + rise * lo, lap))]
+            top = [bm.verts.new(V(*p)) for p in (((b, y0 + rise * hi, 0), (-b, y0 + rise * hi, 0)) if i < n - 1 else ((0, y0 + rise, 0),))]
+            bm.faces.new((v[3], v[2], *top))
+            bm.faces.new((v[0], v[1], v[2], v[3]))
+        emit(bm, col, False)
+        if vent:
+            for i in range(3):
+                t = .42 + i * .13
+                box(2 * hw * (1 - t) * .5, .05, .03, DARK, 0, y0 + rise * t, .02, bevel=0)
+
+
+def gable_roof(R, S, ye, yr, col, fresh=(), carved=CREAM, plain=None, ridge=RIDGE, tips=True, waves=6):
+    """a zinc gable, its ridge along x at z 0: R half its length, S half its span (both to the edges), ye eaves, yr ridge. fresh: newer or
+    rustier sheets (side ±1, first wave (even), waves, colour, from v, to v). Edges: carved teeth of that colour, or a plain board"""
+    n = round(2 * R * waves)
+    n += n % 2
+    st = 2 * R / n
+    for s in (1, -1):
+        zinc((-R * s, yr, 0), (R * s, yr, 0), (R * s, ye, s * S), (-R * s, ye, s * S), col, n)
+    for s, i, m, c, v0, v1 in fresh:
+        x0, x1 = -R + i * st, -R + (i + m) * st
+        q = lambda x, v: (x, yr + (ye - yr) * v + .016, s * S * v)
+        zinc(*((q(x0, v0), q(x1, v0), q(x1, v1), q(x0, v1)) if s > 0 else (q(x1, v0), q(x0, v0), q(x0, v1), q(x1, v1))), c, m, under=None)
+    rod((-R - .02, yr + .015, 0), (R + .02, yr + .015, 0), .06, ridge, 4)
+    for s in (1, -1):
+        if carved:
+            teeth((-R, ye - .01, s * S), (R, ye - .01, s * S), .08, round(2 * R / .19), carved, (0, 0, s), .07)
+        else:
+            box(2 * R, .12, .03, plain, 0, ye - .1, s * (S - .005), bevel=0)
+        for z in (1, -1):
+            p, q = (s * (R + .01), ye - .02, z * S), (s * (R + .01), yr - .02, 0)
+            if carved:
+                teeth(p, q, .06, round(S / .2), carved, (s, 0, 0), .1, two=True)
+            else:
+                plank((p[0] - s * .025, p[1] - .09, p[2]), (q[0] - s * .025, q[1] - .09, 0), .11, .03, plain)
+        if carved and tips:
+            lathe([(.04, yr - .2), (.045, yr + .08), (0, yr + .26)], carved, 4, s * (R + .01), 0, 0, close=False)
+
+
+def pots_shelf(x, y, z, ry=0):
+    """two drinking pots on a bracket shelf: looks at +z, .3 deep"""
+    with put(x, y, z, ry=ry):
+        box(.7, .035, .28, PLANK, 0, 0, .15, bevel=0)
+        for s in (-1, 1):
+            slab([(0, 0), (0, -.24), (.05, -.24), (.24, 0)], .035, WOOD_D, x=s * .26, ry=-PI / 2)
+            small_pot(s * .17, .035, .15, .7, 7)
+
+
+def tin_plant(x, y, z, r=.075, c="#e2b45a", g=(LEAF, LEAF_L), n=5):
+    lathe([(r * .9, 0), (r, .15), (r * .7, .15)], c, 6, x, y, z, close=False, angle=40)
+    for i in range(n):
+        blade([(0, 0), (.09, .17), (.19, .18 - .1 * (i % 2))], .07, g[i % 2], x=x, y=y + .13, z=z, ry=i * 2.4)
+
+
+def slippers(x, y, z, c="#c8553d"):
+    for i in (0, 1):
+        box(.075, .025, .18, c, x + i * .12, y, z - .02 * i, bevel=0, ry=.12 * i)
+
+
+def washing(w, y, z, cloths):
+    """a line across a wall that looks at +z, cloths (x, width, length, colour)"""
+    rod((-w / 2, y, z), (w / 2, y, z), .012, WHITE, 3)
+    for x, b, l, c in cloths:
+        sheet(lambda u, v: (x + (u - .5) * b, y - l * v, z + .02 * math.sin(u * 8 + x * 5) * v), 3, 1, c)
+
+
+def storeys(w, d, j, wall, up, ridge_x, F=.2, S1=1.85, T=3.05, dado=None):
+    """the timber houses' body: plinth, a plastered storey, a beam, a boarded storey j further out all round, its two gables (pitch up)"""
+    u, L = w / 2 + j, d / 2 + j
+    box(w + .06, F, d + .06, CONC_D, 0, 0, 0, bevel=0)
+    box(w, S1 - F, d, wall, 0, F, 0, bevel=0)
+    if dado:
+        box(w + .014, .55, d + .014, dado, 0, F, 0, bevel=0)
+    box(2 * u + .06, .1, 2 * L + .06, WOOD_D, 0, S1 - .06, 0, bevel=0)
+    for ry, half, out in ((0, u, L), (PI, u, L), (PI / 2, L, u), (-PI / 2, L, u)):
+        with put(ry=ry):
+            clap(2 * half, S1 + .04, T + .02, 6, BOARD, z=out)
+            box(.1, T - S1 - .04, .1, WOOD_D, half - .03, S1 + .04, out - .02, bevel=0)
+            if (out == u) == ridge_x:
+                gable_wall(half, T + .02, half * up, 5, BOARD, z=out)
+
+
+def hood(x, z):
+    """a little zinc roof over a door in a wall that looks at +z; nothing of it under 1.9"""
+    zinc((x - .58, 2.13, z + .1), (x + .58, 2.13, z + .1), (x + .58, 1.97, z + .62), (x - .58, 1.97, z + .62), RUST, 8)
+    box(1.16, .06, .03, CREAM, x, 1.91, z + .61, bevel=0)
+    for s in (-1, 1):
+        rod((x + s * .5, 1.8, z + .02), (x + s * .5, 1.97, z + .5), .022, WOOD_D, 3)
+
+
+# ------------------------------------------------------------------------------------------------------------- B2 ခြံဝင်းအိမ်
+def yard_house(w, d, wall, shut, leaf, door_x, win_x, fresh, up=.6):
+    """the narrow timber house of a walled compound: floor .2, storey line 1.85, eaves 3.05, the ridge along z (its long side)"""
+    F, T, u, L = .2, 3.05, w / 2 + .1, d / 2 + .1
+    storeys(w, d, .1, wall, up, False)
+    # the door on the gate's line: a landing, a step, a little zinc hood on brackets
+    x, z = door_x, d / 2
+    doorway(.8, 1.5, leaf, BOARD, (.25, 1.35), "#f4e6c8", x=x, y=F, z=z)
+    box(1.1, F, .36, CONC, x, 0, z + .18, bevel=0)
+    box(1.1, F / 2, .26, CONC, x, 0, z + .48, bevel=0)
+    hood(x, z)
+    casement(.66, .8, shut, (.5, .85), 4, x=win_x, y=F + .7, z=z + .01)
+    for i, s in enumerate((-1, 1)):
+        casement(.66, .8, shut, ((.55, .45), (.5, 2.3))[i], 0, (None, "#f4e6c8")[1 - i], x=s * (.72 if w > 3 else .64), y=2.2, z=L + .015)
+    # the long sides and the back
+    for s in (-1, 1):
+        for i, zz in enumerate((-1.15, 1.15)):
+            if i:      # below, one by the front; the back half of the wall is for the pots
+                casement(.66, .8, shut, (.5, .5) if s > 0 else (2.35, .55), 4, x=s * (w / 2 + .01), y=F + .7, z=zz, ry=s * PI / 2)
+            casement(.66, .8, shut, (.6, .5) if (i + s) % 3 == 0 else (.45, .6), 0, x=s * (u + .015), y=2.06, z=zz, ry=s * PI / 2)
+    casement(.66, .8, shut, (.5, .5), 4, x=-win_x * .6, y=F + .7, z=-z - .01, ry=PI)
+    casement(.66, .8, shut, (.5, .6), 0, x=0, y=2.2, z=-L - .015, ry=PI)
+    yr = T + .06 + u * up
+    with put(ry=PI / 2):
+        gable_roof(L + .3, u + .4, yr - (u + .4) * up, yr, ZINC, fresh)
+    slippers(x - .42, F, z + .2)
+
+
+@prop
+def yard_house_pink():
+    """walls 3.2 × 4.6 (solid()), floor .2, eaves at the wall 3.05; the door at x 1.0 on the gate's line · origin = set.js compound()'s hx, hz on the ground
+    (y .02), ry 0: front +z, to the gate"""
+    yard_house(3.2, 4.6, PINK_W, "#7ba3a0", "#7f9f94", 1.0, -.62, [(-1, 6, 6, ZINC_R, 0, 1), (1, 20, 6, "#c08068", .45, 1), (1, 4, 4, "#d3dae0", 0, 1)])
+    pots_shelf(1.605, .95, -.6, PI / 2)
+    tin_plant(-.62, .94, 2.37, .06)
+    with put(ry=PI):
+        washing(2.6, 1.72, 2.62, [(-.85, .4, .62, "#a8434a"), (-.3, .34, .4, WHITE), (.2, .42, .7, "#3f7a5a"), (.8, .34, .42, "#f2c14e")])
+        for s in (-1, 1):
+            rod((s * 1.3, 1.72, 2.3), (s * 1.3, 1.72, 2.62), .02, WOOD_D, 3)
+
+
+@prop
+def yard_house_teal():
+    """walls 2.6 × 4.6 (solid()), floor .2, eaves at the wall 3.05; the door at x .72 (the gate's line is x 1.0) · origin = set.js compound()'s hx, hz on the
+    ground (y .02), ry 0: front +z, to the gate"""
+    yard_house(2.6, 4.6, TEAL_W, "#e2c08a", "#8a5a3a", .72, -.68, [(1, 8, 6, ZINC_R, 0, 1), (-1, 18, 8, "#c08068", 0, .55), (1, 24, 4, "#d3dae0", .5, 1)])
+    pots_shelf(-1.305, .95, -.6, -PI / 2)
+    tin_plant(-.68, .94, 2.37, .06, "#e0574f")
+
+
 # ---------------------------------------------------------------------------------------------------------------------- the file
 def slim(path):
     """a third of the file was its table of contents (three buffer views, two names and long numbers for every mesh): one view for all
@@ -1789,6 +1996,7 @@ def sheets(folder, names, per=3, w=640, h=480):
     sc.collection.objects.link(cam)
     sc.camera = cam
     parts = {n: list(bpy.data.objects[n].children) for n in D.PROPS}
+    parts.update({n: [c for m in n.split("+") for c in parts[m]] for n in names if "+" in n})      # a frame with its roof on
     for kids in parts.values():
         for c in kids:
             c.hide_render = True
@@ -1821,7 +2029,7 @@ def sheets(folder, names, per=3, w=640, h=480):
             far = max((max(xs) - min(xs)) / 2 / .6 * 1.0 * 2, (max(ys) - min(ys)) / .45) * 1.1 + max(p.dot(d) for p in allp) - ((lo + hi) / 2).dot(d)
             cam.location = mid + d * far
             cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
-            r.stamp_note_text = "%d  %s  %s" % (list(D.PROPS).index(n) + 1, n, "front" if side > 0 else "back")
+            r.stamp_note_text = "%d  %s  %s" % (list(D.PROPS).index(n.split("+")[0]) + 1, n, "front" if side > 0 else "back")
             r.filepath = os.path.join(folder, "_cell.png")
             r.image_settings.file_format = "PNG"
             bpy.ops.render.render(write_still=True)
@@ -1842,7 +2050,7 @@ def sheets(folder, names, per=3, w=640, h=480):
         im = bpy.data.images.new("sheet", a.shape[1], a.shape[0])
         im.pixels.foreach_set(a.ravel())
         r.image_settings.file_format, r.image_settings.quality = "JPEG", 88
-        im.filepath_raw, im.file_format = os.path.join(folder, "sheet-%d.jpg" % (first + s + 1)), "JPEG"
+        im.filepath_raw, im.file_format = os.path.join(folder, "%s.jpg" % run[0].split("+")[0] if per == 1 else "sheet-%d.jpg" % (first + s + 1)), "JPEG"
         im.save(quality=88)
 
 
@@ -1858,7 +2066,7 @@ if __name__ == "__main__":
     if "--preview" in argv:
         folder = os.path.abspath(argv[argv.index("--preview") + 1])
         os.makedirs(folder, exist_ok=True)
-        sheets(folder, argv[argv.index("--only") + 1].split(",") if "--only" in argv else list(tris))
+        sheets(folder, argv[argv.index("--only") + 1].split(",") if "--only" in argv else list(tris), 1 if "--each" in argv else 3)
     else:
         assert not over, over
         os.makedirs(os.path.join(HERE, "src"), exist_ok=True)
