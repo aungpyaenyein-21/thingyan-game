@@ -2078,6 +2078,99 @@ def school_block_3():
     school((-3, 0, 3), (-4.0, -2.0, -1.0, 1.0, 2.0, 4.0), 1, (-4.45, -3.72, -2.28, -.74, .74, 2.28, 3.72, 4.45))
 
 
+# --------------------------------------------------------------------------------------------------------------- B5 ဘုန်းကြီးကျောင်း
+OCHRE, TEAK, TEAK_D, KRED = GOLD, "#a8744a", "#7a5038", "#9a4a3a"
+
+
+def arch(w, h, rise, col=DARK, frame=LIME, n=6, **k):
+    """an arched opening looking at +z: w wide, h to its spring, a moulding round it"""
+    with put(**k):
+        c = [(-w / 2 * math.cos(i / n * PI), h + rise * math.sin(i / n * PI)) for i in range(n + 1)]
+        face([(-w / 2, 0, .012), (w / 2, 0, .012)] + [(x, y, .012) for x, y in c[::-1]], col, to=(0, 0, 1))
+        o = [(-w / 2 - .09, 0)] + [((w / 2 + .09) / (w / 2) * x, h + (rise + .09) / rise * (y - h)) for x, y in c] + [(w / 2 + .09, 0)]
+        q = [(-w / 2, 0)] + c + [(w / 2, 0)]
+        bm = bmesh.new()
+        rows = [[bm.verts.new(V(x, y, z)) for x, y in p] for p, z in ((o, 0), (o, .06), (q, .06), (q, .012))]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(len(a) - 1):
+                bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
+        bm.normal_update()
+        if rows[1][0].link_faces and sum(f.normal.dot(V(0, 0, 1)) for f in bm.faces) < 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        emit(bm, frame, True, 30)
+
+
+@prop
+def kyaung():
+    """6.2 × 4.0 below, .1 more all round above (solid()); floor .42, storey line 2.1, eaves at the wall 3.3, ridge 4.57, the finial's top 5.32; the steps z 2.05 … 3.05
+    · origin = its middle (set.js block monastery: 21.2, 18.6) on the ground (y .02), ry 0: front +z"""
+    X, Z, F, S1, T = 3.1, 2.0, .42, 2.1, 3.3
+    SH = "#8fb5b0"
+    box(2 * X + .14, F, 2 * Z + .14, CONC, 0, 0, 0, bevel=0)
+    box(2 * X + .2, .07, 2 * Z + .2, "#c8705a", 0, F - .07, 0, bevel=0)
+    box(2 * X, S1 - F, 2 * Z, CREAM, 0, F, 0, bevel=0)
+    for x in (-X, X):
+        for z in (-Z, Z):
+            box(.26, S1 - F, .26, LIME, x * .985, F, z * .98, bevel=0)
+    # the front: the door at the head of the steps, two arched windows on either side
+    arch(1.1, 1.3, .26, y=F, z=Z)
+    with put(0, F, Z):
+        leaves(1.1, 1.3, .02, .07, (1.3, 1.3), "#8a4a36", lambda b: (box(b * .66, .5, .016, OCHRE, 0, .1, 0, bevel=0), box(b * .66, .5, .016, OCHRE, 0, .72, 0, bevel=0)), .03)
+    for x in (-2.5, -1.35, 1.35, 2.5):
+        arch(.62, .66, .19, y=F + .7, x=x, z=Z)
+        box(.8, .06, .12, "#c8705a", x, F + .64, Z + .05, bevel=0)
+        with put(x, F + .7, Z):
+            leaves(.62, .66, .02, .07, (.75, .75), SH, lambda b: clap(b * .74, .06, .58, 4, SH, .025))
+    for i in range(3):
+        box(1.6 - .1 * i, .14, 1.0 - .3 * i, CONC if i % 2 else "#d9cdb8", 0, .14 * i, Z + .05 + (1.0 - .3 * i) / 2, bevel=0)
+    for s in (-1, 1):      # the steps' cheeks, a lotus bud on each
+        box(.16, .5, .9, LIME, s * .9, 0, Z + .5, bevel=0)
+        lathe([(.05, .5), (.09, .58), (.06, .68), (0, .78)], OCHRE, 6, s * .9, 0, Z + .85, close=False)
+    # sides and back, below: plain barred windows
+    for x in (-2.1, 0, 2.1):
+        casement(.66, .8, SH, (.5, .5) if x else (2.4, .5), 4, frame=LIME, x=x, y=F + .7, z=-Z - .01, ry=PI)
+    for s in (-1, 1):
+        casement(.66, .8, SH, (.5, .5), 4, frame=LIME, x=s * (X + .01), y=F + .7, z=0, ry=s * PI / 2)
+    # the teak storey on its beam
+    U, L = X + .1, Z + .1
+    box(2 * U + .08, .13, 2 * L + .08, TEAK_D, 0, S1 - .06, 0, bevel=0)
+    teeth((-U - .04, S1 - .05, L + .05), (U + .04, S1 - .05, L + .05), .07, 34, OCHRE, (0, 0, 1), .03)
+    for ry, half, out in ((0, U, L), (PI, U, L), (PI / 2, L, U), (-PI / 2, L, U)):
+        with put(ry=ry):
+            clap(2 * half, S1 + .07, T, 6, TEAK, z=out)
+            box(.12, T - S1 - .07, .12, TEAK_D, half - .04, S1 + .07, out - .03, bevel=0)
+    up = math.tan(math.radians(30))
+    for s in (-1, 1):
+        gable_wall(L, T, L * up, 5, TEAK, x=s * U, ry=s * PI / 2)
+    for i, x in enumerate((-2.5, -1.35, 0, 1.35, 2.5)):
+        casement(.66, .8, "#c8705a", ((.95, .95), (.95, .95), (.6, .6), (.95, 2.6), (.95, .95))[i], 0, "#e2a13f" if i == 2 else None, OCHRE, x=x, y=S1 + .26, z=L + .015)
+    for x in (-2.1, 0, 2.1):
+        casement(.66, .8, "#c8705a", (.6, .6) if x < 1 else (.6, 2.6), 0, None, OCHRE, x=x, y=S1 + .26, z=-L - .015, ry=PI)
+    for s in (-1, 1):
+        for z in (-.95, .95):
+            casement(.66, .8, "#c8705a", (.6, .6), 0, None, OCHRE, x=s * (U + .015), y=S1 + .26, z=z, ry=s * PI / 2)
+    # the plain gable, properly made: carved boards in ochre, flame ends, the one small tiered finial
+    yr = T + .06 + L * up
+    gable_roof(U + .3, L + .4, yr - (L + .4) * up, yr, KRED, [(1, 6, 6, "#b06a55", 0, 1), (-1, 26, 8, "#b06a55", .35, 1)], OCHRE, ridge=GOLD_D)
+    for w, y0 in ((.8, yr - .16), (.56, yr + .04), (.36, yr + .2)):
+        box(w * .66, .16, w * .66, LIME, 0, y0, 0, bevel=0)
+        loft(rect(1, 1), [(w / 2, y0 + .12), (w / 2 * .5, y0 + .27)], KRED, cap=False)
+        loft(rect(1, 1), [(w / 2, y0 + .08), (w / 2, y0 + .125)], OCHRE, cap=False)
+    lathe([(.09, yr + .4), (.1, yr + .44), (.035, yr + .54), (.05, yr + .57), (0, yr + .75)], GOLD, 7, 0, 0, 0, close=False)
+
+
+@prop
+def kyaung_gate_roof():
+    """the little roof on the kyaung's gate: 2.9 long, .76 up to its middle bud · origin = the top of the gate's lintel (set.js: 15, 2.5, 18.8), ridge along x, front +z:
+    turn it ry −PI / 2, so that the front looks at the street (−x)"""
+    box(2.6, .1, .5, LIME_D, 0, 0, 0, bevel=0)
+    gable_roof(1.45, .46, .1, .42, KRED, (), OCHRE, ridge=GOLD_D, tips=False)
+    for s in (-1, 1):
+        slab([(-.3, .1), (.3, .1), (0, .36)], .04, LIME, x=s * 1.28, ry=-PI / 2)
+    for x, h in ((-1.45, .24), (0, .36), (1.45, .24)):
+        lathe([(.05, .4), (.065, .46), (0, .4 + h)], GOLD, 5, x, 0, 0, close=False)
+
+
 # ---------------------------------------------------------------------------------------------------------------------- the file
 def slim(path):
     """a third of the file was its table of contents (three buffer views, two names and long numbers for every mesh): one view for all
