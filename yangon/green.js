@@ -27,7 +27,7 @@ const HOUSE = { // timber houses: walls round the yard, the front one at dz 4.7 
   // brick lines, a unit every 4 m: the door at dx −.85 of each, its window at .98, the eave to dz 2
   A: [32, -18, S], B: [35.6, -30.4, E], C: [-38, -16, WEST], D: [-18, -3.4, WEST], F: [-36, 21.4, S], G: [-36, 28.6, N], H: [44.6, -26, WEST], I: [44.6, -5.4, WEST], J: [51.2, .2, S], K: [49.4, 20, N], L: [44.6, 31, WEST] };
 
-// ---------- the table: [part, x, z, turn (none: the dice), size, 'w': it stands against a wall or fence] · with a house's name first: [house, part, dx, dz, turn, size, 'w'] ----------
+// ---------- the table: [part, x, z, turn (none: the dice), size, 'w': it stands against a wall or fence, 'soft': nothing to bump into, the short way from the school to the lot goes by] · with a house's name first: [house, part, dx, dz, turn, size, 'w'] ----------
 const YARDS = [
   ['n1', 'hibiscus', -2.6, 3.6, , .9], ['n1', 'chilli', .3, 2.7], ['n1', 'lemongrass', 2.9, 3.8, , .8], ['n2', 'jasmine', -2.7, 3.9], ['n3', 'zalat', -2.6, 3.7, , .85], ['n3', 'lemongrass', 2.8, 3.9, , .7],
   ['r1', 'ixora', -2.7, 3.6], ['r1', 'chilli', .3, 2.7], ['r2', 'hibiscus', 2.7, 1.1, , .75], ['r3', 'ruellia', -2.8, 3.8], ['r3', 'ruellia', -2.2, 3.9], ['r3', 'lemongrass', 2.7, 3.6, , .75],
@@ -49,7 +49,7 @@ const FRONTS = [ // pots under the eave, by the window: [house, the unit's middl
 ], CLUSTERS = [ // at corners, fence ends and the feet of walls, with gaps between them
   ...[['peacock', -26.8, 15.3], ['oleander', -27, 42.5], ['oleander', -27.2, -46.7], ['peacock', 14.6, -33.3], ['oleander', 44.7, -42.3], ['peacock', 35.4, 50.8], ['oleander', 35.2, 61.4]].map(p => [...p, , .84]), // (just under 2 m: no see-through box)
   ['hibiscus', -26.4, -16.7], ['lantana', -25.1, -15.7], ['cogon', -26.2, -15.5], ['cogon', -25.6, -47], ['cogon', -26, -46], ['lantana', -25.2, 14.3], ['hibiscus', -26.4, 35.3], ['lantana', -25.1, 34.3], ['cogon', -25.3, 33.2], ['lantana', -25.1, 42.1], ['cogon', -25.5, 43.3], ['cogon', -25.2, 60.8], ['cogon', -25, 59.7],
-  ['lantana', -17.6, 14.5], ['cogon', -18.7, 14.3], ['ixora', -17.4, 41.5], ['lantana', -15.5, 41.6], ['lantana', -8.2, 14.5], ['jasmine', -7, 14.7], ['ixora', 1.6, 14.5], ['crinum', 5.6, 14.5],
+  ['lantana', -17.6, 14.5], ['cogon', -18.7, 14.3], ['ixora', -17.4, 41.5], ['lantana', -15.5, 41.6], ['lantana', -8.2, 14.5], ['jasmine', -7, 14.7], ['ixora', 1.6, 14.5, , , 'soft'], ['crinum', 5.6, 14.5],
   ['lantana', 20.4, 14.6], ['cogon', 18.7, 14.9], ['ixora', 27.2, 14.7], ['hibiscus', 33.6, 14.85, , .8, 'w'], ['hibiscus', 36.8, 20.4, , .8, 'w'], ['lantana', 36.8, 21.9], ['zalat', 36.8, 30.9, , .85, 'w'], ['cogon', 36.5, 32.2], ['hibiscus', 25, 35.35, , .75, 'w'], ['lantana', 28.8, 35.5, , .85],
   ['ixora', 36.9, -22.4], ['lantana', 36.9, -38.3, , .9], ['cogon', 37.2, -39.3], ['ixora', 13.1, -17.9], ['lantana', 13, -23.4], ['cogon', 13, -24.4], ['cogon', 13.1, -34.4], ['jasmine', 7.2, -25.3], ['hibiscus', 6.2, -38.2],
   ['cogon', 43.2, -44.3], ['cogon', 43, -43.1], ['lantana', 43.4, -38.4], ['lantana', 36.7, 49.7], ['cogon', 36.9, 51.7], ['hibiscus', 44.7, 44.4], ['lantana', 43.3, 44.9], ['zalat', 45.6, 39.7], ['jasmine', 34.9, -10.4, , .9], ['crinum', -36.4, 3.9, , .9], ['ruellia', -31, 4.4], ['ruellia', -30.4, 4.2],
@@ -127,7 +127,7 @@ export function buildGreen(W) {
     const [part, x, z, ry = rnd() * Math.PI * 2, size = .92 + rnd() * .16, wall, y] = at(row), [, , hit, dye] = PART[part], tint = dye && (rnd() < .5 ? dye[0] : pick(dye)), no = why(part, x, z, size, wall);
     if (no) { if (must) skip.push(`${part} (${x.toFixed(1)}, ${z.toFixed(1)}): ${no}`); return; }
     if (!place(to ?? (LOW.has(part) ? weedy : big), 'pl_' + part, x, y ?? W.ground(x, z), z, { ry, s: size, tint })) return;
-    if (hit && !(z > 40 && x > -11 && x < 34)) solid(x, z, hit, hit); /* (nothing new to bump into in the south town's old part) */ list.push({ part, x, z, s: size, h: PART[part][1] * size, wall: !!wall });
+    if (hit && wall !== 'soft' && !(z > 40 && x > -11 && x < 34)) solid(x, z, hit, hit); /* (nothing new to bump into in the south town's old part) */ list.push({ part, x, z, s: size, h: PART[part][1] * size, wall: !!wall });
   }
   // on the stupa's floor: a whitewashed ring of earth for what has a trunk, a big glazed jar of water for the lotus
   for (const [x, z, r0] of BEDS) { const y = W.ground(x, z); cyl(r0, r0 + .05, .16, '#fbf4e6', x, y, z, 12); cyl(r0 - .1, r0 - .1, .02, '#a57c58', x, y + .16, z, 12, { cast: false }); }
