@@ -264,7 +264,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
 
   // padauk trees: their blossom spots feed the instanced flowers + falling petals (built in start())
-  const flowerSpots = [], trees = []; // trees: where one stands, [x, z] (T33: leaves rustle, leaves lie)
+  const flowerSpots = [], trees = []; // trees: where one stands and how high the middle of its crown is, [x, z, y] (T33: leaves rustle, sparrows hide)
   function padauk(x, z, s = 1, bloom = true, turn = (x * 7 + z * 3) % 6.28) { // bloom: false for a tree that hasn't flowered yet
     const n0 = statics.length;
     cyl(.12 * s, .18 * s, 1.4 * s, nearM(PAL.trunk), x, 0, z, 6); // T12: trunk and canopy fade near the lens, like the poles
@@ -277,7 +277,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     }
     const T = typeof bloom === 'number' ? 'tree_big' : 'tree_plain'; // the Blender tree takes the balls' place (the flowers' spots above stay: same crown)
     if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : turn; if (bloom === false) m.userData.sway = { up: .16 * s, y0: 1.6, y1: Math.max(2.4, 2.97 * s), pow: 1.3, ph: Math.abs(x * .13 + z * .17) % 1 }; } } /* T33: its crown goes with the wind; the one in flower stands still (its flowers, the ladder) */
-    trees.push([x, z]);
+    trees.push([x, z, 2.5 * s]);
     solid(x, z, .6, .6);
   }
   const cableM = nearM('#3b3040'), cables = []; // (T33: the birds sit on them)

@@ -92,7 +92,7 @@ export function createSound(W, { manual = false } = {}) {
     if (!started || !buf[k]) return; const o = out(pos, vol); if (!o) return;
     const s = ctx.createBufferSource(); s.buffer = pickOne(buf[k]); s.playbackRate.value = rate * rr(.96, 1.04); s.connect(o); s.start();
   }
-  const FX = { splash: [1], squirt: [.7], hit: [.6], horn: [.8], bike: [.8], bell: [.9], handbell: [.6], icebell: [.6, 'handbell', 1.6], run: [.07, 'splash', .62] /* T32: a drain running beside you: the pump's splash, low and far down */ }; // name: [volume, sample?, rate]
+  const FX = { splash: [1], squirt: [.7], hit: [.6], horn: [.8], bike: [.8], bell: [.9], handbell: [.6], icebell: [.6, 'handbell', 1.6], run: [.07, 'splash', .62] /* T32: a drain running beside you: the pump's splash, low and far down */, chirp: [.4, 'sparrow'], caw: [.5, 'crow'] /* T33: a bird right there */ }; // name: [volume, sample?, rate]
   function clink(pos) { // T26 A6: a glass marble, made here (no sample): three short sine partials
     if (!started) return; const o = out(pos, .5); if (!o) return; const t = ctx.currentTime;
     for (const [f, a] of [[2637, 1], [3951, .5], [5274, .25]]) { const s = ctx.createOscillator(), g = ctx.createGain(); s.frequency.value = f * rr(.98, 1.02); g.gain.setValueAtTime(a * .35, t); g.gain.exponentialRampToValueAtTime(.001, t + .28); s.connect(g); g.connect(o); s.start(t); s.stop(t + .3); }

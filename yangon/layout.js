@@ -344,6 +344,10 @@ export const BIRDS = {
     [{ wire: [13, 34], from: .2, to: .75 }, { wire: [-1, 42.6], from: .5, to: .66 }],
     [{ ridge: [6.6, 60, 9, 60, 4.28] }, { wire: [13, 44.3], from: .25, to: .75 }],
   ],
+  // the sparrows: [x, z, how many, how far apart] · where a paddy sheaf hangs, [x, y of its string, z, ry] · the tree they gather in at dusk (beside the kyaung)
+  SPARROWS: [[-2.1, -14.7, 4, .8], [18.2, 47.4, 4, .8], [-2, 54.3, 3, .6], [10.3, 57.2, 4, .5]], // n2's gate on N-street · the kyaung's yard · the market's back lane · the tea shop's terrace
+  EAVES: [[1.6, 2.24, 49.2], [-2.4, 2.24, 49.2], [10.2, 2.25, 59.4]], // where there is no bush to dive into: the market's cable, the tea shop's awning
+  SHEAVES: [[-4.6, 2.16, -18.9, 0], [30.05, 2.62, 27.4, -Math.PI / 2]], ROOST: [21.9, 52.7],
   ROWS: [{ n: 5, perches: [{ wire: [18.5, 6.3], from: .3, to: .6 }, { wire: [13.5, 6.3], from: .4, to: .7 }] }, { n: 4, perches: [{ wire: [13, 22], from: .35, to: .6 }, { wire: [13, 16], from: .4, to: .65 }] }, { n: 5, perches: [{ ridge: [2.6, -21.17, 4.4, -21.17, 3.77] }, { ridge: [-4.6, -21.17, -2.8, -21.17, 3.77] }] }], // the main street · the market street · N-street
 };
 // ---------- the missions ----------

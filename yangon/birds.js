@@ -1,4 +1,4 @@
-// yangon/birds.js — T33: the ward's birds (docs/plans/T33-street-life.md §5, §6, §11 L1, L4–L6, L9, L15–L17): pigeons that go up, sit on a wire or a ridge and come down again, the rows that live up there, two crows.
+// yangon/birds.js — T33: the ward's birds (docs/plans/T33-street-life.md §5, §6, §11 L1, L4–L6, L9, L15–L17): pigeons that go up, sit on a wire or a ridge and come down again, the rows that live up there; sparrows that hop, and are gone.
 // play.js calls createBirds() once with its own tools and steps it. The rules: dice of its own · no solid, no new person, nobody does anything because of a bird · all pigeons and crows are ONE body and ONE wing mesh,
 // written every frame with what is within 35 m · where: layout.js PLAY.PIGEONS (the first two floors) and BIRDS (the rest; perches are numbers there, a wire's height comes from the wire: W.cables).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -84,12 +84,48 @@ export function createBirds(W, { hero, debug, later, onThrow, found }) {
   onThrow(reach => { const r = hero.g.rotation.y; vec.set(h.x + Math.sin(r) * 1.6, h.y + 1.2, h.z + Math.cos(r) * 1.6); const hit = vec.clone(); // where the water flies: what sits within 3.2 m of it, in three dimensions
     for (const f of all) if (f.phase !== 'round' && D(h, f) < NEAR && f.birds.some(b => !b.guest && (b.p.y < h.y + .6 ? reach(b.p.x, b.p.z, 3.2) : b.p.distanceTo(hit) < 3.2))) later(.35, () => { if (f.phase !== 'round') { scare(f); found('pigeons'); } }); });
 
+  // ---------- sparrows: စာကလေး. One mesh, 24 triangles, no shadow; the wings beat in the shader (aFlap) ----------
+  const tri = (c, ...p) => flat(p.flat(), c), T8 = (r, x, y, z, w, up, low, side) => { const P = [[0, r[1], 0], [r[0], 0, 0], [0, 0, r[2]], [-r[0], 0, 0], [0, 0, -r[2]], [0, -r[1], 0]].map(p => [p[0] + x, p[1] + y, p[2] + z]); return [[0, 2, 1, up], [0, 3, 2, up], [0, 4, 3, up], [0, 1, 4, up], [5, 1, 2, side], [5, 2, 3, side], [5, 3, 4, low], [5, 4, 1, low]].map(([a, b, c, k]) => tri(k, P[a], P[b], P[c])); };
+  const SG = mergeGeometries([...T8([.042, .042, .075], 0, .06, 0, 0, '#8f6744', '#e6d8c2', '#ddcbb0'), ...T8([.034, .034, .036], 0, .108, .055, 0, '#7a4326', '#f3ead9', '#4a3a34'), tri('#6a4a32', [-.018, .066, -.06], [.018, .066, -.06], [0, .075, -.135]), tri('#3a3030', [-.01, .106, .085], [.01, .106, .085], [0, .102, .112]), tri('#5e4029', [.03, .078, .035], [.03, .074, -.045], [.135, .078, -.03]), tri("#5e4029", [-.03, .078, .035], [-.135, .078, -.03], [-.03, .074, -.045])]);
+  const SMAX = 64, sparrowM = W.furniture(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), near1 = sparrowM.onBeforeCompile, aFlap = new THREE.InstancedBufferAttribute(new Float32Array(SMAX), 1).setUsage(THREE.DynamicDrawUsage); SG.setAttribute('aFlap', aFlap);
+  sparrowM.onBeforeCompile = (s, r) => { near1(s, r); s.vertexShader = 'attribute float aFlap;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float o = max(0., abs(position.x) - .042); if (o > 0.) { if (aFlap > -1.) transformed.y += o * aFlap * 1.3; else { transformed.x -= sign(position.x) * o; transformed.z -= o * .5; } } }'); }; sparrowM.customProgramCacheKey = () => 'near1sparrow';
+  const little = W.keep(new THREE.InstancedMesh(SG, sparrowM, SMAX)); little.name = 'ground'; little.frustumCulled = false; little.castShadow = false; little.count = 0; scene.add(little); let ns = 0, chirped = 0;
+  const chirp = p => { if (W.time() - chirped < .34) return; chirped = W.time(); W.onFx?.('chirp', p); }; // (at most three a second, L14)
+  // st: off (nobody sees it) · ground · cling (on a sheaf) · go (straight, low and fast to b; then `then`)
+  const sparrow = home => ({ p: V(0, -9, 0), a: V(0, 0, 0), b: V(0, 0, 0), ry: rnd() * 6.283, pitch: 0, st: 'off', then: null, t: 0, d: 1, lag: 0, wait: rr(0, 2), hops: 0, hop: 0, dir: 0, s: rr(1.15, 1.35), home, flap: -9, k: count++ });
+  let hides = null; const hideouts = () => hides ??= [...(W.green?.list ?? []).filter(g => g.h > .8).map(g => V(g.x, W.ground(g.x, g.z) + g.h * .6, g.z)), ...W.trees.map(([x, z, y]) => V(x, y, z)), ...BIRDS.EAVES.map(p => V(...p))];
+  const fly9 = (b, x, y, z, then, lag = 0) => { b.a.copy(b.p); b.b.set(x, y, z); b.d = Math.max(.18, b.a.distanceTo(b.b) / 9); b.t = 0; b.lag = lag; b.st = 'go'; b.then = then; b.hop = 0; };
+  const away = (b, from) => { let best = null, m = 1e9; for (const q of hideouts()) { const d = D(q, b.p); if (d > 13 || d < 1.2) continue; const v = d + ((q.x - b.p.x) * (from.x - b.p.x) + (q.z - b.p.z) * (from.z - b.p.z) > 0 ? 8 : 0) + rnd() * 2.5; if (v < m) { m = v; best = q; } } return best ?? vec.set(b.p.x * 2 - from.x, 3, b.p.z * 2 - from.z); }; // the nearest bush, crown or eave that is not past whoever comes
+  function flee(b, from, lag = rnd() * .25) { const q = away(b, from); b.wait = rr(6, 10); fly9(b, q.x + rr(-.2, .2), q.y, q.z + rr(-.2, .2), 'off', lag); }
+  const SH = [V(.13, -.54, .03), V(-.11, -.46, .07), V(.03, -.66, .16), V(-.13, -.62, .06), V(.07, -.42, .08), V(-.02, -.52, .13)]; // where they cling to a sheaf (its own axes)
+  const groups = [...BIRDS.SPARROWS.map(([x, z, n, r]) => ({ x, z, r, birds: Array.from({ length: n }, () => sparrow(() => { let a, d, k = 0; do { a = rnd() * 6.283; d = Math.sqrt(rnd()) * r; } while (!clear(x + Math.sin(a) * d, z + Math.cos(a) * d) && k++ < 9); return V(x + Math.sin(a) * d, W.ground(x, z), z + Math.cos(a) * d); })) })),
+    ...BIRDS.SHEAVES.map(([x, y, z, ry], i) => ({ x, z, r: .3, sheaf: true, birds: SH.slice(0, 4 + i * 2).map(q => { const c = Math.cos(ry), s = Math.sin(ry), p = V(x + q.x * c + q.z * s, y + q.y, z - q.x * s + q.z * c), b = sparrow(() => p); b.on = Math.atan2(x - p.x, z - p.z); return b; }) }))];
+  function hopping(b, dt, g) { // bursts of little hops, six to eight a second, both feet together; then stock-still, or a peck
+    if (b.hops > 0) { b.hop += dt * 7; if (b.hop >= 1) { b.hop = 0; b.hops--; } else { const x = b.p.x + Math.sin(b.ry) * dt * .62, z = b.p.z + Math.cos(b.ry) * dt * .62; if (clear(x, z)) { b.p.x = x; b.p.z = z; } else b.hops = 0; } b.p.y = W.ground(b.p.x, b.p.z) + Math.sin(b.hop * Math.PI) * .05; b.pitch = 0; return; }
+    b.wait -= dt; b.pitch = b.peck ? .8 * Math.max(0, Math.sin(b.wait * 24)) : 0; if (b.wait < 0) { b.wait = rr(.3, 1.3); b.peck = rnd() < .55; b.hops = 2 + (rnd() * 5 | 0); const out = Math.hypot(b.p.x - g.x, b.p.z - g.z) > g.r; b.ry = out ? Math.atan2(g.x - b.p.x, g.z - b.p.z) + rr(-.5, .5) : b.ry + rr(-1.6, 1.6); } }
+  function stepSparrow(b, dt, g) {
+    if (b.st === 'go') { if ((b.lag -= dt) > 0) return; b.t += dt; const k = c01(b.t / b.d); b.p.lerpVectors(b.a, b.b, k); b.p.y += Math.sin(k * Math.PI) * .25; b.ry = Math.atan2(b.b.x - b.a.x, b.b.z - b.a.z); b.pitch = 0; b.flap = Math.sin(W.time() * 70 + b.k); if (k >= 1) { b.st = b.then; b.flap = -9; b.wait = b.st === 'off' ? b.wait : rr(0, .6); b.hops = 0; } }
+    else if (b.st === 'ground') hopping(b, dt, g); else if (b.st === 'cling') { b.ry = b.on; b.wait -= dt; b.pitch = -.5 + .5 * Math.max(0, Math.sin(b.wait * 20 + b.k)) * (Math.sin(b.wait * 1.7 + b.k) > 0 ? 1 : 0); if (b.wait < -9 && rnd() < dt * .12) { b.wait = rr(3, 7); const q = away(b, h), w = b.wait; fly9(b, q.x, q.y, q.z, 'off'); b.wait = w; } } }
+  const feared = (b, stand = 1.5) => { const d = D(b.p, h); return d < 3 && b.p.y < h.y + 2.4 && (running(hero) ? d < 3 : d < stand && walking(hero)); };
+  function stepGroup(g, dt, on, cut) {
+    if (D(h, g) > NEAR || W.night() > .3) { for (const b of g.birds) b.st = 'off'; return; } const home = !late();
+    if ((g.look = (g.look ?? 0) - dt) < 0) { g.look = .2; g.near = W.chars.filter(c => c !== hero && c.g.visible && walking(c) && D(c.g.position, g) < g.r + 2); }
+    for (const b of g.birds) { if (b.st === 'ground' || b.st === 'cling') { if (feared(b, g.sheaf ? .9 : 1.5)) { flee(b, h); chirp(b.p); } else { const c = !g.sheaf && g.near.find(c => D(c.g.position, b.p) < .8); if (c) flee(b, c.g.position); else if (!home) flee(b, h, rnd() * 4); } }
+      else if (b.st === 'off' && home && (b.wait -= dt) < 0) { const d = D(h, g); if (d < 3.6 && walking(hero)) b.wait = rr(1, 2); else { const p = b.home(); if (b.p.y < -5 || D(b.p, p) > 14) { const q = away(Object.assign(b, { p: b.p.copy(p) }), h); b.p.copy(q); } fly9(b, p.x, p.y, p.z, g.sheaf ? 'cling' : 'ground', rnd() * .5); if (rnd() < .3) chirp(p); } }
+      stepSparrow(b, dt, g); }
+  }
+  // at dusk they gather, loud, in one tree; at night it is silent
+  const tree = W.trees.reduce((m, t) => Math.hypot(t[0] - BIRDS.ROOST[0], t[1] - BIRDS.ROOST[1]) < Math.hypot(m[0] - BIRDS.ROOST[0], m[1] - BIRDS.ROOST[1]) ? t : m), roost = { x: tree[0], z: tree[1], r: 1, birds: Array.from({ length: 14 }, () => sparrow(null)) };
+  function stepRoost(dt) { const on = late() && W.night() < .3 && D(h, roost) < NEAR; for (const b of roost.birds) { if (!on) { b.st = 'off'; continue; } if (b.st === 'off' || b.st === 'cling' && (b.wait -= dt) < 0) { const a = rnd() * 6.283, r = rr(.7, 1.25), first = b.st === 'off'; if (first) b.p.set(tree[0] + Math.sin(a) * 14, 4, tree[1] + Math.cos(a) * 14); fly9(b, tree[0] + Math.sin(a) * r, tree[2] + rr(-.5, .5), tree[1] + Math.cos(a) * r, 'cling', first ? rnd() * 6 : 0); b.on = a; chirp(b.p); } const w = b.wait, was = b.st; stepSparrow(b, dt, roost); if (b.st === 'cling') b.wait = was === 'go' ? rr(1.5, 7) : w; } }
+  function putSparrow(b) { if (ns >= SMAX) return; qe.set(b.pitch, b.ry, 0); little.setMatrixAt(ns, m4.compose(b.p, qq.setFromEuler(qe), sz.setScalar(b.s))); aFlap.setX(ns++, b.st === 'go' && b.lag <= 0 ? b.flap : -9); }
+
   // ---------- the frame ----------
   function step(dt, on) {
     const d = W.dusk() + W.night(), cut = duskWas === null ? late() : late() !== (duskWas > LATE) && Math.abs(d - duskWas) > .1; duskWas = d;
-    for (const f of all) stepFlock(f, dt, on, cut);
+    for (const f of all) stepFlock(f, dt, on, cut); for (const g of groups) stepGroup(g, dt, on); stepRoost(dt);
     const o = look(); nb = 0; for (const cast of [true, false]) { for (const f of all) if (D(f, o) < DRAW + 30) for (const b of f.birds) { const q = D(b.p, o); if (q < DRAW && q < CAST === cast) put(b); } if (cast) shade = nb; }
     body.count = nb; wing.count = nb * 2; body.visible = wing.visible = nb > 0; if (nb) for (const m of [body, wing]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+    ns = 0; for (const g of [...groups, roost]) if (D(g, o) < DRAW + 14) for (const b of g.birds) if (b.st !== 'off' && D(b.p, o) < DRAW) putSparrow(b); little.count = ns; little.visible = ns > 0; if (ns) little.instanceMatrix.needsUpdate = aFlap.needsUpdate = true;
   }
-  return { flocks, rows, scare, step, body, wing };
+  return { flocks, rows, scare, step, body, wing, groups, roost, little };
 }

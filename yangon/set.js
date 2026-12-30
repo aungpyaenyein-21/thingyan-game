@@ -523,7 +523,7 @@ export function buildSet(W) {
   function palm(x, z, h = 3.4, lean = .5) {
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 0, z), new THREE.Vector3(x + lean * .2, h * .6, z + lean * .3), new THREE.Vector3(x + lean * .7, h, z + lean));
     mesh(new THREE.TubeGeometry(curve, 10, .1, 6), '#9a7a5a'); const top = curve.getPoint(1);
-    for (let i = 0; i < 8; i++) { const f = mesh(FROND, frondM, top.x, top.y, top.z); f.scale.setScalar(1.7); f.rotation.set(0, i / 8 * Math.PI * 2, -.45); f.userData.sway = { out: .3, y1: 1.7, pow: 1.4, ph: i / 8 }; } W.trees.push([x, z]);
+    for (let i = 0; i < 8; i++) { const f = mesh(FROND, frondM, top.x, top.y, top.z); f.scale.setScalar(1.7); f.rotation.set(0, i / 8 * Math.PI * 2, -.45); f.userData.sway = { out: .3, y1: 1.7, pow: 1.4, ph: i / 8 }; } W.trees.push([x, z, top.y - .15]);
     for (let i = 0; i < 3; i++) mesh(new THREE.SphereGeometry(.1, 8, 6), '#7a8a3a', top.x + Math.cos(i * 2.1) * .12, top.y - .12, top.z + Math.sin(i * 2.1) * .12);
     solid(x, z, .4, .4);
   }

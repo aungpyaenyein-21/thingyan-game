@@ -4,7 +4,7 @@
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
 import { PAL } from '../world.js?v=43';
 import { has, parts, place, hang } from '../props.js?v=7';
-import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY } from './layout.js?v=4';
+import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY, BIRDS } from './layout.js?v=4';
 
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
 const WALLS = ['#f4e6c8', '#bfd9c4', '#f1c2b8', '#cfe0e6', '#ecd5a0'], DOORS = ['#8a5a3a', '#4a78a8', '#3f7a5a', '#a8434a'], WASH = [undefined, { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' }, { longyi: '#a8434a', htamein: '#e2b45a', shirt: '#fff6ea', towel: '#e9a0b4' }];
@@ -30,7 +30,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   const compound = (x0, x1, z0, z1, ry, k = 0, c) => { const sx = Math.round(Math.sin(ry)), sz = Math.round(Math.cos(ry)), X = sx ? (sx > 0 ? x0 : x1) + sx * 2.9 : (x0 + x1) / 2, Z = sz ? (sz > 0 ? z0 : z1) + sz * 2.9 : (z0 + z1) / 2, [gx, gz] = turn(X, Z, ry, 1.4, 0), gate = [[sz ? gx : gz, 1.7]];
     earth(x0, x1, z0, z1, '#d8bf98'); low(() => walled(x0, x1, z0, true, sz < 0 ? gate : [], c)); low(() => walled(x0, x1, z1, true, sz > 0 ? gate : [], c)); low(() => walled(z0, z1, x0, false, sx < 0 ? gate : [], c)); low(() => walled(z0, z1, x1, false, sx > 0 ? gate : [], c));
     for (const s of [-1, 1]) sz ? post(gx + s * .98, sz > 0 ? z1 : z0) : post(sx > 0 ? x1 : x0, gz + s * .98); house(X, Z, ry, k); };
-  const mango = (x, z, ry = 0, s = 1) => tall(() => { put('mango_tree', x, z, ry, null, { s, sway: { up: .24 * s, y0: 1.8 * s, y1: 4.9 * s, pow: 1.3, ph: Math.abs(x * .13 + z * .17) % 1 } }); W.trees.push([x, z]); solid(x, z, .6, .6); });
+  const mango = (x, z, ry = 0, s = 1) => tall(() => { put('mango_tree', x, z, ry, null, { s, sway: { up: .24 * s, y0: 1.8 * s, y1: 4.9 * s, pow: 1.3, ph: Math.abs(x * .13 + z * .17) % 1 } }); W.trees.push([x, z, 3.4 * s]); solid(x, z, .6, .6); });
   const wash = (x, z, ry = 0, k = 0) => { for (const s of [-1.25, 1.25]) { const [a, b] = turn(x, z, ry, s, 0); cyl(.04, .05, 1.8, nearM(PAL.bamboo), a, .01, b, 6); solid(a, b, .16, .16); } if (PLAY.LINES.some(([a, b]) => Math.hypot(a - x, b - z) < .1)) { const g = W.keep(new THREE.Group()); g.position.set(x, 1.74, z); g.rotation.set(0, ry, 0, 'YXZ'); W.scene.add(g); hang(g, 'laundry_line', 0, 0, 0, { tint: WASH[k % 3] }); (W.lines ??= []).push({ g, x, z, ry }); return; } /* (T31: it flaps when you run through, play.js) */
     put('laundry_line', x, z, ry, null, { y: 1.74, near: true, tint: WASH[k % 3], sway: { down: 1, y0: 1.72, ax: Math.sin(ry), az: Math.cos(ry) } }); };
   const pots = (x, z, ry = 0) => put('pot_row', x, z, ry, [.78, .28]), drums = (x, z, ry = 0, bowl) => put('water_drums', x, z, ry, [.9, .3], bowl ? { tint: { bowl } } : {}), pump = (x, z, ry = 0) => put('hand_pump', x, z, ry, [.3, .35]);
@@ -116,6 +116,9 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     put('cycle_repair', -8.6, 35.6, 0, [1.1, .5]); put('tailor_table', -5.6, 35.7, 0, [.55, .4]);
     put('ice_cart', 8.2, 35.5, 0, [.8, .4], { tint: { awn: '#e0574f' } }); put('rice_bins', 17.8, 35.65, 0, [.95, .55]); put('lottery_table', 20.6, 35.7, 0, [.5, .4]);
     put('flower_stall', 32.2, 35.6, 0, [.8, .45]); put('book_rack', 35.0, 35.6, 0, [.75, .35]); }
+  // T33: a bundle of paddy ears hung out for the sparrows, at a timber house and at the stupa's hall (birds.js has the birds)
+  for (const [x, y, z, ry] of BIRDS.SHEAVES) { const bit = (g, c, dx, dy, dz) => mesh(g, nearM(c), x + dx, y - dy, z + dz, { cast: false }); bit(new THREE.CylinderGeometry(.006, .006, .16, 3), '#8a6a44', 0, .08, 0); bit(new THREE.CylinderGeometry(.02, .045, .16, 6), '#b99a4e', 0, .22, 0); bit(new THREE.CylinderGeometry(.052, .052, .04, 6), '#c2503c', 0, .29, 0);
+    for (let i = 0; i < 9; i++) { const a = ry + i * 2.4, r = i ? .05 + (i % 3) * .012 : 0, m = bit(new THREE.ConeGeometry(.034, .4 + (i % 3) * .05, 4, 1, true), i % 2 ? '#d9b64e' : '#e8c860', Math.sin(a) * r, .48, Math.cos(a) * r); m.rotation.set(-Math.cos(a) * r * 4, 0, Math.sin(a) * r * 4); } }
   // ---------- east: frontage on E-street and on the main street's end ----------
   block('eastend');
   { row(44.6, -26, WEST, 4, 1); row(44.6, -5.4, WEST, 2, 0); row(51.2, .2, S, 3, 2); put('rice_bins', 48.0, 3.0, 0, [.95, .5]); put('book_rack', 55.8, 3.0, 0, [.75, .35]); put('generator', 58.4, 2.6, 0, [.65, .4]);
