@@ -30,6 +30,7 @@ import { createM1 } from './m1.js?v=6';
 import { createM2 } from './m2.js?v=8';
 import { createPadauk } from './padauk.js?v=8';
 import { createM3 } from './m3.js?v=7';
+import { buildGreen } from './green.js?v=1'; // T30: the plants
 import { createPlay } from './play.js?v=2'; // T31: things to do on your way
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
@@ -879,6 +880,7 @@ const things = createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOT
 
 // ---------- go ----------
 stage(S.step); save();
+buildGreen(W); // T30: behind everything that builds scenery, before the bake
 W.start();
 if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, m3: m3.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : acts.running === '1-7' ? m3.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, things, CUES, marbles, at: CHECKS, CHASE, get chasing() { return chasing; },
   talking: () => hud.talking(), mini: () => hud.mini(), stage, bench, bowlOnBench, ARC, pails, bike, BOWL_AT, MONK, HUDDLE, L, goals: goalsAt, get building() { return building; }, buildCam: BUILD_CAM, holdCam: HOLD_CAM, fast: false,
