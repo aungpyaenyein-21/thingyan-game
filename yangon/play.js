@@ -56,7 +56,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   const throws = []; let thrown = false; // onThrow(f): f(inReach) when the water leaves your hands; inReach(x, z, far): is that in front of you, near enough
   const onThrow = f => throws.push(f);
   const inReach = (x, z, far = 2.7) => { const dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), r = hero.g.rotation.y; return d < far && (d < .6 || (dx * Math.sin(r) + dz * Math.cos(r)) / d > .72); };
-  const spot = o => { SPOTS.push({ goal: () => false, r: .9, ...o, label: () => free() && !handsFull() ? o.label() : null }); return o; };
+  const spot = o => { const r = o.r ?? .9; SPOTS.push({ goal: () => false, ...o, r, label: () => D2(o.at(), h) < r && free() && !handsFull() ? o.label() : null }); return o; }; // (near first: the rest costs more)
   let toolWas = null; const emptyHand = on => { if (on && toolWas === null) { toolWas = hero.ch.tool; hero.ch.tool = 'none'; } else if (!on && toolWas !== null) { if (hero.ch.tool === 'none') hero.ch.tool = toolWas; toolWas = null; } }; // the bucket is put down while both hands are wanted
   let doing = null; // the one thing you are at: { loop, step(dt), end(why) }: W.gait keeps the pose; the stick (or a scene) ends it
   const gait = () => doing?.loop ?? undefined;
