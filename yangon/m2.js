@@ -6,10 +6,10 @@
 // At the stand she stays: dried fish from the vegetable seller, put it down, step out of the circle and keep still (❤️ × 5); she
 // comes down, eats, shakes herself over Cho Cho and follows you to U Ba Tin. Then the amplifier, carried with Phoe Kyaw (pair.js).
 // Nothing is saved mid-mission (a reload starts 1-5 again). createM2(deps) → { mission, cleanup, stage(home), shots, spot, debug }
-import { CAT_COATS } from '../critters.js?v=22';
+import { CAT_COATS } from '../critters.js?v=23';
 import { pair } from './pair.js?v=1';
-import { hang } from '../props.js?v=3'; // the Blender props (docs/PROPS.md)
-import { M2 } from './layout.js?v=2'; // T27 P0: every place in the ward
+import { hang } from '../props.js?v=4'; // the Blender props (docs/PROPS.md)
+import { M2 } from './layout.js?v=3'; // T27 P0: every place in the ward
 
 const GOAL = { find: 'ရွှေဝါကို ရှာ — ခြေရာ 🐾 လိုက်', slow: 'ဖြည်းဖြည်း — မပြေးနဲ့ 🐾', fish: 'ငါးခြောက် — ဈေးသည်ဆီ', put: 'ငါးခြောက် ချပြီး ငြိမ်ငြိမ် စောင့်',
   wait: 'စက်ဝိုင်း အပြင်မှာ ငြိမ်ငြိမ် ရပ်', home: 'ရွှေဝါကို ဦးဘတင်ဆီ ခေါ်သွား', amp: 'အသံချဲ့စက် — ဖိုးကျော်နဲ့ မ', carry: 'ကွက်လပ်ဆီ သယ်' };

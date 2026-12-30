@@ -2,9 +2,9 @@
 // Called by set.js at the end of buildSet(): `block`, `trishaw`, `pickup`, `bunting` and `frond` are its own. A number here is a place on the sheet, as in set.js's blocks;
 // the middles that other files will want (May Thu's yard, the banyan …) are in layout.js (DRAWN). No people here, no words, nothing that moves.
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
-import { PAL } from '../world.js?v=39';
-import { has, place } from '../props.js?v=3';
-import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D } from './layout.js?v=2';
+import { PAL } from '../world.js?v=40';
+import { has, place, hang } from '../props.js?v=4';
+import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY } from './layout.js?v=3';
 
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
 const WALLS = ['#f4e6c8', '#bfd9c4', '#f1c2b8', '#cfe0e6', '#ecd5a0'], DOORS = ['#8a5a3a', '#4a78a8', '#3f7a5a', '#a8434a'], WASH = [undefined, { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' }, { longyi: '#a8434a', htamein: '#e2b45a', shirt: '#fff6ea', towel: '#e9a0b4' }];
@@ -29,11 +29,12 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     earth(x0, x1, z0, z1, '#d8bf98'); low(() => walled(x0, x1, z0, true, sz < 0 ? gate : [], c)); low(() => walled(x0, x1, z1, true, sz > 0 ? gate : [], c)); low(() => walled(z0, z1, x0, false, sx < 0 ? gate : [], c)); low(() => walled(z0, z1, x1, false, sx > 0 ? gate : [], c));
     for (const s of [-1, 1]) sz ? post(gx + s * .98, sz > 0 ? z1 : z0) : post(sx > 0 ? x1 : x0, gz + s * .98); house(X, Z, ry, k); };
   const mango = (x, z, ry = 0, s = 1) => tall(() => { put('mango_tree', x, z, ry, null, { s }); solid(x, z, .6, .6); });
-  const wash = (x, z, ry = 0, k = 0) => { for (const s of [-1.25, 1.25]) { const [a, b] = turn(x, z, ry, s, 0); cyl(.04, .05, 1.8, nearM(PAL.bamboo), a, .01, b, 6); solid(a, b, .16, .16); } put('laundry_line', x, z, ry, null, { y: 1.74, near: true, tint: WASH[k % 3] }); };
+  const wash = (x, z, ry = 0, k = 0) => { for (const s of [-1.25, 1.25]) { const [a, b] = turn(x, z, ry, s, 0); cyl(.04, .05, 1.8, nearM(PAL.bamboo), a, .01, b, 6); solid(a, b, .16, .16); } if (PLAY.LINES.some(([a, b]) => Math.hypot(a - x, b - z) < .1)) { const g = W.keep(new THREE.Group()); g.position.set(x, 1.74, z); g.rotation.set(0, ry, 0, 'YXZ'); W.scene.add(g); hang(g, 'laundry_line', 0, 0, 0, { tint: WASH[k % 3] }); (W.lines ??= []).push({ g, x, z, ry }); return; } /* (T31: it flaps when you run through, play.js) */
+    put('laundry_line', x, z, ry, null, { y: 1.74, near: true, tint: WASH[k % 3] }); };
   const pots = (x, z, ry = 0) => put('pot_row', x, z, ry, [.78, .28]), drums = (x, z, ry = 0, bowl) => put('water_drums', x, z, ry, [.9, .3], bowl ? { tint: { bowl } } : {}), pump = (x, z, ry = 0) => put('hand_pump', x, z, ry, [.3, .35]);
   const tank = (x, z, c) => put('water_tank', x, z, 0, [.5, .5], { near: true, tint: c ? { tank: c } : undefined }), tree = (x, z, s = .85) => W.padauk(x, z, s, false);
   const shelter = (x, z, ry = 0) => tall(() => put('bench_shade', x, z, ry, [1.15, .5, 0, -.2]));
-  const tyre = (x, z, ry = 0) => { put('swing_bough', x, z, ry, [.3, .3, -1.75, 0], { near: true }); put('tyre_swing', x, z, ry, null, { y: 2.3, near: true }); };
+  const tyre = (x, z, ry = 0) => { put('swing_bough', x, z, ry, [.3, .3, -1.75, 0], { near: true }); }; // (T31: the tyre itself hangs in play.js, and swings)
   const LEAF = (() => { const g = new THREE.PlaneGeometry(1.5, .42, 5, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 1.5 + .5, v = p.getY(i); p.setXYZ(i, t * 1.35, Math.sin(t * 2.3) * .5 - t * .25 + Math.abs(v) * .3, v * Math.sin(Math.PI * (.12 + t * .84))); } g.computeVertexNormals(); return g; })();
   const banana = (x, z) => { cyl(.08, .13, 1.2, '#a9b06c', x, .01, z, 7); for (let i = 0; i < 6; i++) { const l = mesh(LEAF, W.M(i % 2 ? '#7fae5a' : '#6fa04a', { side: THREE.DoubleSide, flatShading: false }), x, 1.12 + (i % 3) * .08, z); l.rotation.y = i * 1.05 + x; l.scale.setScalar(.85 + (i % 3) * .12); } solid(x, z, .3, .3); };
   const fence = (x, z, ry = 0, n = 1, gap = -1) => { for (let i = 0; i < n; i++) { const [a, b] = turn(x, z, ry, (i - (n - 1) / 2) * 3, 0); put(i === gap ? 'fence_gap' : 'fence_bamboo', a, b, ry); if (i === gap) for (const s of [-1, 1]) block4(a, b, ry, .5, .08, s, 0); else block4(a, b, ry, 1.5, .08); } };
@@ -45,7 +46,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     [[-19.4, -12.8], [-12.0, -5.4], [-4.6, 1.6]].forEach(([a, b], i) => compound(a, b, -44.5, -37.2, N, i + 1, ['#f0d9cc', '#e9e1d2', '#dfe6d6'][i])); // on the rail lane
     for (const [x, z, r] of [[-16.6, -34.4, 0], [-10.4, -26.3, 1.4], [-4.8, -34.2, 2.6], [1.6, -26.4, .7], [5.4, -34.4, 3.8]]) mango(x, z, r);          // the back gardens, either side of the mango path
     fence(-13.4, -32.3, 0, 2, 1); fence(2.6, -32.2, 0, 2, 0); fence(-3.4, -28.2, 0, 2); pots(-6.6, -28.6); pots(-9.6, -32.9, N); wash(-1.0, -33.6, .2, 1); wash(5.0, -27.0, 0, 2); tank(-12.6, -24.9, '#3a3446');
-    earth(px - 6, px + 6, pz - 4, pz + 4, '#c99a6b'); put('swing_set', px - 3.2, pz - .8, 0, [1.35, .3], { near: true }); tyre(px + 2.6, pz + 1.0); shelter(px + .6, pz - 3.1); pots(px + 5.0, pz - 3.4); tree(px - 5.0, pz - 3.0, .95);   // the playground, across N-street from the chinlone court
+    earth(px - 6, px + 6, pz - 4, pz + 4, '#c99a6b'); put('swing_frame', px - 3.2, pz - .8, 0, [1.35, .3], { near: true }); tyre(px + 2.6, pz + 1.0); shelter(px + .6, pz - 3.1); pots(px + 5.0, pz - 3.4); tree(px - 5.0, pz - 3.0, .95);   // the playground, across N-street from the chinlone court
     fence(px - 4.5, pz - 4.3, 0, 1); fence(px + 4.5, pz - 4.3, 0, 1);
     row(32, -18.0, S, 2, 0); row(35.6, -30.4, E, 3, 2); wash(30.6, -21.6, 0, 0); wash(31.4, -28.0, E, 1); wash(31.4, -32.4, E, 2); tank(32.4, -23.6); pots(28.6, -16.6); pots(37.4, -36.9, E);
     earth(wx - 2.4, wx + 2.6, wz - 2.2, wz + 2.4, '#cfc0ae'); pump(wx - .8, wz, 0); drums(wx + 1.3, wz - 1.1); drums(wx + 1.5, wz + 1.3, E, '#e0574f');

@@ -266,6 +266,28 @@ export const LIFE = {
   },
   DRUM: P('street', -1.7, 12.65), KIDS: way('street', [-2.5, 12.6], [-.9, 12.6]),                     // the kids with a drum of water by the road
 };
+// ---------- T31: what you can use on your way (play.js) · [x, z, (ry | r | y)] · in the world, on ground that lies where it was drawn ----------
+export const PLAY = {
+  PIPE: { pole: [42.3, -11.7], reach: 2.2, y: 2.3, drums: [43.4, -16.0] },                              // the E-street station's spray pipe: a bamboo pole at the street's edge, its arm out over the street
+  BALLOONS: [-20.1, -16.3],                                                                              // the N-street station's crate of water balloons
+  PUMPS: [{ at: [33.2, -42], ry: 0 }, { at: [-34.8, -26.8], ry: -Math.PI / 2 }],                          // the hand pumps of plots.js: you stand behind the handle, the water comes out in front
+  DRINK: [{ at: [7.05, .3], look: P('home', 8.0, -.6) }, { at: P('band', 19.5, 30.8), look: P('band', 18.4, 30.8) }], // the two water-pot stands
+  STONE: P('west', -33.1, -3.0),                                                                         // May Thu's thanaka stone, in the corner of her yard
+  PUDDLES: [[33.3, -41.0, .55], [-36.0, -26.6, .5], [-16.6, -15.2, .5], [-23.7, 26.9, .55], [40.9, -15.6, .55]], // by the pumps and the stations' drums: [x, z, radius]
+  TYRES: [[22.6, -19], [-42.2, 3.8], [51.2, 52.4]], SWINGSET: [16.8, -20.8],                              // the tyres hang from plots.js's boughs; the playground's swing set
+  SEESAWS: [[19.6, -17.4], [.6, 35.1]],                                                                  // the playground · by the football ground's shade: [x, z, ry], the plank along x
+  SEATS: { // where you can sit: [x, z, the way you look, the root's height over the ground]; one list is one bench
+    playground: [[20.3, -23.44, 0, .24], [20.95, -23.44, 0, .24]], fritters: [[15.3, -41.34, 0, .24], [15.95, -41.34, 0, .24]], ball: [[4.8, 35.64, Math.PI, .24], [4.18, 35.64, Math.PI, .24]],
+    halt: [[18.4, -49.56, Math.PI, .19], [19.0, -49.56, Math.PI, .19], [19.8, -49.56, Math.PI, .19], [20.4, -49.56, Math.PI, .19]], banyan: [[-36.32, -25.35, 1.4, .1], [-36.4, -25.98, 1.87, .1]] },
+  TRAIN: { rail: -52, stop: 6.6, east: 92, west: -88, bell: [8.2, -49.2], line: [15.4, 20.2, 24.6] },    // it comes from the east; the loco stands at stop (the crossing), its two coaches along the platform · where the three who wait step up to the line
+  GOALS: { x: [-17, 9], z: 25, half: 1.4, mid: -4 },                                                     // the football ground's goal lines
+  PIGEONS: [{ at: P('band', 24.0, 30.6), n: 8, r: 1.7 }, { at: [10.6, -40.6], n: 6, r: 1.4 }],            // the stupa's floor · the halt's forecourt
+  ROUND: { at: P('band', 22.4, 25), r0: 3, r1: 8.5, hti: 4.3 },                                          // once round the stupa, clockwise
+  LINES: [P('west', -33.8, -4.6), [-1.0, -33.6], P('band', -41.4, 25)],                                   // the washing that flaps: May Thu's yard, a north compound, the rows
+  SLABS: [[48, 13.6], P('southeast', 48, 58.4), P('west', -42.5, -11)],                       // a loose slab: under the east frontage, in the south-east pocket, on the west lane
+  BIKES: [{ at: [-8.6, 35.3], stall: true }, { at: [-31.3, -7.2], ry: .1, colour: '#4a78a8' }, { at: [34.2, -15.7], ry: -.15, colour: '#8a4f9a' }], // the repair stall · May Thu's house · a row by N-street
+  KADAW: [19.05, 25], ICE: [{ at: [8.2, 36.2], seller: [8.2, 34.75, 0] }, { at: [52.8, 15.7], who: 3 }],  // before the stupa's niche · the two ice carts: where you stand, who serves
+};
 // ---------- the missions ----------
 export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at the cart, the two fixed shots, the vendor's splash
   bucket: all('home', { hero: [.7, -4.1], ngazwe: [-.5, -3.9], maythu: [1.75, -3.9], chocho: [.1, -3.2], phoekyaw: [1.6, -3.0] }),

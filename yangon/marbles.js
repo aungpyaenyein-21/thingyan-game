@@ -2,8 +2,8 @@
 // the market → the grocer) and seven on the new ground (T27 D5). Walk over one: a clink, a glint and 「ဂေါ်လီ ၁/၁၂」 for 1.5 s (how many there are: the list's length). Kept in the save (S.marbles). Not a goal, no marker;
 // they glint now and then so an eye that wanders finds them, the one under the padauk's shade never does.
 // createMarbles({ W, S, save, hud, sound, hero }) → { left(), at, found(), total }
-import { MM } from './set.js?v=44';
-import { MARBLES as AT } from './layout.js?v=2'; // where they lie
+import { MM } from './set.js?v=45';
+import { MARBLES as AT } from './layout.js?v=3'; // where they lie
 
 const COL = ['#5fb3e0', '#e0574f', '#5fe08a', '#f2c14e', '#b48ad8'];
 

@@ -4,32 +4,33 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=39';
-import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=44';
-import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=2'; // T27 P0: every place in the ward
+import { createWorld, PAL, SKINS } from '../world.js?v=40';
+import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=45';
+import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=3'; // T27 P0: every place in the ward
 import { createHud, play } from './hud.js?v=14';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=20';
-import { buildRooms } from './rooms.js?v=32';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=21';
+import { buildRooms } from './rooms.js?v=33';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=46';
-import { createSound } from '../sound.js?v=4';
-import { makeCast, earBlush } from '../cast.js?v=30';
-import { createCarry, ITEMS } from '../carry.js?v=6';
-import { makeBike, seatOn } from '../bike.js?v=5';
-import { load as loadSave, save as store, fresh } from './save.js?v=25';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=26';
+import { startLife } from './life.js?v=47';
+import { createSound } from '../sound.js?v=5';
+import { makeCast, earBlush } from '../cast.js?v=31';
+import { createCarry, ITEMS } from '../carry.js?v=7';
+import { makeBike, seatOn } from '../bike.js?v=6';
+import { load as loadSave, save as store, fresh } from './save.js?v=26';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=27';
 import { createStory, GOALS, NIGHT } from './story.js?v=18';
-import { createMandat, PART_NAME } from './mandat.js?v=6';
+import { createMandat, PART_NAME } from './mandat.js?v=7';
 import { createDirector } from './talk.js?v=12';
 import { createCrew } from './crew.js?v=4';
-import { createList, SHEET, ACT_OF, flowers } from './list.js?v=11';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=12';
 import { createActs } from './acts.js?v=8';
-import { createMarbles } from './marbles.js?v=3'; // T26 A6
-import { hang } from '../props.js?v=3'; // the Blender props (docs/PROPS.md)
-import { createM1 } from './m1.js?v=5';
-import { createM2 } from './m2.js?v=7';
-import { createPadauk } from './padauk.js?v=7';
-import { createM3 } from './m3.js?v=6';
+import { createMarbles } from './marbles.js?v=4'; // T26 A6
+import { hang } from '../props.js?v=4'; // the Blender props (docs/PROPS.md)
+import { createM1 } from './m1.js?v=6';
+import { createM2 } from './m2.js?v=8';
+import { createPadauk } from './padauk.js?v=8';
+import { createM3 } from './m3.js?v=7';
+import { createPlay } from './play.js?v=2'; // T31: things to do on your way
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
 const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = W;
@@ -814,7 +815,7 @@ $('goal').addEventListener('click', () => $('goal').classList.toggle('open'));
 const keep = () => { const P = new URLSearchParams(location.search); for (const k of ['new', 'day', 'step']) P.delete(k); return P; };
 function restart() {
   const F = fresh();
-  for (const k of ['name', 'look', 'girl', 'goggles', 'mode', 'asked', 'marks', 'marbles', 'photo']) if (S[k] !== undefined) F[k] = S[k]; // (T26: the level, the card that asked for it, the best flowers, the marbles found and the pandal's picture survive a restart)
+  for (const k of ['name', 'look', 'girl', 'goggles', 'mode', 'asked', 'marks', 'marbles', 'finds', 'photo']) if (S[k] !== undefined) F[k] = S[k]; // (T26: the level, the card that asked for it, the best flowers, the marbles found and the pandal's picture survive a restart)
   store(F); const P = keep(); location.search = P.size ? '?' + P : '?';
 }
 /* T26 A7: ⚙ — one card over a still game (W.paused): volume (sound.js), picture (world.js #gfx), the level, controls, credits, restart; the scene / model pickers only with ?debug */
@@ -840,7 +841,7 @@ day.onCard = () => {
     if (ACT_OF[id]) { li.type = 'button'; li.dataset.act = ACT_OF[id]; li.append(flowers(S.marks[ACT_OF[id]] ?? 0)); li.addEventListener('click', ev => { ev.stopPropagation(); if (!$('end').classList.contains('pick')) return; S.replay = li.dataset.act; save(); const P = keep(); location.search = P.size ? '?' + P : '?'; }); }
     const t = document.createElement('u'); t.textContent = ok(id) ? '✓' : ''; li.append(t); return li; }));
   $('ephoto').querySelector('img').hidden = !S.photo; if (S.photo) $('ephoto').querySelector('img').src = S.photo;
-  $('emarb').textContent = `🔵 ဂေါ်လီ ${MM(S.marbles?.length ?? 0)}/${MM(marbles.total)}`; $('end').classList.remove('pick'); $('eday').hidden = false; $('eone').hidden = false;
+  $('emarb').textContent = `🔵 ဂေါ်လီ ${MM(S.marbles?.length ?? 0)}/${MM(marbles.total)} · 🎏 ${MM(S.finds?.length ?? 0)}/${MM(things.total)}`; /* (T31: what you found to do on your way: the count alone, no word) */ $('end').classList.remove('pick'); $('eday').hidden = false; $('eone').hidden = false;
 };
 $('eone').addEventListener('click', e => { e.stopPropagation(); const on = $('end').classList.toggle('pick'); $('eone').textContent = on ? '← နောက်သို့' : '🌼 တစ်ခု ပြန်ကစားမယ်'; $('ebody').textContent = on ? 'ဘယ်ဟာ ပြန်ကစားမလဲ' : ''; if (on) $('epage').querySelector('button')?.focus({ preventScroll: true }); });
 $('end').addEventListener('pointerdown', e => e.stopPropagation());
@@ -872,10 +873,14 @@ $('mdf').addEventListener('change', async () => {
 $('mdr').addEventListener('click', async e => { e.stopPropagation(); await clearLocalModel(); location.reload(); });
 $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden = true; });
 
+// ---------- T31: things to do on your way (play.js): only while you roam between the activities of day 1, by daylight ----------
+const things = createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, stream, handsFull: () => !!(pc.item || pc.busy || W.handsFull),
+  ok: () => homeOk() && S.step !== '1-11' && !story.playing && !inside && !checking && !chasing && W.night() <= .3 });
+
 // ---------- go ----------
 stage(S.step); save();
 W.start();
-if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, m3: m3.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : acts.running === '1-7' ? m3.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, CUES, marbles, at: CHECKS, CHASE, get chasing() { return chasing; },
+if (DEBUG) window.zone = { W, S: () => S, day, story, director, m1: m1.debug, m2: m2.debug, padauk: padauk.debug, m3: m3.debug, get mission() { return acts.running === '1-5' ? m2.debug : acts.running === '1-6' ? padauk.debug : acts.running === '1-7' ? m3.debug : null; }, rooms: ROOMS, inside: () => inside, mandat, cw, pc, hero, people: PEOPLE, SPOTS, hud, here, sound, L, life, bowl, acts, list, crew, passers, thura, glint, things, CUES, marbles, at: CHECKS, CHASE, get chasing() { return chasing; },
   talking: () => hud.talking(), mini: () => hud.mini(), stage, bench, bowlOnBench, ARC, pails, bike, BOWL_AT, MONK, HUDDLE, L, goals: goalsAt, get building() { return building; }, buildCam: BUILD_CAM, holdCam: HOLD_CAM, fast: false,
   // tests: do what the goal points at — go there and press E (an auto spot just needs you there)
   next() {
