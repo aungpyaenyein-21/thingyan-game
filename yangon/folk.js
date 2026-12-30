@@ -30,7 +30,9 @@ export function startFolk(W, { npc: person, knot, walk, drive, show, bike, baske
   const [KX, KZ] = F.KICK.at, side = F.KICK.looks.map((look, i, l) => { const a = i / l.length * Math.PI * 2 + .3, c = npc({ ...LOOK[look], x: KX + Math.sin(a) * F.KICK.r, z: KZ + Math.cos(a) * F.KICK.r, ry: a + Math.PI }); c.anim.setLoop('ready'); c.spot = [c.g.position.x, c.g.position.z]; people.push(c); dayOnly.push(c); return c; });
   const ball = W.keep(mesh(new THREE.IcosahedronGeometry(.13, 1), new THREE.MeshLambertMaterial({ color: '#f3f1ea' }), KX, .15, KZ)), B = { from: 0, to: 3, t: 0, dur: 1.2, hop: .3, kicked: false }, a = new THREE.Vector3(), b = new THREE.Vector3();
   const foot = (c, v) => v.copy(c.g.position).setY(c.g.position.y + .14).addScaledVector(b.set(KX - c.g.position.x, 0, KZ - c.g.position.z).normalize(), .3), end = new THREE.Vector3();
+  const kick = { side, ball, B, a, on: false }; // T31: on: you are in the ring, play.js has the ball
   function stepKick(dt) {
+    if (kick.on) return;
     ball.visible = side[0].g.visible; if (!ball.visible || side[0].asleep) return;
     B.t += dt / B.dur; const k = Math.min(1, B.t); if (k <= dt / B.dur) foot(side[B.from], a); foot(side[B.to], end);
     ball.position.lerpVectors(a, end, k); ball.position.y += Math.sin(k * Math.PI) * B.hop; ball.rotation.x += dt * 8; ball.rotation.z += dt * 6;
@@ -41,5 +43,5 @@ export function startFolk(W, { npc: person, knot, walk, drive, show, bike, baske
   }
   W.seed(was);
   W.tick(dt => { stepKick(dt); for (const d of doers) if ((d.t -= dt) < 0) { d.t = 5 + rnd() * 9; if (d.c.g.visible && !d.c.asleep && !d.c.off && !d.c.anim.one) d.c.anim.play(pick(d.acts)); } });
-  return { still, stations }; // T31: play.js takes some of them by the hand
+  return { still, stations, kick }; // T31: play.js takes some of them by the hand
 }

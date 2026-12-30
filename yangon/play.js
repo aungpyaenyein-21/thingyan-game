@@ -26,7 +26,7 @@ ChibiAnimator.prototype._sip = function (p, t) { const k = ease(c01(t / .35)) * 
 ONESHOT.shove = .7; // both hands on somebody's back: a step in, a push, back
 ChibiAnimator.prototype._shove = function (p, t) { const k = Math.sin(Math.PI * c01(t / .7)); return Object.assign(p, { armLx: -1.45 * k, armRx: -1.45 * k, elbowL: -.9 * (1 - k) * k * 3, elbowR: -.9 * (1 - k) * k * 3, spineRx: .3 * k, legLx: -.45 * k, kneeL: .35 * k, legRx: .3 * k, expr: 'happy', mouth: k > .5 ? 'open' : 'smile' }); };
 
-export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, stream, handsFull, ok }) {
+export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, handsFull, ok }) {
   const { THREE, scene, mesh, box, cyl, solid } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z), folk = life.folk;
   let seed = 90210; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = a => a[rnd() * a.length | 0], rr = (a, b) => a + rnd() * (b - a);
   const h = hero.g.position, ha = hero.anim, D2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), free = () => ok() && !W.frozen && !hud.busy();
@@ -47,6 +47,8 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   const friends = () => crew.following ? GANG.filter(m => m.g.visible) : [], nearFriend = (p, r = 8) => friends().filter(m => D2(m.g.position, p) < r).sort((a, b) => D2(a.g.position, p) - D2(b.g.position, p))[0] ?? null;
   const joy = (n = 4) => friends().slice(0, n).forEach((m, i) => later(i * .15, () => { if (!m.anim.one) { turnTo(m, h); m.anim.play('cheer'); } }));
   const drop = (p, v, o) => W.spawn(p, v, o); // (drops know only people; what is not a person is hit by the throw itself: onThrow)
+  const jet = (from, to, n, t = .5, spread = .3, own = null) => { const v = V((to.x - from.x) / t, (to.z - from.z) / t, (to.y - from.y) / t + 5.5 * t); for (let i = 0; i < n; i++) drop(from.clone().add(V(rr(-.08, .08), rr(-.08, .08), rr(0, .1))), v.clone().add(V(rr(-1, 1) * spread, rr(-1, 1) * spread, rr(-1, 1) * spread * .6)), { own, s: rr(.7, 1.1) }); };
+  const squirtAt = (c, to) => { W.onFx?.('squirt', c.g.position); for (let i = 0; i < 9; i++) later(i * .055, () => { const n = c.ch.gun?.visible ? c.ch.gun : c.ch.arms[1].hand; jet(n.getWorldPosition(new THREE.Vector3()), V(to.x, to.z, .8), 2, .4, .12, c.g); }); };
   const ringOf = (p, n = 26, v = 2.1, up = 1.7, own = null, spray = false) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd() * .2, k = v * rr(.75, 1.15); drop(V(p.x + Math.sin(a) * .15, p.z + Math.cos(a) * .15, (p.y || 0) + .12), V(Math.sin(a) * k, Math.cos(a) * k, up * rr(.7, 1.2)), { own, s: rr(.7, 1.1), spray, life: spray ? .8 : 2 }); } };
   const soak = (c, then = 'laugh', first = 'startle') => { if (c.dry || c.cool > 0) return false; c.cool = 2.5; c.anim.soak(.6); if (!c.anim.one || c.anim.one === 'jump') { c.anim.play(first); c.anim.emote(first === 'shake' ? 'drop' : 'bang', 1.1); } W.onFx?.('hit', c.g.position); later(ONESHOT[first] + .1, () => { if (!c.anim.one && here(c)) { c.anim.play(then); c.anim.emote('haha', 1.3); } }); return true; };
   const throws = []; let thrown = false; // onThrow(f): f(inReach) when the water leaves your hands; inReach(x, z, far): is that in front of you, near enough
@@ -75,7 +77,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   onThrow(reach => { for (const f of fights) if (f.on) for (const k of f.kids) if (reach(k.g.position.x, k.g.position.z)) later(.4, () => { if (f.on && k.cool <= 0) { k.cool = 2.5; W.onFx?.('hit', k.g.position); kidHit(f, k, { own: hero.g }); } }); }); // (a throw straight at him is never a miss)
   function gangFights(f) { // the friends join in: whoever has something to throw, at the nearest kid
     const m = pick(friends().filter(m => !m.anim.one && D2(m.g.position, f.kids[0].g.position) < 6.5)), k = m && f.kids.reduce((a, b) => D2(a.g.position, m.g.position) < D2(b.g.position, m.g.position) ? a : b); if (!m) return;
-    turnTo(m, k.g.position); if (m.id === 'maythu') m.act('lob'); else if (m.id === 'chocho') { m.act('squirt'); stream(m, k.g.position.clone().setY(.8), .5); } else m.anim.play('splash');
+    turnTo(m, k.g.position); if (m.id === 'maythu') m.act('lob'); else if (m.id === 'chocho') { m.act('squirt'); squirtAt(m, k.g.position); } else m.anim.play('splash');
   }
   function stepFight(f, dt, on) {
     const k0 = f.kids[0], d0 = D2(k0.home, h); if (!f.on) { if (on && d0 < 8 && f.kids.every(here)) mine(f, true); return; } if (!on || d0 > 9.5 || !f.kids.every(k => k.g.visible && !k.off)) { mine(f, false); return; }
@@ -220,13 +222,70 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
       const p = V(x, z, W.ground(x, z) + y); debug.bench = n; debug.beside = beside; start({ loop: 'sit', label: null, step() { put(hero, p, ry); }, end() { off(hero, x + Math.sin(ry) * .62, z + Math.cos(ry) * .62, ry); for (const m of beside) { const q = m.g.position; if (sat.has(m)) off(m, q.x + Math.sin(m.g.rotation.y) * .62, q.z + Math.cos(m.g.rotation.y) * .62, m.g.rotation.y); release(m); } } }); } }); });
   const stepRides = dt => { for (const s of swingers) { if (s.idle && doing?.swing !== s) s.amp += (s.idle - s.amp) * Math.min(1, dt * .7); if (D2(s.g.position, h) < 45) s.step(dt); } };
 
+  // ---------- 10. the circular train: every two minutes or so, and soon after you first come to the halt. Nobody boards; it can be splashed, and splashes back ----------
+  const TR = (() => { if (!has('train_loco')) return null; const { rail, stop, east, west, bell } = AT.TRAIN, K = 1.2, g = W.keep(new THREE.Group()); g.position.set(east, .31, rail); g.rotation.y = Math.PI; g.visible = false; scene.add(g);
+    const cars = [['train_loco', 0], ['train_coach', -7.3], ['train_coach', -15.3]]; for (const [n, x] of cars) hang(g, n, x, 0, 0, { s: K }); // (its front is +x of the group; the platform is on −z of it)
+    const was = W.seed(); W.seed(31031); const LOOK = [{ age: 'adult', hair: 'short', topStyle: 'tank', bottom: 'longyi', tool: 'bucket' }, { age: 'kid', hair: 'pigtails', bottom: 'skirt', topStyle: 'tee' }, { age: 'adult', hair: 'bun', topStyle: 'yinphone', bottom: 'htamein' }, { age: 'kid', hair: 'short', bottom: 'shorts', topStyle: 'tee' }];
+    const riders = [[-12.45, -.72, Math.PI, 'idle'], [-6.6, -.82, Math.PI, 'sit'], [-8.6, -.82, Math.PI, 'sit'], [-15.0, -.82, Math.PI, 'sit']].map(([x, z, ry, loop], i) => { const c = W.bean({ prop: 'none', print: '', hat: 'none', ...LOOK[i] }); c.crowd = c.extra = true; c.dry = true; g.add(c.g); c.g.position.set(x, .86 + (loop === 'sit' ? .29 : 0), z); c.g.rotation.y = ry; c.anim.setLoop(loop); c.off = false; return c; }); W.seed(was);
+    return { g, riders, man: riders[0], rail, stop, east, west, bell, v: 0, on: false, phase: 'away', t: 0, next: rr(100, 160), wait: [], len: [stop - 3.3, stop + 19.4] }; })();
+  if (TR) { const engines = life.vehicles; life.vehicles = () => TR.on ? [...engines(), TR.g.position] : engines(); debug.train = TR; }
+  const near = () => { const x = TR.g.position.x, px = Math.min(Math.max(h.x, x - 3), x + 19); return Math.hypot(px - h.x, TR.rail + 1.25 - h.z); }; // from you to its side
+  function callTrain() { Object.assign(TR, { phase: 'bell', t: 0, rings: 0, first: true, stood: false }); }
+  function stepTrain(dt, on) { if (!TR) return; const halt = Math.hypot(h.x - TR.stop - 9, h.z - TR.rail - 3) < 13;
+    if (TR.phase === 'away') { if (!on) return; if (!TR.first && halt && (TR.seen = (TR.seen ?? 0) + dt) > 6) return callTrain(); if ((TR.next -= dt) < 0) callTrain(); return; }
+    TR.t += dt;
+    if (TR.phase === 'bell') { if (TR.rings < 8 && TR.t > TR.rings * .75) { TR.rings++; if (on) W.onFx?.('handbell', V(...TR.bell, 1)); } if (TR.t > 3) { TR.phase = 'in'; TR.on = TR.g.visible = true; TR.g.position.x = TR.east; TR.v = 8; } return; }
+    const x = TR.g.position.x; if (TR.rings < 8 && (TR.ringT = (TR.ringT ?? 0) - dt) < 0) { TR.ringT = .75; TR.rings++; if (on) W.onFx?.('handbell', V(...TR.bell, 1)); }
+    if (TR.phase === 'in') { TR.v = Math.min(8, Math.sqrt(2 * 1.1 * Math.max(0, x - TR.stop)) + .12); if (!TR.horned && x < TR.stop + 34) { TR.horned = true; if (on) W.onFx?.('horn', TR.g.position); waiters(true); } if (x - TR.stop < .06) { TR.phase = 'stand'; TR.t = 0; TR.v = 0; } }
+    else if (TR.phase === 'stand') { if (TR.t > 9 || !on && TR.t > 2) { TR.phase = 'out'; if (on) W.onFx?.('horn', TR.g.position); waiters(false); } }
+    else { TR.v = Math.min(9, TR.v + .9 * dt); if (x < TR.west) { TR.phase = 'away'; TR.on = TR.g.visible = false; TR.horned = false; TR.v = 0; TR.next = rr(100, 160); debug.passes = (debug.passes ?? 0) + 1; return; } }
+    TR.g.position.x -= TR.v * dt; TR.answerT = (TR.answerT ?? 0) - dt; if (TR.v > .5) TR.g.position.y = .31 + Math.sin(TR.t * 9) * .006;
+    if (on && TR.v < 3 && !TR.joy && halt) { TR.joy = true; joy(4); } for (const c of TR.riders) { if (!c.anim.one && near() < 9 && rnd() < dt * .12) c.anim.play('wave'); if (c.anim.loop === 'idle' && c !== TR.man) c.anim.setLoop('sit'); }
+  }
+  function waiters(up) { if (up) { TR.wait = (folk.still.halt ?? []).filter(c => here(c) && !held.has(c)); TR.wait.forEach((c, i) => { take(c); go(c, AT.TRAIN.line[i % AT.TRAIN.line.length], TR.rail + 1.95, 'walk', 9).then(() => { if (held.has(c)) turnTo(c, V(c.g.position.x, TR.rail)); }); }); } else for (const c of TR.wait.splice(0)) release(c); }
+  onThrow(reach => { if (!TR?.on || TR.g.position.x > TR.stop + 30) return; const x = TR.g.position.x, a = Math.max(x - 3, h.x - 1.6), b = Math.min(x + 19, h.x + 1.6); let hit = null; for (let q = a; q <= b; q += .4) if (reach(q, TR.rail + 1.25, 3.1)) hit ??= q; if (hit === null) return; // your bucket on a coach: a squeal inside, and one back at you
+    later(.3, () => { W.onFx?.('hit', V(hit, TR.rail + 1.2)); ringOf(V(hit, TR.rail + 1.35, 1.0), 14, 1.1, 1.2, null, true); debug.trainHit = (debug.trainHit ?? 0) + 1; for (const c of TR.riders) { c.anim.emote(pick(['bang', 'haha']), 1.4); if (c !== TR.man && !c.anim.one) c.anim.play('laugh'); } });
+    if (TR.answerT > 0) return; TR.answerT = 3.6; later(1.0, () => { if (!TR.on) return; const m = TR.man, p = m.g.getWorldPosition(new THREE.Vector3()); m.g.rotation.y = Math.PI + Math.atan2(h.x - p.x, h.z - p.z); m.anim.play('pick'); m.anim.emote('haha', 1.2);
+      later(.5, () => { if (!TR.on) return; const q = m.g.getWorldPosition(new THREE.Vector3()).add(V(0, .5, .8)), d = D2(q, h), k = Math.min(1, 7 / d); W.onFx?.('splash', q); hero.cool = Math.min(hero.cool, .3); jet(q, V(q.x + (h.x - q.x) * k, q.z + (h.z - q.z) * k, h.y + .7), 34, .55, .55, m.g); debug.trainBack = (debug.trainBack ?? 0) + 1; }); }); });
+  if (TR) spot({ at: () => V(h.x, h.z), r: 1, label: () => !doing && TR.on && (TR.phase === 'in' || TR.phase === 'out') && TR.v > .4 && !ha.one && !(TR.waved > 0) && near() < 9 ? 'လက်ပြ' : null, run() { TR.waved = 6; turnTo(hero, V(Math.min(Math.max(h.x, TR.g.position.x - 3), TR.g.position.x + 19), TR.rail)); ha.play('wave'); joyWave(); debug.waved = true; for (const s of [.7, 1.25]) later(s, () => W.onFx?.('horn', TR.g.position)); TR.riders.forEach((c, i) => later(.4 + i * .15, () => c.anim.play('wave'))); } });
+  const joyWave = () => friends().forEach((m, i) => later(.2 + i * .12, () => { if (!m.anim.one) { turnTo(m, V(m.g.position.x, TR.rail)); m.anim.play('wave'); } }));
+
+  // ---------- 11. football: walk into the kick-about's ring and you are one of them ----------
+  const FB = folk.kick, G = AT.GOALS, bp = FB.ball.position, foot = new THREE.Vector3(), BR = .14; let ft = null; // ft: { mode, t … } while you are in it
+  const inPitch = p => p.x > G.x[0] - 1.5 && p.x < G.x[1] + 1.5 && Math.abs(p.z - G.z) < 9.5, kids = () => FB.side.filter(c => !c.arrive && !held.has(c));
+  const footOf = (c, o = foot) => { const r = c.g.rotation.y; return o.set(c.g.position.x + Math.sin(r) * .34, W.ground(c.g.position.x, c.g.position.z) + BR, c.g.position.z + Math.cos(r) * .34); };
+  function pass(to, dur = 1, hop = .3) { Object.assign(ft, { mode: 'pass', to, dur, hop, t: 0, a: bp.clone(), kicked: false }); }
+  const run = (c, x, z, loop = 'jog', max = 5) => { c.arrive = true; return go(c, x, z, loop, max).then(ok => { c.arrive = false; if (c.g.visible) c.anim.setLoop('ready'); return ok; }); };
+  function leaveBall() { const at = ft; ft = null; if (!at) return; FB.on = false; const c = FB.side.reduce((a, b) => D2(a.g.position, bp) < D2(b.g.position, bp) ? a : b), i = FB.side.indexOf(c); Object.assign(FB.B, { from: i, to: (i + 1 + (rnd() * (FB.side.length - 1) | 0)) % FB.side.length, dur: 1.4, hop: .3, t: .03, kicked: false }); FB.a.copy(bp); for (const c of FB.side) if (Math.hypot(c.g.position.x - c.spot[0], c.g.position.z - c.spot[1]) > 1.6) run(c, ...c.spot, 'jog', 8); }
+  const shoot = () => { const gx = Math.abs(h.x - G.x[0]) < Math.abs(h.x - G.x[1]) ? G.x[0] : G.x[1], r = hero.g.rotation.y, fx = Math.sin(r), fz = Math.cos(r), d = Math.abs(gx - h.x), facing = fx * Math.sign(gx - h.x);
+    let z = facing > .25 ? G.z + (h.z + fz / Math.abs(fx) * d - G.z) * .45 : G.z + rr(-2.6, 2.6); z += rr(-.5, .5) * Math.max(0, d - 7) * .22; // he turns to the nearer goal; the way you face decides most of it, the distance the rest
+    z = Math.max(G.z - 5, Math.min(G.z + 5, z)); turnTo(hero, V(gx, z)); ha.play('kick'); W.onFx?.('hit', bp); const end = V(gx + Math.sign(gx - h.x) * .55, z, BR), l = Math.hypot(end.x - bp.x, end.z - bp.z); Object.assign(ft, { mode: 'shot', a: bp.clone(), end, t: 0, dur: Math.max(.35, l / 12), hop: .25 + l * .05, good: Math.abs(z - G.z) < G.half }); debug.shots = (debug.shots ?? 0) + 1; };
+  function scored(good) { ft.mode = 'after'; ft.t = 0; debug.goal = good; debug.goals = (debug.goals ?? 0) + (good ? 1 : 0); const all = [...FB.side, ...friends()];
+    if (good) { W.onFx?.('handbell', bp); all.forEach((c, i) => later(rr(0, .3), () => { if (!c.anim.one) { c.anim.play('cheer'); } if (i % 2) c.anim.emote('note', 1.4); })); ha.play('cheer'); ha.emote('heart', 1.6); } else { all.forEach((c, i) => { if (i % 2 === 0) c.anim.emote('haha', 1.4); }); }
+    const c = kids().sort((a, b) => D2(a.g.position, bp) - D2(b.g.position, bp))[0]; if (!c) return later(1.5, () => ft && pass(hero, 1.6, 1.4)); const side = good ? -Math.sign(ft.end.x - G.mid) * 1.2 : 0; later(good ? 1.3 : .3, () => { if (ft) run(c, bp.x + side, bp.z, 'run', 7).then(() => { if (!ft || ft.mode !== 'after') return; turnTo(c, h); c.anim.play('kick'); pass(hero, 1.5, 1.6); }); }); }
+  function stepBall(dt, on) { const side = FB.side[0];
+    if (!ft) { if (on && !doing && !handsFull() && side.g.visible && !side.asleep && Math.hypot(h.x - G.mid, h.z - G.z) < 3.3) { ft = { mode: 'pass' }; FB.on = true; pass(hero, 1.1, .3); debug.joined = true; } return; }
+    if (!on || !inPitch(h) || !side.g.visible || handsFull()) return leaveBall();
+    ft.t += dt; const p0 = bp.clone();
+    if (ft.mode === 'pass' || ft.mode === 'shot') { const k = Math.min(1, ft.t / ft.dur), e = ft.mode === 'pass' ? footOf(ft.to) : ft.end; bp.lerpVectors(ft.a, e, k); bp.y += Math.sin(k * Math.PI) * ft.hop;
+      if (ft.mode === 'pass' && ft.to !== hero && !ft.kicked && (1 - k) * ft.dur < .27) { ft.kicked = true; ft.to.anim.play('kick'); }
+      if (k >= 1) { if (ft.mode === 'shot') scored(ft.good); else if (ft.to === hero) { ft.mode = 'mine'; ft.t = 0; ft.still = 0; } else { const l = kids().filter(c => c !== ft.to); pass(rnd() < .6 || !l.length ? hero : pick(l), rr(1, 1.5), rnd() < .3 ? 1.1 : .25); } } }
+    else if (ft.mode === 'mine') { const e = footOf(hero); bp.x += (e.x - bp.x) * Math.min(1, dt * 16); bp.z += (e.z - bp.z) * Math.min(1, dt * 16); bp.y = e.y + (W.steer ? Math.abs(Math.sin(ft.t * 7)) * .03 : 0); ft.still = W.steer ? 0 : ft.still + dt; debug.mine = true;
+      if (ft.still > 2.2 && !ha.one) { const l = kids(); if (l.length) { const c = pick(l); turnTo(hero, c.g.position); ha.play('kick'); pass(c, 1.2, .3); } } } // stood there with it: he plays it on by himself
+    const mv = Math.hypot(bp.x - p0.x, bp.z - p0.z); if (mv) { FB.ball.rotation.x += (bp.z - p0.z) / BR; FB.ball.rotation.z -= (bp.x - p0.x) / BR; }
+    if ((ft.follow = (ft.follow ?? 0) - dt) < 0) { ft.follow = .9; FB.side.slice(0, 3).forEach((c, i) => { if (c.arrive || held.has(c) || ft.mode !== 'mine' || D2(c.g.position, h) < 3.6) return; const a = i * 2.1 + 1; run(c, Math.max(G.x[0] + 1.5, Math.min(G.x[1] - 1.5, h.x + Math.sin(a) * 2.6)), h.z + Math.cos(a) * 2.6, 'jog', 1.6); }); } // two or three keep up with you
+    for (const c of FB.side) if (!c.arrive) turnTo(c, bp, Math.min(1, dt * 5));
+  }
+  spot({ at: () => V(h.x, h.z), r: 1, label: () => !doing && ft?.mode === 'mine' ? 'ဂိုး သွင်း' : null, run: () => { if (ft?.mode === 'mine') shoot(); } });
+  Object.defineProperty(debug, 'ball', { get: () => ft }); debug.pos = bp;
+
   // ---------- the frame ----------
   W.tick(dt => {
     const on = ok(); if (!on) { if (doing) stop('scene'); for (const c of [...moves.keys()]) stay(c); for (const c of [...held]) { if (sat.has(c)) off(c, c.g.position.x, c.g.position.z, c.g.rotation.y); release(c); } }
     for (let i = queue.length - 1; i >= 0; i--) { const q = queue[i]; if ((q.t -= dt) <= 0) { queue.splice(i, 1); q.f(); } }
     const th = !!ha.thrown && ['splash', 'squirt', 'bowl'].includes(ha.one); if (th && !thrown && on) for (const f of throws) f(inReach); thrown = th;
     if (doing) { if (W.steer && !W.frozen) stop('stick'); else if (doing.swing && ha.one === 'jump' || doing.saw && ha.one === 'jump') stop('jump'); else doing.step?.(dt); }
-    stepMoves(dt); for (const f of fights) stepFight(f, dt, on); stepPipe(dt, on); stepBalloon(dt, on); stepPuddles(dt, on); stepRides(dt);
+    stepMoves(dt); for (const f of fights) stepFight(f, dt, on); stepPipe(dt, on); stepBalloon(dt, on); stepPuddles(dt, on); stepRides(dt); stepTrain(dt, on); if (TR) TR.waved = (TR.waved ?? 0) - dt; stepBall(dt, on);
   });
   return Object.assign(Object.defineProperty(debug, 'doing', { get: () => doing }), { at: AT, GANG, friends, fights, free, POOLS });
 }

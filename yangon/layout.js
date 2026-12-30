@@ -279,6 +279,8 @@ export const PLAY = {
   SEATS: { // where you can sit: [x, z, the way you look, the root's height over the ground]; one list is one bench
     playground: [[20.3, -23.44, 0, .24], [20.95, -23.44, 0, .24]], fritters: [[15.3, -41.34, 0, .24], [15.95, -41.34, 0, .24]], ball: [[4.8, 35.64, Math.PI, .24], [4.18, 35.64, Math.PI, .24]],
     halt: [[18.4, -49.56, Math.PI, .19], [19.0, -49.56, Math.PI, .19], [19.8, -49.56, Math.PI, .19], [20.4, -49.56, Math.PI, .19]], banyan: [[-36.32, -25.35, 1.4, .1], [-36.4, -25.98, 1.87, .1]] },
+  TRAIN: { rail: -52, stop: 6.6, east: 92, west: -88, bell: [8.2, -49.2], line: [15.4, 20.2, 24.6] },    // it comes from the east; the loco stands at stop (the crossing), its two coaches along the platform · where the three who wait step up to the line
+  GOALS: { x: [-17, 9], z: 25, half: 1.4, mid: -4 },                                                     // the football ground's goal lines
 };
 // ---------- the missions ----------
 export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at the cart, the two fixed shots, the vendor's splash
