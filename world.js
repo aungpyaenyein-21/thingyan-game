@@ -10,13 +10,13 @@ import { weld, rounded } from './lean.js?v=1'; // T27 P1: merged geometry that t
 import { createAtlas } from './atlas.js?v=1'; // … and the signs' shared pages
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { has, parts } from './props.js?v=2'; // the Blender props (docs/PROPS.md)
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=45';
+import { has, parts } from './props.js?v=3'; // the Blender props (docs/PROPS.md)
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=46';
 import { setFaceRenderer } from './gltfchibi.js?v=8'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=21';
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=22';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK, STEP } from './camera.js?v=8';
-import { createSky, createSurround } from './sky.js?v=4';
+import { createSky, createSurround } from './sky.js?v=5';
 
 export { THREE };
 // the old key names stay (every zone file uses them); the colours now come from palette.js (docs/PALETTE.md) where a token exists

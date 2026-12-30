@@ -6,7 +6,7 @@
 // sprig; a miss sways the branch, petals fall and Cho Cho runs under them, no line), climb down. The ladder stays at the tree.
 // Nothing is saved mid-mission (a reload starts 1-6 again: the ladder back at the house). createPadauk(deps) → { mission, cleanup, stage(after), marks(), cues, shots, spot, debug }
 import { pair } from './pair.js?v=1';
-import { M6 } from './layout.js?v=1'; // T27 P0: every place in the ward
+import { M6 } from './layout.js?v=2'; // T27 P0: every place in the ward
 
 const GOAL = { follow: 'ထူးထူးနောက် လိုက် — လှေကား ငှား', lift: 'လှေကား — ငဇွဲနဲ့ မ', carry: 'ပိတောက်ပင်ဆီ သယ်', climb: 'လှေကား တက်', pick: n => `လှေကား တက်ပြီး ခူး ${'၀၁၂၃'[n]}/၃` };
 const LEAN = .17, LEN = 2.3, TOP = .62, CLIMB_V = .45; // the ladder's lean off upright (rad) · its rails (m) · how high he stands on it (W.lift) · m/s up and down it

@@ -3,8 +3,8 @@
 // One-shots: duration scale. Save = Copy JSON / Download hero-glb.json -> commit as motion/hero-glb.json (the game applies it to the glb hero only).
 import * as THREE from 'three';
 const qs = new URLSearchParams(location.search);
-const { makeChibi, ChibiAnimator, setFaces, bucketPour } = await import('./chibi.js?v=45');
-const { CAST, notebook } = await import('./cast.js?v=29');
+const { makeChibi, ChibiAnimator, setFaces, bucketPour } = await import('./chibi.js?v=46');
+const { CAST, notebook } = await import('./cast.js?v=30');
 const { loadModel, HERO_GLB, setFaceRenderer } = await import('./gltfchibi.js?v=8');
 const model = qs.has('glb') ? HERO_GLB : await loadModel('art/private/hero-face.glb');
 
