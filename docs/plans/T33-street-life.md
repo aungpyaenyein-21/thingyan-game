@@ -170,3 +170,23 @@ After the full round only the rice spot at the rice shop moved by .8 m; `green`,
 **Nobody has verified:** a phone (speed, heat, `?q=low` by eye); any of the sounds by ear (gust, rustle, chirps, crow, hti); motion by eye at full speed: I saw stills and frame rows only.
 
 **Wording for the creator:** one new word on screen, the button at the rice: `ဆန် ကြဲ`. No spoken line, no toast. The end card's 🎏 total goes from 24 to 25 (find `rice`).
+
+### Review (build)
+Fable 5.2, 2026-12-31, head `695e1c3`. **Accepted as built.** Not pushed; it stays on `claude/street-life` (stacked on `claude/drains`) until the creator says it goes to main.
+
+**What I looked at:** the Results, all 10 before/after pairs and the 4 frame rows, the new modules (`wind.js`, `yangon/breeze.js`, `yangon/birds.js`) and the diffs of `play.js`, `layout.js`, `frozen.cjs`, `play/check.cjs`; the `?v=` chain by script against `b2e05b2` (48 changed modules, 109 references, 0 not bumped; `boot.js` v73, sw y66; `fx.js` v1 in `fx/make.html` is old and not this branch's); the server (8942, bound to 127.0.0.1).
+
+**What I ran myself (one browser, Metal, niced):**
+- `docs/life/check.cjs` on 8942: ALL PASS, exit 0, 17 ok lines (a gust reaches 40 m downwind 4.5 s later; 117 swaying meshes, all with the hook and their shadow; pigeons up, sat, down in 21–33 s; sparrows gone in .25 s, back in 7–9 s; rice: 24 sparrows in 2.4–2.7 s, 3–4 pigeons, 1 crow, none after 40 s; dusk and night; the birds 5 draws; `calm` 0; `q=low` half; 0 page errors on three pages).
+- A look of my own at the game's own pace, wind on, 844×390 ×2, q=high (`rv33/look.cjs` in the scratchpad): 60.0 fps over 10 s on the football ground through a gust (worst frame 19 ms, 60 leaves out, 44 puffs), 60.1 fps at the rice shop; pigeons on F-street floor → perch at 2.9 m → floor again within 60 s; 0 errors. The button `ဆန် ကြဲ` shows at the rice shop. (My script's key press did not throw the rice on a touch page; the check above covers the throw.)
+
+**The differences from the design: all taken.** Up 14–26 s; the roost in the padauk by the kyaung from 17:30; bunting strings and the market cable as perches; sparrows at about half a pigeon; crows change over out of sight; `W.low`; one leaf shape.
+
+**Not settled, for later**
+- The base's core p95 was 947 draws / 1,262,290 in T32's Results and 960 / 1,268,350 when this builder ran it again. Same code, so the route's numbers move by about 1 % from run to run. Both are far under the limits; the +1,280 of this branch is inside that noise.
+- After the rice spot moved .8 m only `green`, `life` and four parts of `play` were run again. I ran `life` again; the rest of the round stands on the build before that move (a table entry in `layout.js`, nothing else).
+- `budget.cjs` `zoom`, `story`, `q=low` were not run; no check under `docs/map/` runs with the wind on any more (`frozen.cjs` adds `calm`), only `docs/life/check.cjs` does.
+
+**For the creator's eye:** the gust is clear on washing and quiet on trees in stills (amplitudes: `LIMP` in `green.js`, `up:` in `plots.js` / `world.js`); the pigeon row on the main-street wire is hard to see against the balconies; the gust's dust sheet is faint; the friends stand in the middle of the feeding sparrows. Wording: the button `ဆန် ကြဲ`; the end card counts 25.
+
+**Nobody has verified:** a phone; any sound by ear (gust, rustle, chirps, crow, hti's bells); motion by eye over minutes; night by eye.
