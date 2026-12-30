@@ -94,8 +94,8 @@ export function buildSet(W) {
       for (const o of scene.children) if (!cur.had.has(o)) { o.position.x += x; o.position.z += z; }
       for (const s of W.solids.slice(cur.solids[0])) { s.x0 += x; s.x1 += x; s.z0 += z; s.z1 += z; }
       for (const o of W.occluders.slice(cur.occ)) { o.box.min.x += x; o.box.max.x += x; o.box.min.z += z; o.box.max.z += z; }
-      for (const p of W.flowerSpots.slice(cur.fl)) { p.x += x; p.z += z; } } }
-    const B = BLOCKS[name], s = shiftOf(B?.in); SH.x = s.x; SH.z = s.z; cur = B ? { name, in: B.in, solids: [W.solids.length], occ: W.occluders.length, fl: W.flowerSpots.length, had: new Set(scene.children) } : null;
+      for (const p of W.flowerSpots.slice(cur.fl)) { p.x += x; p.z += z; } for (const p of W.trees.slice(cur.tr)) { p[0] += x; p[1] += z; } } }
+    const B = BLOCKS[name], s = shiftOf(B?.in); SH.x = s.x; SH.z = s.z; cur = B ? { name, in: B.in, solids: [W.solids.length], occ: W.occluders.length, fl: W.flowerSpots.length, tr: W.trees.length, had: new Set(scene.children) } : null;
     if (cur) { blocks.push(cur); W.seed(B.seed); }
   }
   const hero = (url, at, build) => W.hero(url, { ...at, x: at.x + SH.x, z: at.z + SH.z }, build); // (the .glb comes later, straight into the world)
@@ -523,7 +523,7 @@ export function buildSet(W) {
   function palm(x, z, h = 3.4, lean = .5) {
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 0, z), new THREE.Vector3(x + lean * .2, h * .6, z + lean * .3), new THREE.Vector3(x + lean * .7, h, z + lean));
     mesh(new THREE.TubeGeometry(curve, 10, .1, 6), '#9a7a5a'); const top = curve.getPoint(1);
-    for (let i = 0; i < 8; i++) { const f = mesh(FROND, frondM, top.x, top.y, top.z); f.scale.setScalar(1.7); f.rotation.set(0, i / 8 * Math.PI * 2, -.45); }
+    for (let i = 0; i < 8; i++) { const f = mesh(FROND, frondM, top.x, top.y, top.z); f.scale.setScalar(1.7); f.rotation.set(0, i / 8 * Math.PI * 2, -.45); f.userData.sway = { out: .3, y1: 1.7, pow: 1.4, ph: i / 8 }; } W.trees.push([x, z]);
     for (let i = 0; i < 3; i++) mesh(new THREE.SphereGeometry(.1, 8, 6), '#7a8a3a', top.x + Math.cos(i * 2.1) * .12, top.y - .12, top.z + Math.sin(i * 2.1) * .12);
     solid(x, z, .4, .4);
   }
@@ -685,8 +685,8 @@ export function buildSet(W) {
   for (let i = 0; i + 1 < north.length; i++) { sag(north[i], north[i + 1], .6); sag(off(north[i], 0, -.12), off(north[i + 1], 0, -.12), .85); sag(south[i], south[i + 1], .5); }
   sag(p5, north[1], .4);
   const bunting = (a, b, drop) => {
-    const mid = a.clone().lerp(b, .5); mid.y -= drop; const cv = new THREE.QuadraticBezierCurve3(a, mid, b); sag(a, b, drop);
-    for (let i = 1; i < 16; i++) { const p = cv.getPoint(i / 16); const t = mesh(new THREE.ConeGeometry(.12, .24, 3), F(pick([PAL.padauk, PAL.pink, PAL.mint, '#9fb7e8', PAL.red])), p.x, p.y - .14, p.z, { cast: false }); t.rotation.x = Math.PI; }
+    const mid = a.clone().lerp(b, .5); mid.y -= drop; const cv = new THREE.QuadraticBezierCurve3(a, mid, b); sag(a, b, drop); const run = Math.hypot(b.x - a.x, b.z - a.z), ax = (b.z - a.z) / run, az = -(b.x - a.x) / run; // (T33: each flag swings on its string)
+    for (let i = 1; i < 16; i++) { const p = cv.getPoint(i / 16); const t = mesh(new THREE.ConeGeometry(.12, .24, 3), F(pick([PAL.padauk, PAL.pink, PAL.mint, '#9fb7e8', PAL.red])), p.x, p.y - .14, p.z, { cast: false }); t.rotation.x = Math.PI; t.userData.sway = { down: 1.6, y0: p.y, ax, az }; }
   };
   for (let i = 0; i < north.length; i += 2) bunting(off(north[i], 0, -.3), off(south[i], 0, -.3), .5); // paper flags across the street, Thingyan colours
   cyl(.05, .06, 3.2, F(PAL.bamboo), BUNTING.post[0], .02, BUNTING.post[1], 6);

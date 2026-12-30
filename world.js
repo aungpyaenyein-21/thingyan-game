@@ -264,7 +264,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
 
   // padauk trees: their blossom spots feed the instanced flowers + falling petals (built in start())
-  const flowerSpots = [];
+  const flowerSpots = [], trees = []; // trees: where one stands, [x, z] (T33: leaves rustle, leaves lie)
   function padauk(x, z, s = 1, bloom = true, turn = (x * 7 + z * 3) % 6.28) { // bloom: false for a tree that hasn't flowered yet
     const n0 = statics.length;
     cyl(.12 * s, .18 * s, 1.4 * s, nearM(PAL.trunk), x, 0, z, 6); // T12: trunk and canopy fade near the lens, like the poles
@@ -276,13 +276,14 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       }
     }
     const T = typeof bloom === 'number' ? 'tree_big' : 'tree_plain'; // the Blender tree takes the balls' place (the flowers' spots above stay: same crown)
-    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : turn; } }
+    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : turn; if (bloom === false) m.userData.sway = { up: .16 * s, y0: 1.6, y1: Math.max(2.4, 2.97 * s), pow: 1.3, ph: Math.abs(x * .13 + z * .17) % 1 }; } } /* T33: its crown goes with the wind; the one in flower stands still (its flowers, the ladder) */
+    trees.push([x, z]);
     solid(x, z, .6, .6);
   }
-  const cableM = nearM('#3b3040');
+  const cableM = nearM('#3b3040'), cables = []; // (T33: the birds sit on them)
   function sag(a, b, drop = .45) { // sagging overhead cable between two points
     const mid = a.clone().lerp(b, .5); mid.y -= drop;
-    mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, b), 16, .014, 4), cableM, 0, 0, 0, { cast: false });
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b); cables.push(curve); mesh(new THREE.TubeGeometry(curve, 16, .014, 4), cableM, 0, 0, 0, { cast: false });
   }
 
   // ---------- bean characters ----------
@@ -956,10 +957,12 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         const tm = pageMats[fam] ??= (() => { const t = mt.map.clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.center.set(0, 0); t.rotation = 0; t.needsUpdate = true; const k = mt.clone(); k.map = t; k.userData = { ...mt.userData, at: mt.id }; return dress(k); })();
         if (o !== undefined && !occluders[o].mats.includes(tm)) occluders[o].mats.push(tm); key = fam + flags + (o === undefined ? cut(mt.userData.near ? 16 : 8) : ''); if (!groups.has(key)) groups.set(key, { mat: tm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
       if (!groups.has(key)) groups.set(key, { mat: mt, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
-      groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color, uvm }); m.parent.remove(m);
+      groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color, uvm, sway: m.userData.sway?.out ? { ...m.userData.sway, x: m.matrixWorld.elements[12], z: m.matrixWorld.elements[14] } : m.userData.sway }); // (out: round the mesh's own middle)
+      m.parent.remove(m);
     }
     for (const { mat, dye, cast, recv, geos } of groups.values()) {
-      const merged = new THREE.Mesh(weld(geos, { color: !!dye, uv: !!(mat.map || mat.emissiveMap || mat.isShaderMaterial), flat: !!mat.flatShading }), mat); merged.castShadow = cast; merged.receiveShadow = recv; scene.add(merged);
+      const swaying = dye && !wind.calm && geos.some(p => p.sway); if (!swaying) for (const p of geos) p.sway = null; else if (!mat.userData.sway) { mat.userData.sway = true; dress(mat); } // T33: a weight to every corner, no draw more (what has none, a wall, a trunk, a post, has 0)
+      const merged = new THREE.Mesh(weld(geos, { color: !!dye, uv: !!(mat.map || mat.emissiveMap || mat.isShaderMaterial), flat: !!mat.flatShading }), mat); merged.castShadow = cast; merged.receiveShadow = recv; if (swaying && cast) merged.customDepthMaterial = wind.depth; scene.add(merged);
     }
     { const used = new Set(); scene.traverse(m => { if (m.material) for (const k of [m.material].flat()) used.add(k); }); for (const o of occluders) o.mats = o.mats.filter(k => !moved.has(k) || used.has(k)); } // (nothing is drawn with those any more: nothing to fade or prewarm)
     statics.length = 0;
@@ -979,7 +982,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const removeChar = c => { scene.remove(c.g); for (const list of [chars, W.idlers]) { const i = list.indexOf(c); if (i >= 0) list.splice(i, 1); } };
 
   const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, seed: reseed, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
-    padauk, flowerSpots, sag, furniture, dress, nearM, near: NEAR, wind, low: Q === 'low', bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
+    padauk, flowerSpots, trees, sag, cables, furniture, dress, nearM, near: NEAR, wind, low: Q === 'low', bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam: snapClear };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
   W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; W.far = FAR; FAR.of = farOf; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
