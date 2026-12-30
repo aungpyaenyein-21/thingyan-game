@@ -194,10 +194,10 @@ export function buildSet(W) {
   const zinc = new THREE.MeshLambertMaterial({ map: stripeTex('#b4bcc4', '#8f99a3', 16), flatShading: true });
   const gable = (x, y, z, len, r, k = .5, mat = zinc) => { const rg = new THREE.CylinderGeometry(r, r, len, 3); rg.rotateX(-Math.PI / 2); rg.rotateY(Math.PI / 2); rg.scale(1, k, 1); return mesh(rg, mat, x, y, z); }; // triangular prism, ridge along x
   const HOME = { x: DRAWN.HOME[0], z: DRAWN.HOME[1] };
-  { const X = HOME.x, Z = HOME.z; W.occluder(() => { place(W, 'home_house', X, .02, Z); // T29: the house with its porch (art/town.glb), the number on the porch's edge over the step
-      if (has('home_house')) mesh(new THREE.PlaneGeometry(.9, .3), new THREE.MeshLambertMaterial({ map: textTex('အမှတ် ၁၂', '#fff6ea', '#5a3550', 256, 84, 46) }), X - 1.2, 2.13, Z + 2.795, { cast: false }); });
-    solid(X, Z, 5.5, 3.5); solid(X, Z + 2.05, 5.2, .9);
-    if (has('home_house')) W.occluder(() => W.swap(() => { for (const px of [-2.2, -1.8]) { mesh(new THREE.SphereGeometry(.2, 12, 8), M('#b8653d', { flatShading: false }), X + px, .4, Z + 2.2); cyl(.13, .13, .03, '#d9b98f', X + px, .57, Z + 2.2, 10); } }, () => [-2.2, -1.75].map(px => place(W, 'pot', X + px, .22, Z + 2.2, { s: .85 }))[0])); } // the water pots on the porch
+  { const X = HOME.x, Z = HOME.z; W.occluder(() => { if (!place(W, 'home_house', X, .02, Z)) return; // T29: the house with its porch (art/town.glb), the number on the porch's edge over the step, the water pots on its floor
+      mesh(new THREE.PlaneGeometry(.9, .3), new THREE.MeshLambertMaterial({ map: textTex('အမှတ် ၁၂', '#fff6ea', '#5a3550', 256, 84, 46) }), X - 1.2, 2.13, Z + 2.795, { cast: false });
+      for (const px of [-2.2, -1.75]) place(W, 'pot', X + px, .22, Z + 2.2, { s: .85 }); });
+    solid(X, Z, 5.5, 3.5); solid(X, Z + 2.05, 5.2, .9); }
   { // T5b: the bamboo bench by the door, east of it and out of the lane (x 5.05…6.35, z −4.9…−4.5; the home lane is z −4.4…−1.4) — the silver bowl sits on it
     const [X, Z] = DRAWN.BENCH, Y = .51, BAMBOO = '#c9a45c', o = {};
     for (const dx of [-.52, .52]) for (const dz of [-.14, .14]) cyl(.035, .035, .47, '#a8844a', X + dx, .02, Z + dz, 6, o);
