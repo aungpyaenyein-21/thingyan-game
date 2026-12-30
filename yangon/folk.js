@@ -19,7 +19,7 @@ export function startFolk(W, { npc: person, knot, walk, drive, show, bike, baske
   for (const k of F.TALK) knot(still[k[0]].slice(...k.slice(1)), true);
 
   // ---------- the kids with water at the three stations (life.js steps them like the ones by the main road) ----------
-  for (const { kids, drum } of F.STATIONS) kids.forEach(([x, z, ry], i) => { const k = npc({ ...LOOK[i ? 'girl' : 'boy'], tool: i ? 'gun' : 'bucket', hat: i ? 'goggles' : 'none', x, z, ry }); k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; k.drum = drum; roadKids.push(k); });
+  const stations = F.STATIONS.map(({ kids, drum }) => kids.map(([x, z, ry], i) => { const k = npc({ ...LOOK[i ? 'girl' : 'boy'], tool: i ? 'gun' : 'bucket', hat: i ? 'goggles' : 'none', x, z, ry }); k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; k.drum = drum; roadKids.push(k); return k; }));
 
   // ---------- round the streets, for ever ----------
   const LAPS = 40, from = (l, i) => Array.from({ length: LAPS * l.length }, (_, k) => l[(i + k) % l.length]);
@@ -41,4 +41,5 @@ export function startFolk(W, { npc: person, knot, walk, drive, show, bike, baske
   }
   W.seed(was);
   W.tick(dt => { stepKick(dt); for (const d of doers) if ((d.t -= dt) < 0) { d.t = 5 + rnd() * 9; if (d.c.g.visible && !d.c.asleep && !d.c.off && !d.c.anim.one) d.c.anim.play(pick(d.acts)); } });
+  return { still, stations }; // T31: play.js takes some of them by the hand
 }

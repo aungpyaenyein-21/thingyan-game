@@ -266,6 +266,15 @@ export const LIFE = {
   },
   DRUM: P('street', -1.7, 12.65), KIDS: way('street', [-2.5, 12.6], [-.9, 12.6]),                     // the kids with a drum of water by the road
 };
+// ---------- T31: what you can use on your way (play.js) · [x, z, (ry | r | y)] · in the world, on ground that lies where it was drawn ----------
+export const PLAY = {
+  PIPE: { pole: [42.3, -11.7], reach: 2.2, y: 2.3, drums: [43.4, -16.0] },                              // the E-street station's spray pipe: a bamboo pole at the street's edge, its arm out over the street
+  BALLOONS: [-20.1, -16.3],                                                                              // the N-street station's crate of water balloons
+  PUMPS: [{ at: [33.2, -42], ry: 0 }, { at: [-34.8, -26.8], ry: -Math.PI / 2 }],                          // the hand pumps of plots.js: you stand behind the handle, the water comes out in front
+  DRINK: [{ at: [7.05, .3], look: P('home', 8.0, -.6) }, { at: P('band', 19.5, 30.8), look: P('band', 18.4, 30.8) }], // the two water-pot stands
+  STONE: P('west', -33.1, -3.0),                                                                         // May Thu's thanaka stone, in the corner of her yard
+  PUDDLES: [[33.3, -41.0, .55], [-36.0, -26.6, .5], [-16.6, -15.2, .5], [-23.7, 26.9, .55], [40.9, -15.6, .55]], // by the pumps and the stations' drums: [x, z, radius]
+};
 // ---------- the missions ----------
 export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at the cart, the two fixed shots, the vendor's splash
   bucket: all('home', { hero: [.7, -4.1], ngazwe: [-.5, -3.9], maythu: [1.75, -3.9], chocho: [.1, -3.2], phoekyaw: [1.6, -3.0] }),

@@ -1,0 +1,165 @@
+// yangon/play.js — T31: things to do on your way (docs/plans/T31-play.md). The ward's things answer you: a water fight at the kids' stations, a spray pipe, a crate of water
+// balloons, the hand pumps, the water-pot stands, the thanaka stone, puddles to stomp in. main.js calls createPlay() once, when the ward and its people are there.
+// The rules: nothing here is a goal or part of the story · all of it is off while a scene, a mission or the night is on (ok()) and lets go of you at once then · moving the stick
+// always leaves · nobody says a word: a body move, a bubble, a sound · dice of its own, never the town's W.rnd() · where things are: layout.js PLAY.
+import { PAL } from '../world.js?v=39';
+
+import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=46';
+import { PLAY as AT, PUDDLES} from './layout.js?v=2';
+
+// ---------- poses of this file, put onto the shared animator the way cast.js does it ----------
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t));
+const MORE = {
+  // both hands on the pump's handle, the whole body goes down with it (anim.pumpK 0..1: how far down the handle is)
+  pump(p) { const k = this.pumpK ?? 0; return Object.assign(p, { spineRx: .12 + .5 * k, headRx: -.1 - .15 * k, armLx: -1.75 + .75 * k, armRx: -1.75 + .75 * k, armLz: -.12, armRz: .12, elbowL: -.35, elbowR: -.35, legLx: -.45 * k, legRx: -.45 * k, kneeL: .85 * k, kneeR: .85 * k, footL: -.4 * k, footR: -.4 * k, y: -.05 * k, expr: 'normal', mouth: k > .6 ? 'open' : 'smile' }); },
+};
+for (const k in MORE) LOOPS[k] ??= { f: 0, A: 0, speed: 0 };
+const loopPose = ChibiAnimator.prototype._loopPose;
+ChibiAnimator.prototype._loopPose = function (name) { return MORE[name] ? MORE[name].call(this, loopPose.call(this, 'idle')) : loopPose.call(this, name); };
+ONESHOT.sip = 2.1; // a cup in the left hand: up to the mouth, the head back, down again (you can walk with it)
+ChibiAnimator.prototype._sip = function (p, t) { const k = ease(c01(t / .35)) * (1 - ease(c01((t - 1.7) / .35))), tip = ease(c01((t - .5) / .4)) * (1 - ease(c01((t - 1.4) / .3))); return Object.assign(p, { armLx: -1.85 * k - .25 * tip, elbowL: -2.35 * k, armLz: .2 * k, headRx: -.3 * tip, spineRx: -.06 * tip, expr: tip > .5 ? 'happy' : 'normal', mouth: k > .8 && tip < .9 ? 'open' : 'smile' }); };
+
+export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, stream, handsFull, ok }) {
+  const { THREE, scene, mesh, box, cyl, solid } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z), folk = life.folk;
+  let seed = 90210; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = a => a[rnd() * a.length | 0], rr = (a, b) => a + rnd() * (b - a);
+  const h = hero.g.position, ha = hero.anim, D2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), free = () => ok() && !W.frozen && !hud.busy();
+  const turnTo = (c, p, k = 1) => { let d = Math.atan2(p.x - c.g.position.x, p.z - c.g.position.z) - c.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.g.rotation.y += d * k; };
+  const here = c => c.g.visible && !c.asleep && !c.off && !life.sentOff(c);
+  const debug = {}; // what the checks read (zone.things)
+
+  // ---------- small tools ----------
+  const queue = []; const later = (s, f) => queue.push({ t: s, f }); // game time: it stands still with the game
+  const moves = new Map(); // somebody walking a few steps for us: straight on, round what is in the way
+  const go = (c, x, z, loop = 'jog', max = 5) => new Promise(done => { moves.get(c)?.done(false); moves.set(c, { x, z, loop, t: max, done }); });
+  const stay = c => { const m = moves.get(c); if (m) { moves.delete(c); c.anim.setLoop('idle'); m.done(false); } };
+  const probe = new THREE.Vector3(), clearAt = (x, z) => { probe.set(x, 0, z); W.collide(probe); return Math.hypot(probe.x - x, probe.z - z) < .05; };
+  function stepMoves(dt) { for (const [c, m] of moves) { const p = c.g.position, way = m.by?.length && (m.byT -= dt) > 0 ? m.by[0] : (m.by = null, m), dx = way.x - p.x, dz = way.z - p.z, d = Math.hypot(dx, dz);
+    if (way === m && d < .1 || (m.t -= dt) < 0) { moves.delete(c); c.anim.setLoop('idle'); m.done(d < .4); continue; } if (way !== m && d < .15) { m.by.shift(); continue; }
+    if (c.anim.loop !== m.loop) c.anim.setLoop(m.loop); const st = Math.min(d, (c.anim.speed || 0) * dt), x = p.x, z = p.z; p.x += dx / d * st; p.z += dz / d * st; W.collide(p); p.y = W.ground(p.x, p.z); turnTo(c, V(way.x, way.z), Math.min(1, dt * 10));
+    m.stuck = Math.hypot(p.x - x, p.z - z) < st * .4 && d > .25 ? (m.stuck ?? 0) + dt : 0; if (m.stuck > .12) { m.stuck = 0; m.side = m.side ? -m.side : clearAt(p.x - dz / d * .8, p.z + dx / d * .8) ? 1 : -1; const a = p.x - dz / d * m.side * .95, b = p.z + dx / d * m.side * .95; m.by = [{ x: a, z: b }, { x: a + dx / d * 1.3, z: b + dz / d * 1.3 }]; m.byT = 1.6; } } } // against something: a metre to one side and past it; next time the other side
+  const friends = () => crew.following ? GANG.filter(m => m.g.visible) : [], nearFriend = (p, r = 8) => friends().filter(m => D2(m.g.position, p) < r).sort((a, b) => D2(a.g.position, p) - D2(b.g.position, p))[0] ?? null;
+  const joy = (n = 4) => friends().slice(0, n).forEach((m, i) => later(i * .15, () => { if (!m.anim.one) { turnTo(m, h); m.anim.play('cheer'); } }));
+  const drop = (p, v, o) => W.spawn(p, v, o); // (drops know only people; what is not a person is hit by the throw itself: onThrow)
+  const ringOf = (p, n = 26, v = 2.1, up = 1.7, own = null, spray = false) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd() * .2, k = v * rr(.75, 1.15); drop(V(p.x + Math.sin(a) * .15, p.z + Math.cos(a) * .15, (p.y || 0) + .12), V(Math.sin(a) * k, Math.cos(a) * k, up * rr(.7, 1.2)), { own, s: rr(.7, 1.1), spray, life: spray ? .8 : 2 }); } };
+  const soak = (c, then = 'laugh', first = 'startle') => { if (c.dry || c.cool > 0) return false; c.cool = 2.5; c.anim.soak(.6); if (!c.anim.one || c.anim.one === 'jump') { c.anim.play(first); c.anim.emote(first === 'shake' ? 'drop' : 'bang', 1.1); } W.onFx?.('hit', c.g.position); later(ONESHOT[first] + .1, () => { if (!c.anim.one && here(c)) { c.anim.play(then); c.anim.emote('haha', 1.3); } }); return true; };
+  const throws = []; let thrown = false; // onThrow(f): f(inReach) when the water leaves your hands; inReach(x, z, far): is that in front of you, near enough
+  const onThrow = f => throws.push(f);
+  const inReach = (x, z, far = 2.7) => { const dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), r = hero.g.rotation.y; return d < far && (d < .6 || (dx * Math.sin(r) + dz * Math.cos(r)) / d > .72); };
+  const spot = o => { SPOTS.push({ goal: () => false, r: .9, ...o, label: () => free() && !handsFull() ? o.label() : null }); return o; };
+  let toolWas = null; const emptyHand = on => { if (on && toolWas === null) { toolWas = hero.ch.tool; hero.ch.tool = 'none'; } else if (!on && toolWas !== null) { if (hero.ch.tool === 'none') hero.ch.tool = toolWas; toolWas = null; } }; // the bucket is put down while both hands are wanted
+  let doing = null; // the one thing you are at: { loop, step(dt), end(why) }: W.gait keeps the pose; the stick (or a scene) ends it
+  const gait = () => doing?.loop ?? undefined;
+  function start(d) { stop('new'); doing = d; W.gait = gait; d.loop && ha.setLoop(d.loop); }
+  function stop(why) { const d = doing; if (!d) return; doing = null; if (W.gait === gait) W.gait = null; ha.setLoop('idle'); d.end?.(why); }
+
+  // ---------- 1. the water fight at a station: a tell before every throw, three throws, then they fill up and it is your turn ----------
+  // life.js steps these kids like the ones by the main road; within 8 m of you they are ours (k.mine)
+  const TELL = .55, BUCKET = 2.15, GUN = 4.4, FULL = 3, FILL = 8, MAD = 8;
+  const fights = folk.stations.map((kids, i) => ({ i, kids, on: false, n: FULL, fill: 0, mad: 0, gap: 0, first: true, hits: 0 }));
+  const isKid = root => fights.find(f => f.on && f.kids.some(k => k.g === root));
+  function mine(f, on) {
+    if (f.on === on) return; f.on = on; Object.assign(f, { n: FULL, fill: 0, mad: 0, gap: .8 });
+    for (const k of f.kids) { k.mine = on; k.tell = 0; k.next = 0; if (on) k.hit = d => kidHit(f, k, d); else { k.hit = null; stay(k); k.anim.setLoop('idle'); k.coolT = 1 + rnd(); if (!k.off) { k.g.position.copy(k.home); } } }
+  }
+  function kidHit(f, k, d) { // wet: a flinch; from you it is war
+    const you = d.own === hero.g; /* (a friend's own idle splashing starts nothing) */ k.anim.soak(.6); k.tell = 0; stay(k); k.anim.setLoop('idle'); k.anim.play(you ? 'startle' : 'shake'); k.anim.emote(you ? 'bang' : 'drop', 1.2); if (!you) return;
+    f.hits++; k.next = 1.3; if (f.mad <= 0) { f.mad = MAD; f.fill = 0; f.gap = 1.2; f.gang = 1.0; for (const o of f.kids) if (o !== k) { o.anim.setLoop('idle'); o.anim.emote('bang', 1); o.next = .9; } }
+  }
+  onThrow(reach => { for (const f of fights) if (f.on) for (const k of f.kids) if (reach(k.g.position.x, k.g.position.z)) later(.4, () => { if (f.on && k.cool <= 0) { k.cool = 2.5; W.onFx?.('hit', k.g.position); kidHit(f, k, { own: hero.g }); } }); }); // (a throw straight at him is never a miss)
+  function gangFights(f) { // the friends join in: whoever has something to throw, at the nearest kid
+    const m = pick(friends().filter(m => !m.anim.one && D2(m.g.position, f.kids[0].g.position) < 6.5)), k = m && f.kids.reduce((a, b) => D2(a.g.position, m.g.position) < D2(b.g.position, m.g.position) ? a : b); if (!m) return;
+    turnTo(m, k.g.position); if (m.id === 'maythu') m.act('lob'); else if (m.id === 'chocho') { m.act('squirt'); stream(m, k.g.position.clone().setY(.8), .5); } else m.anim.play('splash');
+  }
+  function stepFight(f, dt, on) {
+    const k0 = f.kids[0], d0 = D2(k0.home, h); if (!f.on) { if (on && d0 < 8 && f.kids.every(here)) mine(f, true); return; } if (!on || d0 > 9.5 || !f.kids.every(k => k.g.visible && !k.off)) { mine(f, false); return; }
+    f.gap -= dt; if (f.mad > 0) { if ((f.mad -= dt) <= 0) { f.n = 0; f.fill = FILL * .6; f.kids.forEach((k, i) => later(.2 + i * .3, () => { if (f.on) { stay(k); k.anim.play('laugh'); k.anim.emote('haha', 1.5); } })); joyLaugh(); } else if ((f.gang -= dt) <= 0) { f.gang = rr(1.1, 1.7); gangFights(f); } }
+    else if (f.n <= 0 && f.fill <= 0) f.fill = FILL;
+    if (f.fill > 0 && f.mad <= 0) { f.fill -= dt; // at the drum, backs half turned: your turn
+      f.kids.forEach((k, i) => { if (k.anim.one || moves.has(k) || k.tell > 0) return; const x = k.drum[0] + (k.home.x - k.drum[0]) * .55 + (i ? .3 : -.3) * Math.abs(Math.cos(k.homeRy)), z = k.drum[1] + (k.home.z - k.drum[1]) * .55 + (i ? .3 : -.3) * Math.abs(Math.sin(k.homeRy)); if (f.fill > .9) { if (D2(k.g.position, { x, z }) > .25) go(k, x, z, 'walk', 2); else if (k.anim.loop !== 'squat') { turnTo(k, V(...k.drum)); k.anim.setLoop('squat'); } } else go(k, k.home.x, k.home.z, 'jog', 2); });
+      if (f.fill <= 0) { f.n = FULL; f.gap = .4; for (const k of f.kids) k.next = 0; } return; }
+    for (const k of f.kids) { const d = D2(k.g.position, h), gun = k.ch.tool === 'gun', far = gun ? GUN : BUCKET, home = D2(k.g.position, k.home); k.next -= dt;
+      if (k.tell > 0) { turnTo(k, h, Math.min(1, dt * 14)); if ((k.tell -= dt) <= 0) { k.anim.play('splash'); k.next = 4.2; f.n--; debug.thrown = (debug.thrown ?? 0) + 1; } continue; }
+      if (k.anim.one || moves.has(k)) continue;
+      if (d < far + 1.2 && k.next <= 0 && f.gap <= 0 && !handsFull()) { // (never at somebody who carries)
+        if (d > far - .15) { if (home < 1.3) { const s = Math.min(1.1, d - far + .4) / d; go(k, k.g.position.x + (h.x - k.g.position.x) * s, k.g.position.z + (h.z - k.g.position.z) * s, 'jog', .8); } continue; } // a step nearer
+        if (d < .5) continue; k.tell = TELL; f.gap = f.mad > 0 ? 2.55 : 3; k.anim.emote('bang', TELL + .2); continue; } // the tell
+      if (home > .25 && f.mad <= 0 && d > far) go(k, k.home.x, k.home.z, 'walk', 2); else turnTo(k, d < 6 ? h : k.home.clone().add(V(Math.sin(k.homeRy), Math.cos(k.homeRy))), Math.min(1, dt * 4));
+    }
+  }
+  for (const f of fights) for (const k of f.kids) k.homeRy = k.g.rotation.y;
+  const joyLaugh = () => friends().forEach((m, i) => later(.3 + i * .2, () => { if (!m.anim.one) m.anim.play('laugh'); }));
+  const splashed = hero.onSplash; hero.onSplash = d => { splashed?.(d); const f = isKid(d.own); if (!f) return; const k = f.kids.find(k => k.g === d.own); debug.hitBy = (debug.hitBy ?? 0) + 1; later(.45, () => { if (f.on && !k.anim.one) { k.anim.play('laugh'); k.anim.emote('haha', 1.4); } }); if (f.first) { f.first = false; joyLaugh(); } };
+
+  // the spray pipe over E-street: a bamboo pole, an arm with holes in it, a hose from the drums; it runs while you are near and rains on you under it
+  const PIPE = (() => { const { pole: [x, z], reach, y, drums: [a, b] } = AT.PIPE, bam = W.nearM(PAL.bamboo), hose = W.nearM('#3f7a5a');
+    cyl(.05, .06, y + .12, bam, x, .01, z, 6); solid(x, z, .16, .16); const arm = cyl(.035, .04, reach + .3, bam, x - reach / 2 + .15, y - (reach + .3) / 2, z, 6); arm.rotation.z = Math.PI / 2; const st = cyl(.018, .018, 1.05, bam, x - .42, y - .85, z, 5); st.rotation.z = .72;
+    const run = (l, r) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l.map(p => new THREE.Vector3(...p))), 18, r, 5), hose, 0, 0, 0, { cast: false }); run([[a - .3, .75, b + .5], [a - .55, .06, b + 1.2], [x + .15, .05, z - 1.2], [x + .07, .3, z - .1], [x + .06, 1.4, z + .02], [x + .04, y - .05, z + .05], [x - .3, y + .06, z]], .026); run([[x - .3, y + .06, z], [x - reach * .6, y + .055, z], [x - reach, y + .05, z]], .022);
+    return { x0: x - reach - .15, x1: x - .35, z, y, t: 0, wetT: 0 }; })();
+  function stepPipe(dt, on) {
+    const near = on && Math.abs(h.x - (PIPE.x0 + PIPE.x1) / 2) + Math.abs(h.z - PIPE.z) < 9; if (!near) return;
+    for (PIPE.t += dt * 46; PIPE.t > 1; PIPE.t--) drop(V(PIPE.x0 + rnd() * (PIPE.x1 - PIPE.x0), PIPE.z + rr(-.04, .04), PIPE.y - .02), V(rr(-.25, .25), rr(-.7, .7), rr(-.2, .5)), { s: .55, spray: true });
+    const under = c => c.x > PIPE.x0 - .25 && c.x < PIPE.x1 + .25 && Math.abs(c.z - PIPE.z) < .6; PIPE.wetT -= dt;
+    if (PIPE.wetT <= 0) for (const c of [hero, ...friends()]) if (under(c.g.position)) { PIPE.wetT = .4; c.anim.soak(.12); debug.showered = true; if (c === hero && (PIPE.hush = (PIPE.hush ?? 0) - .4) <= 0) { PIPE.hush = 5; W.onFx?.('splash', h); ha.face?.('joy', 1.5); ha.emote('note', 1.4); } }
+  }
+
+  // a crate of water balloons by the N-street station: walk into it and one is in your hand; the next press lobs it
+  const BLUES = ['#4fb3d9', '#e0574f', '#ffc83d', '#8a4f9a'];
+  { const [x, z] = AT.BALLOONS; for (const s of [-1, 1]) { box(.62, .24, .04, '#a8744a', x, .02, z + s * .21); box(.04, .24, .42, '#8a5a3a', x + s * .3, .02, z); } box(.6, .03, .42, '#8a5a3a', x, .02, z, { cast: false }); for (let i = 0; i < 9; i++) { const m = mesh(new THREE.SphereGeometry(.088, 8, 6), W.M(BLUES[i % 4], { flatShading: false }), x - .19 + (i % 3) * .19, .17 + (i > 5 ? .1 : 0), z - .12 + (i / 3 | 0) % 2 * .22 + (i > 5 ? -.1 : 0)); m.scale.y = .88; } solid(x, z, .62, .44); }
+  const ball = W.keep(new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), new THREE.MeshLambertMaterial({ color: BLUES[0] }))); ball.visible = false; let holding = false, refill = 0;
+  const grab = () => { holding = true; ball.material.color.set(pick(BLUES)); const a = hero.ch.arms[1]; a.hand.add(ball); ball.position.set(0, -.08, .05); ball.visible = true; ha.play('pick'); ha.emote('note', 1); debug.balloon = true; };
+  const letGo = () => { holding = false; ball.visible = false; ball.removeFromParent(); };
+  function stepBalloon(dt, on) { refill -= dt; if (holding) { if (!on || handsFull()) letGo(); return; } if (on && refill <= 0 && !handsFull() && !doing && !ha.one && D2(h, { x: AT.BALLOONS[0], z: AT.BALLOONS[1] }) < .95) grab(); }
+  const act0 = W.onAction; W.onAction = () => { // your E: a thing you are riding, a balloon in your hand, then all that was there before
+    if (doing?.press) { doing.press(); return true; }
+    if (holding && free()) { if (!ha.one || ha.one === 'jump') { ha.play('bigthrow'); refill = 1.6; later(.46, () => { if (holding) letGo(); }); } return true; } // (main.js onThrowFx lobs it when it leaves his hand)
+    return act0(); };
+
+  // ---------- 2. the hand pumps: three strokes, the water gushes, whoever stands at the spout gets it ----------
+  const turned = ([x, z], ry, dx, dz) => V(x + dx * Math.cos(ry) + dz * Math.sin(ry), z - dx * Math.sin(ry) + dz * Math.cos(ry));
+  for (const { at, ry } of AT.PUMPS) {
+    const back = turned(at, ry, 0, -1.0), spout = turned(at, ry, 0, .3).setY(.52), foot = turned(at, ry, 0, 1.05);
+    spot({ at: () => back, r: .85, label: () => doing ? null : 'ရေတုံကင် နှိပ်', run() {
+      hero.g.position.set(back.x, W.ground(back.x, back.z), back.z); hero.g.rotation.y = ry; emptyHand(true);
+      const who = nearFriend(foot, 9) ?? [...folk.still.pump].filter(here).sort((a, b) => D2(a.g.position, foot) - D2(b.g.position, foot)).find(c => D2(c.g.position, foot) < 4 && c.anim.loop !== 'squat') ?? null, was = who && { p: who.g.position.clone(), ry: who.g.rotation.y }, friend = GANG.includes(who); let t = 0, n = 0, wet = false, hit = false;
+      if (who) { if (friend) who.paired = true; go(who, foot.x, foot.z, 'run', 3).then(() => turnTo(who, spout)); }
+      start({ loop: 'pump', step(dt) {
+        t += dt; const k = t / .8; ha.pumpK = Math.max(0, Math.sin(Math.min(k, 3) * Math.PI * 2 - 1.2) * .5 + .5) * (k < 3 ? 1 : 0); if (k > n + .55 && n < 3) { n++; W.onFx?.('clink', spout); }
+        if (n && t < 4.2) { const f = Math.sin(ry), g = Math.cos(ry), hard = n === 3 ? 1.9 : .8; for (let i = 0; i < (n === 3 ? 4 : 1); i++) drop(spout.clone().add(V(rr(-.04, .04), rr(-.04, .04))), V(f * hard * rr(.7, 1.3) + rr(-.3, .3), g * hard * rr(.7, 1.3) + rr(-.3, .3), n === 3 ? rr(.4, 1.6) : 0), { s: .8, spray: true, life: 1 }); }
+        if (n === 3 && !wet) { wet = true; W.onFx?.('splash', spout); ha.emote('haha', 1.2); }
+        if (n === 3 && who && !hit && t < 4.3 && D2(who.g.position, foot) < .75) { hit = true; who.cool = 0; debug.pumped = soak(who, 'laugh', 'shake'); }
+        if (t > (hit ? 3.7 : 4.5)) stop('done'); },
+      end() { emptyHand(false); if (who) later(1.8, () => { if (friend) who.paired = false; else if (here(who)) go(who, was.p.x, was.p.z, 'walk', 6).then(() => { who.g.rotation.y = was.ry; }); }); } });
+    } });
+  }
+
+  // ---------- 3. a drink at the water-pot stands (ရေချမ်းစင်) ----------
+  const cup = W.keep(new THREE.Mesh(new THREE.CylinderGeometry(.055, .042, .085, 9), new THREE.MeshLambertMaterial({ color: '#c9d2dc' }))); let sips = 0;
+  for (const { at, look } of AT.DRINK) spot({ at: () => V(...at), r: .9, label: () => doing || ha.one ? null : 'ရေ သောက်', run() {
+    turnTo(hero, V(...look)); emptyHand(true); hero.ch.arms[0].hand.add(cup); cup.position.set(0, -.07, .05); cup.rotation.x = .3; cup.visible = true; W.onFx?.('clink', h); ha.play('sip'); debug.sip = ++sips;
+    later(1.9, () => { ha.face?.('joy', 1.4); ha.emote('heart', 1.2); }); later(2.1, () => { cup.removeFromParent(); emptyHand(false); }); } });
+
+  // ---------- 4. May Thu's thanaka stone: a soaking washes it off your cheeks (T20b, now for the procedural kid too), here it goes on again ----------
+  if (!hero.ch.setThanaka) { const paste = hero.ch.opts.thanaka; hero.ch.thanakaOn = !!paste; hero.ch.setThanaka = on => { if (!paste || hero.ch.thanakaOn === !!on) return; hero.ch.thanakaOn = !!on; hero.ch.opts.thanaka = on ? paste : false; hero.ch.faceKey = ''; }; }
+  { const [x, z] = AT.STONE, WD = '#8a5a3a'; for (const [dx, dz] of [[-.2, -.12], [.2, -.12], [0, .18]]) cyl(.045, .055, .34, WD, x + dx, .01, z + dz, 6); cyl(.29, .27, .05, '#a8744a', x, .34, z, 12); cyl(.24, .25, .06, '#d8d0c4', x, .39, z, 14); cyl(.17, .17, .012, '#f2e3b8', x + .03, .45, z, 12, { cast: false }); const log = cyl(.055, .06, .24, '#c9a878', x - .16, .36, z + .02, 8); log.rotation.z = 1.35; cyl(.075, .05, .07, '#dfe5ea', x + .3, .34, z + .14, 9); solid(x, z, .5, .4); // the slab on its log stand, wet paste on it, the bark, a cup of water
+    const at = V(x, z + .62); spot({ at: () => at, r: .95, label: () => doing || hero.ch.thanakaOn ? null : 'သနပ်ခါး လိမ်း', run() { const p = V(h.x, h.z); let t = 0; turnTo(hero, V(x, z)); emptyHand(true);
+      start({ loop: 'squat', step(dt) { t += dt; if (t > 1.5) stop('done'); }, end(why) { emptyHand(false); if (why !== 'done') return; hero.ch.setThanaka(true); hero.ch.wet = Math.min(hero.ch.wet, .4); ha.face?.('joy', 1.8); ha.emote('heart', 1.5); W.onFx?.('clink', p); const m = nearFriend(h, 5); if (m && !m.anim.one) { turnTo(m, h); m.anim.play('wave'); } debug.thanaka = true; } }); } }); }
+
+  // ---------- 5. puddles: run through and it spatters; jump and land in one and whoever stands by gets it ----------
+  const POOL = new THREE.MeshLambertMaterial({ color: '#8fc9d3', transparent: true, opacity: .75, depthWrite: false }), POOLS = [...PUDDLES.map(([x, z, r]) => ({ x, z, r })), ...AT.PUDDLES.map(([x, z, r]) => ({ x, z, r, ours: true }))]; let jumpT = 0, spat = 0;
+  for (const p of POOLS) if (p.ours) { const g = new THREE.CircleGeometry(p.r, 22).rotateX(-Math.PI / 2), n = g.attributes.position; for (let i = 1; i < n.count; i++) { const a = i / 21 * 6.283, k = 1 + .13 * Math.sin(a * 3 + p.x) + .07 * Math.sin(a * 5 + p.z); n.setX(i, n.getX(i) * k * 1.15); n.setZ(i, n.getZ(i) * k * .9); } const m = W.keep(new THREE.Mesh(g, POOL)); m.position.set(p.x, W.ground(p.x, p.z) + .012, p.z); m.receiveShadow = true; scene.add(m); }
+  function stepPuddles(dt, on) {
+    const j = ha.one === 'jump' ? ha.oneT : 0, landed = jumpT > 0 && jumpT < .7 && (j >= .7 || !j && jumpT > .55); jumpT = j; spat -= dt; if (!on) return; const p = POOLS.find(p => Math.hypot(p.x - h.x, p.z - h.z) < p.r + (landed ? .22 : 0)); if (!p) return;
+    if (landed) { ringOf(V(h.x, h.z, h.y), 34, 2.2, 1.9, hero.g); W.onFx?.('splash', h); debug.stomps = (debug.stomps ?? 0) + 1; let n = 0;
+      for (const c of W.chars) if (c !== hero && c.g.parent === scene && here(c) && D2(c.g.position, h) < 1.35 && soak(c)) n++; debug.stomped = n; if (n) later(.3, () => { ha.emote('haha', 1.4); if (!ha.one) ha.play('laugh'); }); else ha.emote('note', 1); }
+    else if (spat <= 0 && !j && (ha.loop === 'run' || ha.loop === 'jog') && W.steer) { spat = .3; ringOf(V(h.x, h.z, h.y), 6, 1, .9, hero.g, true); } }
+
+  // ---------- the frame ----------
+  W.tick(dt => {
+    const on = ok(); if (!on) { if (doing) stop('scene'); for (const c of [...moves.keys()]) stay(c); for (const m of GANG) if (m.paired && m.parked) { m.paired = m.parked = false; } }
+    for (let i = queue.length - 1; i >= 0; i--) { const q = queue[i]; if ((q.t -= dt) <= 0) { queue.splice(i, 1); q.f(); } }
+    const th = !!ha.thrown && ['splash', 'squirt', 'bowl'].includes(ha.one); if (th && !thrown && on) for (const f of throws) f(inReach); thrown = th;
+    if (doing) { if (W.steer && !W.frozen) stop('stick'); else doing.step?.(dt); }
+    stepMoves(dt); for (const f of fights) stepFight(f, dt, on); stepPipe(dt, on); stepBalloon(dt, on); stepPuddles(dt, on);
+  });
+  return Object.assign(Object.defineProperty(debug, 'doing', { get: () => doing }), { at: AT, GANG, friends, fights, free, POOLS });
+}

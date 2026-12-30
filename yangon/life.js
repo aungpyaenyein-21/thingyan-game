@@ -409,7 +409,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   roadKids.forEach(k => { k.home = k.g.position.clone(); k.coolT = 1 + rnd() * 2; k.dryT = 0; k.drum = LIFE.DRUM; k.star = true; /* T27 P1: they never sleep far off: their water rolls the town's dice (T27 D5: the kids at the stations, folk.js, do sleep: they splash only who is by them) */ });
   function stepRoadKids(dt) {
     for (const k of roadKids) {
-      if (!k.g.visible || k.asleep || away.has(k) || (k.coolT -= dt) > 0 || k.anim.one) continue;
+      if (!k.g.visible || k.asleep || k.mine /* T31: play.js has them while you are at their station */ || away.has(k) || (k.coolT -= dt) > 0 || k.anim.one) continue;
       const range = k.ch.tool === 'gun' ? 4.5 : 1.9, kp = k.g.position;
       let best = null, bd = range;
       const consider = (g, pos) => { const d = Math.hypot(pos.x - kp.x, pos.z - kp.z); if (d < bd && d > .5) { bd = d; best = pos; } };
@@ -488,7 +488,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
     if (!left) clear = null;
   }
 
-  startFolk(W, { npc, knot, walk, drive, show, bike, basket, isNight, ground, people, roadKids, bikes, dayOnly });
+  const folk = startFolk(W, { npc, knot, walk, drive, show, bike, basket, isNight, ground, people, roadKids, bikes, dayOnly });
   let lastDay = true;
   // ---------- the frame ----------
   W.tick(dt => {
@@ -521,5 +521,5 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       W.tick(() => { d.g.visible = c.g.visible && c.g.parent === scene; if (!d.g.visible) return; d.g.position.copy(c.g.position); d.g.position.x += Math.sin(a) * 1.3; d.g.position.z += Math.cos(a) * 1.3; d.g.rotation.y = c.g.rotation.y; if (d.anim.loop !== c.anim.loop) d.anim.setLoop(c.anim.loop); d.anim.chat = c.anim.chat; });
     } }
   const vehicles = () => [...(BUS.away <= 0 ? [bus.position] : []), ...CARS.filter(v => v.on).map(v => v.g.position)]; // for the engine sound
-  return { bus, BUS, knot, people, say, vehicles, walk, halt, wait, clearFor, inQuiet, cleared: () => clear && { ...clear, away: away.size } };
+  return { folk, sentOff: c => away.has(c), bus, BUS, knot, people, say, vehicles, walk, halt, wait, clearFor, inQuiet, cleared: () => clear && { ...clear, away: away.size } };
 }

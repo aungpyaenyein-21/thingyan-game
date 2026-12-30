@@ -1,0 +1,38 @@
+// docs/play/check.cjs — T31: the things to do on the ward's streets (yangon/play.js), each one used by a bot: it stands there, presses the button, pushes the stick.
+//   NODE_PATH=$(npm root -g) PORT=8941 nice -n 15 node docs/play/check.cjs     (ONLY=pump,station,… · PICS=dir: a picture of each in use, 844×390)
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { PIC } = require('../map/same.cjs');
+const { PORT = 8941, PICS } = process.env, ONLY = process.env.ONLY?.split(',');
+const HELP = () => { // (in the page) the bot
+  const W = zone.W, h = zone.hero.g.position, key = (t, code) => dispatchEvent(new KeyboardEvent(t, { code, key: code, bubbles: true }));
+  window.B = { W, h, T: zone.things, hero: zone.hero, GANG: zone.things.GANG,
+    async s(sec, each) { await __f.step(Math.round(sec * 60), each); }, // seconds of play; each() → true: enough
+    async until(f, sec = 10) { let ok = false; await __f.step(Math.round(sec * 60), () => ok = !!f()); return ok; },
+    async at(x, z, ry = 0, wait = .5) { h.set(x, 0, z); W.collide(h); h.y = W.ground(h.x, h.z); B.hero.g.rotation.y = ry; W.snapCam(); await B.s(wait); B.hero.g.rotation.y = ry; await B.s(.05); },
+    async press() { key('keydown', 'KeyE'); await __f.step(2); key('keyup', 'KeyE'); await __f.step(1); }, async jump() { key('keydown', 'Space'); await __f.step(2); key('keyup', 'Space'); },
+    async stick(sec = .5, code = 'KeyS') { key('keydown', code); await B.s(sec); key('keyup', code); await __f.step(2); },
+    label: () => document.getElementById('prompt').hidden ? null : document.getElementById('ptext').textContent, dry() { for (const c of W.chars) { c.ch.wet = 0; c.cool = 0; } },
+    pics: [], pic(name, turn) { if (!window.PICS) return; const R = W.renderer, gl = R.getContext(); if (turn !== undefined) { W.orbit.face(turn * Math.PI / 4); W.snapCam(); } __f.blind(false); W.scene.updateMatrixWorld(); W.post.draw(); R.setRenderTarget(null); const w = gl.drawingBufferWidth, hh = gl.drawingBufferHeight, px = new Uint8Array(w * hh * 4); gl.readPixels(0, 0, w, hh, gl.RGBA, gl.UNSIGNED_BYTE, px); __f.blind(true); let s = ''; for (let i = 0; i < px.length; i += 32768) s += String.fromCharCode(...px.subarray(i, i + 32768)); B.pics.push({ name, w, h: hh, px: btoa(s) }); } };
+};
+const T = {}; // name: a bot in the page → [passed, what was seen]
+T.station = async () => { const { T, h, hero, W } = B, out = []; let ok = true;
+  for (const f of T.fights) { const [a, b] = f.kids, x = (a.home.x + b.home.x) / 2 + Math.sin(a.homeRy) * 1.6, z = (a.home.z + b.home.z) / 2 + Math.cos(a.homeRy) * 1.6; await B.at(x, z, a.homeRy + Math.PI, .1); B.dry(); T.hitBy = 0; let tell = false, last = -9, gap = 99, t = 0, wet = 0;
+    await B.s(8, () => { t += 1 / 60; if (f.kids.some(k => k.tell > 0)) tell = true; if (hero.cool > 2.45 && t - last > .2) { gap = Math.min(gap, t - last); last = t; if (!f.pic) { f.pic = 1; B.pic('station' + (f.i + 1), 1); } } wet = Math.max(wet, hero.ch.wet); });
+    const n = T.thrown, full = await B.until(() => f.fill > 0, 14); if (f.i === 0) B.pic('station-refill', 1); hero.g.rotation.y = Math.atan2(a.g.position.x - h.x, a.g.position.z - h.z); const d = Math.hypot(a.g.position.x - h.x, a.g.position.z - h.z); if (d > 1.8) await B.at(a.g.position.x + (h.x - a.g.position.x) / d * 1.6, a.g.position.z + (h.z - a.g.position.z) / d * 1.6, hero.g.rotation.y, .05); hero.ch.tool = 'bucket'; const hits = f.hits; await B.until(() => !hero.anim.one, 3); await B.press(); const mad = await B.until(() => f.mad > 0, 2), thrown0 = T.thrown; if (f.i === 0) { await B.s(1.6); B.pic('station-back', 1); } await B.until(() => f.mad <= 0, 10);
+    const good = tell && wet > .45 && gap >= 1.8 && full && mad && T.thrown > thrown0; ok &&= good; out.push(`${f.i + 1}: tell ${tell}, wet ${wet.toFixed(2)}, hits ≥ ${gap === 99 ? '–' : gap.toFixed(1)} s apart, refill ${full}, splashed back → ${mad}, ${T.thrown - thrown0} thrown at him then`); }
+  return [ok, out.join(' · ')]; };
+T.pipe = async () => { const { T, hero } = B, { pole: [x, z] } = T.at.PIPE; B.dry(); await B.at(x - 1.3, z, 0, 3); B.pic('pipe', 1); return [T.showered && hero.ch.wet > .3, `wet ${hero.ch.wet.toFixed(2)} after 3 s under it`]; };
+T.balloon = async () => { const { T, h, hero } = B, [x, z] = T.at.BALLOONS; T.balloon = false; await B.at(x, z + .75, 0, 1.2); const has = T.balloon; await B.at(x - 2, z - 2.5, Math.PI, .8); B.pic('balloon', 1); let lob = false; const n = B.W.scene.children.length; await B.press(); await B.until(() => lob ||= hero.anim.one === 'bigthrow', 1); await B.s(1.4); const again = B.label(); return [has && lob, `picked up ${has}, thrown ${lob}`]; };
+T.pump = async () => { const { T } = B, out = []; let ok = true; for (const { at: [x, z], ry } of T.at.PUMPS) { B.dry(); T.pumped = false; await B.at(x - Math.sin(ry), z - Math.cos(ry), ry, 1); const l = B.label(); await B.press(); await B.s(2.6); B.pic('pump', 1); await B.s(2.8); const free = !T.doing; out.push(`${l}: soaked ${T.pumped}, hands free ${free}`); ok &&= T.pumped && free && B.hero.ch.tool !== 'none'; } return [ok, out.join(' · ')]; };
+T.drink = async () => { const { T, hero } = B, out = []; let ok = true; for (const { at: [x, z] } of T.at.DRINK) { await B.at(x, z, 0, .3); const l = B.label(), n = T.sip ?? 0; await B.press(); await B.s(1); B.pic('drink', 1); await B.s(1.6); const good = l && T.sip === n + 1 && !hero.anim.one && hero.ch.tool !== 'none'; ok &&= good; out.push(`${l} ${good}`); } return [ok, out.join(' · ')]; };
+T.thanaka = async () => { const { T, hero } = B, [x, z] = T.at.STONE; await B.at(x, z + .62, Math.PI, .3); hero.ch.wet = 0; hero.ch.setThanaka(true); await B.s(.2); const l0 = B.label(); hero.ch.wet = 1; await B.s(.2); const off = !hero.ch.thanakaOn, l1 = B.label(); await B.press(); await B.s(1); B.pic('thanaka', 1); await B.s(1.2); return [!l0 && off && l1 && hero.ch.thanakaOn, `on: "${l0}", a soaking: off ${off}, "${l1}" → on ${hero.ch.thanakaOn}`]; };
+T.puddle = async () => { const { T, h, W } = B, p = T.POOLS.find(p => p.ours), m = B.GANG[0]; await B.at(p.x, p.z, 0, 1.5); m.paired = true; m.anim.setLoop('idle'); m.g.position.set(p.x + .9, W.ground(p.x + .9, p.z), p.z); B.dry(); const n = T.stomps ?? 0; await B.jump(); await B.until(() => (T.stomps ?? 0) > n, 2); await __f.step(8); B.pic('puddle', 1); await B.s(.4); const wet = m.ch.wet; m.paired = false; return [T.stomps === n + 1 && wet > .4, `stomps ${T.stomps - n}, the one beside him wet ${wet.toFixed(2)}`]; };
+
+module.exports = { HELP };
+if (require.main === module) (async () => {
+  const b = await chromium.launch({ args: ['--use-angle=metal'] }), { open } = require('../map/frozen.cjs')(b); let fails = 0; if (PICS) fs.mkdirSync(PICS, { recursive: true });
+  const p = await open(PORT, `new&day=1&step=1-4&q=${PICS ? 'high' : 'low'}`); await p.evaluate(on => { window.PICS = on; }, !!PICS); await p.evaluate(HELP); await p.evaluate(async () => { zone.acts.arm(null); await __f.step(30); __f.blind(); });
+  for (const [n, f] of Object.entries(T)) { if (ONLY && !ONLY.includes(n)) continue; let ok, s; try { [ok, s] = await p.evaluate(f); } catch (e) { ok = false; s = e.message.split('\n').slice(0, 3).join(' '); } if (!ok) fails++; console.log(`${ok ? '  ok  ' : '  FAIL'} ${n}: ${s}`);
+    if (PICS) for (const s of await p.evaluate(() => B.pics.splice(0))) fs.writeFileSync(path.join(PICS, s.name + '.jpg'), Buffer.from((await p.evaluate(PIC, s)).split(',')[1], 'base64')); }
+  if (p.errs.length) { fails++; console.log('  FAIL page errors: ' + p.errs.slice(0, 3).join(' | ')); }
+  await b.close(); console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
