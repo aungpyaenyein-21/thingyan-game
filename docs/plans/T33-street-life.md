@@ -110,3 +110,63 @@ It did not see this document: it got the creator's words, the decisions of §2�
 - **L15 The rice** is thrown at the rice shop on F-street (17.8, 35.65) — its bins are there — and from a bowl before the timber house n2 (the creator's picture of the home). A one-shot of its own with an empty hand; `rice` goes into `FINDS` (the end card's total goes up by one; with T32's `drain`, by two). At the east end's rice shop (48, 3) a dozen sparrows come down by themselves every minute or two: nobody is animated for it.
 - **L16** At dusk the pigeons fly up to their ridges and stay; the sparrows gather, loud, in one tree (the mango nearest the kyaung) and fall silent at night.
 - **L17 Also in**: two crows on a ridge that hop down to steal rice; the hti's bells in a gust that reaches the stupa (a sound that exists, higher); birds on a wire turn to face the wind; gusts rare in the morning scenes and more frequent in the afternoon, always from the south-west ± 20°.
+
+### Results (build)
+Opus 5.6, 2026-12-31, on T32 `b2e05b2`, `sw.js` y66. All nine stages, one commit each. Stage 3 (trees and baked cloth) stands: it cost no draw, so nothing was cut.
+
+**What stands**
+- `wind.js` (`W.wind`): one front, 9 m/s from the south-west ±20°, 4–6 s long, every 25–50 s (× 1.7 in the morning, × .75 at five). `at(x, z)` on the CPU and the shader read the same four numbers. `?calm`: exactly 0, and then no baked mesh carries weights at all.
+- Sway is four 16-bit numbers per corner, written by `weld()`; `W.dress()` is the one composed hook (lens fade + sway). Plants, bananas, mangoes, plain padauks, palms, baked washing, bunting. On the CPU: T31's three lines, the mandat's flags and back cloth.
+- `yangon/breeze.js`: up to 60 leaves in 39 areas (`LEAVES`), gust petals from the padauk in flower, dust (`DUSTY`), the dust devil, the hti's bells.
+- `yangon/birds.js`: four flocks (28), three rows (14), two crows, sparrows at four places and on two paddy sheaves, 14 in one tree at dusk, 28 at a handful of rice, 12 by themselves at the east end's rice shop.
+- `docs/life/check.cjs`, `docs/life/pics.cjs`; `docs/map/frozen.cjs` puts `calm` into every check's URL unless the query says `wind`.
+
+**Budget** (`budget.cjs`, high, both builds on this Mac on the same day)
+
+| | base (T32) | branch | allowed |
+|---|---|---|---|
+| core p95 draws | 960 | 963 | limit 1,233 |
+| core p95 triangles | 1,268,350 | 1,269,630 (+1,280) | +8,000 (limit 1.36 M) |
+| core max draws · triangles | 1,087 · 1.485 M | 1,091 · 1.486 M | 2,042 · 2.71 M |
+| ward p95 draws | 750 | 757 | limit 1,233 |
+| ward p95 triangles | 1,030,791 | 1,028,029 (−2,762) | limit 1.36 M |
+| ward max draws · triangles | 1,131 · 1.453 M | 1,111 · 1.429 M | 2,042 · 2.71 M |
+| the birds, shadow pass included, rice on the ground | 8 | 5 | 8 |
+
+With the wind on (`wind`) core p95 is 963 / 1,269,638. T32's own Results have core p95 947 / 1,262,290 for the base; run again next to this branch it gives 960 / 1,268,350, so compare with that. Not run: `zoom`, `story`, `q=low`, and no frame time was measured.
+
+**Checks**
+
+| check | result |
+|---|---|
+| `life/check.cjs` (new) | ALL PASS, 0 page errors in three pages (`wind`, `calm`, `q=low`) |
+| `same.cjs` data, dice, play | pass: 23,634 numbers, the town's dice and every scene played frame for frame the same (largest gap 0.0000) |
+| `same.cjs` look | **FAILS by design**: birds, leaves and the rice bowl are in the pictures. Run again with the birds, leaves and dust hidden on both builds: 35 of 36 pictures within the limits (worst mean .0021); the last, `bench se`, differs in 62 values, and that is the paddy sheaf. So the sway shaders at rest change no pixel. The minimap is the same byte for byte |
+| `ward.cjs` | ALL PASS against T32 (738 solids, 0 new; all 296,438 old corners found) |
+| `plots.cjs`, `drains/check.cjs`, `day1b/check.cjs`, `mood/check.cjs`, `crew/check.cjs` | ALL PASS |
+| `green/check.cjs` | failed once, mine: the rice spot stood .43 m from a mimosa (1.2 m wanted). The spot moved to (17, 36.75): ALL PASS |
+| `play/check.cjs` | ALL PASS, with the pigeon line rewritten (below); its bot finds 23 of 25 (it does not try `rice` or `drain`) |
+| `t26/a.cjs` | 1 FAIL, on the known list: 1-5 easy, careless 54.5 s against 46.7 s (17 %, 20 wanted). The careless bot of 1-5 normal did not stick |
+
+After the full round only the rice spot at the rice shop moved by .8 m; `green`, `life` and the bird, round, small and finds parts of `play` were run again after that, the rest was not.
+
+**`play/check.cjs`, the pigeon line (L6).** Was: up within 1 s, over 2.5 m at 3.8 s, on the floor about 14 s after the scare. Now: up within 1 s, over 2.5 m at 3.8 s, all on a perch (over 2.4 m) within 8 s, all on the floor within 52 s more with the hero 6 m off. The reason is the design: they sit before they come back.
+
+**Different from the design**
+- They stay up 14–26 s, not 15–40 s: the 60 s limit of §7 has to hold for the last bird, which leaves some 10 s after the first.
+- The dusk tree is the plain padauk beside the kyaung (21.9, 52.7), not a mango: the nearest mango is 25 m away. They gather from `W.dusk()` .75 (17:30), so not in the five o'clock scenes that start at .6.
+- Two of the perches are the bunting strings over the market street and one is the market's cable: F-street has no roof that stays opaque with the camera behind it.
+- Sparrows are drawn 1.15–1.35 × and are nearer half a pigeon's length than a third: at a third they were specks from the game's camera. One mesh with the wings beating in the shader (L1), not body + wings (S1).
+- They come out of tree crowns and off ridges within 21 m and go back there; nobody sees them appear.
+- The rice at n2 is thrown on the street before the gate, and the sparrows' own place there is 2.7 m beside it.
+- No auntie throws rice (L15 already replaced her by the rice shop at the east end).
+- The crows change over between the two rice places only when neither seat is in the picture. If you are put down beside one by a `?step=` jump they may be at the other.
+- A leaf that running feet have kicked rests 1 s before it can be kicked again; without that it was kicked back to where it lay.
+- `W.low` instead of `W.quality()` (that name already existed and means the level the frame rate has chosen).
+- Leaves: one shape in two tints. The dust devil's timer runs all the time; it needs a gust and you within 14 m of the ground.
+
+**Cut:** nothing. Balcony washing, the banyan's crown and the padauk in flower stand still, as designed.
+
+**Nobody has verified:** a phone (speed, heat, `?q=low` by eye); any of the sounds by ear (gust, rustle, chirps, crow, hti); motion by eye at full speed: I saw stills and frame rows only.
+
+**Wording for the creator:** one new word on screen, the button at the rice: `ဆန် ကြဲ`. No spoken line, no toast. The end card's 🎏 total goes from 24 to 25 (find `rice`).

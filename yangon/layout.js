@@ -349,7 +349,7 @@ export const BIRDS = {
   EAVES: [[1.6, 2.24, 49.2], [-2.4, 2.24, 49.2], [10.2, 2.25, 59.4]], // where there is no bush to dive into: the market's cable, the tea shop's awning
   SHEAVES: [[-4.6, 2.16, -18.9, 0], [30.05, 2.62, 27.4, -Math.PI / 2]], ROOST: [21.9, 52.7],
   // rice: where you stand, where the handful lands, where the two crows wait · the bowl before n2 on its stool (the other is the rice shop's own bins) · before the east end's rice shop they come by themselves
-  RICE: [{ at: [17.8, 36.6], to: [17.8, 38.4], crows: { wire: [13, 34], from: .87, to: .95 } }, { at: [-1.1, -14.7], to: [-1.2, -13], crows: { ridge: [-2, -21.17, -1.4, -21.17, 3.77] } }], BOWL: [-1.1, -15.35], EAST: [48, 4.6],
+  RICE: [{ at: [17, 36.75], to: [17.8, 38.4], crows: { wire: [13, 34], from: .87, to: .95 } }, { at: [-1.1, -14.7], to: [-1.2, -13], crows: { ridge: [-2, -21.17, -1.4, -21.17, 3.77] } }], BOWL: [-1.1, -15.35], EAST: [48, 4.6],
   ROWS: [{ n: 5, perches: [{ wire: [18.5, 6.3], from: .3, to: .6 }, { wire: [13.5, 6.3], from: .4, to: .7 }] }, { n: 4, perches: [{ wire: [13, 22], from: .35, to: .6 }, { wire: [13, 16], from: .4, to: .65 }] }, { n: 5, perches: [{ ridge: [2.6, -21.17, 4.4, -21.17, 3.77] }, { ridge: [-4.6, -21.17, -2.8, -21.17, 3.77] }] }], // the main street · the market street · N-street
 };
 // ---------- the missions ----------
