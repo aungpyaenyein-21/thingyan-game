@@ -31,6 +31,7 @@ import { createM2 } from './m2.js?v=10';
 import { createPadauk } from './padauk.js?v=8';
 import { createM3 } from './m3.js?v=7';
 import { buildGreen } from './green.js?v=3'; // T30: the plants
+import { buildDrains } from './drains.js?v=1'; // T32: the ward's drains and the water in them
 import { createPlay } from './play.js?v=4'; // T31: things to do on your way
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
@@ -789,7 +790,7 @@ function goalsAt() {
   const g = SPOTS.filter(s => s.goal() && (s.label() || s.auto || s.hold)).map(s => s.mark?.() ?? s.at()), A = ACTS[acts.running];
   return g.length || !A || S.goal !== GOALS['list.' + acts.running.slice(2)] ? g : [A.at()]; // (T26 B6: the mission is on but its first press is not up yet: the mark stays where the goal line says)
 }
-hud.initMap([...AREAS, ...MAP.patches, ...MAP.streets], BOUNDS,
+hud.initMap([...AREAS, ...MAP.patches, ...MAP.streets, ...MAP.drains], BOUNDS,
   [{ label: 'အိမ်', x: DAY1.MAP_HOME[0], z: DAY1.MAP_HOME[1] - 7 }, { label: 'ကွက်လပ်', x: L.STAGE.x, z: L.STAGE.z + 7.5 }, { label: 'ဈေး', x: DAY1.MAP_MARKET[0], z: DAY1.MAP_MARKET[1] - 8 }, { label: 'ဘုန်းကြီးကျောင်း', x: L.MONASTERY.x + 19, z: L.MONASTERY.z - 7 }, { label: 'မူလတန်းကျောင်း', x: DAY1.MAP_SCHOOL[0] + 18, z: DAY1.MAP_SCHOOL[1] - 6 }]); // T26 B6: the names on the opened map
 
 // ---------- the ward's own ticks: the vendor's call, the gang at play, lamps, shutters, the market roofs, the sound ----------
@@ -875,6 +876,7 @@ $('mdr').addEventListener('click', async e => { e.stopPropagation(); await clear
 $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden = true; });
 
 // ---------- T31: things to do on your way (play.js): only while you roam between the activities of day 1, by daylight ----------
+buildDrains(W); // T32: (play.js asks it where the water is)
 const things = createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, stream, handsFull: () => !!(pc.item || pc.busy || W.handsFull),
   ok: () => homeOk() && S.step !== '1-11' && !story.playing && !inside && !checking && !chasing && W.night() <= .3 });
 

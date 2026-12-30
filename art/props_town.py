@@ -1561,16 +1561,11 @@ def rice_bins():
 # -------------------------------------------------------------------------------------------------------------------- ၃၀ ရေမြောင်း
 @prop
 def drain_slab():
-    """4 m along x (±2), .8 across, ends meet. It lies ON the ground, so no hole is needed: kerbs .17 high, the water at .05; the slab over it x −.5 … .5, its top .25"""
+    """4 m along x (±2), .8 across, ends meet. It lies ON the ground, so no hole is needed: kerbs .17 high; the slab over it x −.5 … .5, its top .25.
+    No water in it since T32: yangon/drains.js draws the water of the whole net (at .05)"""
     for s in (-1, 1):
         strip([(s * .4, 0), (s * .4, .17), (s * .27, .17), (s * .24, .02)][::s], -2, 2, CONC if s > 0 else CONC_D, 20)
         strip([(s * .262, .13), (s * .247, .05)][::s], -2, 2, "#6f7a5c", 20)      # the line of moss
-    W = "#8b9a80"
-    face([(-2, .05, .26), (2, .05, .26), (2, .05, -.26), (-2, .05, -.26)], W, to=(0, 1, 0))
-    for x, z, r in ((-1.5, .05, .16), (-.9, -.08, .1), (1.0, .06, .18), (1.62, -.07, .11)):
-        disc(r, "#a9b59a", .056, 7, x=x, z=z, sz=.45)
-    for x, z in ((-1.2, .1), (1.35, -.03)):      # a leaf, a paper boat somebody let go
-        nugget(.05, "#c9a03f" if x < 0 else WHITE, x, .065, z, sx=1.6, sy=.35, n=4, ry=.4)
     with put(0, .17, 0, ry=.03):
         box(1.0, .085, .86, "#d3cabd", 0, 0, 0, bevel=.015)
         for s in (-1, 1):
@@ -1578,6 +1573,99 @@ def drain_slab():
     for x, z, ry in ((-1.75, .42, 0), (-.7, -.43, 2), (.8, .42, 1), (1.8, -.42, 3)):      # weeds along the edge
         for k in range(2):
             blade([(0, 0), (.05, .13), (.13, .16 - .06 * k)], .06, LEAF if k else LEAF_L, x=x, y=0, z=z, ry=ry + k * 2.2)
+
+
+# ---- T32: the parts of the ward's drains (yangon/drains.js lays them end to end and draws the water). All along x, .8 across; a narrow channel is the same part squeezed in z
+MOSS, SLUDGE = "#6f7a5c", "#5a5148"
+
+
+@prop
+def drain_run():
+    """4 m of open drain (±2): the kerbs of drain_slab with their ends closed, the line of moss, one tuft in a crack; no slab, no water"""
+    for s in (-1, 1):
+        o = [(s * .4, 0), (s * .4, .17), (s * .27, .17), (s * .24, .02)]
+        strip(o[::s], -2, 2, CONC if s > 0 else CONC_D, 20)
+        strip([(s * .262, .13), (s * .247, .05)][::s], -2, 2, MOSS, 20)
+        for e in (-1, 1):
+            face([(e * 2, y, z) for z, y in o], CONC_D, to=(e, 0, 0))
+    for k in range(2):
+        blade([(0, 0), (.05, .13), (.13, .16 - .06 * k)], .06, LEAF if k else LEAF_L, x=-.7, y=0, z=-.43, ry=2 + k * 2.2)
+
+
+@prop
+def drain_cover():
+    """one concrete slab, 1 m along x, flush: its top at .06, so nobody needs a step for it; two holes to lift it by"""
+    box(.97, .06, .9, "#d3cabd", 0, 0, 0, bevel=0)
+    for x in (-.3, .3):
+        face([(x - .05, .062, .03), (x + .05, .062, .03), (x + .05, .062, -.03), (x - .05, .062, -.03)], INK, to=(0, 1, 0))
+
+
+@prop
+def drain_cover_broken():
+    """the same with a corner gone, a crack, and its bit lying by"""
+    slab([(-.48, -.45), (.48, -.45), (.48, .12), (.3, .2), (.2, .45), (-.48, .45)], .06, "#c9bfb2", y=.03, rx=-PI / 2)
+    face([(.2, .055, -.45), (.48, .055, -.45), (.48, .055, -.1)], SLUDGE, to=(0, 1, 0))
+    face([(-.48, .062, .1), (-.05, .062, .0), (.3, .062, -.2), (-.05, .062, .025)], INK, to=(0, 1, 0))
+    box(.16, .05, .12, "#c9bfb2", .5, 0, -.56, bevel=0, ry=.6)
+
+
+@prop
+def drain_grate():
+    """an iron grate for a pavement, 1 m along x: its bars lie across the flow, the top at .05"""
+    I = "#5d5664"
+    face([(-.5, .02, .4), (.5, .02, .4), (.5, .02, -.4), (-.5, .02, -.4)], "#2f2a38", to=(0, 1, 0))
+    for s in (-1, 1):
+        box(1.0, .05, .07, I, 0, 0, s * .4, bevel=0)
+    for i in range(6):
+        x = -.42 + i * .168
+        face([(x - .035, .05, .37), (x + .035, .05, .37), (x + .035, .05, -.37), (x - .035, .05, -.37)], I, to=(0, 1, 0))
+
+
+@prop
+def drain_end():
+    """a headwall across the channel at x 0, its mouth to +x: the culvert under a road begins or ends here"""
+    box(.16, .24, 1.0, CONC, -.08, 0, 0, bevel=0)
+    face([(.004, .015, .23), (.004, .16, .23), (.004, .2, .12), (.004, .2, -.12), (.004, .16, -.23), (.004, .015, -.23)], "#2f2a38", to=(1, 0, 0))
+
+
+@prop
+def drain_plank():
+    """three boards over the drain, 1 m along x, flush like the slabs"""
+    for x, z, c, ry in ((-.32, .04, PLANK, .03), (.0, -.03, WOOD, -.02), (.33, .02, PLANK, .04)):
+        box(.29, .055, 1.15, c, x, 0, z, bevel=0, ry=ry)
+
+
+@prop
+def drain_pipe():
+    """a house's waste pipe: down the wall (at z 0) and out over the kerb, its mouth at z .8, y .2"""
+    tube([(0, .95, .05), (0, .27, .05), (0, .21, .13), (0, .2, .8)], .035, "#b9b4bc", 5, cap=False)
+    disc(.03, "#2f2a38", 0, 5, y=.2, z=.8, rx=PI / 2)
+
+
+@prop
+def drain_sludge():
+    """what was dug out of the drain, left beside it to dry"""
+    lathe([(.46, 0), (.34, .1), (.14, .19), (0, .2)], SLUDGE, 7, sx=1.2, sz=.7, close=False, angle=50)
+    lathe([(.2, 0), (.1, .1), (0, .11)], "#6b6156", 5, .5, 0, .12, close=False, angle=50)
+    face([(-.2, .16, .12), (-.02, .2, .1), (-.06, .13, .24)], "#5f9fd0", True)      # a plastic bag in it
+    blade([(0, 0), (.08, .06), (.2, .02)], .07, "#c9a03f", x=.16, y=.15, z=.05, ry=.6)
+
+
+@prop
+def drain_slipper():
+    """one rubber slipper, gone on without its owner"""
+    slab([(-.11, -.03), (-.05, -.045), (.06, -.05), (.12, -.02), (.12, .025), (.06, .05), (-.05, .04), (-.11, .03)], .022, "#4a83c0", y=.011, rx=-PI / 2)
+    for s in (-1, 1):
+        face([(.075, .022, 0), (.0, .022, s * .045), (-.02, .05, s * .03), (.05, .045, 0)], "#e8dfd0", True)
+
+
+@prop
+def paper_boat():
+    """a folded paper boat, .36 long, it floats at y 0 (keel −.02)"""
+    for s in (-1, 1):
+        face([(-.18, .1, 0), (-.07, -.02, 0), (.07, -.02, 0), (.18, .1, 0), (0, .06, s * .075)], "#fbf4e6" if s > 0 else "#e9dfd6", True)
+    for s in (-1, 1):
+        face([(-.085, .05, s * .004), (.085, .05, s * .004), (0, .17, 0)], "#f1c2b8" if s > 0 else "#fbf4e6", to=(0, 0, s))
 
 
 # -------------------------------------------------------------------------------------------------------------------- ၃၁ ပန်းချီနံရံ

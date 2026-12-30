@@ -3,7 +3,7 @@
 // the middles that other files will want (May Thu's yard, the banyan …) are in layout.js (DRAWN). No people here, no words, nothing that moves.
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
 import { PAL } from '../world.js?v=42';
-import { has, place, hang } from '../props.js?v=6';
+import { has, parts, place, hang } from '../props.js?v=6';
 import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY } from './layout.js?v=3';
 
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
@@ -40,6 +40,9 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   const LEAF = (() => { const g = new THREE.PlaneGeometry(1.5, .42, 5, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 1.5 + .5, v = p.getY(i); p.setXYZ(i, t * 1.35, Math.sin(t * 2.3) * .5 - t * .25 + Math.abs(v) * .3, v * Math.sin(Math.PI * (.12 + t * .84))); } g.computeVertexNormals(); return g; })();
   const banana = (x, z) => { BANANAS.push([x, z]); solid(x, z, .3, .3); if (has('pl_banana')) return; /* the code-built leaves: only without art/plants.glb */ cyl(.08, .13, 1.2, '#a9b06c', x, .01, z, 7); for (let i = 0; i < 6; i++) { const l = mesh(LEAF, W.M(i % 2 ? '#7fae5a' : '#6fa04a', { side: THREE.DoubleSide, flatShading: false }), x, 1.12 + (i % 3) * .08, z); l.rotation.y = i * 1.05 + x; l.scale.setScalar(.85 + (i % 3) * .12); } };
   const fence = (x, z, ry = 0, n = 1, gap = -1) => { for (let i = 0; i < n; i++) { const [a, b] = turn(x, z, ry, (i - (n - 1) / 2) * 3, 0); put(i === gap ? 'fence_gap' : 'fence_bamboo', a, b, ry); if (i === gap) for (const s of [-1, 1]) block4(a, b, ry, .5, .08, s, 0); else block4(a, b, ry, 1.5, .08); } };
+
+  // T32: the drains that were here first are part of the ward's net now (drains.js): you may step into them, so their solids are kept in their places in the list and stop nobody (.3 m, the body, is added all round: world.js collide)
+  const NONE = [-.6, -.6], old = (x, z, i) => { if (i) return place(W, 'drain_slab', x, .01, z); for (const p of parts('drain_slab')) { const g = p.geo.clone(), a = g.attributes.position; for (let k = 0; k < a.count; k++) a.setX(k, Math.max(a.getX(k), -1.1)); mesh(g, W.M(p.color, { flatShading: false }), x, .01, z); } }; // (the first of a row begins at x 42.9: the trunk's line comes through there)
 
   // ---------- north: the back lanes behind the home row ----------
   block('north');
@@ -120,7 +123,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     for (const [z, s] of [[-45, .9], [-34, 1], [-23, .9], [-12, 1], [-2, .85]]) tree(60.2, z, s); put('bamboo_barrier', 60.0, 4.4, 0, [1.6, .5], { near: true }); }
   block('fareast');
   { row(49.4, 20.0, N, 4, 1); put('generator', 44.0, 16.6, N, [.65, .4], { tint: { engine: '#c8553d' } }); put('ice_cart', 52.8, 16.4, N, [.8, .4], { tint: { cart: '#5f9a4a' } }); put('cycle_repair', 47.6, 16.7, N, [1.1, .5]);
-    for (let i = 0; i < 5; i++) { const x = 44 + 4 * i; place(W, 'drain_slab', x, .01, 13.6); for (const s of [-1, 1]) solid(x + s * 1.25, 13.6, 1.5, .5); }
+    for (let i = 0; i < 5; i++) { const x = 44 + 4 * i; old(x, 13.6, i); for (const s of [-1, 1]) solid(x + s * 1.25, 13.6, ...NONE); }
     row(44.6, 31, WEST, 3, 3); wash(47.8, 28.6, E, 1); wash(47.8, 33.0, E, 0); mango(54.6, 28.8, 2); wall(51, 24.4, 51, 38.6, '#e9e1d2'); drums(43.6, 38.4, WEST); for (const [z, s] of [[19, .9], [29, 1], [38, .9]]) tree(60.2, z, s); put('bamboo_barrier', 60.0, 15.4, 0, [1.6, .5], { near: true, tint: { tarp: '#2f6fb0' } }); }
   // ---------- the two pockets in the south ----------
   block('southwest');
@@ -132,7 +135,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     put('bamboo_barrier', x + 4.6, z + 4.7, 0, [1.6, .6], { near: true }); drums(x + 6.8, z - 5.2); tree(x - 9.6, z - 3, 1); tree(x - 9.6, z + 4, .9); mango(-29.4, 43.2, 1); tree(-39.6, 43.0, .9); wall(-45.4, 41, -45.4, 62); tree(-16.4, 50.4, 1); fence(-15.6, 46.6, 0, 2, 1); mango(-14.8, 60.2, 2); pots(-18.6, 53.8, WEST); }
   block('southeast');
   { const [x, z] = D.ORCHARD; earth(x - 8, x + 8, z - 6, z + 6, '#c4b083'); wall(x + 8, z - 6, x + 8, z + 6, '#dfe6d6'); fence(x - .5, z - 6.2, 0, 5, 3); mango(x - 3.6, z - 3.2, .4); mango(x + 4.2, z + 3.0, 2.4); tyre(x + 1.2, z + .4); for (const [a, b] of [[4.8, -3.6], [6.2, -2.2], [5.6, -4.6], [-5.6, 3.2], [-4.4, 4.2]]) banana(x + a, z + b);
-    for (let i = 0; i < 3; i++) { place(W, 'drain_slab', x - 6 + i * 4, .01, z + 6.4); for (const s of [-1, 1]) solid(x - 6 + i * 4 + s * 1.25, z + 6.4, 1.5, .5); }
+    for (let i = 0; i < 3; i++) { old(x - 6 + i * 4, z + 6.4, i); for (const s of [-1, 1]) solid(x - 6 + i * 4 + s * 1.25, z + 6.4, ...NONE); }
     mesh(new THREE.CircleGeometry(1.5, 14), '#8f9a80', x + 7.4, .03, z + 6.5, { cast: false }).rotation.x = -Math.PI / 2; const o = cyl(.34, .34, .7, '#a8a29c', x + 6.2, .3, z + 6.4, 10); o.rotation.z = Math.PI / 2; solid(x + 6.2, z + 6.4, .7, .7);                                                       // the drain's outfall
     pots(43.4, 47.0, WEST); tree(45.0, 42.6, .9); for (const [q, s] of [[46, .9], [58, 1]]) tree(60.2, q, s); }
   // ---------- vegetable beds, a worn path through them: the north's east half, behind the houses on E-street, west of the market ----------
