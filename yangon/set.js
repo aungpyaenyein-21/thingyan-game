@@ -680,9 +680,7 @@ export function buildSet(W) {
   // behind the school: Htoo Htoo's family's timber house (the boy in the school yard), banana plants, a bamboo ladder against the wall
   {
     const X = 29.4, Z = 31.8, w = 4.6, d = 3.2;
-    box(w, 1.3, d, '#cfe3d2', X, .02, Z); mesh(new THREE.BoxGeometry(w + .2, 1.2, d + .2), plankM, X, 1.94, Z); gable(X, 2.95, Z, w + .6, d * .62, .45);
-    box(.7, 1.0, .06, '#6b4a32', X - .9, .02, Z + d / 2 + .01); for (const wx of [.4, 1.5]) { box(.5, .45, .06, '#3b2a24', X + wx, .55, Z + d / 2 + .01); box(.5, .45, .06, '#3b2a24', X + wx, 1.8, Z + d / 2 + .11); }
-    box(w, .2, .9, '#8a5a3a', X, .02, Z + d / 2 + .45); box(.8, .12, .35, '#8a5a3a', X - .9, .02, Z + d / 2 + 1.05);    // porch + step
+    place(W, 'htoo_house', X, .02, Z); // T29: the porch's top at .22 as before
     solid(X, Z + .2, w, d + .4);
     const L2 = W.keep(new THREE.Group()); L2.position.set(X + w / 2 + .53, 0, Z + .4); L2.rotation.z = .15; /* its top rests on the upper wall (X + w/2 + .1) */ scene.add(L2); L.LADDER_WALL = L2; // the ladder, leaning
     W.swap(() => { for (const s2 of [-.22, .22]) cyl(.035, .035, 2.6, PAL.bamboo, 0, 0, s2, 5, { parent: L2 }); for (let i = 1; i < 8; i++) box(.05, .04, .5, PAL.bamboo, 0, i * .32, 0, { parent: L2 }); }, () => hang(L2, 'ladder'));
