@@ -78,3 +78,73 @@ Where a point below differs from the text above, **the point below wins.**
 **Not taken:** tagging the median alone at first (the creator asked for everything a kid can jump; the list by part name costs one script).
 
 **For the creator after the build:** whether the friends should go and play inside missions too; whether a hop should also start by itself on a phone.
+
+### Results (build)
+
+Built on `claude/moving` in the order of the stages, one commit each (1, 2, 3, 4, 5b, and one small commit after), by Fable 5.2 in a cloud container without a GPU. **Sub-stage 5a (climbing onto tops) is cut**: nothing of it is built. sw `y71`.
+
+#### What stands
+
+- **Stage 1, the same pace** (`chibi.js`, `yangon/crew.js`). `anim.pace` is one factor in `gaitOf()` on walk / jog / run (step rate and ground speed together, kept within .75–1.3 by the crew; `speedOf(loop)` gives a loop's speed for a body). A friend's loop is the hero's; its speed is his ground speed × (1 + .3 · min(1, err / 1.5 m)), never more than its own loop × 1.3. A gear up needs the pace at its limit for .5 s **and** more than 1.5 m behind its place; a gear down needs the pace under .75 for .5 s; back to his loop within .5 m of its place, same wait. When he changes loop they change at once. Two abreast (± .45 m, 1.3 and 2.3 m back; Cho Cho and Nga Zwe in front, May Thu and Phoe Kyaw behind) where the place beside the trail and the way to it are free, eased into single file (1.1 / 1.8 / 2.5 / 3.2 m) where not. After .3 s still (+ 0–.15 s each, dice of the crew's own) they go to their slots at a jog. The pace is put back to 1 on `anim.one`, `hold`, `paired`, `playing`, `follow(false)`, `busy()`, in a room.
+- **Stage 2, through each other** (`crew.js`). `apart()` is gone. `drift()` moves only friends who have stood for .3 s: two nearer than .45 m drift apart at .4 m/s at most, and one who stands on the standing hero steps off him; only onto a point `collide` does not move at all; the hero is never moved. The lane queue stands .8 / 1.6 / 2.4 / 3.2 m behind him. A friend that makes under 30 % of its way for .15 s (and three frames) stands, tries again after .6 s. When he goes slower than a friend's slowest walk (he creeps along a wall, sneaks) it takes a few steps and waits until it is .3 m behind. Back on the trail only when the camera does not show it **and** the place it is put at (the first trail point outside the picture). On `busy()` a friend the crew was moving stands. A friend's own idle splash or hop is dropped the moment he moves.
+- **Stage 3, a class of solids and a jump over them** (`world.js`, `chibi.js`, `set.js`, `plots.js`, `play.js`). `solid(x, z, w, d, { hop: true })`; `collide(p, up = false)` skips hoppable solids when `up`; `W.hopAt(x, z)`. Nothing is removed or reordered: 738 solids as on main, 7 of them with `hop`. `anim.air` is true while the jump one-shot is off the ground (procedural .14–.755 s, glb .17–.63 s). `frame()` passes it to `collide`; once he is over a hoppable solid he keeps the way he took off (the stick is not read) at max(his speed, 2.2 m/s); if he is still in it when he lands he is carried on at 3 m/s; if its far edge is more than 1.3 m off his way (he went along it) or something holds him for .6 s, the nearest face after all. No hop by itself.
+- **Stage 4, the friends hop where he hopped** (`crew.js`). `record()` keeps the hoppable solids he was over in the air (solid → the trail's arc). A friend whose way runs into one of those within 1.5 m of its own progress plays `jump` (.15 s of its speed + 8 cm before it); while that is in the air its `collide` is asked with `up`; over the block it keeps its way like him; then it goes on from the first trail point on its side. One hop takes it over one block. A place or queue place on a block is moved on to where the trail leaves it; when he stops just over a block the queue is squeezed between the block and him.
+- **Stage 5b, going to play** (`play.js`, a little in `crew.js`). See the numbers below. Toys: 3 tyres, the swing set's free seat, 2 seesaws, every bench seat of `PLAY.SEATS`, 2 pumps, the water stations, every puddle, the football ring, the pigeon flocks on the ground, 2 water-pot stands. A friend at play carries `playing`; `take(c, true)` sets that and not `paired`; `release()` clears `paired` only where this file set it (`ours`). `nearFriend` skips `held` friends. It ends on `!ok()`, `crew.following` false, ambient off, hands full, `doing`, `W.steer`, any one-shot of the hero, `W.frozen`, `hud.busy()`, `start()`, `W.onAction`, and `crew.onTake` (called by `follow(false)`, `ring`, `put`). The watchers are turned by `m.look` (crew.js faces that instead of him) and cheer through `crew.idle()`, which he cancels by moving. No `found()`, no `joy()`.
+
+#### The numbers (docs/moving/check.cjs, frozen clock, 60 frames a second, procedural hero)
+
+Round the football ground, the friends in the order Nga Zwe, May Thu, Phoe Kyaw, Cho Cho:
+
+| | he makes | each friend makes (m/s) | its loop is his (%) | gear changes | gap to its place at the end (m) | after 7 s | stands in its slot after he stops |
+|---|---|---|---|---|---|---|---|
+| walk 7 s | 1.58 | 1.65 1.73 1.70 1.78 | 92 84 92 99 | 0 2 0 0 | .13 .44 .15 .40 | the same | .93 s |
+| jog 7 s | 2.60 | 2.79 2.88 2.85 2.94 | 98 98 98 100 | 0 | .13 .13 .13 .13 | the same | .97 s |
+| run 5 s | 3.76 | 4.11 4.31 4.20 4.38 | 96 97 97 99 | 0 | .06 .06 .06 .06 | – | .87 s |
+| walk 30 s | 1.59 | 1.54 1.67 1.55 1.68 | 93 95 92 99 | 0 2 0 0 (4 a minute) | .03 .32 .03 .28 | .13 .44 .15 .40 | .88 s |
+| jog 30 s | 2.61 | 2.56 2.77 2.56 2.78 | 96 99 95 100 | 0 | .17 .28 .17 .27 | .13 .13 .13 .13 | .95 s |
+| run 30 s | 3.80 | 3.73 4.00 3.72 4.04 | 97 100 96 100 | 0 | 0 .14 0 .12 | .19 .45 .19 .43 | .90 s |
+
+(They make more than he does in the short laps because they start from their slots, behind their places. Farthest behind him: 3.2 m; in the 30 s run May Thu and Phoe Kyaw were 6.3 and 6.5 m back once, each after about a second of the `jump` that world.js plays on somebody hit by water. Measured on main before: 4.4–6.5 m back after 7 s of jogging.)
+
+- **Side lane**, jog 3.5 s, stop, back 2 s, stop, four times (2016 frames): the longest stretch of a walking loop that makes under 30 % of its way .02 s (one frame), stopped by something 0 times, 0 jumps of place in the picture, the largest move of somebody who stands in one frame 0 cm (the drift allows .67), nobody in a solid, two friends were .03 m apart while walking (they pass through each other), 1.44 m apart two seconds after the last stop. Main: 2.4 s of 3.5 on the spot and a rescue jump.
+- **Median**, 14 crossings (x −12, 5, 26; walk, jog, run with Space .35 m before it, and from standing against it: Space, then the stick; two of them northwards): he is over 14 times; slowest over the block 2.2 m/s (the walk: lifted from 1.59); the four friends are over .4–2.5 s after him; nobody crosses without a jump; nobody stands in the block's band (3 frames in all a friend that came down on it was carried off, M3); no jump of place. Pushing against it 1.5 s without Space: nobody over. `collide(p)` at (5, 9.4) is put out, `collide(p, true)` is not. A compound wall (.96 m, at 14.5, −9.6): a run and a jump at it, 37 frames in the air, he stands before it.
+- **Play**, he stands 1.5 m in front of the swing set's free seat: the first friend goes after 26.6 s (never before 25); at most 2 at play; Cho Cho rides the swing for 8.2 s of the 36, Nga Zwe sits on the playground bench; the others cheer once; he moves: all four off their seats and within 1.5 m of their places .87 s later; `S.finds` unchanged (empty); `acts.start('1-4')` while Cho Cho rides: nobody at play or on a seat in the same tick, nor on the next frame.
+- **Road**: see below.
+
+#### The hoppable solids (7 of 738) and what each is
+
+| where (x, z) | size | what | made in |
+|---|---|---|---|
+| −35.65, 9.4 · −12.7, 9.4 · 4.8, 9.4 · 26.5, 9.4 · 51.65, 9.4 | 24.7 / 16 / 13.8 / 24.4 / 20.7 × .34 | the five runs of white blocks down the main road, top .31 m | `set.js` |
+| −32.6, 56.6 | 4.2 × .6 | nine bamboo canes lying on the ground in the south-west yard, top .33 m | `plots.js` |
+| −20.1, −16.3 | .62 × .44 | the crate of water balloons, .36 m with the balloons | `play.js` |
+
+The last two are not in M2's list ("the median strips, and the kit parts"): I am sure of their height and the creator asked for everything a kid can jump; drop the two `{ hop: true }` if that is too much.
+
+**The kit list** (`plots.js` `HOP`, made by `node docs/moving/tops.cjs`, top ≤ .40 m at scale 1): `tyre_swing laundry_line drain_slipper drain_grate drain_plank drain_cover_broken drain_cover drain_run paper_boat drain_sludge drain_end drain_slab rail_track`. `put()` marks a part's foot hoppable when the part is in the list, lies on the ground and is not scaled up. **Today that marks no solid**: none of the thirteen is put down with a foot (the drains' solids already stop nobody, T32; the tyre and the washing hang; `rail_track` lies under the one solid that keeps everybody off the line, which stays as it is). The script prints every part's top, width and depth.
+
+Looked at and **not** marked (measured top ≤ .75 m; heights measured from the built town's meshes inside each solid's box): the two noodle tables by the mohinga stall (.39 m; people eat at them), the amplifier (.75; `L.AMP.solid` is the mission's own prop), the bamboo bench by the home door (.51), U Ba Tin's table, the thanaka stone (.56), baskets and crates in the market (.5–.62), the frond piles in the south-west yard (.61), the low green-topped walls (.78, .16 m thick), the water drums (.79). No hoppable solid stands on the way of the chase of 1-10 (the yards' lane, z ≈ −1.5), by a hidden marble, or where a mission stages anybody.
+
+#### What the vehicles on the main road do when a kid is in their lane
+
+Nothing was changed in `yangon/life.js`. They do not drive through him: `blockedAhead()` stops the bus and the cars for "you" within 1.9 m ahead in their lane (the bus at once, a car braking at 9 m/s²), the bikes and the trishaw within 1.4 m, and never start again while he is there ("never through you"); a car that has stood sounds its horn and says 「ပီ ပီ!」 every 4 s, a bike or the trishaw rings every 3 s; the bus has no sound of its own for this. Measured: he stands in the bus's lane at (11.6, 7.25); the bus comes after 11.4 s, stops 2.06 m before him and waits the 12 s he stands there; he is moved 0 cm. For anybody else in the lane (a friend too) they stop the same way but squeeze past after 12 s (cars, bus) as on main; the design asked only for the kid, so that is left.
+
+#### Different from the design
+
+1. **The arc stays in the pose.** Stage 3's text moves the jump's arc to the root; M2 and M3 made the height irrelevant (a class, and the air window), so the root stays on the ground and the pose draws the arc as before (the blob shadow, the bubbles and what reads `position.y` are untouched). `anim.air` is the window.
+2. **The list of hoppable parts is in `yangon/plots.js`, not `yangon/kit.js`.** `kit.js` is the kit page of `kit.html` and builds a world when it is imported; `put()` lives in `plots.js`.
+3. **Cho Cho and May Thu changed slots** (`SLOT`): with Cho Cho in the front pair (M6) and her slot the hindmost she crossed the others at every start and needed the run loop to get to the front (her loop was his 64 % of a 7 s jog). Now each stands on its own side of the line. Scene places are untouched (`ring`, `put`).
+4. **A gear up also needs 1.5 m behind its place** (stage 1's text) besides .5 s at the limit (M6), and the ground speed is held to the loop's 1.3: without both Cho Cho changed gear at every start.
+5. **A jump under way survives the start of a walk** (`world.js`): `setLoop()` dropped the one-shot when the loop changed from idle, so Space and then the stick did nothing at the blocks.
+6. **Slower than the slowest walk** the friends go in short steps (they did before T36 too); the pace factor has no room for it.
+7. **A friend further than 8 m from him goes 1.3 × faster still** (inside its loop's limit), as T27 R's `hurry` did.
+8. **5b:** who goes is each friend's own patience and its own nearest thing (M9), not "the two nearest to one thing"; things for two (seesaw, pump) are taken only when nobody is at play yet. A friend at the station only throws (M9). The seesaw's plank now turns with its riders (`stepRides`): on main it stayed at its first tilt while the riders went up and down; the friends' ride needed it and yours gets it too.
+9. **Checks:** "pushing for .4 s carries him over" became "pushing without Space carries nobody over" (M4). "0 s on the spot" is judged as: no stretch over .17 s (M8 needs .15 s to see it); it measured .02 s.
+
+`docs/crew/check.cjs`, the lines rewritten (M12): "two people closer than 0.45 m in under 2 % of the frames" → printed, not judged, and instead "nobody who stands is moved faster than the drift (.45 m/s)"; "teleports ≤ 1" → "no jump of place in the picture" (one out of it is how a lost friend comes back); "stop: nearest ≥ .55 m" → "≥ .44 m" (what the drift keeps).
+
+#### Cut
+
+- **5a, tops: all of it.** Nothing climbs. (A crate to try it on, when it is built: the stacked plastic crates of the loading yard, solid 150, 1.2 × .9 m, top .62.)
+- Nothing else of the design.
+
