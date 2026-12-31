@@ -360,8 +360,9 @@ export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at 
 };
 export const M2 = { // 1-5, the cat (T34, docs/plans/T34-m2-search.md): her morning's walk and what it left, who saw her, the other cats, the banyan, the way home · [x, z, (y)] in the world
   tree: P('west', -37.6, -25.6), perch: [...P('west', -38.85, -23.65), 3.2], perchRy: 2.5, near: 4, hear: 14, other: 10, // the banyan's trunk · her bough, over grandpa (the model's bough is 3.14 high there) · the look-up press, her answer, another cat's: metres
-  look: { five: all('west', { hero: [-38.2, -20.9], chocho: [-39.1, -21.2], ngazwe: [-37.2, -21.1], maythu: [-36.3, -21.5], phoekyaw: [-39.9, -21.7] }), az: -.25, elev: -.06, dist: 6.6 }, // the made shot: the five south of the crown, outside the tree's see-through box; the lens low in the south, a little west
-  down: [[...P('west', -38.45, -22.95), 2.0], [...P('west', -38.1, -22.3), .95], [...P('west', -37.9, -21.55), 0]], fish: P('west', -37.5, -21.3), put: P('west', -37.6, -20.6), stay: all('west', { ngazwe: [-36.3, -21.0], maythu: [-35.7, -21.9], phoekyaw: [-39.6, -21.4] }), // three hops down by the hanging roots · the saucer · where you stand to put it down · the three who wait
+  look: { five: all('west', { hero: [-41.9, -23.2], chocho: [-42.6, -22.6], ngazwe: [-41.7, -24.3], maythu: [-42.7, -24.0], phoekyaw: [-42.2, -21.8] }), az: -1.25, elev: -.06, dist: 5.6 }, // the made shot: the five on the west lane, outside the tree's see-through box; the lens low on the lane's far edge, west-south-west of her
+  talk: { at: P('west', -42.25, -22.9), az: 0, elev: .25, dist: 3.2 }, // row ၆ there: Cho Cho and you side-on, from the lane's south
+  down: [[...P('west', -39.7, -24.0), 2.0], [...P('west', -40.4, -23.8), .95], [...P('west', -41.0, -23.5), 0]], fish: P('west', -41.3, -23.3), put: P('west', -41.9, -23.2), // three hops down by the hanging roots · the saucer · where you stand to put it down (the three who wait stay on their marks)
   stray: [...P('home', -3.95 + OX, 4.1), 1.2, .6], wall: P('west', -45.4, -18.4), cats: 2.6, // the grey stray on the old car's roof (y, ry) · the cat on the west wall · this near a wrong cat Cho Cho shakes her head
   // what she left: wet prints (dark) and thanaka prints (yellow); each run fades along its way. long: how much farther it goes on the easy level
   traces: {

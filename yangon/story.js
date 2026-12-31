@@ -148,7 +148,7 @@ export const SCENES = {
       ['ngazwe', 'ဟာ… ပြေးသွားပြန်ပြီကွာ။', { to: 'hero', face: 'pout' }],
     ],
     perch: [
-      ['chocho', 'ချိုချို သိတယ်၊ ရွှေဝါက ငါးခြောက် ကြိုက်တယ်။', { to: 'hero', face: 'sly', act: 'whisper' }],
+      ['chocho', 'ချိုချို သိတယ်၊ ရွှေဝါက ငါးခြောက် ကြိုက်တယ်။', { to: 'hero', face: 'sly', act: 'whisper', shot: 'perch' }],
     ],
     fish: [
       ['vendor', 'ဦးဘတင့် ရွှေဝါအတွက်လား။ ရော့၊ ပိုက်ဆံ မယူပါဘူး။', { to: 'hero', face: 'joy', shot: 'stall' }],

@@ -170,15 +170,33 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   W.tick(dt => {
     if (!M.on) return;
     const go = live();
-    for (let i = M.waiters.length - 1; i >= 0; i--) if (go && (M.auto || M.waiters[i].f())) { const w = M.waiters.splice(i, 1)[0]; w.r(); }
+    for (let i = M.waiters.length - 1; i >= 0; i--) if ((go || M.finding && M.found) /* (the look-up shot is the mission's own cinematic) */ && (M.auto || M.waiters[i].f())) { const w = M.waiters.splice(i, 1)[0]; w.r(); }
     for (let i = queue.length - 1; i >= 0; i--) { const q = queue[i]; if ((q.t -= dt) <= 0) { queue.splice(i, 1); q.f(); } }
     drawOver();
     if (M.out && M.phase === 'search') { M.out = null; M.found = true; } // (checks: zone.m2.M.out = … moves the search on)
-    if (['search', 'found', 'trip', 'back'].includes(M.phase)) { cat.g.position.copy(PERCH[0].at); if (cat.anim.loop !== 'sit') cat.anim.setLoop('sit'); if (M.phase === 'search') cat.g.rotation.y = PERCH[0].ry; }
+    if (['search', 'found', 'trip', 'back'].includes(M.phase)) { cat.g.position.copy(PERCH[0].at); if (M.turned) { let a = PERCH[0].ry + Math.PI - cat.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); cat.g.rotation.y += a * Math.min(1, dt * 5); } else if (!M.finding) cat.g.rotation.y = PERCH[0].ry; }
     if (!go) return;
     M.callT -= dt;
-    if (M.phase === 'search') { wrongCats(); readTraces(); hints(dt); M.meowT -= dt; if (M.meowT < 0) { meow.visible = !meow.visible; M.meowT = meow.visible ? 1.6 : 3.5 + rnd() * 2; } } else meow.visible = false; // the stray on the old car: 「ညောင်သံတော့ ကြားနေရတယ်」
+    if (M.phase === 'search' && !M.finding) { wrongCats(); readTraces(); hints(dt); signs(dt); M.meowT -= dt; if (M.meowT < 0) { meow.visible = !meow.visible; M.meowT = meow.visible ? 1.6 : 3.5 + rnd() * 2; } } else meow.visible = false; // the stray on the old car: 「ညောင်သံတော့ ကြားနေရတယ်」
   });
+
+  // ---------- 5. finding her: under the leaves she is not seen from the game's camera. What finds her is looking up ----------
+  // a leaf drifts down from her bough now and then; grandpa glances up; within 4 m of the trunk the button says အပေါ် ကြည့်: one made shot from low, the tree solid, her on her bough
+  const LEAF = W.keep(mesh(new THREE.PlaneGeometry(.16, .09), new THREE.MeshBasicMaterial({ color: '#5f8f3a', side: THREE.DoubleSide }), 0, -9, 0, { cast: false })); LEAF.visible = false; let leaf = null;
+  function signs(dt) {
+    if (leaf) { leaf.t += dt; const k = leaf.t / 3.4; LEAF.position.set(leaf.x + Math.sin(leaf.t * 2.3) * .35, PERCH[0].at.y * (1 - k) + .03, leaf.z + Math.cos(leaf.t * 1.7) * .25); LEAF.rotation.set(leaf.t * 2.1, leaf.t * 1.3, Math.sin(leaf.t * 3) * .8); if (k >= 1) { leaf = null; LEAF.visible = false; } }
+    else if (dist(hp, TREE) < 13 && (M.leafT -= dt) < 0) { M.leafT = 5 + rnd() * 4; leaf = { t: 0, x: PERCH[0].at.x + (rnd() - .5) * .5, z: PERCH[0].at.z + (rnd() - .5) * .5 }; LEAF.visible = true; M.leaves++; }
+    const g = F.still.west[0]; if (up(g) && dist(hp, g.g.position) < 7 && (M.glanceT -= dt) < 0) { M.glanceT = 8 + rnd() * 4; if (!g.anim.one) g.anim.play('lookup'); }
+  }
+  const fiveAt = () => { for (const [k, [x, z]] of Object.entries(AT.look.five)) { const c = PEOPLE[k]; if (c === hero) put(hero, x, z); else { crew.put(c, x, z); c.anim.setLoop('idle'); } face(c, PERCH[0].at); } };
+  async function find() {
+    if (M.phase !== 'search' || M.finding) return; M.finding = true; hud.cinematic(true); crew.follow(false); day.goal(''); W.watch = null;
+    fiveAt(); W.snapCam(); W.orbit?.focus(V(PERCH[0].at.x, PERCH[0].at.z, PERCH[0].at.y - .25), { dist: AT.look.dist, az: AT.look.az, elev: AT.look.elev, t: .8 });
+    for (const c of [hero, ...FOUR]) c.anim.play('lookup'); await pause(1.3);
+    cat.anim.setLoop('alert'); face(cat, hero); FOUR.forEach((m, i) => later(i * .28, () => { m.anim.skip?.(9); m.anim.play('call'); bub(LABEL.call, () => head(m), 1.2, { small: i > 0 }); })); await pause(1.9); // the four call…
+    M.turned = true; cat.anim.setLoop('sit'); cat.anim.emote?.('dots', 1.6); for (const c of [hero, ...FOUR]) { c.anim.skip?.(9); c.anim.play('lookup'); } await pause(1.9); // …she turns her back
+    M.shot = { az: W.orbit?.state.az, cam: W.cam.position.toArray() }; M.found = true;
+  }
 
   // ---------- the scene ----------
   const roam = g => { W.orbit?.release(); crew.follow(true); hud.cinematic(false); day.goal(g); };
@@ -194,26 +212,28 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (carry) { carry.end(); carry = null; L.AMP.g.position.copy(L.AMP.at).setY(.02); L.AMP.g.rotation.y = 0; Object.assign(L.AMP.solid, AMP_SOLID); }
     hero.arrive = false; W.gait = null; W.handsFull = false; W.watch = W.camFocus = null; W.orbit?.release();
     crew.ambient(true); for (const m of FOUR) m.paired = false; phoekyaw.anim.setLoop('idle');
-    for (const m of BANDS) m.count = 0; for (const t of TRACES) t.read = false;
+    for (const m of BANDS) m.count = 0; for (const t of TRACES) t.read = false; leaf = null; LEAF.visible = false;
     hud.unstamp(); for (const w of WIT) { w.asked = w.busy = false; } for (const o of WRONG) o.seen = false; for (const c of KEEP) c.extra = true;
     stray.held = false; stray.g.position.copy(strayHome.p); stray.g.rotation.y = strayHome.ry;
     stage(done);
   }
   const debug = { skip: false, win() { if (!M.on || M.auto) return false; M.auto = true; return true; }, cat, M, PERCH, AT, call, bubs, chips,
     WIT, ask, TRACES, BANDS, HINT, placeOf,
-    state: () => ({ phase: M.phase, found: M.found, calls: M.calls, heard: M.heard, hint: M.hint, moving: M.moving, asked: [...M.asked], wrong: [...M.wrong], read: [...M.read], hintT: +M.hintT.toFixed(1), stage: M.stage, led: M.led, mark: M.mark, looked: M.looked, flashed: M.flashed, prints: M.prints, bubs: bubs.length, chips: chips.map(c => [c.el.dataset.cat, +c.el.dataset.n]),
+    state: () => ({ phase: M.phase, found: M.found, finding: M.finding, shot: M.shot, leaves: M.leaves, calls: M.calls, heard: M.heard, hint: M.hint, moving: M.moving, asked: [...M.asked], wrong: [...M.wrong], read: [...M.read], hintT: +M.hintT.toFixed(1), stage: M.stage, led: M.led, mark: M.mark, looked: M.looked, flashed: M.flashed, prints: M.prints, bubs: bubs.length, chips: chips.map(c => [c.el.dataset.cat, +c.el.dataset.n]),
       cat: cat.g.visible ? cat.g.position.toArray().map(v => +v.toFixed(2)) : null, loop: cat.anim.loop, gait: hero.anim.loop, carry: !!carry, fish: fish && [fish.position.x, fish.position.z] }) };
 
   async function mission(ctx) {
-    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2, asked: [], wrong: [], read: [], hintT: 0, stage: 0, led: false, mark: null, looked: null, flashed: null }); seed = 340534;
+    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2, asked: [], wrong: [], read: [], hintT: 0, stage: 0, led: false, mark: null, looked: null, flashed: null, finding: false, turned: false, shot: null, leafT: 2, leaves: 0, glanceT: 3 }); seed = 340534;
     hud.unstamp(); for (const c of KEEP) c.extra = false; layTraces();
     cat.g.visible = true; cat.g.position.copy(PERCH[0].at); cat.g.rotation.y = PERCH[0].ry; cat.anim.setLoop('sit');
     stray.held = 'm2'; stray.target = null; stray.g.visible = true; stray.g.position.set(AT.stray[0], AT.stray[2], AT.stray[1]); stray.g.rotation.y = AT.stray[3]; stray.anim.setLoop('sit'); // the grey one is out: a cat answers, and it is not her
     crew.ambient(false); roam(GOAL.find);
     // the search: nothing leads you; what finds her is looking up under the tree
-    if (debug.skip) { M.found = true; put(hero, AT.put[0], AT.put[1]); } /* (checks: debug.skip = straight to the tree) */
-    await until(() => M.found);
-    M.phase = 'found'; await ctx.play('perch'); roam(GOAL.fish);
+    if (ctx.mid || debug.skip) { M.found = M.turned = true; fiveAt(); W.snapCam(); } /* a reload after she was found (the checkpoint) · checks: debug.skip = straight to the tree */
+    await until(() => M.found); const fresh = M.phase === 'search' && !ctx.mid && !debug.skip;
+    if (M.auto && !M.finding) { M.turned = true; fiveAt(); W.snapCam(); } /* (zone.next() plays it through) */
+    M.phase = 'found'; if (fresh) await ctx.play('perch'); roam(GOAL.fish);
+    ctx.S.m2 = { found: true }; save(); // the checkpoint: a reload starts here, at the banyan, with her found
     // the fish
     M.phase = 'trip'; await ctx.press(LABEL.beg, () => cart); await ctx.play('fish');
     held = true; take(holdable('basket', 'ငါးခြောက်', b => { if (hang(b, 'dried_fish', 0, .06, 0, { s: 1.15 })) return; const f = mesh(new THREE.ConeGeometry(.06, .26, 6), '#c9a46b', 0, .08, 0, { parent: b }); f.rotation.z = Math.PI / 2; }));
@@ -227,7 +247,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     hud.cinematic(true); M.phase = 'done'; face(uncle, hero); face(hero, uncle);
     const chest = uncle.ch.sockets?.chest; if (chest) { chest.add(cat.g); cat.g.position.set(0, -.25, .12); cat.g.rotation.set(0, Math.PI / 2, 0); cat.anim.setLoop('sit'); } // in his arms
     await ctx.play('done');
-    scene.attach(cat.g); stage(true); cat.anim.emote('heart');
+    scene.attach(cat.g); stage(true); cat.anim.emote('heart'); delete ctx.S.m2; save();
     W.gait = null; roam(GOAL.amp);
     await ctx.press(LABEL.lift, () => AMP);
     hud.cinematic(true); L.AMP.solid.x0 = L.AMP.solid.x1 = 1e9; // lifted: no longer in the way
@@ -239,13 +259,14 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   }
   const VD = PEOPLE.vendor.g.position, shots = { uncle: { target: V(L.UNCLE.x + .55, L.UNCLE.z + .1, 1.05), dist: 4.0, az: .55, elev: .2 }, // rows 9-10, Shwe Wa in his arms: from the lane, under his awning (talk.js fixed framing)
     stall: { target: V(VD.x, VD.z, 1.05), dist: 2.6, az: -2.97, elev: .3 }, // T23c: row 7, the vendor's 「ဦးဘတင့် ရွှေဝါအတွက်လား…」: three-quarter on from the lane's south side (the free framing had her umbrella pole and the vegetables over her face)
+    perch: { target: V(...AT.talk.at, .8), dist: AT.talk.dist, az: AT.talk.az, elev: AT.talk.elev }, // row 6 under the banyan
     slow: { get target() { const c = chocho.g.position; return V(c.x, c.z, .75); }, dist: 3.0, az: 1.3, elev: .35 } }; // row 4, Cho Cho's 「ပြေးမလိုက်နဲ့နော်…」: she follows, so the target is wherever she stands (a getter: talk.js copies the shot at the line)
   // the search's own press spots: never a goal (no cone, no arrow, no map dot). The call is the hero's own: any other press spot he stands in is nearer
-  const searching = () => M.on && M.phase === 'search' && live(), here = new THREE.Vector3(), canAsk = w => searching() && !w.asked && !w.busy && w.kids.every(up);
+  const searching = () => M.on && M.phase === 'search' && !M.finding && live(), here = new THREE.Vector3(), canAsk = w => searching() && !w.asked && !w.busy && w.kids.every(up);
   const spots = [
     { at: () => here.set(hp.x, 0, hp.z), r: .05, label: () => searching() ? LABEL.call : null, goal: () => false, run: call },
     ...WIT.map(w => ({ at: w.at, r: w.cfg.r, label: () => canAsk(w) ? LABEL.ask : null, goal: () => false, run: () => { ask(w); } })),
-    { at: () => PERCH[0].base, r: AT.near, label: () => searching() && !WIT.some(w => canAsk(w) && dist(hp, w.at()) < w.cfg.r) /* (grandpa sits under her: whoever stands by him asks him first) */ ? LABEL.up : null, goal: () => M.hint && M.mark === 'tree', run: () => { M.found = true; } },
+    { at: () => PERCH[0].base, r: AT.near, label: () => searching() && !WIT.some(w => canAsk(w) && dist(hp, w.at()) < w.cfg.r) /* (grandpa sits under her: whoever stands by him asks him first) */ ? LABEL.up : null, goal: () => M.hint && M.mark === 'tree', run: () => { find(); } },
     { auto: true, at: () => placeOf(M.mark), mark: () => { const p = placeOf(M.mark); return V(p.x, p.z, -.6); }, stand: () => hp.clone(), r: 0, label: () => null, goal: () => M.on && M.phase === 'search' && M.hint && M.mark !== 'tree', run() {} }, // the hint's marker: over the clue it leads to
   ];
   return { mission, cleanup, stage, shots, spots, debug };

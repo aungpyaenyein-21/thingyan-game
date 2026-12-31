@@ -24,7 +24,7 @@ import { createMandat, PART_NAME } from './mandat.js?v=11';
 import { createDirector } from './talk.js?v=12';
 import { createCrew } from './crew.js?v=4';
 import { createList, SHEET, ACT_OF, flowers } from './list.js?v=17';
-import { createActs } from './acts.js?v=8';
+import { createActs } from './acts.js?v=9';
 import { createMarbles } from './marbles.js?v=9'; // T26 A6
 import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=11';
@@ -46,7 +46,7 @@ const V = (x, z, y = 0) => new THREE.Vector3(x, y, z), v = new THREE.Vector3(), 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
 // ---------- save + the day ----------
-const S = loadSave(); debugStart(S);
+const S = loadSave(); if (debugStart(S) || S.step !== '1-5' || S.replay) delete S.m2; // (T34: mission 2's checkpoint lives only while 1-5 is the step)
 if (DEBUG) S.mode = new URLSearchParams(location.search).get('mode') === 'easy' ? 'easy' : 'normal'; // T26: checks play normal unless they ask
 const save = () => store(S);
 if (S.replay) { if (S.step === 'done') { S.real = { step: 'done' }; S.step = S.replay; } else S.replay = null; } // T26 A5: a mission tried again from the end card (the save stays on the ended day)
@@ -905,5 +905,5 @@ const askMode = () => new Promise(r => { const m = $('mode'); m.hidden = false; 
   for (const b of m.querySelectorAll('button')) b.onclick = e => { e.stopPropagation(); S.mode = b.dataset.mode; S.asked = true; save(); m.hidden = true; r(); }; });
 $('mode').addEventListener('pointerdown', e => e.stopPropagation());
 (S.step === 'pro' && !S.asked && (!DEBUG || new URLSearchParams(location.search).has('askmode')) ? askMode() : Promise.resolve()).then(() =>
-({ pro: scenePro, '1-1': scene11, '1-2': scene12, '1-3': scene13, '1-4': () => arm('1-4'), '1-5': () => arm('1-5'), '1-6': () => arm('1-6'), '1-7': () => arm('1-7'), '1-8': () => arm('1-8'), '1-9': () => S.parts.length ? scene19(true) : arm('1-9'),
+({ pro: scenePro, '1-1': scene11, '1-2': scene12, '1-3': scene13, '1-4': () => arm('1-4'), '1-5': () => S.m2?.found ? acts.resume('1-5') : arm('1-5'), '1-6': () => arm('1-6'), '1-7': () => arm('1-7'), '1-8': () => arm('1-8'), '1-9': () => S.parts.length ? scene19(true) : arm('1-9'),
   '1-10': scene110, '1-11': scene111, done: () => day.card('ရက် ၂ — မကြာခင်') })[S.step]?.());
