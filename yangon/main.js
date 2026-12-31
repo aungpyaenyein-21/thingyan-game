@@ -21,7 +21,7 @@ import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day
 import { createStory, GOALS, NIGHT } from './story.js?v=18';
 import { createMandat, PART_NAME } from './mandat.js?v=11';
 import { createDirector } from './talk.js?v=12';
-import { createCrew } from './crew.js?v=8';
+import { createCrew } from './crew.js?v=9';
 import { createList, SHEET, ACT_OF, flowers } from './list.js?v=18';
 import { createActs } from './acts.js?v=8';
 import { createMarbles } from './marbles.js?v=10'; // T26 A6
@@ -32,7 +32,7 @@ import { createPadauk } from './padauk.js?v=10';
 import { createM3 } from './m3.js?v=9';
 import { buildGreen } from './green.js?v=7'; // T30: the plants
 import { buildDrains } from './drains.js?v=2'; // T32: the ward's drains and the water in them
-import { createPlay } from './play.js?v=9'; // T31: things to do on your way
+import { createPlay } from './play.js?v=10'; // T31: things to do on your way
 import { createBreeze } from './breeze.js?v=2'; // T33: petals, leaves, dust
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', wind: true, surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
