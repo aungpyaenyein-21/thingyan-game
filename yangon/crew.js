@@ -23,7 +23,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
   const { THREE } = W;
   let seed = 36036; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; // T36: dice of its own for what is new here (never the town's W.rnd())
   const on = { follow: false, ambient: true }, st = new Map(members.map(m => [m, { s: 0, g: 0, stuck: 0, ambT: 2 + Math.random() * 5, k: 0, gear: 1, hg: 1, lim: 0, wait: 0, rest: 9, slow: 0, again: 0, home: false, drive: false, go: false, amb: false, jump: false, hop: null, over: false }])); // k: 0 single file … 1 abreast · gear, hg: its loop and the hero's (GEARS) · lim: seconds the pace has sat at a limit · wait: how much later than the others it stops · rest: seconds it has stood · slow, again: making no way, and the wait before the next try · home: it stands where it was going, until he moves · drive: the crew set its loop
-  let hidden = false, head = 0, trail = [], still = 0, vTop = 0, wasBusy = false, taken = null;
+  let hidden = false, head = 0, trail = [], still = 0, vTop = 0, wasBusy = false, taken = null, cut = false;
   const v = new THREE.Vector3(), w = new THREE.Vector3(), u = new THREE.Vector3(), last = new THREE.Vector3(), c01 = x => Math.min(1, Math.max(0, x));
   const hp = () => hero.g.position;
   const slotAt = (m, out, h = head) => { const s = SLOT[m.id] ?? [0, -2], c = Math.cos(h), sn = Math.sin(h); return out.set(hp().x + s[0] * c + s[1] * sn, 0, hp().z - s[0] * sn + s[1] * c); };
@@ -44,7 +44,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
   function reset() { trail = [{ x: hp().x, z: hp().z, s: 0 }]; last.copy(hp()); hopped.clear(); for (const m of members) st.get(m).s = 0; }
   function record() {
     const p = hp(), t = trail[trail.length - 1];
-    if (!t || Math.hypot(p.x - last.x, p.z - last.z) > 3) { reset(); return; } // a teleport (a cut, a room door): start a new trail
+    if (!t || Math.hypot(p.x - last.x, p.z - last.z) > 3) { reset(); cut = true; return; } // a teleport (a cut, a room door): start a new trail
     const d = Math.hypot(p.x - t.x, p.z - t.z), over = hero.anim.air ? W.hopAt(p.x, p.z) : null; if (over) hopped.set(over, t.s + d); if (d >= STEP) trail.push({ x: p.x, z: p.z, s: t.s + d });
     while (trail.length > 2 && trail[1].s < sHead() - KEEP) trail.shift();
   }
@@ -56,8 +56,10 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       for (const a0 of hopped.values()) if (a0 > g - .3 && a0 <= sHead()) { let q = a0; for (at(q, out); nearHop(out.x, out.z) && q < sHead(); ) at(q = Math.min(sHead(), q + .1), out); g = Math.max(g, q + Math.max(0, sHead() - .4 - q) * (1 - Q / 3.2)); } /* T36: he stopped just over a block he hopped: nobody waits on the far side of it or on it; they stand between it and him */
       at(g, out); }
     else { // T36: two abreast where the place beside the trail is free, and the way to it from the trail
-      const g1 = place(m, 1, out), ox = out.x, oz = out.z; at(g1, u); const room = free(ox, oz) && clear(u.x, u.z, ox, oz); s.k = c01(s.k + (room ? 1 : -1) * dt * 2.5);
-      g = place(m, s.k, out); if (s.k > 0 && !W.hopAt(out.x, out.z)) { const ox = out.x, oz = out.z; v.set(ox, 0, oz); W.collide(v); if (Math.hypot(v.x - ox, v.z - oz) > .5) at(g, out); else { out.x = v.x; out.z = v.z; } } /* half way out beside a wall: as far as the wall lets it */
+      const g1 = place(m, 1, out), ox = out.x, oz = out.z, P = PAIR[m.id]; at(g1, u); let room = free(ox, oz) && clear(u.x, u.z, ox, oz);
+      for (let q = g1 + .5; room && P && q < Math.min(sHead(), g1 + 1.6); q += .5) { at(q, out); side(q, u); room = free(out.x + u.x * P[1], out.z + u.z * P[1]); } /* and for the next metre and a half of the trail: it is back in single file before the way narrows */
+      s.k = c01(s.k + (room ? 1 : -1.6) * dt * 2.5);
+      g = place(m, s.k, out); if (s.k > 0 && !W.hopAt(out.x, out.z)) { const ox = out.x, oz = out.z; v.set(ox, 0, oz); W.collide(v); if (Math.hypot(v.x - ox, v.z - oz) > .5) at(g, out); else { const cx = v.x, cz = v.z; if (free(cx, cz)) { out.x = cx; out.z = cz; } else at(g, out); } } /* half way out beside a wall: as far as the wall lets it (between two walls: the trail itself) */
       if (nearHop(out.x, out.z)) for (let q = g + .1; q <= sHead(); q += .1) { at(q, out); if (!nearHop(out.x, out.z)) { g = q; break; } } } /* T36: its place is on a block he hopped just now: it goes on to where the trail leaves it, and waits there */
     s.g = g; if (s.s > g) s.s = g; // he came back towards them
     if (Math.hypot(out.x - p.x, out.z - p.z) < 4 && clear(p.x, p.z, out.x, out.z)) { s.s = g; return 'goal'; } // its place itself, straight
@@ -93,6 +95,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
     const moved = Math.hypot(hp().x - last.x, hp().z - last.z), hv = moved > 1 ? 0 : moved / Math.max(dt, 1e-4), hg = GEARS.indexOf(hero.anim.loop);
     record(); last.copy(hp());
     if (moved > .3 * dt) { if (still > 0) for (const m of members) { const s = st.get(m); s.wait = rnd() * .15; s.home = false; } still = 0; head = hero.g.rotation.y; } else still += dt; // slots follow where the hero is heading, not where he glances · (wait: they stop a little apart in time)
+    if (cut) { cut = false; for (const m of members) st.get(m).cut = true; } /* T36: he was cut to another place (below: a friend far off, or with something between it and him, is put round him at once) */
     vTop = Math.max(hv, vTop - dt * 8); const vRef = still > 0 ? vTop : hv; // his ground speed; for a moment after he stops they still close up at the speed he had
     for (const m of members) {
       const s = st.get(m), a = m.anim; if (!m.g.visible) m.g.visible = true;
@@ -100,6 +103,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       if (!a.one) s.jump = s.over = false; const hopping = s.jump && a.one === 'jump'; /* its hop over a block is the crew's own */
       if ((a.one && !hopping) || a.hold || m.paired || m.playing) { a.pace = 1; s.drive = false; s.rest = 0; s.hop = null; if (m.playing) s.home = false; continue; } /* (playing: gone to play by itself, play.js; when that lets go of it, it comes back to its slot at a jog) */ // (the pace is the crew's only while the crew drives the friend)
       const p = m.g.position, far = Math.hypot(p.x - hp().x, p.z - hp().z); s.rest += dt;
+      if (s.cut) { s.cut = false; if (far > 16 || !clear(p.x, p.z, hp().x, hp().z)) { home(m); s.s = sHead(); continue; } } /* after a cut (as soon as it is the crew's again): round him at once, as after a reload. Main put it on the trail after 3 s of making no way, in view; now nothing but a cut moves a friend in view */
       if (far > 16 || (s.stuck > 3 && !seen(p, .08))) { // lost (more than 16 m off: he was cut away, or it fell behind), or stuck where nobody sees it: back on the trail behind him, at the first place the picture does not show
         let k = sHead() - lagOf(m, s.k); for (; k > trail[0].s; k -= 1) { at(k, w); if (!seen(w, .08)) break; }
         at(Math.max(trail[0].s, k), w); if (!seen(w, .08)) { put(m, w.x, w.z); s.s = Math.max(trail[0].s, k); s.stuck = s.slow = s.again = 0; a.pace = 1; continue; }
@@ -113,7 +117,8 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       if (s.home && stopped) { stand(); face(m, (m.look ?? hp()).x, (m.look ?? hp()).z, Math.min(1, dt * 5)); s.stuck = 0; /* (look: play.js has it watch the two who play) */ // where it was going: it stays there until he moves
         if (on.ambient && still > .7 && (s.ambT -= dt) < 0) { s.ambT = 5 + Math.random() * 6; const o = members.filter(x => x !== m && x.g.visible)[(Math.random() * 3) | 0]; if (o) { face(m, o.g.position.x, o.g.position.z); a.play(Math.random() < .75 ? 'splash' : 'jump'); s.amb = true; } }
         continue; }
-      const kind = goalOf(m, s, w, dt, stopped), d = Math.hypot(w.x - p.x, w.z - p.z);
+      const kind = goalOf(m, s, w, dt, stopped); if (!W.hopAt(w.x, w.z)) { v.set(w.x, 0, w.z); W.collide(v); w.x = v.x; w.z = v.z; } /* (a scene may have stood him nearer to a wall than anybody can walk: then as near as the wall lets it) */
+      const d = Math.hypot(w.x - p.x, w.z - p.z);
       if (kind === 'trail' || d > .05 || (!stopped && vRef > .2)) {
         const err = d + (kind === 'trail' ? Math.max(0, s.g - s.s) : 0), base = stopped ? nat(a, 1) : vRef; /* to its slot at a jog */
         if (stopped && s.hg !== 1) { s.hg = s.gear = 1; s.lim = 0; }
@@ -123,7 +128,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
         if (!a.one && d > .05 && !W.hopAt(p.x, p.z)) { const lead = sp * .15 + .08, S = W.hopAt(p.x + (w.x - p.x) / d * lead, p.z + (w.z - p.z) / d * lead); if (S && (hopped.get(S) ?? -99) > s.s - 1.5) { a.play('jump'); s.jump = true; } } /* its way runs into a block he hopped: it hops (the push-off takes .14 s: it starts that far before) */
         const up = s.jump && a.air && !s.over; if (d > 1e-4) { p.x += (w.x - p.x) / d * step; p.z += (w.z - p.z) / d * step; W.collide(p, up); p.y = ground(p.x, p.z); if (up && W.hopAt(p.x, p.z)) { s.hop = { x: (w.x - p.x) / d, z: (w.z - p.z) / d, v: sp, t: 0 }; if (Math.hypot(s.hop.x, s.hop.z) < .5) s.hop = { x: (p.x - px) / (Math.hypot(p.x - px, p.z - pz) || 1), z: (p.z - pz) / (Math.hypot(p.x - px, p.z - pz) || 1), v: sp, t: 0 }; } }
         const made = Math.hypot(p.x - px, p.z - pz); if (made > .2 * dt) s.rest = 0;
-        if (step > .3 * dt && made < step * .3 && a.one !== 'jump') { s.stuck += dt; s.slowN = (s.slowN ?? 0) + 1; if ((s.slow += dt) > .15 && s.slowN >= 3) { s.slow = s.slowN = 0; s.again = .6; /* (three frames at least: one long frame against a corner is not standing still) */ stand(); blocked.push([m.id, +p.x.toFixed(2), +p.z.toFixed(2), +w.x.toFixed(2), +w.z.toFixed(2), kind, +s.k.toFixed(2)]); if (blocked.length > 40) blocked.shift(); continue; } } else { s.slow = s.slowN = 0; if (made > step * .6) s.stuck = 0; } // under 30 % of its way for .15 s: it stands, never runs on the spot
+        if (step > .3 * dt && made < step * .3 && a.one !== 'jump') { s.stuck += dt; s.slowN = (s.slowN ?? 0) + 1; if ((s.slow += dt) > .15 && s.slowN >= 3) { s.slow = s.slowN = 0; if (s.k > 0 && !stopped) { s.k = 0; continue; } /* beside the trail and against something: first back onto the trail, where he went */ if (stopped) { s.home = true; stand(); continue; } /* he stands and something is between it and its place: it stays where it is until he moves */ s.again = .6; /* (three frames at least: one long frame against a corner is not standing still) */ stand(); blocked.push([m.id, +p.x.toFixed(2), +p.z.toFixed(2), +w.x.toFixed(2), +w.z.toFixed(2), kind, +s.k.toFixed(2)]); if (blocked.length > 40) blocked.shift(); continue; } } else { s.slow = s.slowN = 0; if (made > step * .6) s.stuck = 0; } // under 30 % of its way for .15 s: it stands, never runs on the spot
         gearFor(a, s, step / Math.max(dt, 1e-4), err, stopped ? -1 : hg, dt); s.drive = true;
         if (d > .3) face(m, w.x, w.z, Math.min(1, dt * 10)); else if (!stopped) { side(s.g, u); face(m, p.x - u.z, p.z + u.x, Math.min(1, dt * 8)); } /* in its place: it looks the way the trail goes */
       } else { stand(); if (stopped) s.home = true; face(m, hp().x, hp().z, Math.min(1, dt * 5)); s.stuck = 0; }
@@ -138,7 +143,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
     let ok = false; m.anim.pace = 1;
     for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { slotAt(m, w, head + turn); if (free(w.x, w.z) && clear(hp().x, hp().z, w.x, w.z)) { ok = true; break; } }
     if (!ok) w.set(hp().x, 0, hp().z);
-    put(m, w.x, w.z); m.anim.setLoop('idle'); face(m, hp().x, hp().z); Object.assign(st.get(m), { home: true, rest: 9, slow: 0, again: 0, stuck: 0, hop: null });
+    put(m, w.x, w.z); m.anim.setLoop('idle'); face(m, hp().x, hp().z); Object.assign(st.get(m), { home: true, rest: 9, slow: 0, again: 0, stuck: 0, hop: null, cut: false });
   }
   return {
     follow(f) { if (!f) taken?.(); if (f && !on.follow) { reset(); still = STILL + 1; } on.follow = f; for (const m of members) m.anim.pace = 1; /* T36: whoever moves them next finds their own pace */ if (f) { for (const m of members) if (m.g.visible && m.anim.loop === 'huddle') m.anim.setLoop('idle'); } },
