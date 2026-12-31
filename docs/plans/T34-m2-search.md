@@ -27,17 +27,17 @@ World coordinates (x east, z south). Walking distances are measured on the game'
 | 2 | later | the south-west water station (-26, 25) | got a bowl of water over her | the station's kids saw her run; wet prints 6 m from their puddle (-23.7, 26.9), north-west, toward the main road |
 | 3 | just now | the tyre tree on the main road (-41.2, 3.2) | went along the top of the wall | the boy at the tyre saw her: into May Thu's lane, north |
 | 4 | just now | May Thu's yard, the thanaka stone (-33.1, -3.0) | walked over the stone | paw marks on the stone; yellow thanaka prints along the yard wall's top and on the west lane, north, 8 m |
-| 5 | now | the banyan (-37.6, -25.6) | up the fork, on a low bough on the east side, away from the spirit shrine | she answers a call within 20 m |
+| 5 | now | the banyan (-37.6, -25.6) | up the fork, on a low bough on the east side, away from the spirit shrine | she answers a call within 14 m |
 
 Distances: door → football 24 m · football → station 21 m · station → tyre 37 m · tyre → stone 20 m · stone → banyan 39 m (the yard is walled; the way is round by the lane). **The whole trail is 141 m: 74 s walking, 50 s running**, plus three short talks: a search of about 2½–3 minutes for a first-time player. (Today's whole mission is about 1½.) It crosses the centre, the south band and the west: three of the ward's six parts.
 
-The trail can be cut: football → tyre directly is 44 m. A player who goes north first and calls along N-street west of x -27 is within 20 m of the banyan and gets an answer (door → N-street kids 23 m → banyan 24 m). That is a fair find and stays possible; the first prints point south, so few will start that way.
+The trail can be cut: football → tyre directly is 44 m. A player who goes north first and calls along N-street west of x -28 is within 14 m of the banyan and gets an answer (door → N-street kids 23 m, then 10 m more to the west). That is a fair find and stays possible; the first prints point south, so few will start that way. (At 20 m the N-street kids themselves, 22 m from the tree, would be almost inside the range: that is why it is 14.)
 
 ## 3. The three tools
 ### 3.1 Calling
 - A button of its own while the search runs: `ရွှေဝါ!` (where the action button is; it gives way to any nearer press spot). The hero cups a hand and calls; the friends who are near echo it with small bubbles, each in their own way. 2.5 s between calls.
-- **She answers within 20 m** (straight line): a meow **and the little bell on her collar**. Because phones are often silent, the answer is also seen: a ripple at the screen's edge on the side it came from (eight directions), in three sizes for under 7 m / 14 m / 20 m. No ripple, no sound: she is not near.
-- **Any other cat within 12 m answers too**, with a plain meow, no bell, and a grey ripple. Three other cats really live in the ward today (`W.pets`): by the home lane (-2, -5.6), on the east main road (28.6, 5), and on the west wall (-45.4, -18.4), 8 m from the banyan. The last one makes the final metres a small choice between two answers.
+- **She answers within 14 m** (straight line): a meow **and the little bell on her collar**. Because phones are often silent, the answer is also seen: a ripple at the screen's edge on the side it came from (eight directions), in three sizes for under 5 m / 10 m / 14 m. No ripple, no sound: she is not near. From the tyre (29 m) and from May Thu's stone (23 m) there is no answer; on the west lane it comes about where the thanaka prints end.
+- **Any other cat within 10 m answers too**, with a plain meow, no bell, and a grey ripple. Three other cats really live in the ward today (`W.pets`): by the home lane (-2, -5.6), on the east main road (28.6, 5), and on the west wall (-45.4, -18.4), 11 m from the banyan. The last one makes the final metres a small choice between two answers.
 - Calling never brings her down. That is what the fish is for.
 
 ### 3.2 Asking
@@ -94,7 +94,7 @@ The three true cards chain by place and agree by time. Two false ones are near t
 - New: one line each for the five who answer, grandpa's, May Thu's at her stone. Seven short lines. On screen: `ရွှေဝါ!`, `မေးမယ်`, the three time words.
 
 ## 10. What it touches
-`yangon/m2.js` (the perches, the circle and the hearts go; the search, the cards, the call), `M2` in `yangon/layout.js` (the trail, the witnesses, the bough), the list and the map (cards, pins), `sound.js` (a collar bell, a second meow), the banyan (a bough she can sit on, drawn solid), the script. Checks to write: every true clue is reachable and in the picture at 844×390; the three true arrows lead to the banyan; a call at 19 m is answered and at 21 m is not; a bot that follows only the cards finds her; a bot that follows only the prints and calls finds her; a bot that chases both false cards still finds her.
+`yangon/m2.js` (the perches, the circle and the hearts go; the search, the cards, the call), `M2` in `yangon/layout.js` (the trail, the witnesses, the bough), the list and the map (cards, pins), `sound.js` (a collar bell, a second meow), the banyan (a bough she can sit on, drawn solid), the script. Checks to write: every true clue is reachable and in the picture at 844×390; the three true arrows lead to the banyan; a call at 13 m is answered and at 15 m is not; a bot that follows only the cards finds her; a bot that follows only the prints and calls finds her; a bot that chases both false cards still finds her.
 
 ## 11. Open
 - Is the call's ripple too much help, or right? (My view: right, because sound alone fails on a silent phone.)
