@@ -83,7 +83,7 @@ export const STREETS = [
   // T27 D2: floors you can stand on. The halt's platform, three steps up from the rail lane · the stupa's white platform · the aprons before the shop corners east (bare: only a height, the thing on it is drawn elsewhere)
   lane(X('north', 13), X('north', 27), NZ(-50.4), NZ(-48.6), '#cfc8bc', .4), lane(X('north', 13), X('north', 27), NZ(-48.6), NZ(-48.3), '#bfb6a8', .28), lane(X('north', 13), X('north', 27), NZ(-48.3), NZ(-48), '#b3a99c', .16),
   lane(X('band', 16.4), X('band', 36), Z('band', 15.6), Z('band', 34.6), '#f3ecdc', .12),
-  lane(ES[1], X('east', 58), Z('east', 2.6), ROAD.walk[0], '#cfc4b4', .1), lane(ES[1], X('band', 58), Z('band', 14.2), Z('band', 17.6), '#cfc4b4', .06),
+  lane(ES[1] + .9, X('east', 58), Z('east', 2.6), ROAD.walk[0], '#cfc4b4', .1), lane(ES[1] + .9, X('band', 58), Z('band', 14.2), Z('band', 17.6), '#cfc4b4', .06), // (T32: they begin behind the drain along E-street)
   ...[0, 1, 2, 3, 4].map(i => ({ ...rect('band', 44 + 4 * i - .5, 44 + 4 * i + .5, 13.0, 14.2), h: .2, bare: true })),                // over the drain, a slab at a time
 ];
 
@@ -134,6 +134,41 @@ export const MAP = {
     { x0: BX0, x1: BX1, z0: Z('north', -53), z1: Z('north', -51), c: '#8f8794' }, { ...rect('north', 13, 27, -50.4, -47.6), c: '#e9845f' }, { ...rect('west', -41, -33.6, -28.5, -21.6), c: '#cf8f5a' }, { ...rect('west', -40.2, -35, -28.2, -23), c: '#4f8f5a' }], // the railway, the halt's platform · the banyan on its square
 };
 export const MARKET = { x0: X('market', WEST), x1: M0, z0: Z('market', 13.0), z1: Z('tea', 37) }; // in here you are in the market (the roofs fade, the sound); the tea shop's side too, as always
+
+// ---------- T32: the ward's drains (docs/plans/T32-drains.md; drains.js builds them and runs the water) ----------
+// The ground falls to the south-east: every line ends in E-street's trunk, the trunk in the pond of the south-east pocket; the big road's water comes in along `east`.
+// way: from where the water comes to where it goes (straight, along x or z; that order is the direction of the flow and nothing else is) · w: its width · to: the line it runs into
+// open unless `cross` says otherwise: [from, to (along the line, the smaller first), what, why]
+//   slab / grate / plank: a flush cover, no higher than .06 · lid: the cover where two lines meet · road: under a street, a lane or a house: nothing is drawn, the channel ends at a headwall and begins again
+//   old: T27's drain_slab stands there (plots.js), only the water is drawn · run: how fast it goes on day 1 (m/s)
+const DX = 42.4, DZ = 13.6; // the trunk's middle line · the main street's drain
+export const DRAINS = {
+  level: .05, flood: .12, pond: [57.4, 58.5], pipe: 56.55, // the water over the ground, on day 1 and when the pandals' water comes · where it ends, and the pipe's mouth before it
+  lines: {
+    trunk: { way: [[DX, -45], [DX, 58.4]], to: 'pocket', run: .7, cross: [
+      [-36.8, -35.6, 'slab', 'the path to the beds'], [-33.45, -32.25, 'slab', 'a door of brick line H'], [-29.45, -28.25, 'slab', 'a door of H'], [-25.45, -23.3, 'slab', 'a door of H, grandma on her step'], [-21.45, -20.25, 'slab', 'a door of H'],
+      [-17, -9.7, 'slab', 'station 3, its pipe, N-street, the path to the beds'], [-8.85, -7.65, 'slab', 'a door of brick line I'], [-4.85, -3.65, 'slab', 'a door of I'], [3.4, 4.8, 'slab', 'the shop corners’ apron'],
+      [5.8, 6.6, 'grate', 'the north pavement'], [6.6, 12.2, 'road', 'the main street'], [12.2, 13.1, 'grate', 'the south pavement'], [13.1, 14.1, 'lid', 'the main street’s two drains come in'], [15.2, 16.4, 'slab', 'the shop corners’ apron'], [17.8, 22.4, 'road', 'under the end house of brick line K'],
+      [25.55, 26.75, 'slab', 'a door of brick line L'], [29.6, 30.7, 'plank', 'a door of L'], [33.55, 34.75, 'slab', 'a door of L'], [39.9, 40.9, 'lid', 'F-street’s drain comes in'], [45.3, 46.3, 'slab', 'the orchard’s fence'], [54.9, 55.9, 'lid', 'the market street’s covered drain comes in'], [57.9, 58.4, 'lid', 'the turn to the pond']] },
+    pocket: { way: [[DX, 58.4], [55.75, 58.4]], to: null, run: .7, cross: [[42.4, 42.9, 'lid', 'the turn'], [42.9, 54, 'old', '']] },
+    east: { way: [[62, DZ], [DX, DZ]], to: 'trunk', run: .5, cross: [[42.9, 62, 'old', ''], [42.4, 42.9, 'lid', 'the turn']] },
+    main: { way: [[-48, DZ], [DX, DZ]], to: 'trunk', run: .5, cross: [
+      [-36.6, -35.4, 'slab', 'to the court'], [-24.9, -23.9, 'lid', 'W-street’s drain comes in'], [-23.9, -20.1, 'road', 'W-street'], [-20.1, -19.1, 'lid', 'W-street’s drain goes on'], [-14.5, -13.3, 'slab', 'to the football ground'], [-4.6, -2.2, 'grate', 'the zebra'], [3.4, 4.6, 'slab', 'to the football ground'],
+      [9.8, 11.8, 'grate', 'the market street’s verge'], [11.8, 14.2, 'road', 'the market street'], [14.2, 16.2, 'grate', 'its other verge'], [22.5, 25, 'slab', 'the men who stand and talk'], [30.4, 31.6, 'slab', 'behind the stupa’s wall'], [38, 41.9, 'road', 'E-street'], [41.9, 42.4, 'lid', 'the trunk']] },
+    north: { way: [[-20, -15.75], [DX, -15.75]], w: .5, to: 'trunk', run: .5, cross: [
+      [-20, -15.9, 'slab', 'station 1 and its puddle'], [-10.85, -8.65, 'slab', 'a gate'], [-3.15, -.95, 'slab', 'a gate'], [4.55, 6.75, 'slab', 'a gate'], [8.3, 12.1, 'road', 'the station lane'], [18.9, 21.1, 'slab', 'the kids’ way'], [28.3, 29.9, 'slab', 'a door of brick line A'], [32.3, 35.2, 'slab', 'a door of A, the bicycles'], [38, 42.4, 'road', 'E-street']] },
+    band: { way: [[15.25, DZ], [15.25, 40.4]], w: .5, to: 'front', run: .5, cross: [[13.6, 14.2, 'road', 'under the main street’s grate'], [14.2, 36.5, 'slab', 'people walk this verge from end to end'], [36.5, 39.9, 'road', 'F-street'], [39.9, 40.4, 'lid', 'F-street’s drain']] },
+    west: { way: [[-24.4, -45], [-24.4, DZ]], to: 'main', run: .5, cross: [[-31.5, -28.5, 'road', 'the west loop'], [-25.2, -23, 'slab', 'a gate'], [-1.5, 1.5, 'road', 'the west loop'], [5.8, 6.6, 'grate', 'the north pavement'], [6.6, 12.2, 'road', 'the main street'], [12.2, 13.1, 'grate', 'the south pavement'], [13.1, 13.6, 'lid', 'the main street’s drain']] },
+    west2: { way: [[-19.6, DZ], [-19.6, 40.4]], to: 'front', run: .5, cross: [[13.6, 14.1, 'lid', 'the main street’s drain'], [21.4, 22.6, 'slab', 'to the football ground'], [30.4, 31.6, 'slab', 'to the football ground'], [36.5, 39.9, 'road', 'F-street'], [39.9, 40.4, 'lid', 'the turn']] },
+    front: { way: [[-19.6, 40.4], [DX, 40.4]], to: 'trunk', run: .5, cross: [[-19.6, -19.1, 'lid', 'the turn'], [-11, 11.8, 'slab', 'the market’s front: trishaws, a stall, the sheds’ mouths'], [11.8, 14.2, 'road', 'the market street'], [14.75, 15.75, 'lid', 'the market street’s covered drain comes in'], [22.4, 23.6, 'slab', 'to the trishaw stand'], [38, 41.9, 'road', 'E-street'], [41.9, 42.4, 'lid', 'the trunk']] },
+    market: { way: [[14.5, 41], [14.5, 55.4]], w: .4, to: 'back', run: .5, cross: [[41, 43, 'slab', 'the way to the monastery’s gate'], [43.9, 55.4, 'slab', 'the way to the monastery’s gate']] }, // one slab is gone, across from the market's first lane
+    back: { way: [[14.5, 55.4], [DX, 55.4]], w: .4, to: 'trunk', run: .5, cross: [[14.5, 42.4, 'road', 'the lane north of the school']] },
+  },
+  PIPES: [-30.3, -22.3, -5.7, 28.7, 32.7, 36.7],                                                     // the houses' waste pipes over the trunk (z): brick lines H, I, L
+  SLUDGE: [[43.3, -40.9, .4], [28.9, 14.5, 1.9]], SLIPPERS: [[42.55, 35.9, .7], [6.2, 13.5, 2.1]],   // dug out and left to dry · in the water: [x, z, ry]
+};
+MAP.drains = Object.values(DRAINS.lines).flatMap(({ way: [[a, b], [c, d]], w = .8, cross }) => { const along = a !== c, lo = Math.min(along ? a : b, along ? c : d), hi = Math.max(along ? a : b, along ? c : d); let p = lo; const out = [];
+  for (const [f, t] of [...cross.filter(q => q[2] === 'road').sort((p, q) => p[0] - q[0]), [hi, hi]]) { if (f - p > .5) out.push(along ? { x0: p, x1: f, z0: b - w / 2, z1: b + w / 2, c: '#5fa3b3' } : { x0: a - w / 2, x1: a + w / 2, z0: p, z1: f, c: '#5fa3b3' }); p = t; } return out; }); // a thin blue line on the maps
 
 // ---------- what stands between the districts: puddles, trees, poles, wires, paper flags ([x, z, y] where a height is needed) ----------
 export const PUDDLES = [[...P('home', -3.6, -2.2), .45], [...P('home', 6.2, -2.6), .5], [...P('home', -3.4, 3.2), .4], [...P('market', 4, 18.0), .5], [...P('market', -5, 21.9), .45], [...P('home', 9.8, -6), .4], [...P('street', 20, 11.4), .5]]; // …, radius
@@ -273,6 +308,7 @@ export const PLAY = {
   PUMPS: [{ at: [33.2, -42], ry: 0 }, { at: [-34.8, -26.8], ry: -Math.PI / 2 }],                          // the hand pumps of plots.js: you stand behind the handle, the water comes out in front
   DRINK: [{ at: [7.05, .3], look: P('home', 8.0, -.6) }, { at: P('band', 19.5, 30.8), look: P('band', 18.4, 30.8) }], // the two water-pot stands
   STONE: P('west', -33.1, -3.0),                                                                         // May Thu's thanaka stone, in the corner of her yard
+  BOATS: [[42.4, 26.15], [31, 13.6]],                                                                    // T32: a folded paper boat on a slab over the drain, by brick line L and behind the stupa
   PUDDLES: [[33.3, -41.0, .55], [-36.0, -26.6, .5], [-16.6, -15.2, .5], [-23.7, 26.9, .55], [40.9, -15.6, .55]], // by the pumps and the stations' drums: [x, z, radius]
   TYRES: [[22.6, -19], [-42.2, 3.8], [51.2, 52.4]], SWINGSET: [16.8, -20.8],                              // the tyres hang from plots.js's boughs; the playground's swing set
   SEESAWS: [[19.6, -17.4], [.6, 35.1]],                                                                  // the playground · by the football ground's shade: [x, z, ry], the plank along x

@@ -2,12 +2,12 @@
 // balloons, the hand pumps, the water-pot stands, the thanaka stone, puddles to stomp in. main.js calls createPlay() once, when the ward and its people are there.
 // The rules: nothing here is a goal or part of the story · all of it is off while a scene, a mission or the night is on (ok()) and lets go of you at once then · moving the stick
 // always leaves · nobody says a word: a body move, a bubble, a sound · dice of its own, never the town's W.rnd() · where things are: layout.js PLAY.
-import { PAL } from '../world.js?v=42';
+import { PAL } from '../world.js?v=43';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeBike } from '../bike.js?v=8';
-import { has, hang, place } from '../props.js?v=6';
-import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=49';
-import { PLAY as AT, PUDDLES} from './layout.js?v=3';
+import { makeBike } from '../bike.js?v=9';
+import { has, hang, place } from '../props.js?v=7';
+import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=50';
+import { PLAY as AT, PUDDLES} from './layout.js?v=4';
 
 // ---------- poses of this file, put onto the shared animator the way cast.js does it ----------
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t));
@@ -64,7 +64,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   function stop(why) { const d = doing; if (!d) return; doing = null; if (W.gait === gait) W.gait = null; ha.setLoop('idle'); d.end?.(why); for (const m of d.crowd) release(m); }
 
   // 18. what you have found to do, for the day's end card; the first time the gang is as pleased as you are
-  const FINDS = ['station', 'pipe', 'balloon', 'pump', 'drink', 'thanaka', 'puddle', 'tyre', 'swing', 'seesaw', 'bench', 'train', 'wave', 'goal', 'pigeons', 'round', 'dog', 'cat', 'washing', 'slab', 'bike', 'kadaw', 'ice'];
+  const FINDS = ['station', 'pipe', 'balloon', 'pump', 'drink', 'thanaka', 'puddle', 'tyre', 'swing', 'seesaw', 'bench', 'train', 'wave', 'goal', 'pigeons', 'round', 'dog', 'cat', 'washing', 'slab', 'bike', 'kadaw', 'ice', 'drain'];
   const found = id => { if (!FINDS.includes(id)) throw Error('play.js: no such find ' + id); if ((S.finds ??= []).includes(id)) return false; S.finds.push(id); save(); joy(3); return true; };
 
   // ---------- 1. the water fight at a station: a tell before every throw, three throws, then they fill up and it is your turn ----------
@@ -160,13 +160,20 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
       start({ loop: 'squat', step(dt) { t += dt; if (t > 1.5) stop('done'); }, end(why) { emptyHand(false); if (why !== 'done') return; hero.ch.setThanaka(true); hero.ch.wet = Math.min(hero.ch.wet, .4); ha.face?.('joy', 1.8); ha.emote('heart', 1.5); W.onFx?.('clink', p); const m = nearFriend(h, 5); if (m && !m.anim.one) { turnTo(m, h); m.anim.play('wave'); } debug.thanaka = true; found('thanaka'); } }); } }); }
 
   // ---------- 5. puddles: run through and it spatters; jump and land in one and whoever stands by gets it ----------
-  const POOL = new THREE.MeshLambertMaterial({ color: '#8fc9d3', transparent: true, opacity: .75, depthWrite: false }), POOLS = [...PUDDLES.map(([x, z, r]) => ({ x, z, r })), ...AT.PUDDLES.map(([x, z, r]) => ({ x, z, r, ours: true }))]; let jumpT = 0, spat = 0;
+  const POOL = new THREE.MeshLambertMaterial({ color: '#8fc9d3', transparent: true, opacity: .75, depthWrite: false }), POOLS = [...PUDDLES.map(([x, z, r]) => ({ x, z, r })), ...AT.PUDDLES.map(([x, z, r]) => ({ x, z, r, ours: true }))]; let jumpT = 0, spat = 0, inDrain = false, runs = 0;
   for (const p of POOLS) if (p.ours) { const g = new THREE.CircleGeometry(p.r, 22).rotateX(-Math.PI / 2), n = g.attributes.position; for (let i = 1; i < n.count; i++) { const a = i / 21 * 6.283, k = 1 + .13 * Math.sin(a * 3 + p.x) + .07 * Math.sin(a * 5 + p.z); n.setX(i, n.getX(i) * k * 1.15); n.setZ(i, n.getZ(i) * k * .9); } const m = W.keep(new THREE.Mesh(g, POOL)); m.position.set(p.x, W.ground(p.x, p.z) + .012, p.z); m.receiveShadow = true; scene.add(m); }
   function stepPuddles(dt, on) {
-    const j = ha.one === 'jump' ? ha.oneT : 0, landed = jumpT > 0 && jumpT < .7 && (j >= .7 || !j && jumpT > .55); jumpT = j; spat -= dt; if (!on) return; const p = POOLS.find(p => Math.hypot(p.x - h.x, p.z - h.z) < p.r + (landed ? .22 : 0)); if (!p) return;
-    if (landed) { ringOf(V(h.x, h.z, h.y), 34, 2.2, 1.9, hero.g); W.onFx?.('splash', h); debug.stomps = (debug.stomps ?? 0) + 1; found('puddle'); let n = 0;
+    const j = ha.one === 'jump' ? ha.oneT : 0, landed = jumpT > 0 && jumpT < .7 && (j >= .7 || !j && jumpT > .55); jumpT = j; spat -= dt; if (!on) return; const drain = W.drains?.at(h.x, h.z), first = drain && !inDrain && !j; if (!j) inDrain = !!drain;
+    if ((runs -= dt) < 0) { runs = rr(.7, 1.5); const w = W.drains?.near(h, 3); if (w) W.onFx?.('run', V(w.x, w.z)); } // T32: a drain runs quietly beside you
+    const p = drain ?? POOLS.find(p => Math.hypot(p.x - h.x, p.z - h.z) < p.r + (landed ? .22 : 0)); if (!p) return;
+    if (first && !landed) { spat = .3; ringOf(V(h.x, h.z, h.y + .04), 9, .8, 1, hero.g, true); W.onFx?.('hit', h); debug.stepped = (debug.stepped ?? 0) + 1; found('drain'); return; } // one foot in the drain
+    if (landed) { ringOf(V(h.x, h.z, h.y), 34, 2.2, 1.9, hero.g); W.onFx?.('splash', h); debug.stomps = (debug.stomps ?? 0) + 1; found(drain ? 'drain' : 'puddle'); let n = 0;
       for (const c of W.chars) if (c !== hero && c.g.parent === scene && here(c) && D2(c.g.position, h) < 1.35 && soak(c)) n++; debug.stomped = n; if (n) later(.3, () => { ha.emote('haha', 1.4); if (!ha.one) ha.play('laugh'); }); else ha.emote('note', 1); }
     else if (spat <= 0 && !j && (ha.loop === 'run' || ha.loop === 'jog') && W.steer) { spat = .3; ringOf(V(h.x, h.z, h.y), 6, 1, .9, hero.g, true); } }
+
+  // T32: a paper boat on a slab over the drain: you put it in, it sails to the pond, under the slabs and the streets; run along
+  AT.BOATS.forEach(([x, z], i) => { const at = V(x, z); spot({ at: () => at, r: 1.05, label: () => doing || ha.one || !W.drains || W.drains.boats[i].sail || W.drains.boats[i].there < 1 ? null : 'စက္ကူလှေ မျှော', run() { turnTo(hero, at); ha.play('pick'); later(.45, () => { const b = W.drains.launch(i); if (!b) return; W.onFx?.('hit', b.p); ha.emote('note', 1.2); debug.boat = b; found('drain');
+    b.done = () => { debug.boats = (debug.boats ?? 0) + 1; if (D2(b.p, h) < 9 && ok()) { W.onFx?.('handbell', b.p); ha.emote('heart', 1.5); joy(4); if (!ha.one) ha.play('cheer'); } }; }); } }); });
 
   // ---------- 6–9. riding: you (or a friend, or a playground kid) on something that moves. The seat drives you each tick; the stick or the jump gets you off ----------
   const sat = new Map(); // who is on a seat of ours → what to put back

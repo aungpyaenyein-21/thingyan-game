@@ -5,10 +5,10 @@
 //   ◀ ▶ go from part to part (?at=3 or ?at=pole_tangle starts at one) · walk with the stick / WASD · Z C or ⟲ ⟳ turn · wheel / pinch zoom
 // The parts are put down with place() like the town's, so bake() merges them; the swing hangs with hang() and swings.
 // The ?v= below are the game's of the day this was written; an older number still loads today's file, so they need no bumping.
-import { createWorld, PAL } from '../world.js?v=42';
-import { makeCast, earBlush } from '../cast.js?v=33';
-import { has, hang, model, place } from '../props.js?v=6';
-import { shwedagon } from './set.js?v=47';
+import { createWorld, PAL } from '../world.js?v=43';
+import { makeCast, earBlush } from '../cast.js?v=34';
+import { has, hang, model, place } from '../props.js?v=7';
+import { shwedagon } from './set.js?v=48';
 
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search);
 // name · Burmese · w = room it takes in the row · ry = turned, to show its better side · kid = where he stands, from the part's middle · z = zoom · r = what you bump into (half w, half d)
@@ -44,6 +44,9 @@ const KIT = [
   ['book_rack', 'စာအုပ်အငှားဆိုင်', { w: 4, kid: [-.3, .85], r: [.75, .35] }],
   ['rice_bins', 'ဆန်ဆိုင်', { w: 4.2, kid: [1.25, .55], r: [.95, .55] }],
   ['drain_slab', 'ရေမြောင်း', { w: 10, kid: [.6, .85], r: null, look: [{ x: -2 }, { x: 2 }] }],
+  // T32: the parts of yangon/drains.js; there the water is drawn for the whole net, here a strip of still water lies in them
+  ['drain_run', 'ရေမြောင်း (အဖုံးမပါ)', { w: 6, kid: [.6, .85], r: null }], ['drain_cover', 'မြောင်းဖုံး', { w: 4.6, kid: [.1, .9], r: null, look: [{ x: -.5 }, { x: .5 }] }], ['drain_cover_broken', 'မြောင်းဖုံး (ကျိုး)', { w: 3.6, kid: [.9, .7], r: null }], ['drain_grate', 'သံဇကာ', { w: 3.6, kid: [.9, .7], r: null }],
+  ['drain_end', 'မြောင်းဝ', { w: 3.6, kid: [.8, .6], ry: -.6, r: null }], ['drain_plank', 'ပျဉ်တံတား', { w: 3.6, kid: [.9, .7], r: null }], ['drain_pipe', 'ရေဆိုးပိုက်', { w: 3.2, kid: [.8, .5], ry: .5, r: null }], ['drain_sludge', 'မြောင်းနုန်း', { w: 3.4, kid: [1, .5], r: null }], ['drain_slipper', 'ဖိနပ်တစ်ဖက်', { w: 3, kid: [.7, .4], r: null }], ['paper_boat', 'စက္ကူလှေ', { w: 3, kid: [.7, .4], r: null }],
   ['mural_wall', 'ပန်းချီနံရံ', { w: 6, kid: [.05, .75], r: [2, .12] }],
   ['bamboo_barrier', 'ဝါးအတား', { w: 5.6, kid: [-.1, 1.05], r: [1.6, .7] }],
   ['fence_bamboo', 'ဝါးခြံစည်းရိုး', { w: 4.4, kid: [.5, .7], r: [1.5, .08] }],
@@ -141,6 +144,7 @@ for (const [n, my, o] of ROW) {
     if (['pl_rangoon_creeper', 'pl_butterfly_pea', 'pl_ivy_gourd'].includes(n)) place(W, 'fence_bamboo', X, .01, -.06);
     if (n === 'pl_bougainvillea') W.box(2.3, 1.5, .1, PAL.card, X, 0, -.06);
     if (n === 'pl_hyacinth' || n === 'pl_lotus') W.cyl(.66, .66, .012, '#3fd3e0', X, 0, 0, 14);
+    if (n === 'drain_slab' || n === 'drain_run') W.box(4, .01, .5, '#7d9088', X, .05, 0, { cast: false });
     if (n === 'mini_pandal') { W.solid(X - .5, .65, 1.1, .15); W.solid(X + .6, .2, .55, .55); }
   }
   for (const [w, d, px, pz] of o.at ?? []) W.solid(cx + px, pz, w * 2, d * 2);

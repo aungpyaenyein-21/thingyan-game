@@ -3,10 +3,10 @@
 // merged here in squares of its own (bake()'s 8 m ones cost 40 more draws in the views across the ward, a plant or two in each): the weeds by themselves, drawn only near by.
 // Every place is a row of a table below. Each one is looked at before it goes down (why()): off the roads, courts and people's ways, clear of what you can use and of the story's
 // places; a row that does not hold is left out and noted in W.green.skip (docs/green/check.cjs wants that empty). Dice of its own, never the town's W.rnd().
-import { has, place } from '../props.js?v=6';
+import { has, place } from '../props.js?v=7';
 import { weld } from '../lean.js?v=1';
-import { BANANAS } from './plots.js?v=5';
-import { BOUNDS, RECTS, DAY1, LIFE, PLAY, M1, M2, M6, MARBLES, DRAWN as D } from './layout.js?v=3';
+import { BANANAS } from './plots.js?v=6';
+import { BOUNDS, RECTS, DAY1, LIFE, PLAY, M1, M2, M6, MARBLES, DRAWN as D } from './layout.js?v=4';
 
 const WEEDY = { cell: 40, far: 32, cast: false }, BIG = { cell: 37, far: 45, cast: true }; // a square's side (m), how far from the camera it is still drawn (11 m behind the kid; a tuft is 4 px high there), whether it throws a shadow
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2;
@@ -77,19 +77,20 @@ const CLUMPS = {
     [['r1', 'moringa', 2.7, 2.6, , .9]], [['w2', 'moringa', 2.75, 3.4, , .85]], [['moringa', 16.6, -30.8]], [['moringa', 57.4, -12.6]],
     [['banana', -42.6, -42.4], ['banana', -43.6, -40.4, , .75]], [['banana', 47.4, -42.9], ['banana', 46.9, -44.6, , .75]], [['banana', -43.0, 59.0], ['banana', -41.4, 60.4, , .75]]],
 };
+// (T32: the rows that lay where the drains run now stand on their banks; no row was put in or taken out, so the dice of every other plant stay)
 // weeds in groups of three to five along a line: [x0, z0, x1, z1, how far either side, groups, which (g grass, d creeping daisy, m mimosa, t tridax, c cogon)]
 const LOW = new Set(['grass', 'creeping_daisy', 'mimosa', 'tridax', 'cogon']);
 const WEED = { g: 'grass', d: 'creeping_daisy', m: 'mimosa', t: 'tridax', c: 'cogon' };
 const WEEDS = [
   [-44.6, -46, -44.6, -30, .4, 5, 'ccg'], [-42, -47.4, -27, -47.4, .7, 4, 'ccg'], [-44.6, 15, -44.6, 37, .4, 4, 'cgg'], [-44.6, 42, -44.6, 61, .4, 4, 'ccg'], [-42, 62.8, -26, 62.8, .6, 4, 'cgt'], [59.6, -46, 59.6, -3, .8, 8, 'ccg'], [59.6, 18, 59.6, 38, .8, 4, 'ccg'], [59.6, 42, 59.6, 62, .8, 4, 'ccg'], [43, 62.8, 58, 62.8, .6, 4, 'cgt'], [44, -47.6, 55, -47.6, .5, 3, 'ccg'], // the edges
   [-41, -42.5, -27, -45.5, 1.2, 3, 'gtc'], [-42, 31.6, -28, 32.6, .8, 3, 'gdt'], [44, 40.6, 58, 43.6, 1, 3, 'gtd'], [52.6, 27, 52.6, 38, .8, 3, 'gct'], [15, -36.5, 22, -36, 1, 2, 'gt'],                                                          // the lots, thinly
-  [-24.5, -44.5, -24.5, -16, .35, 6, 'ggdt'], [-24.5, -11, -24.5, 4.5, .35, 4, 'gdm'], [-24.5, 14, -24.5, 22, .4, 2, 'gt'], [-24.5, 28.5, -24.5, 36, .4, 2, 'gdc'], [-24.5, 41, -24.5, 61, .4, 5, 'gtm'],                              // W-street, its west side
-  [-19.7, -44.4, -19.7, -37.4, .15, 2, 'gt'], [-19.6, -36, -19.6, -18, .3, 4, 'gdm'], [-19.5, 14, -19.5, 36, .4, 5, 'gdt'], [-19.5, 45, -19.5, 61, .4, 4, 'gtd'],                                                                  // … its east side
-  [-14.5, -15.76, 7.7, -15.76, .14, 5, 'gt'], [12.6, -15.8, 28, -15.8, .2, 3, 'gd'], [-19, -11.2, 7.6, -11.2, .25, 5, 'gmt'], [12.6, -11.2, 37, -11.2, .25, 4, 'gt'],                                                            // N-street
-  [-18, 36.25, 9, 36.25, .2, 5, 'gt'], [17, 36.25, 37, 36.25, .2, 4, 'gm'], [-19, 40.4, -11.5, 40.4, .3, 2, 'gd'], [-44, 41.4, -26, 41.4, .8, 4, 'ggct'],                                                                       // F-street
-  [37.6, -44, 37.6, -17, .35, 6, 'gdt'], [37.6, 14, 37.6, 36, .35, 5, 'gmd'], [37.5, 41, 37.5, 54.5, .4, 4, 'gt'], [42.4, -44.5, 42.4, -37, .3, 2, 'gd'], [42.5, -34, 42.5, -19, .35, 3, 'gt'], [42.5, 24, 42.5, 37, .35, 3, 'gm'], [42.5, 41, 42.5, 60, .4, 5, 'gdt'], // E-street
+  [-25.2, -44.5, -25.2, -16, .3, 6, 'ggdt'], [-25.2, -11, -25.2, 4.5, .3, 4, 'gdm'], [-24.5, 14, -24.5, 22, .4, 2, 'gt'], [-24.5, 28.5, -24.5, 36, .4, 2, 'gdc'], [-24.5, 41, -24.5, 61, .4, 5, 'gtm'],                              // W-street, its west side
+  [-19.7, -44.4, -19.7, -37.4, .15, 2, 'gt'], [-19.6, -36, -19.6, -18, .3, 4, 'gdm'], [-18.7, 14, -18.7, 36, .4, 5, 'gdt'], [-19.5, 45, -19.5, 61, .4, 4, 'gtd'],                                                                  // … its east side
+  [-14.5, -16.36, 7.7, -16.36, .14, 5, 'gt'], [13.2, -16.4, 13.2, -23, .3, 3, 'gd'], [-19, -11.2, 7.6, -11.2, .25, 5, 'gmt'], [12.6, -11.2, 37, -11.2, .25, 4, 'gt'],                                                            // N-street
+  [-18, 36.25, 9, 36.25, .2, 5, 'gt'], [17, 36.25, 37, 36.25, .2, 4, 'gm'], [-19, 41.2, -11.5, 41.2, .3, 2, 'gd'], [-44, 41.4, -26, 41.4, .8, 4, 'ggct'],                                                                       // F-street
+  [37.6, -44, 37.6, -17, .35, 6, 'gdt'], [37.6, 14, 37.6, 36, .35, 5, 'gmd'], [37.5, 41, 37.5, 54.5, .4, 4, 'gt'], [43.2, -44.5, 43.2, -37, .3, 2, 'gd'], [43.25, -34, 43.25, -19, .35, 3, 'gt'], [43.25, 24, 43.25, 37, .35, 3, 'gm'], [43.3, 41, 43.3, 60, .4, 5, 'gdt'], // E-street
   [-23, -48.4, 7, -48.4, .2, 6, 'gt'], [28.5, -48.4, 41, -48.4, .2, 3, 'gd'], [7.9, -36.5, 7.9, -17, .3, 5, 'gdm'], [12.4, -38, 12.4, -17, .3, 5, 'gt'],                                                                       // the rail lane, the station lane
-  [-45, 5.35, -25, 5.35, .3, 4, 'gt'], [-45, 13.4, -25, 13.4, .3, 4, 'gdm'], [-19, 13.4, 9, 13.4, .3, 6, 'gtm'], [17, 13.4, 37, 13.4, .3, 4, 'gd'],                                                                         // the main street, behind its pavements
+  [-45, 5.35, -25, 5.35, .3, 4, 'gt'], [-45, 14.4, -25, 14.4, .3, 4, 'gdm'], [-19, 14.4, 9, 14.4, .3, 6, 'gtm'], [17, 14.4, 37, 14.4, .3, 4, 'gd'],                                                                         // the main street, behind its pavements
   [-19, -31.4, 7.6, -31.4, .3, 5, 'gtm'], [-19, -29.1, 7.6, -29.1, .3, 5, 'gd'], [-40.6, -21, -40.6, -2, .3, 4, 'gt'], [-40, 1.9, -25, 1.9, .3, 3, 'gd'], [-44.4, -27, -44.4, 1, .3, 5, 'ggc'],                                // the mango path, the west loop
 ];
 

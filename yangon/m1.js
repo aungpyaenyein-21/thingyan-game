@@ -5,8 +5,8 @@
 // and the cloth comes down. No losing; nothing is saved mid-mission (a reload starts 1-4 again).
 // createM1(deps) → { mission(ctx) (acts.js), cues (story.js), stage(k), spot (the bucket's press point, on the ground), shots (talk.js), debug }
 import { pulley } from './pulley.js?v=3';
-import { hang, model } from '../props.js?v=6'; // the Blender props (docs/PROPS.md)
-import { M1 } from './layout.js?v=3'; // T27 P0: every place in the ward
+import { hang, model } from '../props.js?v=7'; // the Blender props (docs/PROPS.md)
+import { M1 } from './layout.js?v=4'; // T27 P0: every place in the ward
 
 const VEG = [ // choices in this order; right = the index of the right one
   { title: 'ချဉ်… 🚗ပီ ပီ! …ရွက်', items: ['🥬 ကန်စွန်းရွက်', '🌿 ချဉ်ပေါင်ရွက်'], right: 1 },

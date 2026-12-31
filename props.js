@@ -30,7 +30,7 @@ const table = gl => {
 const load = file => import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(file, import.meta.url).href)).then(table);
 const [DAY1, TOWN, PLAY, PLANTS] = await Promise.all([
   load('art/props.glb?v=1').catch(e => { console.warn('props.glb not loaded; the code-built things stay', e?.message || e); return {}; }),
-  load('art/town.glb?v=2').catch(e => { console.warn('town.glb not loaded; the old core stands without its houses', e?.message || e); return {}; }) /* T29: the old core's houses too: without it there is only the ground and what you bump into */,
+  load('art/town.glb?v=3').catch(e => { console.warn('town.glb not loaded; the old core stands without its houses', e?.message || e); return {}; }) /* T29: the old core's houses too: without it there is only the ground and what you bump into */,
   load('art/play.glb?v=1').catch(() => ({})) /* T31: without it there is no seesaw and no train */,
   load('art/plants.glb?v=1').catch(() => ({})) /* T30 */ ]);
 const SRC = { ...PLANTS, ...TOWN, ...PLAY, ...DAY1 };
