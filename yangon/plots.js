@@ -2,7 +2,7 @@
 // Called by set.js at the end of buildSet(): `block`, `trishaw`, `pickup`, `bunting` and `frond` are its own. A number here is a place on the sheet, as in set.js's blocks;
 // the middles that other files will want (May Thu's yard, the banyan …) are in layout.js (DRAWN). No people here, no words, nothing that moves.
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
-import { PAL } from '../world.js?v=45';
+import { PAL } from '../world.js?v=46';
 import { has, parts, place, hang } from '../props.js?v=8';
 import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY, BIRDS } from './layout.js?v=5';
 
