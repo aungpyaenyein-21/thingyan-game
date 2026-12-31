@@ -11,26 +11,28 @@ import { pair } from './pair.js?v=1';
 import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
 import { M2 as AT } from './layout.js?v=6'; // T27 P0: every place in the ward
 import { ChibiAnimator, ONESHOT } from '../chibi.js?v=51';
+import { makeBike, seatOn } from '../bike.js?v=10';
 
 // ---------- poses of this file, put onto the shared animator the way play.js does it: nobody here says a word ----------
-const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t)), held = (t, T, a = .3, b = .4) => ease(c01(t / a)) * (1 - ease(c01((t - (T - b)) / b)));
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t)), env = (t, T, a = .3, b = .4) => ease(c01(t / a)) * (1 - ease(c01((t - (T - b)) / b)));
 ONESHOT.pointway = 3.0; // a held point: he has turned the way he means, the right arm out level along it (anim.wayDir: how far round from straight ahead, rad, + = his left: the glb's arm goes there by IK)
-ChibiAnimator.prototype._pointway = function (p, t) { const k = held(t, ONESHOT.pointway), a = this.wayDir || 0, j = k > .9 ? .04 * Math.sin(t * 16) : 0;
+ChibiAnimator.prototype._pointway = function (p, t) { const k = env(t, ONESHOT.pointway), a = this.wayDir || 0, j = k > .9 ? .04 * Math.sin(t * 16) : 0;
   if (this.ch.glb && this._ikHand) { this._ikHand(a > .25 ? 'L' : 'R', Math.sin(a) * .95, -.06 + j * .3, Math.cos(a) * .95, k); return Object.assign(p, { spineRy: (p.spineRy ?? 0) + a * .35 * k, headRy: (p.headRy ?? 0) + a * .5 * k }); }
   return Object.assign(p, { armRx: p.armRx + (-1.5 + j - p.armRx) * k, armRz: (p.armRz ?? 0) * (1 - k) - .1 * k, elbowR: (p.elbowR ?? 0) * (1 - k) - .06 * k, handRz: 0, spineRx: (p.spineRx ?? 0) + .07 * k, headRx: (p.headRx ?? 0) - .05 * k, expr: 'normal', mouth: k > .5 ? 'open' : 'smile' }); };
 ONESHOT.nohead = 1.5; // 「မဟုတ်ဘူး」/「မတွေ့ဘူး」: the head from side to side, three times
-ChibiAnimator.prototype._nohead = function (p, t) { const k = held(t, ONESHOT.nohead, .15, .3); return Object.assign(p, { headRy: (p.headRy ?? 0) + .55 * k * Math.sin(t * 12.6), headRx: (p.headRx ?? 0) + .06 * k, expr: 'normal', mouth: 'smile' }); };
+ChibiAnimator.prototype._nohead = function (p, t) { const k = env(t, ONESHOT.nohead, .15, .3); return Object.assign(p, { headRy: (p.headRy ?? 0) + .55 * k * Math.sin(t * 12.6), headRx: (p.headRx ?? 0) + .06 * k, expr: 'normal', mouth: 'smile' }); };
 ONESHOT.peer = 2.6; // a hand over the eyes, looking far the way she has turned (Cho Cho, when nobody has found anything for a while)
-ChibiAnimator.prototype._peer = function (p, t) { const k = held(t, ONESHOT.peer);
+ChibiAnimator.prototype._peer = function (p, t) { const k = env(t, ONESHOT.peer);
   if (this.ch.glb && this._ikHand) { this._ikHand('R', -.06, .34, .2, k); return Object.assign(p, { spineRx: (p.spineRx ?? 0) + .14 * k, headRx: (p.headRx ?? 0) - .06 * k }); }
   return Object.assign(p, { armRx: p.armRx + (-2.25 - p.armRx) * k, armRz: (p.armRz ?? 0) * (1 - k) + .32 * k, elbowR: (p.elbowR ?? 0) * (1 - k) - 1.75 * k, handRz: 0, spineRx: (p.spineRx ?? 0) + .14 * k, headRx: (p.headRx ?? 0) - .06 * k, expr: 'normal', mouth: 'smile' }); };
 ONESHOT.lookup = 2.4; // the head back: up into the tree
-ChibiAnimator.prototype._lookup = function (p, t) { const k = held(t, ONESHOT.lookup, .35, .45); return Object.assign(p, { headRx: (p.headRx ?? 0) - .62 * k, spineRx: (p.spineRx ?? 0) - .1 * k, mouth: k > .6 ? 'o' : 'smile' }); };
+ChibiAnimator.prototype._lookup = function (p, t) { const k = env(t, ONESHOT.lookup, .35, .45); return Object.assign(p, { headRx: (p.headRx ?? 0) - .62 * k, spineRx: (p.spineRx ?? 0) - .1 * k, mouth: k > .6 ? 'o' : 'smile' }); };
 
 const GOAL = { find: 'ရွှေဝါကို ရှာ — ခေါ်၊ မေး၊ ခြေရာ ကြည့်', fish: 'ငါးခြောက် — ဈေးသည်ဆီ', put: 'ငါးခြောက် ချ — ညောင်ပင်အောက်', home: 'ရွှေဝါကို ဦးဘတင့်ဆီ ခေါ်သွား', amp: 'အသံချဲ့စက် — ဖိုးကျော်နဲ့ မ', carry: 'ကွက်လပ်ဆီ သယ်' };
 const LABEL = { call: 'ရွှေဝါ!', ask: 'မေးမယ်', up: 'အပေါ် ကြည့်', beg: 'ငါးခြောက် တောင်း', put: 'ငါးခြောက် ချ', show: 'ငါးခြောက် ပြ', uncle: 'ဦးဘတင်', lift: 'မ', down: 'ချ' };
 const COAT = { ginger: CAT_COATS[0].main, grey: CAT_COATS[1].main }, INK = '#5a3550', NO = '#c8553d';
 const CALL_EVERY = 2.5, CHIP = [30, 42, 56]; // seconds between two calls · her answer's chip: 14 m, 10 m, 5 m
+const HEEL = 1.0, BACK = 3.5, DRAIN = 3, FILL = 6, NEAR = 2.3, RISE = 4, SQUAT = 5, CAP = { normal: [3, 3], easy: [2, 5] }; // the walk home: she walks this far behind you, the friends this much farther · a zone empties the hearts in … s, they come back in … · this near her you can show the fish · she gets up again when you are back within … m · out of fish: squat by her … s · [zones on a way home, pieces] per level
 const HINT = [45, 90, 150], PRINT = .3, READ = 1.6, WET = '#2c3a4c', THANAKA = '#e9c64a'; // seconds without a new clue: Cho Cho looks, the map flashes, the marker stands (the easy level: half) · a print every … m · a trace is read this near its start
 
 // the pictures of this mission: a cat's head in her coat's colour (with her bell or without), an arrow (it points +x: turned by css), a cross
@@ -175,8 +177,9 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     drawOver(); hops(dt);
     if (M.out && M.phase === 'search') { M.out = null; M.found = true; } // (checks: zone.m2.M.out = … moves the search on)
     if (['search', 'found', 'trip', 'back'].includes(M.phase)) { cat.g.position.copy(PERCH[0].at); if (M.turned) { let a = PERCH[0].ry + Math.PI - cat.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); cat.g.rotation.y += a * Math.min(1, dt * 5); } else if (!M.finding) cat.g.rotation.y = PERCH[0].ry; }
+    if (M.phase === 'home') { const n = Math.floor(H.hearts * 5 + 1e-6); if (tag.material.map !== HEARTS[n]) tag.material.map = HEARTS[n]; tag.visible = true; } else tag.visible = false;
     if (!go) return;
-    M.callT -= dt; if (M.phase === 'trip' || M.phase === 'back') waiting(dt);
+    M.callT -= dt; if (M.phase === 'trip' || M.phase === 'back') waiting(dt); if (M.phase === 'home') home(dt);
     if (M.phase === 'search' && !M.finding) { wrongCats(); readTraces(); hints(dt); signs(dt); M.meowT -= dt; if (M.meowT < 0) { meow.visible = !meow.visible; M.meowT = meow.visible ? 1.6 : 3.5 + rnd() * 2; } } else meow.visible = false; // the stray on the old car: 「ညောင်သံတော့ ကြားနေရတယ်」
   });
 
@@ -218,6 +221,83 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     jet(V(cat.g.position.x, cat.g.position.z, .3), V(chocho.g.position.x, chocho.g.position.z, .9), { n: 18, t: .4, spread: .3, own: cat.g }); await pause(.5); chocho.anim.soak?.(.4); chocho.anim.play('laugh'); await pause(1.2);
   }
 
+  // ---------- 6.2 the walk home is the game ----------
+  // five hearts over her are her interest. She heels at a walk or a jog, on your trail (never straight through things); run and she sits down. A zone (a faint ring, seen from 8 m) drains the
+  // hearts in 3 s; empty, she goes to the thing and stays there. A piece of fish shown by her brings her back; a piece shown before a zone carries her through it. Walking round costs nothing.
+  const HEARTS = Array.from({ length: 6 }, (_, n) => bubbleTex('❤️'.repeat(n) + '🤍'.repeat(5 - n)));
+  const tag = W.speak(new THREE.Sprite(new THREE.SpriteMaterial({ map: HEARTS[5], depthWrite: false }))); tag.scale.set(1.7, .5, 1); tag.position.y = .95; tag.visible = false; tag.userData.talk = true; cat.g.add(tag);
+  cat.hit = () => { cat.anim.soak(); }; // (a splash does not send her off: she is wet already)
+  const H = { hearts: 1, pieces: 0, cap: 3, met: 0, left: 0, charm: null, taken: null, sat: false, runT: 0, squat: 0, ev: null, told4: false, told5: false, s: 0, stuck: 0, shown: 0 };
+  const TR = []; // the hero's trail: { x, z, s }, oldest first
+  const trailNew = () => { TR.length = 0; TR.push({ x: hp.x, z: hp.z, s: 0 }); H.s = 0; };
+  const trailAt = (s, o) => { if (s <= TR[0].s) return o.set(TR[0].x, 0, TR[0].z); for (let i = TR.length - 1; i > 0; i--) { const a = TR[i - 1], b = TR[i]; if (s >= a.s) { const t = Math.min(1, (s - a.s) / Math.max(1e-6, b.s - a.s)); return o.set(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t); } } return o.set(TR[0].x, 0, TR[0].z); };
+  const probe = new THREE.Vector3(), free = (x, z) => { probe.set(x, 0, z); W.collide(probe); return Math.hypot(probe.x - x, probe.z - z) < .05; };
+  const clear = (a, b) => { const n = Math.max(1, Math.ceil(dist(a, b) / .3)); for (let i = 1; i <= n; i++) if (!free(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+  const tq = new THREE.Vector3(), seen = p => { q4.set(p.x, (p.y || 0) + .2, p.z).project(W.cam); return q4.z < 1 && Math.abs(q4.x) < 1 && Math.abs(q4.y) < 1; };
+  function goTo(cp, to, v, dt) { const d = dist(to, cp); if (d < 1e-3) return 0; const st = Math.min(d, v * dt), x = cp.x, z = cp.z; cp.x += (to.x - x) / d * st; cp.z += (to.z - z) / d * st; W.collide(cp); cp.y = W.ground(cp.x, cp.z);
+    let a = Math.atan2(to.x - x, to.z - z) - cat.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); cat.g.rotation.y += a * Math.min(1, dt * 10); return Math.hypot(cp.x - x, cp.z - z); }
+  // what takes her eye. at(): where it is now · sit(): where she goes · on: it is there · spent: done with (she was won back from it, or carried through it)
+  const ringM = new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .3, depthWrite: false }), ring = r => { const m = W.keep(new THREE.Mesh(new THREE.RingGeometry(r - .1, r + .06, 56).rotateX(-Math.PI / 2), ringM)); m.visible = false; scene.add(m); return m; };
+  const ZONES = Object.entries(AT.zones).map(([id, z]) => { const at = V(...z.at), sit = V(...z.sit); return { id, r: z.r, at: () => at, sit: () => sit, on: true, spent: false, met: false, ring: ring(z.r) }; });
+  // the bicycle: it comes along W- or N-street towards you once, when you walk there with her
+  const BK = (() => { const was = W.seed(); W.seed(340535); const b = makeBike({ color: '#c8553d' }), rider = W.bean({ prop: 'none', print: '', age: 'adult', hair: 'short', topStyle: 'shirt', bottom: 'longyi', hat: 'bucket' }); W.seed(was); rider.crowd = true; rider.dry = true; scene.add(W.keep(b.g)); seatOn(b, rider, 'saddle'); b.g.visible = false;
+    const p = new THREE.Vector3(), o = { b, rider, p, run: null, done: false, v: 0 }; ZONES.push(o.zone = { id: 'bike', r: AT.bike.r, at: () => p, sit: () => tq.set(p.x + (o.run?.ux ? 0 : .9), 0, p.z + (o.run?.ux ? .9 : 0)), on: false, spent: false, met: false, ring: ring(AT.bike.r) }); return o; })();
+  function bike(dt) {
+    const z = BK.zone; if (!BK.run) { if (BK.done || H.taken || H.met >= H.cap || TR.length < 8) return;
+      for (const l of AT.bike.lines) { const alongX = l.z !== undefined, off = alongX ? hp.z - l.z : hp.x - l.x, t = alongX ? hp.x : hp.z, a = alongX ? l.x0 : l.z0, b = alongX ? l.x1 : l.z1; if (Math.abs(off) > 2.4 || t < a + 3 || t > b - 3) continue;
+        const o = TR[Math.max(0, TR.length - 8)], mv = alongX ? hp.x - o.x : hp.z - o.z; if (Math.abs(mv) < 1) continue; const s = Math.sign(mv), from = Math.max(a, Math.min(b, t + s * AT.bike.ahead)); if (Math.abs(from - t) < 11) continue; // it comes from ahead of you, from out of the picture
+        BK.run = { ux: alongX ? -s : 0, uz: alongX ? 0 : -s, end: alongX ? (s > 0 ? a : b) : (s > 0 ? a : b), alongX }; BK.p.set(alongX ? from : l.x, 0, alongX ? l.z : from); BK.v = AT.bike.v; BK.b.g.visible = true; BK.b.g.rotation.y = Math.atan2(-BK.run.uz, BK.run.ux); z.on = true; BK.rider.anim.setLoop('cycle'); W.onFx?.('bike', BK.p); break; }
+      return; }
+    const R = BK.run, held = H.taken === z; BK.v += ((held ? 0 : AT.bike.v) - BK.v) * Math.min(1, dt * 2.5); BK.p.x += R.ux * BK.v * dt; BK.p.z += R.uz * BK.v * dt; BK.b.roll(BK.v * dt); BK.b.g.position.set(BK.p.x, W.ground(BK.p.x, BK.p.z) + .02, BK.p.z);
+    const t = R.alongX ? BK.p.x : BK.p.z, past = (R.alongX ? R.ux : R.uz) > 0 ? t > R.end : t < R.end; if (!held && (past || dist(BK.p, hp) > 26 && !seen(BK.p) && (R.ux * (hp.x - BK.p.x) + R.uz * (hp.z - BK.p.z)) < 0)) { BK.run = null; BK.done = true; BK.b.g.visible = false; z.on = false; z.spent = true; }
+  }
+  // the walker dog: when you come near home with her he is on your way, pleased to see you
+  const DG = (() => { const dog = W.pets.find(c => c.ch.dog && c.role === 'walker'), p = new THREE.Vector3(), o = { dog, p, on: false }; if (dog) ZONES.push(o.zone = { id: 'dog', r: AT.dog.r, at: () => dog.g.position, sit: () => tq.set(dog.g.position.x + .7, 0, dog.g.position.z + .5), on: false, spent: false, met: false, ring: ring(AT.dog.r) }); return o; })();
+  function dogStep(dt) {
+    const d = DG.dog, z = DG.zone; if (!d) return;
+    if (!DG.on) { if (z.spent || H.taken || H.met >= H.cap || dist(hp, UNCLE) > AT.dog.near) return; const [x, zz] = AT.dog.at[hp.x > AT.dog.east[0] && hp.z < AT.dog.east[1] ? 1 : 0]; DG.p.set(x, 0, zz); DG.on = true; DG.was = d.held; d.held = 'm2'; d.target = null; if (!seen(d.g.position) && !seen(DG.p)) d.g.position.set(x, W.ground(x, zz), zz); return; }
+    const dp = d.g.position, far = dist(dp, DG.p); if (far > .3) { if (d.anim.loop !== 'run') d.anim.setLoop('run'); const st = Math.min(far, 3 * dt); d.g.rotation.y = Math.atan2(DG.p.x - dp.x, DG.p.z - dp.z); dp.x += (DG.p.x - dp.x) / far * st; dp.z += (DG.p.z - dp.z) / far * st; W.collide(dp); dp.y = W.ground(dp.x, dp.z); }
+    else { if (d.anim.loop !== 'sit') d.anim.setLoop('sit'); d.anim.happy = 1; d.g.rotation.y = Math.atan2(hp.x - dp.x, hp.z - dp.z); } z.on = far < 2 && !z.spent;
+  }
+  const dogOff = () => { const d = DG.dog; if (!d || !DG.on) return; DG.on = false; DG.zone.on = false; d.held = DG.was ?? false; d.target = d.home.clone(); d.anim.setLoop('walk'); };
+  const active = z => z.on && !z.spent && (z.met || H.met < H.cap);
+  const piece = W.keep(mesh(new THREE.ConeGeometry(.035, .16, 6), '#c9a46b', 0, -9, 0, { cast: false })); piece.visible = false;
+  const goalHome = () => day.goal(`${GOAL.home} ${'🐟'.repeat(H.pieces)}`);
+  function show() { // ငါးခြောက် ပြ: by her, it wins her back; before a zone, it carries her through
+    if (H.pieces <= 0 || hero.anim.one && hero.anim.one !== 'jump') return; H.pieces--; H.shown++; goalHome(); face(hero, cat); hero.anim.play('offer'); hero.ch.arms[1].hand.add(piece); piece.position.set(0, -.08, .05); piece.rotation.z = Math.PI / 2; piece.visible = true; later(1.3, () => { piece.visible = false; piece.removeFromParent(); });
+    cat.anim.emote('heart', 1.4); if (H.taken) later(.5, comeBack); else H.charm = { zone: null, t: 16 };
+  }
+  function comeBack() { const z = H.taken; if (!z) return; z.spent = true; H.taken = null; H.hearts = 1; H.squat = 0; H.sat = false; trailNew(); if (z === DG.zone) dogOff(); }
+  const canShow = () => M.phase === 'home' && live() && H.pieces > 0 && (H.taken ? dist(hp, cat.g.position) < NEAR : !H.charm && !H.sat && ZONES.some(z => active(z) && dist(hp, z.at()) < z.r + 8));
+  function home(dt) {
+    const cp = cat.g.position, run = hero.anim.loop === 'run', far = dist(hp, cp);
+    { const t = TR[TR.length - 1], d = Math.hypot(hp.x - t.x, hp.z - t.z); if (d > 3) trailNew(); else if (d >= .25) { TR.push({ x: hp.x, z: hp.z, s: t.s + d }); while (TR.length > 2 && TR[1].s < TR[TR.length - 1].s - 40) TR.shift(); } }
+    bike(dt); dogStep(dt);
+    for (const z of ZONES) { const a = active(z), p = z.at(); z.ring.visible = a && dist(hp, p) < z.r + 8; if (z.ring.visible) z.ring.position.set(p.x, W.ground(p.x, p.z) + .03, p.z); }
+    if (M.auto) { cp.set(hp.x - Math.sin(hero.g.rotation.y) * .8, 0, hp.z - Math.cos(hero.g.rotation.y) * .8); cp.y = W.ground(cp.x, cp.z); H.hearts = 1; return; } // (zone.next() plays it through: at his heel)
+    if (H.taken) { // at the thing, until you come with fish; with none left, squat by her 5 s
+      const to = H.taken.sit(), d = dist(to, cp); if (d > .35) { if (cat.anim.loop !== 'run') cat.anim.setLoop('run'); goTo(cp, to, 3.2, dt); } else { if (cat.anim.loop !== 'sit') cat.anim.setLoop('sit'); face(cat, { g: { position: H.taken.at() } }); }
+      if (H.pieces <= 0 && far < NEAR && !W.steer) { H.squat += dt; H.hearts = Math.min(1, H.squat / SQUAT); if (H.squat >= SQUAT) comeBack(); } else if (H.pieces <= 0) { H.squat = 0; H.hearts = 0; }
+      return; }
+    // she sits down if you run; up again when you have stopped running and are back by her
+    H.runT = run ? H.runT + dt : 0; if (!H.sat && H.runT > .45) { H.sat = true; cat.anim.setLoop('sit'); cat.anim.emote('dots', 1.6); if (!H.told4) H.ev = 'sat'; } else if (H.sat && !run && far < RISE) { H.sat = false; H.runT = 0; }
+    if (H.sat) { if (cat.anim.loop !== 'sit') cat.anim.setLoop('sit'); face(cat, hero); }
+    else { // on his trail, HEEL behind him, at his pace; a corner is cut only where the straight line is clear
+      const headS = TR[TR.length - 1].s, goal = Math.max(TR[0].s, headS - HEEL); if (H.s > goal) H.s = goal; let to = null;
+      for (let k = goal; k > H.s; k -= .5) { trailAt(k, tq); if (dist(tq, cp) < 4 && clear(cp, tq)) { H.s = k; to = tq; break; } }
+      if (!to) { trailAt(H.s, tq); if (dist(tq, cp) < .3) { H.s = Math.min(goal, H.s + .5); trailAt(H.s, tq); } to = tq; }
+      const d = dist(to, cp), behind = goal - H.s + d;
+      if (d > .18) { const v = Math.max(1.25, hero.anim.speed || 0) * (behind > 1.6 ? 1.3 : 1), loop = v > 1.9 ? 'run' : 'walk'; if (cat.anim.loop !== loop) cat.anim.setLoop(loop); const moved = goTo(cp, to, v, dt); H.stuck = moved < v * dt * .2 ? H.stuck + dt : 0;
+        if (H.stuck > 3) { H.stuck = 0; H.s = Math.min(goal, H.s + .5); if (!seen(cp)) { trailAt(goal, tq); if (!seen(tq)) cp.set(tq.x, W.ground(tq.x, tq.z), tq.z); } } } // against something: on along the trail; set down on it only out of the picture
+      else { H.stuck = 0; if (cat.anim.loop !== 'sit' && cat.anim.loop !== 'idle') cat.anim.setLoop(W.steer ? 'idle' : 'sit'); if (!W.steer) face(cat, hero); }
+    }
+    // the zones
+    const inZ = ZONES.find(z => active(z) && dist(cp, z.at()) < z.r);
+    if (H.charm) { if (inZ && !H.charm.zone) { H.charm.zone = inZ; if (!inZ.met) { inZ.met = true; H.met++; } } if (H.charm.zone ? H.charm.zone !== inZ : (H.charm.t -= dt) < 0) { if (H.charm.zone) H.charm.zone.spent = true; H.charm = null; } }
+    if (inZ && !H.charm) { if (!inZ.met) { inZ.met = true; H.met++; } H.hearts = Math.max(0, H.hearts - dt / DRAIN); if (H.hearts <= 0) { H.taken = inZ; H.left++; H.sat = false; H.squat = 0; cat.anim.emote('bang', 1.2); H.ev = 'taken'; } }
+    else H.hearts = Math.min(1, H.hearts + dt / FILL);
+  }
+
   // ---------- the scene ----------
   const roam = g => { W.orbit?.release(); crew.follow(true); hud.cinematic(false); day.goal(g); };
   let carry = null, held = false, fish = null;
@@ -231,15 +311,17 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (fish) { scene.remove(fish); fish = null; } if (held) { held = false; letGo(); }
     if (carry) { carry.end(); carry = null; L.AMP.g.position.copy(L.AMP.at).setY(.02); L.AMP.g.rotation.y = 0; Object.assign(L.AMP.solid, AMP_SOLID); }
     hero.arrive = false; W.gait = null; W.handsFull = false; W.watch = W.camFocus = null; W.orbit?.release();
-    crew.ambient(true); for (const m of FOUR) m.paired = false; phoekyaw.anim.setLoop('idle');
+    crew.ambient(true); crew.back(0); for (const m of FOUR) m.paired = false; phoekyaw.anim.setLoop('idle');
+    tag.visible = false; for (const z of ZONES) { z.ring.visible = false; z.spent = z.met = false; } dogOff(); BK.run = null; BK.done = false; BK.b.g.visible = false; BK.zone.on = false; piece.visible = false; piece.removeFromParent();
     for (const m of BANDS) m.count = 0; for (const t of TRACES) t.read = false; leaf = null; LEAF.visible = false;
     hud.unstamp(); for (const w of WIT) { w.asked = w.busy = false; } for (const o of WRONG) o.seen = false; for (const c of KEEP) c.extra = true;
     stray.held = false; stray.g.position.copy(strayHome.p); stray.g.rotation.y = strayHome.ry;
     stage(done);
   }
   const debug = { skip: false, win() { if (!M.on || M.auto) return false; M.auto = true; return true; }, cat, M, PERCH, AT, call, bubs, chips,
-    WIT, ask, TRACES, BANDS, HINT, placeOf,
+    WIT, ask, TRACES, BANDS, HINT, placeOf, H, ZONES, BK, DG, tag, show, TR,
     state: () => ({ phase: M.phase, found: M.found, finding: M.finding, shot: M.shot, leaves: M.leaves, calls: M.calls, heard: M.heard, hint: M.hint, moving: M.moving, asked: [...M.asked], wrong: [...M.wrong], read: [...M.read], hintT: +M.hintT.toFixed(1), stage: M.stage, led: M.led, mark: M.mark, looked: M.looked, flashed: M.flashed, prints: M.prints, bubs: bubs.length, chips: chips.map(c => [c.el.dataset.cat, +c.el.dataset.n]),
+      hearts: +H.hearts.toFixed(2), pieces: H.pieces, left: H.left, met: H.met, metIn: ZONES.filter(z => z.met).map(z => z.id), taken: H.taken?.id ?? null, sat: H.sat, charm: H.charm ? H.charm.zone?.id ?? true : null, zones: ZONES.filter(z => z.ring.visible).map(z => z.id), tag: tag.visible,
       cat: cat.g.visible ? cat.g.position.toArray().map(v => +v.toFixed(2)) : null, loop: cat.anim.loop, gait: hero.anim.loop, carry: !!carry, fish: fish && [fish.position.x, fish.position.z] }) };
 
   async function mission(ctx) {
@@ -260,10 +342,14 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     hud.toast('+ ငါးခြောက်'); M.phase = 'back'; roam(GOAL.put);
     await ctx.press(LABEL.put, () => V(...AT.put));
     await comeDown(ctx.SCENES['1-5'].beats.wait[0][1]); park(false);
-    // home
-    M.phase = 'home'; roam(GOAL.home);
-    await ctx.press(LABEL.uncle, () => UNCLE);
-    hud.cinematic(true); M.phase = 'done'; face(uncle, hero); face(hero, uncle);
+    // home: she follows; rows 4 and 5 are said the first time she sits because you ran, the first time something takes her
+    const [cap, pieces] = CAP[M.easy ? 'easy' : 'normal']; Object.assign(H, { hearts: 1, pieces, cap, met: 0, left: 0, charm: null, taken: null, sat: false, runT: 0, squat: 0, ev: null, told4: false, told5: false, stuck: 0, shown: 0 }); trailNew();
+    W.gait = l => H.taken && H.pieces <= 0 && l === 'idle' && dist(hp, cat.g.position) < NEAR ? 'squat' : l; // out of fish: he squats by her
+    M.phase = 'home'; crew.back(BACK); roam(GOAL.home); goalHome();
+    if (M.auto) H.ev = 'sat'; /* (played through by zone.next(): row 4 as if he had run once) */
+    for (;;) { await until(() => H.ev); const ev = H.ev; H.ev = null; if (ev === 'home') break;
+      if (ev === 'sat' && !H.told4) { H.told4 = true; await ctx.play('mid1'); } else if (ev === 'taken' && !H.told5) { H.told5 = true; await ctx.play('bolt'); } }
+    hud.cinematic(true); M.phase = 'done'; W.gait = null; crew.back(0); dogOff(); for (const z of ZONES) z.ring.visible = false; face(uncle, hero); face(hero, uncle);
     const chest = uncle.ch.sockets?.chest; if (chest) { chest.add(cat.g); cat.g.position.set(0, -.25, .12); cat.g.rotation.set(0, Math.PI / 2, 0); cat.anim.setLoop('sit'); } // in his arms
     await ctx.play('done');
     scene.attach(cat.g); stage(true); cat.anim.emote('heart'); delete ctx.S.m2; save();
@@ -274,7 +360,8 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     carry = pair(W, hero, phoekyaw, L.AMP.g, { side: 'R', gap: .9, y: .3 }); roam(GOAL.carry); crew.follow(true);
     await ctx.press(LABEL.down, () => LOT);
     hud.cinematic(true); carry.end(); carry = null; L.AMP.g.position.y = .02; // set down at the lot (the pile cue takes it from here)
-    return { done: false, mark: 3, why: '' }; // rows 9-10 came before the carry; acts.js goes straight on to 'tick' (row 11)
+    const n = H.left; // how often she left you: never 3, once 2, more 1
+    return { done: false, mark: n ? n > 1 ? 1 : 2 : 3, why: n ? `ရွှေဝါ ထွက်သွား ${'၀၁၂၃၄၅၆၇၈၉'[Math.min(n, 9)]} ခါ` : 'ရွှေဝါ တစ်ခါမှ မထွက်သွားဘူး' }; // rows 9-10 came before the carry; acts.js goes straight on to 'tick' (row 11)
   }
   const VD = PEOPLE.vendor.g.position, shots = { uncle: { target: V(L.UNCLE.x + .55, L.UNCLE.z + .1, 1.05), dist: 4.0, az: .55, elev: .2 }, // rows 9-10, Shwe Wa in his arms: from the lane, under his awning (talk.js fixed framing)
     stall: { target: V(VD.x, VD.z, 1.05), dist: 2.6, az: -2.97, elev: .3 }, // T23c: row 7, the vendor's 「ဦးဘတင့် ရွှေဝါအတွက်လား…」: three-quarter on from the lane's south side (the free framing had her umbrella pole and the vegetables over her face)
@@ -283,7 +370,8 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   // the search's own press spots: never a goal (no cone, no arrow, no map dot). The call is the hero's own: any other press spot he stands in is nearer
   const searching = () => M.on && M.phase === 'search' && !M.finding && live(), here = new THREE.Vector3(), canAsk = w => searching() && !w.asked && !w.busy && w.kids.every(up);
   const spots = [
-    { at: () => here.set(hp.x, 0, hp.z), r: .05, label: () => searching() ? LABEL.call : null, goal: () => false, run: call },
+    { at: () => here.set(hp.x, 0, hp.z), r: .05, label: () => searching() ? LABEL.call : canShow() ? LABEL.show : null, goal: () => false, run: () => { if (M.phase === 'search') call(); else show(); } },
+    { hold: true, at: () => UNCLE, r: 1.7, label: () => M.phase === 'home' && live() && !H.taken && dist(hp, cat.g.position) < 6 ? LABEL.uncle : null, goal: () => M.on && M.phase === 'home', run: () => { H.ev = 'home'; } }, // home: the mark stays on U Ba Tin; the press is there once she is with you
     ...WIT.map(w => ({ at: w.at, r: w.cfg.r, label: () => canAsk(w) ? LABEL.ask : null, goal: () => false, run: () => { ask(w); } })),
     { at: () => PERCH[0].base, r: AT.near, label: () => searching() && !WIT.some(w => canAsk(w) && dist(hp, w.at()) < w.cfg.r) /* (grandpa sits under her: whoever stands by him asks him first) */ ? LABEL.up : null, goal: () => M.hint && M.mark === 'tree', run: () => { find(); } },
     { auto: true, at: () => placeOf(M.mark), mark: () => { const p = placeOf(M.mark); return V(p.x, p.z, -.6); }, stand: () => hp.clone(), r: 0, label: () => null, goal: () => M.on && M.phase === 'search' && M.hint && M.mark !== 'tree', run() {} }, // the hint's marker: over the clue it leads to

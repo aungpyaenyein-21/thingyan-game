@@ -12,10 +12,10 @@ const STEP = .25, KEEP = 40, GAP = .62, STILL = .7; // trail spacing · trail ke
 export function createCrew(W, { members, hero, ground, inRoom = () => false, busy = () => false }) {
   const { THREE } = W;
   const on = { follow: false, ambient: true }, st = new Map(members.map(m => [m, { s: 0, stuck: 0, ambT: 2 + Math.random() * 5 }]));
-  let hidden = false, head = 0, trail = [], still = 0;
+  let hidden = false, head = 0, trail = [], still = 0, back = 0; // back (T34): this much farther behind him, all four (somebody small walks at his heel: m2.js)
   const v = new THREE.Vector3(), w = new THREE.Vector3(), last = new THREE.Vector3();
   const hp = () => hero.g.position;
-  const slotAt = (m, out, h = head) => { const s = SLOT[m.id] ?? [0, -2], c = Math.cos(h), sn = Math.sin(h); return out.set(hp().x + s[0] * c + s[1] * sn, 0, hp().z - s[0] * sn + s[1] * c); };
+  const slotAt = (m, out, h = head) => { const s = SLOT[m.id] ?? [0, -2], c = Math.cos(h), sn = Math.sin(h), b = s[1] - back; return out.set(hp().x + s[0] * c + b * sn, 0, hp().z - s[0] * sn + b * c); };
   const face = (m, x, z, k = 1) => { const a = Math.atan2(x - m.g.position.x, z - m.g.position.z); let d = a - m.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); m.g.rotation.y += d * k; };
   const free = (x, z) => { v.set(x, 0, z); W.collide(v); return Math.hypot(v.x - x, v.z - z) < .05; };
   const clear = (ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .3)); for (let i = 1; i <= n; i++) if (!free(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
@@ -36,7 +36,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
   }
   function put(m, x, z, ry) { m.g.position.set(x, ground(x, z), z); W.collide(m.g.position); m.g.position.y = ground(m.g.position.x, m.g.position.z); if (ry !== undefined) m.g.rotation.y = ry; m.g.visible = true; }
   function goalOf(m, s, out) { // where this friend should go now; also moves s on along the trail
-    const p = m.g.position, g = Math.max(trail[0]?.s ?? 0, sHead() - (LAG[m.id] ?? 2) * (still > STILL ? .7 : 1)); /* stopped where the slots are not clear (a lane): they close up on the trail */
+    const p = m.g.position, g = Math.max(trail[0]?.s ?? 0, sHead() - back - (LAG[m.id] ?? 2) * (still > STILL ? .7 : 1)); /* stopped where the slots are not clear (a lane): they close up on the trail */
     if (still > STILL) { slotAt(m, out); if (free(out.x, out.z) && clear(hp().x, hp().z, out.x, out.z) && clear(p.x, p.z, out.x, out.z)) return 'slot'; }
     if (s.s > g) s.s = g; // he came back towards them
     for (let k = g; k > s.s; k -= .5) { at(k, out); if (Math.hypot(out.x - p.x, out.z - p.z) < 4 && clear(p.x, p.z, out.x, out.z)) { s.s = k; return k === g ? 'goal' : 'trail'; } } // the furthest clear point on the way: cut the corner
@@ -64,8 +64,8 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
     for (const m of members) {
       const s = st.get(m), a = m.anim; if (!m.g.visible) m.g.visible = true;
       if (a.one || a.hold || m.paired) continue;
-      const kind = goalOf(m, s, w), p = m.g.position, d = Math.hypot(w.x - p.x, w.z - p.z), behind = sHead() - (LAG[m.id] ?? 2) - s.s;
-      if (Math.hypot(p.x - hp().x, p.z - hp().z) > 16 || s.stuck > 3) { at(Math.max(trail[0].s, sHead() - (LAG[m.id] ?? 2)), w); put(m, w.x, w.z); s.s = sHead() - (LAG[m.id] ?? 2); s.stuck = 0; continue; } // lost: back on the trail behind him
+      const kind = goalOf(m, s, w), p = m.g.position, d = Math.hypot(w.x - p.x, w.z - p.z), behind = sHead() - back - (LAG[m.id] ?? 2) - s.s;
+      if (Math.hypot(p.x - hp().x, p.z - hp().z) > 16 || s.stuck > 3) { at(Math.max(trail[0].s, sHead() - back - (LAG[m.id] ?? 2)), w); put(m, w.x, w.z); s.s = sHead() - back - (LAG[m.id] ?? 2); s.stuck = 0; continue; } // lost: back on the trail behind him
       if (d > .35) {
         const want = d > 3 || behind > 2.5 ? 'run' : 'walk'; if (a.loop !== want) a.setLoop(want);
         const far = Math.hypot(p.x - hp().x, p.z - hp().z), hurry = 1 + .35 * Math.min(1, Math.max(0, (far - 8) / 4)); /* T27 R: the small ones run slower than he does; on a long street they would drop back until they were lost */
@@ -94,7 +94,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
   }
   return {
     follow(f) { if (f && !on.follow) { reset(); still = STILL + 1; } on.follow = f; if (f) { for (const m of members) if (m.g.visible && m.anim.loop === 'huddle') m.anim.setLoop('idle'); } },
-    get following() { return on.follow; }, ambient(b) { on.ambient = b; }, snap,
+    get following() { return on.follow; }, ambient(b) { on.ambient = b; }, back(n) { back = n; }, snap,
     // an arc of the four round `centre` (x, z), on the side the hero is on, facing it: the hero keeps his own place
     ring(centre, { r = 2.3, spread = 62 } = {}) {
       const base = Math.atan2(hp().x - centre.x, hp().z - centre.z), n = members.length;

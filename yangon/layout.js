@@ -380,7 +380,7 @@ export const M2 = { // 1-5, the cat (T34, docs/plans/T34-m2-search.md): her morn
   },
   // the way home: what takes her eye (r: the zone; sit: where she goes and stays) · the bicycle's two lines, its speed · where the walker dog waits
   zones: { station: { at: [-18.1, -15.85], r: 4.5, sit: [-18.2, -14.2] }, wallcat: { at: P('west', -45.4, -18.4), r: 4, sit: P('west', -44.3, -18.4) }, washing: { at: P('west', -33.8, -4.6), r: 4.5, sit: P('west', -33.6, -1.1) } },
-  bike: { r: 4, v: 2.4, ahead: 17, lines: [{ x: -21.6, z0: -31, z1: 12.4 }, { z: -13.4, x0: -23.5, x1: 8.5 }] }, dog: { r: 4, near: 24, at: [P('home', -4.1, 4.6), P('home', .6, -2.9)] },
+  bike: { r: 4, v: 2.4, ahead: 17, lines: [{ x: -21.6, z0: -31, z1: 12.4 }, { z: -13.4, x0: -23.5, x1: 8.5 }] }, dog: { r: 4, near: 24, at: [P('home', -4.1, 4.6), P('home', .6, -2.9)], east: P('home', -2.2, .5) }, // (east: coming along the back lane from east of here, the dog waits there)
 };
 export const M3 = { // 1-7, Ko Zaw's lights, on the market's second lane: the ladder's three places (one per string: either side of his stall, then one more; its foot on the lane's north edge) · the strings · the plug box · where you take a coil · the lane's middle · the friends in front of the stall · you in the plug's shot, and after it
   LADX: [2.4, 5.4, 8.4].map(x => X('market', x)), LAD_Z: Z('market', 22.9), STRING_Z: Z('market', 22.55), PLUG: P('market', 4.0, 24.2), STALL: P('market', 4.0, 22.85), LANE: P('market', 4.0, 23.55), FRIENDS_Z: Z('market', 22.85), HERO_Z: Z('market', 23.1), END_Z: Z('market', 23.4),

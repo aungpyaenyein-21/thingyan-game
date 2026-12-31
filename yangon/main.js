@@ -22,7 +22,7 @@ import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day
 import { createStory, GOALS, NIGHT } from './story.js?v=19';
 import { createMandat, PART_NAME } from './mandat.js?v=11';
 import { createDirector } from './talk.js?v=12';
-import { createCrew } from './crew.js?v=4';
+import { createCrew } from './crew.js?v=5';
 import { createList, SHEET, ACT_OF, flowers } from './list.js?v=17';
 import { createActs } from './acts.js?v=9';
 import { createMarbles } from './marbles.js?v=9'; // T26 A6
