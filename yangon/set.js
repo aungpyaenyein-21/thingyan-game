@@ -7,7 +7,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, lump } from '../world.js?v=45';
 import { has, hang, model, parts, place, dice } from '../props.js?v=9'; // the Blender props (docs/PROPS.md)
 import { buildPlots } from './plots.js?v=8'; // T27 D2: the new ground round the old
-import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=6';
+import { createFlats } from './flats.js?v=1'; // T37: the flats, the shop-houses
+import { FLATS, LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=6';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 // T27 P0: every place comes from layout.js: the lanes, roads, areas, the island and the landmarks as they stand in the world; the buildings below are drawn on the sheet
@@ -130,60 +131,11 @@ export function buildSet(W) {
 
   block('flatsA');
   // ---------- ① walk-up flats (တိုက်ခန်း) ----------
-  // 4 floors of 2.6-wide units round an open stairwell; every balcony gets its own clutter: laundry, pots, a dish, an aircon box.
-  const FH = 1.25;
-  const grille = new THREE.MeshLambertMaterial({ map: stripeTex('#4f7a68', '#27453c', 10) });
-  const stain = new THREE.MeshBasicMaterial({ color: '#3b2a3a', transparent: true, opacity: .1, depthWrite: false });
-  const flats = (...a) => W.occluder(() => flats0(...a)); // tall: see-through when you walk behind it
-  function flats0(fx, fz, units, rotY, wall, no) {
-    const g = new THREE.Group(); g.position.set(fx, 0, fz); g.rotation.y = rotY; scene.add(g);
-    const UW = 2.6, Wd = units * UW, D = 3, H = 4 * FH, o = { parent: g }, stair = units >> 1, balconies = [];
-    box(Wd, H, D, wall, 0, .14, 0, o);
-    box(Wd + .2, .18, D + .2, PAL.frame, 0, H + .14, 0, o);
-    for (let u = 0; u < units; u++) {
-      const ux = -Wd / 2 + UW * (u + .5);
-      for (const tx of [-.6, .5]) if (rnd() < .8) cyl(.32, .32, .62, pick(['#2b2730', '#2b2730', '#3f6fa8']), ux + tx, H + .14, -.3 + rnd() * .6, 10, o); // black water tanks
-      if (rnd() < .5) { cyl(.015, .015, 1.1, '#8f8794', ux + .9, H + .14, .9, 4, o); box(.6, .03, .03, '#8f8794', ux + .9, H + 1.1, .9, o); } // TV aerial
-      if ((u * 7 + no) % 5 < 3) part(W, 'flat-dish', g, ux + ((u + no) % 3 - 1) * .5, H + .32, D / 2 - .4, { ry: ((u + no) % 4 - 1.5) * .4 }); // satellite dish on the roof (no rnd(): the town's dice stay as they were)
-      if (u === stair) { // open stairwell: dark slot, the landings showing
-        box(1.2, H - .2, .06, '#4a3f52', ux, .14, D / 2, o);
-        for (let f = 0; f < 4; f++) box(1.2, .1, .34, PAL.frame, ux, .14 + f * FH + .6, D / 2 + .1, o);
-        mesh(new THREE.PlaneGeometry(.6, .3), new THREE.MeshLambertMaterial({ map: textTex('တိုက် ' + MM(no), PAL.frame, '#5a3550', 160, 80, 40) }), ux + .95, 1.3, D / 2 + .04, { ...o, cast: false });
-        continue;
-      }
-      mesh(new THREE.BoxGeometry(.95, 1.05, .05), grille, ux - .45, .66, D / 2 + .02, o);  // ground floor: grille door + barred window
-      box(.7, .55, .05, PAL.window, ux + .55, .6, D / 2, o); mesh(new THREE.BoxGeometry(.72, .57, .04), grille, ux + .55, .9, D / 2 + .04, o);
-      for (let f = 1; f < 4; f++) {
-        const y = .14 + f * FH;
-        box(.62, .95, .06, '#6b5a7a', ux - .5, y + .05, D / 2, o);
-        box(.5, .55, .06, PAL.frame, ux + .55, y + .38, D / 2, o); box(.4, .45, .08, PAL.window, ux + .55, y + .43, D / 2, o);
-        const awning = ['#3f7fc0', '#3f8a6a', '#9a3a3a'][(u + f * 2 + no) % 3]; // the iron-cage balcony and its awning (blue, green or red), else the plain one
-        const open = (no === 32 && u === 3 && f === 2) || (no === 18 && u === 1 && f === 1); // T23b: the plain balcony, no washing — Auntie Sein's (M1), Shwe Wa's rail (M2): both are seen from the lane
-        if (open || !part(W, 'flat-balcony', g, ux, y + .04, D / 2, { recolour: (c, n) => n === 'flat_awning' ? awning : n === 'flat_concrete' ? wall : c })) {
-          box(UW - .3, .08, .55, PAL.frame, ux, y, D / 2 + .27, o); box(UW - .3, .36, .06, wall, ux, y + .08, D / 2 + .52, o); box(UW - .26, .05, .1, PAL.frame, ux, y + .44, D / 2 + .52, o);
-        }
-        if (u > 0) part(W, 'flat-lattice', g, ux - UW / 2, y, D / 2, { sx: .6 }); // breeze-block strip between the units
-        mesh(new THREE.PlaneGeometry(.5, .9), stain, ux + (rnd() - .5) * 1.4, y - .45, D / 2 + .005, { ...o, cast: false });
-        const r = rnd();
-        if (r < .45) { // laundry line: longyi, a shirt, a towel
-          if (!open) box(UW - .4, .015, .015, '#efe3c8', ux, y + .92, D / 2 + .4, o);
-          let x = ux - .95;
-          for (let k = 0; k < 3 + (rnd() * 2 | 0); k++) { const w = .2 + rnd() * .22, h = .3 + rnd() * .35, cl = pick(['#a8434a', '#4a5aa8', '#f2c14e', '#fff6ea', '#3f7a5a', '#e9a0b4', '#7a4a9a']);
-            if (!open) box(w, h, .02, cl, x + w / 2, y + .92 - h, D / 2 + .4, { ...o, cast: false }); x += w + .07; } /* (open: every rnd() still drawn, or the town re-rolls) */
-        } else if (r < .7) for (const px of [-.8, -.45, .7]) { cyl(.09, .07, .14, '#c0683f', ux + px, y + .44, D / 2 + .52, 8, o); mesh(new THREE.IcosahedronGeometry(.15, 0), PAL.leafLight, ux + px, y + .68, D / 2 + .52, o); }
-        if (rnd() < .3) { const d = mesh(new THREE.SphereGeometry(.22, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#e9e6ea', ux + 1.05, y + 1.05, D / 2 + .25, o); d.rotation.x = 1.2; } // satellite dish
-        else if (rnd() < .35) box(.45, .3, .25, '#e9e6ea', ux + 1.0, y + .8, D / 2 + .15, o); // aircon box
-        balconies.push({ u, f, at: (dx = 0, dy = 0, dz = 0) => g.localToWorld(new THREE.Vector3(ux + dx, y + dy, D / 2 + .27 + dz)) });
-      }
-    }
-    backs(W, o, Wd, D, H, { fh: FH });
-    g.updateMatrixWorld();
-    const c = Math.abs(Math.cos(rotY)) > .5; solid(fx, fz, c ? Wd : D + .2, c ? D + .2 : Wd);
-    return { g, balconies, bal: (u, f) => balconies.find(b => b.u === u && b.f === f) };
-  }
-  L.flatsA = flats(-3.6, -6.6 + OZ, 4, 0, PAL.cream, 32);       // along the back lane
+  // T37: from the parts of art/flats.glb (flats.js), bay by storey as layout.js FLATS says; each block is one see-through box, one solid
+  const F37 = createFlats(W, { PAL, MM }), flats = (x, z, rotY, name) => F37.flats(x, z, rotY, FLATS[name], BLOCKS[name].seed);
+  L.flatsA = flats(-3.6, -6.6 + OZ, 0, 'flatsA');            // along the back lane
   block('flatsB');
-  L.flatsB = flats(-7.3 + OX, .1, 4, Math.PI / 2, PAL.mint, 18); // along the side lane (Shwe Wa hides on a balcony rail)
+  L.flatsB = flats(-7.3 + OX, .1, Math.PI / 2, 'flatsB');    // along the side lane (Shwe Wa hides on a balcony rail)
 
 
   block('home');
@@ -368,7 +320,7 @@ export function buildSet(W) {
     solid(X - .2, Z + d / 2 + 1.2, 4.2, .1);
   });
 
-  if (/[?&]debug.*[?&]dummy|[?&]dummy.*[?&]debug/.test(location.search)) { block(null); L.dummy = [W.solids.length]; flats(42, -8, 3, 0, PAL.mint, 99); L.dummy.push(W.solids.length); } // ?debug&dummy: one more block of flats, off the island's east edge, in the middle of the order: nothing after it may change (docs/map/same.cjs)
+  if (/[?&]debug.*[?&]dummy|[?&]dummy.*[?&]debug/.test(location.search)) { block(null); L.dummy = [W.solids.length]; flats(42, -8, 0, 'flats7'); L.dummy.push(W.solids.length); } // ?debug&dummy: one more block of flats, off the island's east edge, in the middle of the order: nothing after it may change (docs/map/same.cjs)
   block('market');
   // ---------- ③ the ward market: vendors on mats along two lanes, umbrellas and plastic tarps, a zinc-roofed market shed behind ----------
   const FROND = frondGeo(THREE), frondM = M('#7fae5a', { side: THREE.DoubleSide }), dryM = M('#c8b070', { side: THREE.DoubleSide });
@@ -548,7 +500,7 @@ export function buildSet(W) {
     for (const t of L.STAND_TRIKES) { trishaw(t.x, t.z, t.ry, t.y); out(t); }
   }
   block('flats7');
-  flats(29.6, 25.6, 2, 0, PAL.cream, 7);
+  flats(29.6, 25.6, 0, 'flats7');
 
   block('tea');
   // ---------- south of the market, either side of the market street: the big tea shop (west) and the ward primary school (east) ----------

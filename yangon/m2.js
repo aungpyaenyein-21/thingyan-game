@@ -26,7 +26,7 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
   const B = L.flatsB.bal(1, 1), C0 = L.CAR;
   const PERCH = [
     { at: V(C0.x, C0.z - .2, 1.2), base: V(C0.x + 1.15, C0.z - .2), ry: .6 },
-    { at: B.at(0, .47, .25), base: flat(B.at(0, 0, 1.2)), ry: Math.PI / 2 },
+    { at: B.at(0, .88, .42), base: flat(B.at(0, 0, 1.92)), ry: Math.PI / 2 },
     { at: V(L.POTS.x, L.POTS.z, 1.62), base: V(...M2.stand), ry: -2.3, mid: V(...M2.hop, .58) },
     // T26 A3, normal: scared, she runs off to one of these first (at most twice), then on to where she was going
     { at: V(L.STOP.x - .1, L.STOP.z - .1, 2.3), base: V(L.STOP.x - .1, L.STOP.z + .6), ry: 0, detour: true }, // 3: the bus shelter's roof, by the lane's mouth (T37)

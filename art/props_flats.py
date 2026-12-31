@@ -100,14 +100,26 @@ def lattice(x0, y0, x1, y1, z, n, col, w=.022):
             k += 1
 
 
+def jamb(w, h, d, col, x, y, z, upright):
+    """a bar on a wall, its back and its two ends left out: 6 triangles"""
+    x0, x1, z0, z1 = x - w / 2, x + w / 2, z - d / 2, z + d / 2
+    wall(x0, y, x1, y + h, z1, col)
+    if upright:
+        side(x0, y, y + h, z0, z1, col, -1)
+        side(x1, y, y + h, z0, z1, col, 1)
+    else:
+        flat(x0, z0, x1, z1, y, col, -1)
+        flat(x0, z0, x1, z1, y + h, col, 1)
+
+
 def opening(x, y, w, h, z, col=DARK, sill=True):
     """a hole in the wall z: dark (or a window that glows), a frame round it"""
     wall(x - w / 2, y, x + w / 2, y + h, z + .008, col)
     for s in (-1, 1):
-        box(.06, h, .06, FRAME, x + s * (w / 2 + .03), y, z + .03, bevel=0)
-    box(w + .12, .06, .07, FRAME, x, y + h, z + .035, bevel=0)
+        jamb(.06, h, .06, FRAME, x + s * (w / 2 + .03), y, z + .03, True)
+    jamb(w + .12, .06, .07, FRAME, x, y + h, z + .035, False)
     if sill:
-        box(w + .18, .05, .12, FRAME, x, y - .05, z + .05, bevel=0)
+        jamb(w + .18, .05, .12, FRAME, x, y - .05, z + .06, False)
 
 
 # ----------------------------------------------------------------------------------------------------------------- the storeys' bays
@@ -268,7 +280,7 @@ def flat_ground():
     box(1.1, .07, .32, CONC, -.5, 0, .17, bevel=0)
     opening(.62, .8, .8, .74, .0, GLOW)
     for i in range(6):
-        rod((.62 - .33 + i * .132, .8, .05), (.62 - .33 + i * .132, 1.54, .05), .011, STEEL_D, 3)
+        strip((.29 + i * .132, .8), (.29 + i * .132, 1.54), .022, .05, STEEL_D)
     strip((.22, 1.17), (1.02, 1.17), .025, .06, STEEL_D)
     box(.17, .22, .08, "#b9bec0", .06, 1.3, .04, bevel=0)
     disc(.055, WHITE, 0, 6, x=.06, y=1.43, z=.083, rx=PI / 2)
@@ -359,9 +371,9 @@ def dish():
 def downpipe():
     """one storey of a blue drain pipe, y 0 … 2.0, r .045, its middle .06 off the wall; a collar, a clamp"""
     lathe([(.045, 0), (.045, 2.0)], BLUE, 6, 0, 0, .06, close=False)
-    lathe([(.045, .1), (.06, .1), (.06, .22), (.045, .22)], BLUE_D, 6, 0, 0, .06, close=False, angle=30)
-    box(.15, .035, .07, STEEL_D, 0, 1.2, .035, bevel=0)
-    hit("hard", -.05, 0, .01, .05, 2.0, .11)
+    lathe([(.06, .1), (.06, .22)], BLUE_D, 6, 0, 0, .06, close=False, angle=30)
+    strip((-.075, 1.22), (.075, 1.22), .035, .112, STEEL_D)
+    hit("hard", -.05, 0, .01, .05, 2.0, .12)
 
 
 @prop

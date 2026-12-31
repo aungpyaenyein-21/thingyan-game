@@ -178,10 +178,10 @@ export const TREES = { home: [tree('home', 2.2, -4.4 + OZ, .8), tree('home', 9.8
   ward: [tree('street', -6.5, 12.65, .8), tree('street', 5.6, 12.65, .75), tree('street', 17.5, 12.65, .8), tree('street', 29.5, 12.65, .8), tree('shops', 12.4, .6, .8), tree('market', -9.4, 14.6, .8), tree('monastery', 21.9, 25.7, .8)],
   road: [[-17, .75], [-30, .8], [-43.5, .8], [45.3, .8], [55.3, .75]].map(([x, k]) => tree('street', x, 12.65, k)) }; // T27 R: the main street's new ends, one every 12 m or so as before, between the poles
 export const WIRES = { poles: way('home', [-5.0 + OX, -3.85 + OZ], [1.6, -3.85 + OZ], [7.1, -3.85 + OZ], [-5.0 + OX, 1.4], [-5.0 + OX, 5.4]),
-  drops: [[0, [-6.2, -5.0 + OZ, 4.2], .3], [1, [-.4, -5.0 + OZ, 3.8], .35], [1, [.9, -5.0 + OZ, 4.6], .25], [2, [4.2, -4.75 + OZ, 2.9], .3], [2, [6.6, -4.75 + OZ, 2.9], .2], [3, [-5.75 + OX, .6, 3.7], .25], [4, [-5.75 + OX, 3.4, 4.4], .3], [2, [7.6, 1.4, 3.1], .6]].map(([i, [x, z, y], d]) => [i, [...P('home', x, z), y], d]), // from pole i into the flats and the home, how much it sags
+  drops: [[0, [-2.3, -5.06 + OZ, 4.28], .3], [2, [4.2, -4.75 + OZ, 2.9], .3], [2, [6.6, -4.75 + OZ, 2.9], .2], [3, [-5.76 + OX, -1.2, 4.28], .3], [2, [7.6, 1.4, 3.1], .6]].map(([i, [x, z, y], d]) => [i, [...P('home', x, z), y], d]), // from pole i into the flats and the home, how much it sags (T37: one to a block of flats, at the stair)
   north: [-8, -1, 6, 11, 16, 21, 26, 31].map(x => P('street', x, 6.3)), south: [-8, -1, 6, 11, 16, 21, 26, 31].map(x => P('street', x + .4, 12.7)),
   road: [[-15, -20, -27, -34, -41], [36, 42.5, 47.5, 52.5, 57.5]].map(l => l.map(x => [P('street', x, 6.3), P('street', x + .4, 12.7)])) }; // T27 R: the poles on from the first and from the last of those, [north, south], about as far apart as at that end, and none in front of a crossing
-export const BUNTING = { post: P('home', -1.1, -.5), lines: [[[...P('home', -5.75 + OX, 2.4), 3.4], [...P('home', -1.1, -.5), 3.1], .5], [[...P('market', 11.4, 15.4), 3.0], [...P('monastery', 14.6, 19.2), 2.8], .4] /* over the market street, from the market's sign to the monastery's gate (T27 R: it hung from the main street's corner, 33 m off now) */,
+export const BUNTING = { post: P('home', -1.1, -.5), lines: [[[...P('home', -5.75 + OX, 2.7), 3.4], [...P('home', -1.1, -.5), 3.1], .5], [[...P('market', 11.4, 15.4), 3.0], [...P('monastery', 14.6, 19.2), 2.8], .4] /* over the market street, from the market's sign to the monastery's gate (T27 R: it hung from the main street's corner, 33 m off now) */,
   [[...P('market', -8, 15.6), 2.4], [...P('market', 10, 15.6), 2.4], .3], [[...P('market', -8, 22.2), 2.4], [...P('market', 10, 22.2), 2.4], .3]] };
 BUNTING.band = [16, 22, 28, 34].map(z => [[...P('band', 9.9, z), 3.1], [...P('band', 16.1, z), 3.1], .4]);                                                      // T27 D2: over the market street in the band, each on two bamboo posts on the verges
 export const SHED2_IN = way('market', [-8.9, 29.5], [-8.9, 27.2], [-5.2, 27.2]); // the porters: round the back lane into shed 2's aisle
@@ -200,6 +200,31 @@ export const BLOCKS = {
   stupa: { in: 'band', seed: 101276 }, front: { in: 'band', seed: 101277 }, eastend: { in: 'east', seed: 101278 }, fareast: { in: 'band', seed: 101279 }, southwest: { in: 'southwest', seed: 101280 }, southeast: { in: 'southeast', seed: 101281 },
   stations: { in: null, seed: 101283 }, // T27 D5: the kids' three water stations
   gardens: { in: null, seed: 101282 }, // T27 Db: the vegetable beds on the three stretches that were bare
+};
+// ---------- T37: the flats, bay by storey (flats.js puts them up from art/flats.glb) ----------
+// units: how many bays, the open stair in the middle one (units >> 1) · floors: storeys with the ground one · hand: 'bay,storey' written by hand, { bay: 'door' | 'shutters', front: 'plain' | 'curly' | 'cage',
+// put: [[a part, along the bay, up from its floor, out, its colours]] }; what is not here is diced from the block's own seed · course: the two bays whose hit boxes mission 1 wants (L.flatsA.course) · tanks on the roof: [x, colour]
+const PIPE = ['downpipe', 1.26, 0, .03];
+export const FLATS = {
+  flatsA: { no: 32, units: 4, floors: 4, wall: '#f4dfae', shut: '#5fa8a0', dado: '#8fb5b0', tanks: [[-3.2, '#4f83c4']], course: [2, 3],
+    hand: { // Auntie Sein's bay (3) on the fourth floor (storey 3), over a plain rail, nothing before her; the stair's bay (2) beside it. Her rope falls .55 east of the bay's middle: what hangs below her keeps clear of it
+      '3,3': { bay: 'shutters', front: 'plain', put: [] }, '3,2': { bay: 'door', front: 'curly', put: [['awning_zinc', -.55], ['aircon', -.8, .12], PIPE] }, '3,1': { bay: 'shutters', front: 'curly', put: [['wash_pole', -.52], PIPE] }, '3,0': { put: [['downpipe', 1.26, .2, .03]] },
+      '2,1': { put: [['rail_pots', 0]] }, '2,2': { put: [['dish', -.75, .76]] }, '2,3': {} } },
+  flatsB: { no: 18, units: 4, floors: 4, wall: '#c4dfcf', shut: '#4f8f8a', dado: '#e6c78e', tanks: [[3.0, '#4f83c4']],
+    hand: { '1,1': { bay: 'shutters', front: 'plain', put: [] } } }, // the rail Shwe Wa walks on (1-5): seen from the lane
+  flats7: { no: 7, units: 2, floors: 3, wall: '#f1c9b8', shut: '#6f9a78', dado: '#b98f7a', tanks: [[-1.2, '#3a3446']],
+    hand: { '0,1': { front: 'curly', put: [['rail_pots', -.3], PIPE] }, '0,0': { put: [['downpipe', 1.26, .2, .03]] }, '0,2': { bay: 'shutters', front: 'plain', put: [['dish', .8, .78], PIPE] } } },
+};
+// the shop row, west to east: [x its middle, w] on the sheet, the back on z 0, the front on z 3.2; the shop's room is 1.6 deep, its keeper stands in KEEPER (z), the counter closes its mouth
+// goods: the colours of what is on the shelves (a, b, c) and in the counter · shelves: [along the room, how much wider] · enter: a way in beside the counter (rooms.js) · sides: which end walls are seen · back: the back door's column
+export const SHOP = { depth: 3.2, room: 1.6 }, KEEPER = 2.3;
+export const SHOPS = {
+  grocer: { x: 13.6, w: 5.2, floors: 3, wall: '#f1b9b0', shut: '#5fa8a0', dado: '#8fb5b0', sign: 'ရွှေလမင်း ကုန်စုံဆိုင်', bg: '#c8553d', fg: '#ffe7a3', goods: { a: '#e0574f', b: '#f2c14e', c: '#6fa98a', counter: '#a8744a' }, shelves: [[-1.25], [.5]], sides: [-1, 1], tank: [-1.2, '#4f83c4'], hand: { '0,1': { front: 'curly', put: [['awning_zinc', .4]] }, '1,1': { bay: 'shutters', front: 'curly', put: [['wash_pole', -.4]] } } },
+  barber: { x: 18.5, w: 2.8, floors: 3, wall: '#c4dfcf', shut: '#4f7fa8', dado: '#6f8fb5', sign: 'ဆံပင်ညှပ်ဆိုင်', bg: '#3f6fa8', goods: { counter: '#5f86b0', goods: '#e0574f' }, mirror: true, enter: true, sides: [-1], hand: { '0,1': { bay: 'shutters', front: 'plain', put: [['rail_pots', 0]] } } },
+  clothes: { x: 21.9, w: 3.4, floors: 3, wall: '#edc47e', shut: '#7a5a8a', dado: '#c79be0', sign: 'ရွှေရည် အထည်ဆိုင်', bg: '#7a4a9a', goods: { a: '#ff7f6b', b: '#4fb3d9', c: '#8bd17c', counter: '#8a5a3a' }, shelves: [[-.1, 1.2]], enter: true, sides: [1], back: 1, tank: [.5, '#3a3446'], hand: { '0,1': { front: 'curly', put: [['aircon', .95, .12]] } } },
+  phone: { x: 26.1, w: 3.0, floors: 4, wall: '#8fc4bf', shut: '#e2b45a', dado: '#f2d38a', sign: 'ဖုန်း · SIM ကတ် · ငွေဖြည့်', bg: '#f2c14e', fg: '#2b2730', goods: { a: '#3f6fa8', b: '#f2c14e', c: '#e0574f', counter: '#e9e6ea', goods: '#3f6fa8' }, shelves: [[-.05, 1.1]], sides: [-1], billboard: '4G ရပြီ!', hand: { '0,1': { bay: 'door', front: 'cage', put: [['dish', -.8, .78]] } } }, // 2016–17: 4G arrives, everyone's first smartphone
+  pharmacy: { x: 29.1, w: 2.6, floors: 3, wall: '#f1c9b8', shut: '#6f9a78', dado: '#cfe3d2', sign: 'ဆေးဆိုင်', bg: '#3f7a5a', goods: { a: '#fbf4e6', b: '#8fc4a8', c: '#6fa9d0', counter: '#e6efe6', goods: '#6fa98a' }, shelves: [[0]], hand: { '0,1': { bay: 'shutters', front: 'curly', put: [['rail_pots', -.3]] } } },
+  books: { x: 32.1, w: 3.0, floors: 4, wall: '#f4dfae', shut: '#a85a48', dado: '#d9b98f', sign: 'စာအုပ် · စာရေးကိရိယာ', bg: '#c8553d', goods: { a: '#c8553d', b: '#3f6fa8', c: '#e2b45a', counter: '#8a5a3a' }, shelves: [[-.05, 1.1]], sides: [1], tank: [0, '#4f83c4'], hand: { '0,1': { bay: 'door', front: 'plain', put: [['wash_pole', .4]] } } },
 };
 export const PEOPLE_SEED = 851584777; // …and where they stand when the town is up and the people come in
 

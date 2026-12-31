@@ -93,10 +93,10 @@ function bowlOnBench() {
 }
 
 // ---------- the ward's grown-ups (beans) ----------
-// Auntie Sein up on her 3rd-floor balcony with the rope bucket (M1, m1.js); U Ba Tin by his door on the side lane (M2)
-const AB = L.flatsA.bal(3, 2);
+// Auntie Sein in her loggia on the fourth floor (T37) with the rope bucket (M1, m1.js); U Ba Tin by his door on the side lane (M2)
+const AB = L.flatsA.bal(3, 3);
 const auntie = npc({ hair: 'bun', flower: true, age: 'adult', skin: SKINS[1], shirt: '#e9a0b4', topStyle: 'yinphone', bottom: 'htamein', bottomColor: ['#7a4a9a', '#c79be0'], hat: 'none', build: 'round' });
-auntie.g.position.copy(AB.at(-.3, .08, -.08)); auntie.dry = true;
+auntie.g.position.copy(AB.at(-.3, .08, .04)); auntie.dry = true;
 const UNCLE = L.UNCLE; // by his door (set.js: it moved west with flats B, T12)
 const uncle = npc({ age: 'elder', hair: 'short', topStyle: 'taikpon', shirt: '#f3ead8', bottom: 'longyi', hat: 'none', x: UNCLE.x, z: UNCLE.z, ry: Math.PI / 2 });
 // ① vegetable seller with her cart at the corner, calling out
