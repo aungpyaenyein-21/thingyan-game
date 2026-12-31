@@ -8,17 +8,20 @@
 // T36 (docs/plans/T36-moving.md) the same pace: a friend's loop is the hero's (walk / jog / run) and its ground speed is his, × (1 + .3 · how far it is behind its
 // place, over 1.5 m), put on as anim.pace (chibi.js gaitOf: step rate and ground speed together, .75–1.3). Only when the pace has sat at a limit for .5 s does the
 // loop go one gear up or down, and back to his with the same wait. Two abreast where there is room (PAIR), in single file where there is not (FILE).
-const SLOT = { ngazwe: [-1.2, -1.7], maythu: [1.2, -1.8], phoekyaw: [-2.0, -2.9], chocho: [.5, -2.6] }; // (right, back) of the hero's heading, metres
+// Through each other: nobody is pushed while anybody walks. Only two who both stand nearer than NEAR drift apart, slowly, onto free ground; the hero is never moved.
+// Never on the spot: a friend that makes under 30 % of its way for .15 s stands, and tries again .6 s later. Put back on the trail only where nobody sees it.
+const SLOT = { ngazwe: [-1.2, -1.7], chocho: [1.2, -1.8], phoekyaw: [-2.0, -2.9], maythu: [.5, -2.6] }; // (right, back) of the hero's heading, metres (T36: Cho Cho and May Thu have changed places, so that each stands on its own side of the line and Cho Cho, in the front pair, in front)
 const FILE = { chocho: 1.1, ngazwe: 1.8, maythu: 2.5, phoekyaw: 3.2 }; // single file: metres back along the trail, one behind the other
 const PAIR = { chocho: [1.3, .45], ngazwe: [1.3, -.45], maythu: [2.3, .45], phoekyaw: [2.3, -.45] }; // two abreast: [metres back, metres to the side (SLOT's side)]; Cho Cho, the slowest, in the front pair
-const STEP = .25, KEEP = 40, GAP = .62, STILL = .3; // trail spacing · trail kept (m) · personal space · seconds still before they spread
+const QUEUE = { chocho: .8, ngazwe: 1.6, maythu: 2.4, phoekyaw: 3.2 }; // he stopped where the slots are not clear (a lane): they stand on the trail, this far behind him
+const STEP = .25, KEEP = 40, NEAR = .45, DRIFT = .4, STILL = .3; // trail spacing · trail kept (m) · two who stand nearer than this drift apart, at this speed at most (m/s) · seconds still before they spread
 const GEARS = ['walk', 'jog', 'run'], PACE = [.75, 1.3], SHIFT = .5; // T36: the loops a friend follows in · the pace factor's limits · seconds at a limit before the loop changes
 
 export function createCrew(W, { members, hero, ground, inRoom = () => false, busy = () => false }) {
   const { THREE } = W;
   let seed = 36036; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; // T36: dice of its own for what is new here (never the town's W.rnd())
-  const on = { follow: false, ambient: true }, st = new Map(members.map(m => [m, { s: 0, g: 0, stuck: 0, ambT: 2 + Math.random() * 5, k: 0, gear: 1, hg: 1, lim: 0, wait: 0 }])); // k: 0 single file … 1 abreast · gear, hg: its loop and the hero's (GEARS) · lim: seconds the pace has sat at a limit · wait: how much later than the others it stops
-  let hidden = false, head = 0, trail = [], still = 0, vTop = 0;
+  const on = { follow: false, ambient: true }, st = new Map(members.map(m => [m, { s: 0, g: 0, stuck: 0, ambT: 2 + Math.random() * 5, k: 0, gear: 1, hg: 1, lim: 0, wait: 0, rest: 9, slow: 0, again: 0, home: false, drive: false, go: false, amb: false }])); // k: 0 single file … 1 abreast · gear, hg: its loop and the hero's (GEARS) · lim: seconds the pace has sat at a limit · wait: how much later than the others it stops · rest: seconds it has stood · slow, again: making no way, and the wait before the next try · home: it stands where it was going, until he moves · drive: the crew set its loop
+  let hidden = false, head = 0, trail = [], still = 0, vTop = 0, wasBusy = false;
   const v = new THREE.Vector3(), w = new THREE.Vector3(), u = new THREE.Vector3(), last = new THREE.Vector3(), c01 = x => Math.min(1, Math.max(0, x));
   const hp = () => hero.g.position;
   const slotAt = (m, out, h = head) => { const s = SLOT[m.id] ?? [0, -2], c = Math.cos(h), sn = Math.sin(h); return out.set(hp().x + s[0] * c + s[1] * sn, 0, hp().z - s[0] * sn + s[1] * c); };
@@ -47,7 +50,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
   function goalOf(m, s, out, dt, stopped) { // where this friend should go now; also moves s on along the trail
     const p = m.g.position; let g;
     if (stopped) { slotAt(m, out); if (free(out.x, out.z) && clear(hp().x, hp().z, out.x, out.z) && clear(p.x, p.z, out.x, out.z)) return 'slot';
-      g = Math.max(trail[0]?.s ?? 0, sHead() - (FILE[m.id] ?? 2) * .7); at(g, out); } /* stopped where the slots are not clear (a lane): they close up on the trail */
+      g = Math.max(trail[0]?.s ?? 0, sHead() - (QUEUE[m.id] ?? 2)); at(g, out); } /* stopped where the slots are not clear (a lane): they close up on the trail, .8 m apart */
     else { // T36: two abreast where the place beside the trail is free, and the way to it from the trail
       const g1 = place(m, 1, out), ox = out.x, oz = out.z; at(g1, u); const room = free(ox, oz) && clear(u.x, u.z, ox, oz); s.k = c01(s.k + (room ? 1 : -1) * dt * 2.5);
       g = place(m, s.k, out); if (s.k > 0) { const ox = out.x, oz = out.z; v.set(ox, 0, oz); W.collide(v); if (Math.hypot(v.x - ox, v.z - oz) > .5) at(g, out); else { out.x = v.x; out.z = v.z; } } } /* half way out beside a wall: as far as the wall lets it */
@@ -57,22 +60,21 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
     at(s.s, out); if (Math.hypot(out.x - p.x, out.z - p.z) < .35) { s.s = Math.min(g, s.s + .5); at(s.s, out); } // else step along the trail itself
     return s.s >= g ? 'goal' : 'trail';
   }
-  function apart() { // personal space: friends push each other (and step away from the hero), never into a wall
-    const all = [...members.filter(m => m.g.visible), hero];
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-      const a = all[i], b = all[j], pa = a.g.position, pb = b.g.position; let dx = pb.x - pa.x, dz = pb.z - pa.z, d = Math.hypot(dx, dz);
-      if (d >= GAP) continue; if (d < 1e-3) { dx = Math.random() - .5; dz = Math.random() - .5; d = Math.hypot(dx, dz); }
-      const push = (GAP - d) / d, fix = m => m === hero || m.paired, ka = fix(b) ? 1 : fix(a) ? 0 : .5, kb = 1 - ka; /* (paired: carrying with the hero, pair.js) */
-      if (!fix(a) && !a.anim.one && !a.anim.hold) { pa.x -= dx * push * ka; pa.z -= dz * push * ka; W.collide(pa); pa.y = ground(pa.x, pa.z); }
-      if (!fix(b) && !b.anim.one && !b.anim.hold) { pb.x += dx * push * kb; pb.z += dz * push * kb; W.collide(pb); pb.y = ground(pb.x, pb.z); }
-    }
+  const seen = (p, pad = 0) => { v.set(p.x, (p.y || 0) + .7, p.z).project(W.cam); return Math.abs(v.x) < 1 + pad && Math.abs(v.y) < 1 + pad && v.z < 1; }; // in the camera's picture
+  const rests = m => { const a = m.anim; return !m.paired && !m.playing && !a.one && !a.hold && st.get(m).rest > .3; }; /* (paired: carrying with the hero, pair.js · playing: at play, play.js) */
+  function drift(dt) { // T36: standing only. Two friends who both stand nearer than NEAR drift apart, and one who stands on the standing hero steps off him; nobody who walks is ever pushed
+    const all = members.filter(m => m.g.visible && rests(m)), max = DRIFT * dt, move = (m, dx, dz, by) => { const p = m.g.position, x = p.x + dx * by, z = p.z + dz * by; if (!free(x, z)) return; p.x = x; p.z = z; p.y = ground(x, z); };
+    const pair = (a, b) => { const pa = a.g.position, pb = b.g.position; let dx = pb.x - pa.x, dz = pb.z - pa.z, d = Math.hypot(dx, dz); if (d >= NEAR) return; if (d < 1e-3) { const q = rnd() * 6.283; dx = Math.sin(q); dz = Math.cos(q); d = 1; } dx /= d; dz /= d;
+      if (b === hero) move(a, -dx, -dz, Math.min(max, NEAR - d)); else { const by = Math.min(max, (NEAR - d) / 2); move(a, -dx, -dz, by); move(b, dx, dz, by); } };
+    for (let i = 0; i < all.length; i++) { for (let j = i + 1; j < all.length; j++) pair(all[i], all[j]); if (still > .3) pair(all[i], hero); }
   }
+  const blocked = []; // (for the checks: where a friend made no way)
   const nat = (a, i) => a.speedOf(GEARS[i]) / (a.pace ?? 1); // the loop's own ground speed for this body (pace 1)
-  function gearFor(a, s, sp, hg, dt) { // T36: the loop and the pace for the ground speed it makes now: the hero's loop, one gear off only after .5 s at a limit
+  function gearFor(a, s, sp, err, hg, dt) { // T36: the loop and the pace for the ground speed it makes now: the hero's loop, one gear off only after .5 s at a limit
     if (hg >= 0 && hg !== s.hg) { s.hg = s.gear = hg; s.lim = 0; } // he changes, they change
-    const r = sp / nat(a, s.gear), up = r > PACE[1] && s.gear < 2, down = r < PACE[0] && s.gear > 0;
+    const r = sp / nat(a, s.gear), up = r >= PACE[1] - .005 && err > 1.5 && s.gear < 2, down = r < PACE[0] && s.gear > 0; /* a gear up: at the limit and more than 1.5 m behind its place */
     if (up || down) { if ((s.lim += dt) > SHIFT) { s.gear += up ? 1 : -1; s.lim = 0; } }
-    else if (s.gear !== s.hg) { const q = sp / nat(a, s.hg); if (q > PACE[0] && q < PACE[1]) { if ((s.lim += dt) > SHIFT) { s.gear = s.hg; s.lim = 0; } } else s.lim = 0; } // back to his loop with the same wait
+    else if (s.gear !== s.hg) { const q = sp / nat(a, s.hg); if (err < .5 && q > PACE[0] && q < PACE[1]) { if ((s.lim += dt) > SHIFT) { s.gear = s.hg; s.lim = 0; } } else s.lim = 0; } // back to his loop within .5 m of its place, with the same wait
     else s.lim = 0;
     if (a.loop !== GEARS[s.gear]) a.setLoop(GEARS[s.gear]); a.pace = Math.min(PACE[1], Math.max(PACE[0], sp / nat(a, s.gear)));
   }
@@ -80,30 +82,41 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
     if (!on.follow) return;
     if (inRoom()) { if (!hidden) { hidden = true; for (const m of members) { m.g.visible = false; m.anim.pace = 1; } } return; }
     if (hidden) { hidden = false; snap(); }
-    if (busy()) { for (const m of members) m.anim.pace = 1; return; }
+    if (busy()) { if (!wasBusy) for (const m of members) { const s = st.get(m), a = m.anim; a.pace = 1; if (s.drive && GEARS.includes(a.loop) && !a.one && !m.paired) a.setLoop('idle'); s.drive = false; } wasBusy = true; return; } /* (a talk, a menu: nobody is left running on the spot) */
+    wasBusy = false;
     const moved = Math.hypot(hp().x - last.x, hp().z - last.z), hv = moved > 1 ? 0 : moved / Math.max(dt, 1e-4), hg = GEARS.indexOf(hero.anim.loop);
     record(); last.copy(hp());
-    if (moved > .3 * dt) { if (still > 0) for (const m of members) st.get(m).wait = rnd() * .15; still = 0; head = hero.g.rotation.y; } else still += dt; // slots follow where the hero is heading, not where he glances · (wait: they stop a little apart in time)
+    if (moved > .3 * dt) { if (still > 0) for (const m of members) { const s = st.get(m); s.wait = rnd() * .15; s.home = false; } still = 0; head = hero.g.rotation.y; } else still += dt; // slots follow where the hero is heading, not where he glances · (wait: they stop a little apart in time)
     vTop = Math.max(hv, vTop - dt * 8); const vRef = still > 0 ? vTop : hv; // his ground speed; for a moment after he stops they still close up at the speed he had
     for (const m of members) {
       const s = st.get(m), a = m.anim; if (!m.g.visible) m.g.visible = true;
-      if (a.one || a.hold || m.paired) { a.pace = 1; continue; } // (the pace is the crew's only while the crew drives the friend)
-      const stopped = still > STILL + s.wait, kind = goalOf(m, s, w, dt, stopped), p = m.g.position, d = Math.hypot(w.x - p.x, w.z - p.z), lag = lagOf(m, s.k);
-      if (Math.hypot(p.x - hp().x, p.z - hp().z) > 16 || s.stuck > 3) { at(Math.max(trail[0].s, sHead() - lag), w); put(m, w.x, w.z); s.s = sHead() - lag; s.stuck = 0; a.pace = 1; continue; } // lost: back on the trail behind him
+      if (a.one && s.amb && still === 0 && !a.hold && !m.paired) a.setLoop(a.loop); /* T36: its own idle splash or hop is dropped the moment he moves (setLoop ends a one-shot): they start with him */ if (!a.one) s.amb = false;
+      if (a.one || a.hold || m.paired) { a.pace = 1; s.drive = false; s.rest = 0; continue; } // (the pace is the crew's only while the crew drives the friend)
+      const p = m.g.position, far = Math.hypot(p.x - hp().x, p.z - hp().z); s.rest += dt;
+      if ((far > 16 || s.stuck > 3) && !seen(p, .08)) { // lost, and nobody sees it: back on the trail behind him, at the first place the picture does not show (never a jump of place in view)
+        let k = sHead() - lagOf(m, s.k); for (; k > trail[0].s; k -= 1) { at(k, w); if (!seen(w, .08)) break; }
+        at(Math.max(trail[0].s, k), w); if (!seen(w, .08)) { put(m, w.x, w.z); s.s = Math.max(trail[0].s, k); s.stuck = s.slow = s.again = 0; a.pace = 1; continue; } }
+      const stand = () => { if (a.loop !== 'idle' && !['munch', 'listen'].includes(a.loop)) a.setLoop('idle'); a.pace = 1; s.lim = 0; s.drive = false; };
+      if (s.again > 0) { s.again -= dt; s.stuck += dt; stand(); continue; } // it made no way: it stands for a moment, then tries again
+      const stopped = still > STILL + s.wait;
+      if (s.home && stopped) { stand(); face(m, hp().x, hp().z, Math.min(1, dt * 5)); s.stuck = 0; // where it was going: it stays there until he moves
+        if (on.ambient && still > .7 && (s.ambT -= dt) < 0) { s.ambT = 5 + Math.random() * 6; const o = members.filter(x => x !== m && x.g.visible)[(Math.random() * 3) | 0]; if (o) { face(m, o.g.position.x, o.g.position.z); a.play(Math.random() < .75 ? 'splash' : 'jump'); s.amb = true; } }
+        continue; }
+      const kind = goalOf(m, s, w, dt, stopped), d = Math.hypot(w.x - p.x, w.z - p.z);
       if (kind === 'trail' || d > .05 || (!stopped && vRef > .2)) {
         const err = d + (kind === 'trail' ? Math.max(0, s.g - s.s) : 0), base = stopped ? nat(a, 1) : vRef; /* to its slot at a jog */
-        const sp = Math.min(base * (1 + .3 * Math.min(1, err / 1.5)), nat(a, 2) * PACE[1]), step = Math.min(d, sp * dt), px = p.x, pz = p.z;
+        if (stopped && s.hg !== 1) { s.hg = s.gear = 1; s.lim = 0; }
+        let sp = Math.min(d / Math.max(dt, 1e-4), base * (1 + .3 * Math.min(1, err / 1.5)) * (far > 8 ? 1.3 : 1), nat(a, s.gear) * PACE[1]); const slowest = nat(a, 0) * PACE[0]; /* (no faster than its loop's steps can go: the gear changes first) */
+        if (sp < slowest) { if (d < .03 || (!s.go && d < .3)) { s.go = false; stand(); continue; } sp = Math.min(d / Math.max(dt, 1e-4), slowest); } else s.go = true; /* slower than the slowest walk (he creeps, sneaks): a few steps, then it waits until it is .3 m behind: never a running loop that makes no way */
+        const step = Math.min(d, sp * dt), px = p.x, pz = p.z;
         if (d > 1e-4) { p.x += (w.x - p.x) / d * step; p.z += (w.z - p.z) / d * step; W.collide(p); p.y = ground(p.x, p.z); }
-        s.stuck = sp > .3 && Math.hypot(p.x - px, p.z - pz) < sp * dt * .2 && d > .3 ? s.stuck + dt : 0;
-        gearFor(a, s, step / Math.max(dt, 1e-4), stopped ? 1 : hg, dt);
+        const made = Math.hypot(p.x - px, p.z - pz); if (made > .2 * dt) s.rest = 0;
+        if (step > .3 * dt && made < step * .3) { s.stuck += dt; if ((s.slow += dt) > .15) { s.slow = 0; s.again = .6; stand(); blocked.push([m.id, +p.x.toFixed(2), +p.z.toFixed(2), +w.x.toFixed(2), +w.z.toFixed(2), kind, +s.k.toFixed(2)]); if (blocked.length > 40) blocked.shift(); continue; } } else { s.slow = 0; if (made > step * .6) s.stuck = 0; } // under 30 % of its way for .15 s: it stands, never runs on the spot
+        gearFor(a, s, step / Math.max(dt, 1e-4), err, stopped ? -1 : hg, dt); s.drive = true;
         if (d > .3) face(m, w.x, w.z, Math.min(1, dt * 10)); else if (!stopped) { side(s.g, u); face(m, p.x - u.z, p.z + u.x, Math.min(1, dt * 8)); } /* in its place: it looks the way the trail goes */
-      } else {
-        if (a.loop !== 'idle' && !['munch', 'listen'].includes(a.loop)) a.setLoop('idle'); a.pace = 1; s.lim = 0;
-        face(m, hp().x, hp().z, Math.min(1, dt * 5)); s.stuck = 0;
-        if (on.ambient && still > .7 && (s.ambT -= dt) < 0) { s.ambT = 5 + Math.random() * 6; const o = members.filter(x => x !== m && x.g.visible)[(Math.random() * 3) | 0]; if (o) { face(m, o.g.position.x, o.g.position.z); a.play(Math.random() < .75 ? 'splash' : 'jump'); } }
-      }
+      } else { stand(); if (stopped) s.home = true; face(m, hp().x, hp().z, Math.min(1, dt * 5)); s.stuck = 0; }
     }
-    apart();
+    drift(dt);
   });
   function snap() { // put them round the hero at once (a reload, out of a room): their slot, turned until it is clear of walls (the home's door faces the street: behind him is the house)
     head = hero.g.rotation.y; reset(); still = STILL + 1;
@@ -111,9 +124,8 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       let ok = false; m.anim.pace = 1;
       for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { slotAt(m, w, head + turn); if (free(w.x, w.z) && clear(hp().x, hp().z, w.x, w.z)) { ok = true; break; } }
       if (!ok) w.set(hp().x, 0, hp().z);
-      put(m, w.x, w.z); m.anim.setLoop('idle'); face(m, hp().x, hp().z);
+      put(m, w.x, w.z); m.anim.setLoop('idle'); face(m, hp().x, hp().z); Object.assign(st.get(m), { home: true, rest: 9, slow: 0, again: 0, stuck: 0 });
     }
-    apart();
   }
   return {
     follow(f) { if (f && !on.follow) { reset(); still = STILL + 1; } on.follow = f; for (const m of members) m.anim.pace = 1; /* T36: whoever moves them next finds their own pace */ if (f) { for (const m of members) if (m.g.visible && m.anim.loop === 'huddle') m.anim.setLoop('idle'); } },
@@ -124,6 +136,6 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       members.forEach((m, i) => { const a = base + (i - (n - 1) / 2) * (spread * 2 / (n - 1)) * Math.PI / 180; put(m, centre.x + Math.sin(a) * r, centre.z + Math.cos(a) * r); m.anim.setLoop('idle'); face(m, centre.x, centre.z); });
     },
     put,
-    debug: { st, get trail() { return trail; }, get still() { return still; }, placeOf(m, out = new THREE.Vector3()) { place(m, st.get(m).k, out); return out; }, slotOf: (m, out = new THREE.Vector3()) => slotAt(m, out), lagOf: m => lagOf(m, st.get(m).k) }, // (what docs/moving/check.cjs reads)
+    debug: { st, blocked, get trail() { return trail; }, get still() { return still; }, placeOf(m, out = new THREE.Vector3()) { place(m, st.get(m).k, out); return out; }, slotOf: (m, out = new THREE.Vector3()) => slotAt(m, out), lagOf: m => lagOf(m, st.get(m).k) }, // (what docs/moving/check.cjs reads)
   };
 }

@@ -18,6 +18,7 @@ const HELP = () => { const z = zone, W = z.W, V = new W.THREE.Vector3(), h = z.h
     aim(dx, dz) { const o = W.orbit, s = o.state, want = Math.atan2(dx, dz); o.forward(V); s.az = s.azGoal = s.az + Math.atan2(Math.sin(want - Math.atan2(V.x, V.z)), Math.cos(want - Math.atan2(V.x, V.z))); o.forward(V); if (Math.abs(Math.atan2(Math.sin(want - Math.atan2(V.x, V.z)), Math.cos(want - Math.atan2(V.x, V.z)))) > .01) { s.az = s.azGoal = s.az - 2 * (s.az - want); } }, // W points that way now
     put(x, zz, ry = 0) { h.g.position.set(x, W.ground(x, zz), zz); h.g.rotation.y = ry; h.anim.setLoop('idle'); z.crew.follow(true); z.crew.snap(); W.snapCam(); },
     seen(c) { V.copy(c.g.position); V.y += .7; V.project(W.cam); return c.g.visible && Math.abs(V.x) < 1 && Math.abs(V.y) < 1 && V.z < 1; },
+    go(dx, dz, ...more) { M.dir = [dx, dz]; M.more = more; M.steer(); }, halt() { M.dir = null; M.keys(); }, steer() { if (!M.dir) return; M.aim(...M.dir); M.keys('KeyW', ...M.more); }, // (the camera turns behind him as he goes: aimed again every frame)
     pos: () => [h, ...G].map(c => [c.g.position.x, c.g.position.z]), gap(m) { const q = z.crew.debug.placeOf(m); return Math.hypot(q.x - m.g.position.x, q.z - m.g.position.z); },
   }; };
 
@@ -29,24 +30,48 @@ const HELP = () => { const z = zone, W = z.W, V = new W.THREE.Vector3(), h = z.h
   if (want('pace')) { console.log('pace: the football ground');
     const p = await page();
     // round the ground for `secs` in one gear: what each friend does, frame by frame
-    const lap = (gear, secs) => p.evaluate(async ([gear, secs]) => { const z = zone, M = __m, h = z.hero, hp = h.g.position, WP = [[-13, 20], [5, 20], [5, 30.5], [-13, 30.5]], D = z.crew.debug;
-      M.put(-13, 30.5, Math.PI); await __f.step(40); let wi = 0; const n = Math.round(secs * 60), st = M.G.map(m => ({ id: m.id, same: 0, shifts: 0, loop: m.anim.loop, maxGap: 0, far: 0, path: 0, p: m.g.position.clone(), slip: 0 })), out = { at7: null, hPath: 0, off: 0 }; let last = hp.clone();
+    const lap = (gear, secs) => p.evaluate(async ([gear, secs]) => { const z = zone, M = __m, h = z.hero, hp = h.g.position, WP = [[-12, 21], [4, 21], [4, 29], [-12, 29]], D = z.crew.debug;
+      M.put(-12, 29, Math.PI); await __f.step(40); let wi = 0; const n = Math.round(secs * 60), st = M.G.map(m => ({ id: m.id, same: 0, shifts: 0, loop: m.anim.loop, maxGap: 0, far: 0, path: 0, p: m.g.position.clone(), slip: 0, ones: {} })), out = { at7: null, hPath: 0, off: 0 }; let last = hp.clone();
       await __f.step(n, i => { const [x, zz] = WP[wi]; if (Math.hypot(x - hp.x, zz - hp.z) < 1.2) wi = (wi + 1) % 4; M.aim(WP[wi][0] - hp.x, WP[wi][1] - hp.z); M.keys('KeyW', ...(gear === 'run' ? ['ShiftLeft'] : [])); if (gear === 'walk') z.W.gait = l => l === 'jog' ? 'walk' : l; /* (the keyboard has no walk: the stick's inner band) */
         out.hPath += Math.hypot(hp.x - last.x, hp.z - last.z); last.copy(hp); if (i < 30) return; /* (the first half second: they start) */
-        M.G.forEach((m, k) => { const s = st[k], a = m.anim, g = M.gap(m); if (a.loop === h.anim.loop) s.same++; if (a.loop !== s.loop) { if (s.loop !== 'idle' && a.loop !== 'idle') s.shifts++; s.loop = a.loop; } s.maxGap = Math.max(s.maxGap, g); s.far = Math.max(s.far, Math.hypot(m.g.position.x - hp.x, m.g.position.z - hp.z)); s.path += Math.hypot(m.g.position.x - s.p.x, m.g.position.z - s.p.z); s.p.copy(m.g.position); s.slip = Math.max(s.slip, a.slip || 0); if (!M.free(m.g.position.x, m.g.position.z)) out.off++; });
+        M.G.forEach((m, k) => { const s = st[k], a = m.anim, g = M.gap(m); if (a.one) s.ones[a.one] = (s.ones[a.one] ?? 0) + 1; if (a.loop === h.anim.loop) s.same++; if (a.loop !== s.loop) { if (s.loop !== 'idle' && a.loop !== 'idle') s.shifts++; s.loop = a.loop; } s.maxGap = Math.max(s.maxGap, g); s.far = Math.max(s.far, Math.hypot(m.g.position.x - hp.x, m.g.position.z - hp.z)); s.path += Math.hypot(m.g.position.x - s.p.x, m.g.position.z - s.p.z); s.p.copy(m.g.position); s.slip = Math.max(s.slip, a.slip || 0); if (!M.free(m.g.position.x, m.g.position.z)) out.off++; });
         if (i === 419) out.at7 = M.G.map(m => +M.gap(m).toFixed(2)); });
       z.W.gait = null; const end = M.G.map(m => +M.gap(m).toFixed(2)), back = M.G.map(m => +Math.hypot(m.g.position.x - hp.x, m.g.position.z - hp.z).toFixed(2));
       // he stops: how long until all four stand in their slots
-      M.keys(); let stood = -1; await __f.step(150, i => { if (stood < 0 && M.G.every(m => { const q = D.slotOf(m); return m.anim.loop === 'idle' && Math.hypot(q.x - m.g.position.x, q.z - m.g.position.z) < .12; })) stood = (i + 1) / 60; });
-      return { gear, secs, n: n - 30, hv: out.hPath / secs, at7: out.at7, end, back, stood, off: out.off, st: st.map(s => ({ id: s.id, same: s.same / (n - 30), shifts: s.shifts, maxGap: s.maxGap, far: s.far, v: s.path / ((n - 30) / 60), slip: s.slip })) }; }, [gear, secs]);
-    for (const [gear, secs] of [['jog', 7], ['run', 5], ['walk', 7], ['walk', 30], ['jog', 30], ['run', 30]]) { const r = await lap(gear, secs);
-      console.log(`        ${gear} ${secs} s: he makes ${f2(r.hv)} m/s · ` + r.st.map(s => `${s.id} ${f2(s.v)} m/s, loop his ${(s.same * 100).toFixed(0)} %, ${s.shifts} gear changes (${(s.shifts / (r.n / 3600)).toFixed(1)}/min), gap ≤ ${f2(s.maxGap)}, slip ≤ ${f2(s.slip)}`).join(' · '));
+      M.keys(); const t0 = M.G.map(() => -1); await __f.step(150, i => M.G.forEach((m, k) => { const q = D.slotOf(m), there = m.anim.loop === 'idle' && Math.hypot(q.x - m.g.position.x, q.z - m.g.position.z) < .12; if (!there) t0[k] = -1; else if (t0[k] < 0) t0[k] = (i + 1) / 60; })); const stood = t0.some(v => v < 0) ? -1 : Math.max(...t0);
+      return { gear, secs, n: n - 30, t0, blocked: D.blocked.splice(0), hv: out.hPath / secs, at7: out.at7, end, back, stood, off: out.off, st: st.map(s => ({ id: s.id, same: s.same / (n - 30), shifts: s.shifts, maxGap: s.maxGap, far: s.far, v: s.path / ((n - 30) / 60), slip: s.slip, ones: Object.entries(s.ones).map(([k, v]) => `${k} ${(v / 60).toFixed(1)} s`).join(', ') })), finds: (z.S().finds ?? []).join(' ') }; }, [gear, secs]);
+    for (const [gear, secs] of (process.env.LAPS ? JSON.parse(process.env.LAPS) : [['jog', 7], ['run', 5], ['walk', 7], ['walk', 30], ['jog', 30], ['run', 30]])) { const r = await lap(gear, secs);
+      console.log(`        ${gear} ${secs} s: he makes ${f2(r.hv)} m/s · ` + r.st.map(s => `${s.id} ${f2(s.v)} m/s, loop his ${(s.same * 100).toFixed(0)} %, ${s.shifts} gear changes (${(s.shifts / (r.n / 3600)).toFixed(1)}/min), gap ≤ ${f2(s.maxGap)}${s.ones ? ', one-shots: ' + s.ones : ''}`).join(' · ') + (r.finds ? ' · his finds: ' + r.finds : ''));
+      if (r.blocked.length) console.log('        blocked: ' + JSON.stringify(r.blocked));
       ok(r.end.every(g => g < 1), `${gear} ${secs} s: every friend within 1 m of its place at the end (${r.end.join(' ')})${r.at7 ? ', after 7 s ' + r.at7.join(' ') : ''}`);
       ok(r.st.every(s => s.same >= .8), `${gear} ${secs} s: its loop is his for at least 80 % of the time (${r.st.map(s => (s.same * 100).toFixed(0)).join(' ')})`);
-      ok(r.st.every(s => s.far < 5), `${gear} ${secs} s: nobody more than 5 m back (${r.st.map(s => f2(s.far)).join(' ')})`);
-      ok(r.stood > 0 && r.stood <= 1.5, `${gear} ${secs} s, he stops: all four stand in their slots after ${r.stood} s (1.5)`);
+      const cheered = r.st.some(s => s.ones); /* (play.js has the gang cheer a find of his: whoever cheers stands for it, and catches up) */
+      ok(r.st.every(s => s.far < (cheered ? 9 : 5)), `${gear} ${secs} s: nobody more than ${cheered ? '9 m back (somebody stood for a one-shot)' : '5 m back'} (${r.st.map(s => f2(s.far)).join(' ')})`);
+      ok(r.stood > 0 && r.stood <= 1.5, `${gear} ${secs} s, he stops: all four stand in their slots after ${f2(r.stood)} s (1.5; each: ${r.t0.map(f2).join(' ')})`);
       ok(r.off === 0, `${gear} ${secs} s: nobody inside a solid (${r.off} frames)`); }
     await shot(p, 'pace'); await close(p); }
+
+  if (want('lane')) { console.log('lane: the side lane, forth and back');
+    const p = await page();
+    const r = await p.evaluate(async () => { const z = zone, M = __m, h = z.hero, hp = h.g.position, all = [h, ...M.G], out = { spot: 0, run: 0, jumps: 0, push: 0, off: 0, near: 9, x: [], frames: 0, idleNear: 9 }, on = all.map(() => 0); let halted = 0;
+      M.put(-3.4, -3.4, 0); await __f.step(60); const last = all.map(c => c.g.position.clone()), was = all.map(c => M.seen(c));
+      const each = () => { M.steer(); out.frames++; halted = M.dir ? 0 : halted + 1; all.forEach((c, k) => { const q = c.g.position, d = Math.hypot(q.x - last[k].x, q.z - last[k].z), a = c.anim, see = M.seen(c);
+          if (k && ['walk', 'jog', 'run'].includes(a.loop) && !a.one && d < .3 * a.speed / 60) { out.spot++; out.run = Math.max(out.run, ++on[k]); } else on[k] = 0; if (d > 1.5 && (see || was[k])) out.jumps++; if (a.loop === 'idle' && !a.one && (k || halted > 20)) out.push = Math.max(out.push, d); /* (the hero: once he has come to a halt) */ if (k && !M.free(q.x, q.z)) out.off++;
+          last[k].copy(q); was[k] = see; });
+        for (let i = 1; i < all.length; i++) for (let j = i + 1; j < all.length; j++) out.near = Math.min(out.near, all[i].g.position.distanceTo(all[j].g.position)); };
+      for (let n = 0; n < 4; n++) { const s = n % 2 ? -1 : 1; /* (every other round the other way, so that he stays in the lane) */
+        for (const [dir, secs] of [[s, 3.5], [0, 1.2], [-s, 2], [0, 1.2]]) { if (dir) M.go(0, dir); else M.halt(); await __f.step(Math.round(secs * 60), each); }
+        out.x.push([+hp.x.toFixed(1), +hp.z.toFixed(1)]); }
+      out.blocked = z.crew.debug.blocked.splice(0); M.halt(); await __f.step(120, each); const P = M.G.map(m => m.g.position); for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) out.idleNear = Math.min(out.idleNear, P[i].distanceTo(P[j])); out.loops = M.G.map(m => m.anim.loop).join(' ');
+      return out; });
+    console.log(`        ${r.frames} frames · he ended each round at ${r.x.map(a => a.join(',')).join(' · ')} · two friends nearest while walking ${f2(r.near)} m (they pass through each other) · standing at the end: ${r.loops}, nearest two ${f2(r.idleNear)} m`);
+    if (r.blocked.length) console.log('        blocked: ' + JSON.stringify(r.blocked));
+    ok(r.run <= 10, `nobody runs on the spot: the longest stretch of a walking loop that makes under 30 % of its way is ${f2(r.run / 60)} s (.15 s is what it takes to see it; ${f2(r.spot / 60)} s in all, ${r.blocked.length} times stopped by something)`);
+    ok(r.jumps === 0, `no jump of place of more than 1.5 m in the picture (${r.jumps})`);
+    ok(r.push <= .4 / 60 + 1e-3, `the largest push of somebody who stands, in one frame: ${(r.push * 100).toFixed(2)} cm (the drift: .67 cm at most)`);
+    ok(r.off === 0, `nobody inside a solid (${r.off} frames)`);
+    ok(r.idleNear >= .44, `two seconds after the last stop nobody stands nearer than .45 m to another (${f2(r.idleNear)})`);
+    await shot(p, 'lane'); await close(p); }
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(fails ? `\n${fails} FAILED` : '\nall ok'); await b.close(); process.exit(fails ? 1 : 0);
