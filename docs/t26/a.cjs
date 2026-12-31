@@ -1,6 +1,6 @@
-// T26 part A (docs/plans/T26-day1-better.md): missions, marks, end of day, menu. Parts run alone (ONLY=cat8) or side by side (two shells, two ONLY lists), each about a minute.
-//   cat8     1-5: she hears you from 8 sides of her first perch (running → the alarm rises; walking → he tiptoes by himself inside her circle)
-//   wait     1-5's wait, 10 times: the fish down, step out, keep still → she comes in under 6 s; May Thu's row 8 is a bubble (no tap, no line box)
+// T26 part A (docs/plans/T26-day1-better.md): missions, marks, end of day, menu. Parts run alone (ONLY=down) or side by side (two shells, two ONLY lists), each about a minute.
+//   down     1-5 (T34): the fish put down under the banyan: May Thu's row 8 is a bubble (no tap, no line box) while she comes down. (T34 took out cat8 and wait: her circle and the stand-still hearts are gone)
+//   (1-5's own parts and its bots run on the frozen clock of docs/map/frozen.cjs, frame-stepped, on any machine: docs/m2/bot.cjs. The other missions' bots are real time)
 //   menu     ⚙: the game stands still under it (debug: W.paused, the clock); without ?debug no scene / model picker; the level kept; Escape closes
 //   play:1-4 … play:1-7   each mission played by bots on both levels (perfect, careless, idle, child — see BOT): everyone finishes, careful = 3 flowers, careless / idle = 1 flower and ≥ 20 % longer (game time) · J= pages at once (4)
 //   mode     A1: the level card on a fresh save (?askmode under ?debug), saved, asked once, kept over a restart
@@ -9,14 +9,14 @@
 //   fail     A8: main.js 404 → the card, its button reloads
 //   shots    pictures at 844×390 and 1280×800 into SHOTS (default the system's temp folder, t26a-shots): mode card, flowers, list, ⚙, controls, end card
 //   teach    1-7: the first kid comes at half speed, stops ~1 m outside the ring under 「💦 ပက်လိုက်!」 until splashed (or 6 s)
-// run: serve the repo (PORT, default 8871), then  nice -n 15 NODE_PATH=$(npm root -g) node docs/t26/a.cjs   (ONLY=cat8,wait …) · one page at a time (J=1 default),
+// run: serve the repo (PORT, default 8871), then  nice -n 15 NODE_PATH=$(npm root -g) node docs/t26/a.cjs   (ONLY=down,menu …) · one page at a time (J=1 default),
 //   one script at a time: on the creator's Mac parallel pages made it unusable. RUN=careless:easy plays one bot of a matrix; TRACE=1 logs it every 2 s.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const PORT = process.env.PORT || 8871, URL = `http://localhost:${PORT}/yangon.html`;
 const ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.some(o => k === o || k.startsWith(o + ':'));
 const fails = [], errs = [], log = (...a) => console.log(...a), ok = (c, m) => { log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };
-const P = require('../day1m/play.cjs');
+const P = require('../day1m/play.cjs'), M2 = require('../m2/bot.cjs'); // (M2: T34, mission 2's frame-stepped bot)
 
 (async () => {
   const b = await chromium.launch({ args: [`--use-angle=${process.env.ANGLE || 'metal'}`] }) /* (a Mac: real time; swiftshader runs at ~5 %) */;
@@ -36,7 +36,9 @@ const P = require('../day1m/play.cjs');
     if (before) await p.evaluate(before);
     await p.waitForFunction(() => zone.acts.running && !zone.story.playing && !zone.hud.busy() && document.getElementById('gtext').textContent, null, { timeout: 60000 });
   }
-  const m2 = p => p.evaluate(() => zone.m2.state());
+  const m2 = p => p.evaluate(() => zone.m2.state()), { open: open5 } = require('../map/frozen.cjs')(b), PORT5 = +PORT;
+  // T34, 1-5 by three players on the frozen clock (docs/m2/bot.cjs playAll: perfect · careless · child) → acts.last plus how it went
+  async function play15(style, easy) { const p = await M2.start(open5, PORT5, { mode: easy ? 'easy' : undefined }), r = await M2.playAll(p, style); await p.context().close(); return r.stuck ? { stuck: true, info: r.stuck } : { ...r, info: `the search ${r.search[0]} m in ${r.search[1]} s · she left ${r.left} time(s): ${r.ev.join(' · ') || 'nothing took her'}` }; }
   const go = p => p.evaluate(() => { if (zone.hud.busy() || zone.story.playing || !zone.SPOTS.some(s => s.goal() && (s.label() || s.auto))) return; zone.next(); }); // to the spot the goal points at, E (never zone.next's win(): that plays a mission through)
 
   // ---------- the four missions played by bots: perfect (careful) · careless (rushes: wrong picks, runs at the cat, presses without looking) · idle (as little as the mission lets you) · child (looks 600 ms late, 30 % wrong) ----------
@@ -83,30 +85,6 @@ const P = require('../day1m/play.cjs');
         const wrong = style === 'careless' ? asked[i] === 0 : style === 'child' ? Math.random() < .3 : false; asked[i]++;
         await p.evaluate(w => { const r = zone.m1.right; document.querySelectorAll('#mlist button')[w ? 1 - r : r]?.click(); }, wrong); await p.waitForTimeout(200); continue;
       }
-      if (s.m2 && !s.busy && ['search', 'stand'].includes(s.m2.phase) && !s.m2.moving && !s.goal.includes('ငါးခြောက်')) { // (still 'stand' while he fetches the fish: then the goal leads) // walk up to her perch: careful at a walk (he tiptoes by himself in her circle), careless running in, the child running 30 % of the time
-        const [base, pre] = await p.evaluate(() => { const P = zone.m2.PERCH[zone.m2.M.at], q = P.base, h = zone.hero.g.position, dx = q.x - P.at.x, dz = q.z - P.at.z, l = Math.hypot(dx, dz) || 1;
-          return [[q.x, q.z], ((h.x - q.x) * dx + (h.z - q.z) * dz) / l < .3 ? [q.x + dx / l * 1.2, q.z + dz / l * 1.2] : null]; }); // (in by her open side, the way a player walks round the car / the bench: the sticks push straight)
-        if (s.m2.wary > 0 && s.m2.inC) { for (let k = 0; k < 3 && (await m2(p)).inC; k++) { const out = await p.evaluate(k => { const P = zone.m2.PERCH[zone.m2.M.at], q = P.base, dx = q.x - P.at.x, dz = q.z - P.at.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx) + [0, .7, -.7][k]; return [q.x + Math.cos(a) * 4.4, q.z + Math.sin(a) * 4.4]; }, k); await steer(p, out, { r: .4, max: 6000 }); } /* (out by her open side: the way in, backwards) */
-          await p.waitForFunction(() => !(zone.m2.M.wary > 0), null, { timeout: 9000 }).catch(() => {}); if (style === 'child') await p.waitForTimeout(600); continue; } // (she's wary: out of her circle and wait, as the bubble says)
-        const run = style === 'careless' ? s.m2.alarm < .99 && !(p.__scared ??= new Set()).has(s.m2.at) : style === 'child' ? Math.random() < .3 : false; // careless runs till she is scared stiff (on easy, after her one bolt, she then stays, so he walks) · the child runs 30 % of the time
-        const stop0 = async () => { const m = await m2(p); return m.moving || !!m.out || m.phase !== s.m2.phase || (run && m.alarm >= .99); };
-        const far = () => p.evaluate(() => { const P = zone.m2.PERCH[zone.m2.M.at].base, h = zone.hero.g.position; return !zone.m2.M.moving && zone.m2.M.alarm < .05 && Math.hypot(h.x - P.x, h.z - P.z) > 6; });
-        const h0 = await p.evaluate(() => [zone.hero.g.position.x, zone.hero.g.position.z]);
-        if (!run && await far()) await steer(p, pre ?? base, { r: .5, run: true, max: 4000, stop: async () => await stop0() || !await far() }); // (everyone runs the long way; only near her circle the careful walk)
-        if (pre) await steer(p, pre, { r: .5, run, max: 4000, stop: stop0 });
-        await steer(p, base, { r: s.m2.phase === 'stand' ? 1.5 : .9, run, max: 4000, stop: stop0 });
-        if (style === 'careless' && run && (await m2(p)).alarm >= .99) p.__scared.add(s.m2.at); // (scared her stiff at this perch once: then he walks, or he'd never get on)
-        if (style === 'careless' && run && !await stop0()) await steer(p, '() => { const q = zone.m2.PERCH[zone.m2.M.at].base, t = zone.W.time() * 1.6; return [q.x + Math.cos(t) * 1.6, q.z + Math.sin(t) * 1.6]; }', { r: .05, run: true, max: 4000, stop: stop0 }); // (careless: keeps running about under her)
-        const moved = await p.evaluate(([x, z]) => Math.hypot(zone.hero.g.position.x - x, zone.hero.g.position.z - z), h0);
-        if (style === 'careless' && run && (await m2(p)).alarm >= .99) p.__scared.add(s.m2.at);
-        if (moved < .3 && !run && !(await m2(p)).moving) { const a = Math.random() * 6.28; await steer(p, [h0[0] + Math.cos(a) * 2, h0[1] + Math.sin(a) * 2], { r: .4, max: 2000 }); } // (against a sign or a stall: a step round it, as a player would)
-        if (!run) await p.waitForTimeout(300); continue;
-      }
-      if (s.m2 && s.m2.phase === 'wait' && !s.busy) { // careless and the child walk about inside the fish's circle first
-        if (!waitStart) { waitStart = await p.evaluate(() => [zone.hero.g.position.x, zone.hero.g.position.z]); if (style !== 'perfect') { await steer(p, s.m2.fish, { r: .8, max: 2500 }); await p.waitForTimeout(800); } } // (where the game set him down: outside the circle)
-        if (style !== 'perfect' && await p.evaluate(([x, z]) => Math.hypot(zone.hero.g.position.x - x, zone.hero.g.position.z - z) > .5, waitStart)) await steer(p, waitStart, { r: .3, max: 5000 }); // back out to it, as the goal line says
-        await p.waitForTimeout(200); continue;
-      }
       await go(p); await p.waitForTimeout(150);
     }
     const st = await p.evaluate(() => ({ hero: [+zone.hero.g.position.x.toFixed(2), +zone.hero.g.position.z.toFixed(2)], running: zone.acts.running, goal: document.getElementById('gtext').textContent, m1: zone.m1.pulley && zone.m1.pulley.state(), m2: zone.m2.M.on && zone.m2.state(), m3: zone.m3.M.on && zone.m3.state(), pad: zone.padauk.state(), mini: !!zone.mini() }));
@@ -115,10 +93,10 @@ const P = require('../day1m/play.cjs');
   const MATRIX = { '1-4': ['perfect', 'careless', 'idle', 'child'], '1-5': ['perfect', 'careless', 'child'], '1-6': ['perfect', 'careless', 'idle', 'child'], '1-7': ['perfect', 'careless', 'idle', 'child'] };
   async function matrix(id) {
     const runs = []; for (const easy of [false, true]) for (const style of MATRIX[id]) if ((style !== 'child' || easy) && (!process.env.RUN || process.env.RUN === `${style}:${easy ? 'easy' : 'normal'}`)) runs.push({ easy, style }); // (RUN=careless:easy → that one only)
-    const J = +(process.env.J || 1), out = []; for (let i = 0; i < runs.length; i += J) out.push(...await Promise.all(runs.slice(i, i + J).map(async r => ({ ...r, ...await play(id, r.style, r.easy).catch(e => ({ stuck: true, info: e.message.split('\n')[0] })) }))));
+    const J = +(process.env.J || 1), out = []; for (let i = 0; i < runs.length; i += J) out.push(...await Promise.all(runs.slice(i, i + J).map(async r => ({ ...r, ...await (id === '1-5' ? play15 : play)(id === '1-5' ? r.style : id, id === '1-5' ? r.easy : r.style, r.easy).catch(e => ({ stuck: true, info: e.message.split('\n')[0] })) }))));
     for (const lv of ['normal', 'easy']) {
       const R = out.filter(r => (r.easy ? 'easy' : 'normal') === lv), P0 = R.find(r => r.style === 'perfect');
-      log(`   ${id} ${lv}: ` + R.map(r => r.stuck ? `${r.style} STUCK ${r.info}` : `${r.style} ${'🌼'.repeat(r.mark)} ${r.t}s 「${r.why}」`).join(' · '));
+      log(`   ${id} ${lv}: ` + R.map(r => r.stuck ? `${r.style} STUCK ${r.info}` : `${r.style} ${'🌼'.repeat(r.mark)} ${r.t}s 「${r.why}」`).join(' · ')); if (id === '1-5') for (const r of R) if (!r.stuck) log(`      ${r.style}: ${r.info}`);
       ok(R.every(r => !r.stuck), `${id} ${lv}: every bot finishes (${R.filter(r => r.stuck).map(r => r.style).join(', ') || 'all'})`);
       if (!P0 || P0.stuck) continue;
       ok(P0.mark === 3, `${id} ${lv}: careful play gets 3 flowers (${P0.mark})`);
@@ -219,38 +197,11 @@ const P = require('../day1m/play.cjs');
       await ctx.close();
     },
     'play:1-4': () => matrix('1-4'), 'play:1-5': () => matrix('1-5'), 'play:1-6': () => matrix('1-6'), 'play:1-7': () => matrix('1-7'),
-    async cat8() { // her first perch, from 8 sides: running in raises the alarm; walking, he tiptoes inside the circle
-      const p = await open('new&day=1&step=1-5'); await startAct(p, '1-5');
-      await p.evaluate(() => { zone.m2.M.phase = 'stand'; window.__a = 0; window.__g = 0; window.__n = 99; zone.W.tick(() => { const M = zone.m2.M, q = zone.m2.PERCH[0], h = zone.hero.g.position; __a = Math.max(__a, M.alarm); if (zone.hero.anim.loop === 'sneak') __g++;
-        __n = Math.min(__n, Math.hypot(h.x - q.base.x, h.z - q.base.z), Math.hypot(h.x - q.at.x, h.z - q.at.z)); }); }); // (stand: she never leaves this perch)
-      const at = await p.evaluate(() => { const q = zone.m2.PERCH[0].at; return [q.x, q.z]; });
-      let heard = 0, sneaks = 0; const rows = [];
-      const put = xz => p.evaluate(([x, z]) => { const h = zone.hero.g.position; h.set(x, zone.W.ground(x, z), z); zone.W.collide(h); zone.W.snapCam(); zone.m2.M.alarm = 0; __a = 0; __g = 0; __n = 99; return [h.x, h.z]; }, xz);
-      for (let k = 0; k < 8; k++) {
-        const a = k * Math.PI / 4; let st; /* the nearest point that side you can stand on, 3.8 m out or less (west of her is a block of flats) */
-        for (const r of [3.8, 3.2, 2.6, 2.0]) { st = await put([at[0] + Math.sin(a) * r, at[1] + Math.cos(a) * r]); if (Math.hypot(st[0] - at[0], st[1] - at[1]) < r + .4) break; }
-        await p.waitForTimeout(300); await steer(p, at, { run: true, r: .9, max: 2500 }); const run = await p.evaluate(() => [__a, __n]); await hold(p, []);
-        await put(st); await p.waitForTimeout(300); await steer(p, at, { r: .9, max: 5000 }); const g = await p.evaluate(() => [__g, __n]);
-        rows.push(`${k * 45}°: from (${st.map(v => v.toFixed(1))}) ran to ${run[1].toFixed(1)} m, alarm ${run[0].toFixed(2)} · walked to ${g[1].toFixed(1)} m, ${g[0]} tiptoe frames`);
-        if (run[0] >= .4) heard++; if (g[0] > 5) sneaks++;
-      }
-      log('   ' + rows.join('\n   '));
-      ok(heard === 8, `cat8: running in from 8 sides, she stands up with 「❗」 ${heard}/8`);
-      ok(sneaks === 8, `cat8: walking in from 8 sides, he tiptoes by himself inside her circle ${sneaks}/8`);
-      await p.context().close();
-    },
-    async wait() { // 10 waits, five pages at a time: from the moment he has stepped back, keeping still, to her coming down
-      const one = async n => {
-        const p = await open('new&day=1&step=1-5'); await startAct(p, '1-5', () => { zone.m2.skip = true; });
-        for (let i = 0; i < 400; i++) { const s = await m2(p); if (s.phase === 'wait') break; await go(p); await p.waitForTimeout(100); }
-        const r = await p.evaluate(() => new Promise(res => { const t0 = zone.W.time(); let box = false; const id = setInterval(() => { box ||= !document.getElementById('dlg').hidden; if (zone.m2.M.phase !== 'wait') { clearInterval(id); res({ t: zone.W.time() - t0, box, bub: !!document.querySelector('.cuebub') || window.__bub }); } }, 50);
-          const o = zone.W.tick; window.__bub = false; zone.W.tick(() => { if (document.querySelector('.cuebub')) __bub = true; }); }));
-        await p.context().close(); return r;
-      };
-      const R = []; for (let i = 0; i < 10; i++) R.push(await one(i)); // (one page at a time: the creator's Mac stays usable)
-      log('   ' + R.map(r => r.t.toFixed(1) + ' s').join(' · '));
-      ok(R.filter(r => r.t < 6).length === 10, `wait: she came down in under 6 s ${R.filter(r => r.t < 6).length}/10`);
-      ok(R.every(r => r.bub && !r.box), `wait: row 8 a bubble every time (${R.filter(r => r.bub).length}/10), no line box (${R.filter(r => r.box).length} with one)`);
+    async down() { // T34: under the banyan the fish is put down: row 8 is a bubble over May Thu (no tap, no line box) while she comes down; 3 times, on the frozen clock
+      const R = []; for (let i = 0; i < 3; i++) { const p = await M2.start(open5, PORT5, { skip: true }); await M2.until(p, () => zone.m2.M.phase === 'trip' && !zone.hud.busy()); await p.evaluate(() => { __m.put(-1.7, -2.3); }); await M2.step(p, 30); await M2.press(p); await M2.until(p, () => (__m.tick(), zone.m2.M.phase === 'back' && !zone.hud.busy() && !zone.story.playing));
+        await p.evaluate(() => { __m.put(...zone.m2.AT.put); window.__r = { box: false, bub: false, t0: 0, t1: 0 }; zone.W.tick(() => { const ph = zone.m2.M.phase; if (ph === 'down') { __r.t0 ||= zone.W.time(); __r.box ||= !document.getElementById('dlg').hidden; __r.bub ||= !!document.querySelector('.cuebub'); } else if (ph === 'home') __r.t1 ||= zone.W.time(); }); }); await M2.step(p, 30); await M2.press(p); await M2.until(p, () => zone.m2.M.phase === 'home', 40); await M2.step(p, 3); R.push(await p.evaluate(() => ({ ...__r, t: __r.t1 - __r.t0 }))); await p.context().close(); }
+      log('   ' + R.map(r => r.t.toFixed(1) + ' s').join(' · ')); ok(R.every(r => r.t > 6 && r.t < 14), `down: from the fish put down to her following: ${R.map(r => r.t.toFixed(1)).join(', ')} s`);
+      ok(R.every(r => r.bub && !r.box), `down: row 8 a bubble every time (${R.filter(r => r.bub).length}/3), no line box (${R.filter(r => r.box).length} with one)`);
     },
     async menu() {
       const p = await open('new&day=1&step=1-4');

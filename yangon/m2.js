@@ -32,7 +32,7 @@ const GOAL = { find: 'ရွှေဝါကို ရှာ — ခေါ်၊ 
 const LABEL = { call: 'ရွှေဝါ!', ask: 'မေးမယ်', up: 'အပေါ် ကြည့်', beg: 'ငါးခြောက် တောင်း', put: 'ငါးခြောက် ချ', show: 'ငါးခြောက် ပြ', uncle: 'ဦးဘတင်', lift: 'မ', down: 'ချ' };
 const COAT = { ginger: CAT_COATS[0].main, grey: CAT_COATS[1].main }, INK = '#5a3550', NO = '#c8553d';
 const CALL_EVERY = 2.5, CHIP = [30, 42, 56]; // seconds between two calls · her answer's chip: 14 m, 10 m, 5 m
-const HEEL = 1.0, BACK = 3.5, DRAIN = 3, FILL = 6, NEAR = 2.3, RISE = 4, SQUAT = 5, CAP = { normal: [3, 3], easy: [2, 5] }; // the walk home: she walks this far behind you, the friends this much farther · a zone empties the hearts in … s, they come back in … · this near her you can show the fish · she gets up again when you are back within … m · out of fish: squat by her … s · [zones on a way home, pieces] per level
+const HEEL = 1.0, BACK = 1.0, DRAIN = 3, FILL = 6, NEAR = 2.3, RISE = 4, SQUAT = 5, CAP = { normal: [3, 3], easy: [2, 5] }; // the walk home: she walks this far behind you, the friends this much farther · a zone empties the hearts in … s, they come back in … · this near her you can show the fish · she gets up again when you are back within … m · out of fish: squat by her … s · [zones on a way home, pieces] per level
 const HINT = [45, 90, 150], PRINT = .3, READ = 1.6, WET = '#2c3a4c', THANAKA = '#e9c64a'; // seconds without a new clue: Cho Cho looks, the map flashes, the marker stands (the easy level: half) · a print every … m · a trace is read this near its start
 
 // the pictures of this mission: a cat's head in her coat's colour (with her bell or without), an arrow (it points +x: turned by css), a cross
@@ -124,13 +124,13 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
 
   // ---------- 4. neither a marker to follow nor lost: a clock since the last new clue ----------
   // 45 s: Cho Cho turns to the nearest clue nobody has read and looks · 90 s: that place flashes on the map · 150 s: the hint's marker stands on the next clue of her trail, and from then on it leads
-  // from clue to clue, until you find one by yourself again
+  // from clue to clue to the tree
   const TRAIL = ['t:door', 'ball', 'sw', 't:sw', 'tyre', 't:stone', 't:roots', 'tree'], OFF = ['nst', 'swings', 'east', 'grandpa'], JUMP = { heard: 5, nst: 4, 'cat:wall': 5, grandpa: 6 }; // (JUMP: what tells you that you are past this much of her trail)
   const placeOf = id => id === 'tree' ? PERCH[0].base : id.startsWith('t:') ? TRACES.find(t => t.id === id).at : WIT.find(w => w.id === id).at();
   const far = () => Math.max(-1, ...M.read.map(id => TRAIL.indexOf(id)), ...M.read.map(id => JUMP[id] ?? -1));
   const nearestOf = l => l.length ? l.reduce((a, b) => dist(placeOf(a), hp) < dist(placeOf(b), hp) ? a : b) : null;
   const nextClue = (all) => nearestOf([...TRAIL.filter((id, i) => i > far()), ...(all ? OFF.filter(id => !M.read.includes(id)) : [])]);
-  function clue(id) { if (M.read.includes(id)) return; M.read.push(id); M.hintT = 0; M.stage = 0; if (M.led && id !== M.mark) M.led = false; M.mark = M.led ? nextClue(false) : null; }
+  function clue(id) { if (M.read.includes(id)) return; M.read.push(id); M.hintT = 0; if (!M.led) M.stage = 0; M.mark = M.led ? nextClue(false) : null; } // (once the marker has had to come it stays for this search and moves on with every clue)
   function hints(dt) {
     const k = M.easy ? .5 : 1; M.hintT += dt;
     if (M.stage === 0 && M.hintT > HINT[0] * k) { M.stage = 1; M.lookT = 0; }
@@ -319,7 +319,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     stage(done);
   }
   const debug = { skip: false, win() { if (!M.on || M.auto) return false; M.auto = true; return true; }, cat, M, PERCH, AT, call, bubs, chips,
-    WIT, ask, TRACES, BANDS, HINT, placeOf, H, ZONES, BK, DG, tag, show, TR,
+    WIT, ask, TRACES, BANDS, HINT, placeOf, H, ZONES, BK, DG, tag, show, TR, active: z => active(z),
     state: () => ({ phase: M.phase, found: M.found, finding: M.finding, shot: M.shot, leaves: M.leaves, calls: M.calls, heard: M.heard, hint: M.hint, moving: M.moving, asked: [...M.asked], wrong: [...M.wrong], read: [...M.read], hintT: +M.hintT.toFixed(1), stage: M.stage, led: M.led, mark: M.mark, looked: M.looked, flashed: M.flashed, prints: M.prints, bubs: bubs.length, chips: chips.map(c => [c.el.dataset.cat, +c.el.dataset.n]),
       hearts: +H.hearts.toFixed(2), pieces: H.pieces, left: H.left, met: H.met, metIn: ZONES.filter(z => z.met).map(z => z.id), taken: H.taken?.id ?? null, sat: H.sat, charm: H.charm ? H.charm.zone?.id ?? true : null, zones: ZONES.filter(z => z.ring.visible).map(z => z.id), tag: tag.visible,
       cat: cat.g.visible ? cat.g.position.toArray().map(v => +v.toFixed(2)) : null, loop: cat.anim.loop, gait: hero.anim.loop, carry: !!carry, fish: fish && [fish.position.x, fish.position.z] }) };

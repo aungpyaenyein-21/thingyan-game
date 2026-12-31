@@ -18,7 +18,7 @@ const PAGE = () => {
   const keys = (x, z, run) => { const dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz) || 1; W.orbit.right(er); W.orbit.forward(ef); const sx = (dx * er.x + dz * er.z) / d, sy = (dx * ef.x + dz * ef.z) / d, k = W.keys; E[0] = E[0] * .9 + sx; E[1] = E[1] * .9 + sy;
     const o = OCT.reduce((a, b) => b[2] * E[0] + b[3] * E[1] > a[2] * E[0] + a[3] * E[1] ? b : a); E[0] -= o[2]; E[1] -= o[3]; k.KeyD = o[0] > 0; k.KeyA = o[0] < 0; k.KeyW = o[1] > 0; k.KeyS = o[1] < 0; k.ShiftLeft = !!run; return d; };
   const still = () => { for (const k of KEYS) W.keys[k] = false; };
-  const m = window.__m = { way, free, still, walked: 0, log: [], trace: null,
+  const m = window.__m = { way, free, still, walked: 0, tapT: 0,
     // one frame of the bot: towards the next point of its way; → true when it is there. A line of the story is tapped on; it waits while a made shot runs
     tick() { const dlg = !document.getElementById('dlg').hidden; if (dlg) { still(); if (++m.tapT % 24 === 0) zone.hud.action(); return false; } m.tapT = 0; if (zone.hud.busy() || zone.story.playing) { still(); return false; }
       if (m.last) m.walked += Math.hypot(h.x - m.last[0], h.z - m.last[1]); m.last = [h.x, h.z]; if (!m.path?.length) { still(); return true; }
@@ -37,7 +37,54 @@ const PAGE = () => {
   zone.hud.onLine((who, text, o) => { if (text) m.lines.push([o?.who ?? who, text]); });
   return { cells: G.reduce((a, b) => a + b, 0) };
 };
-module.exports = { PAGE,
+const step = (p, n) => p.evaluate(n => __f.step(n), n);
+const st = p => p.evaluate(() => ({ ...zone.m2.state(), prompt: __m.prompt(), goals: zone.goals().length, edge: !document.getElementById('edge').hidden, goal: document.getElementById('gtext').textContent, hero: [+zone.hero.g.position.x.toFixed(2), +zone.hero.g.position.z.toFixed(2)], t: +zone.W.time().toFixed(1), walked: +__m.walked.toFixed(1), run: zone.acts.running, step: zone.S().step }));
+const until = (p, f, secs = 40) => p.evaluate(([f, n]) => { const g = eval(f); return __f.step(n, () => g()); }, [f.toString(), Math.round(secs * 60)]);
+const free = p => until(p, () => (__m.tick(), !zone.hud.busy() && !zone.story.playing), 30); // (lines are tapped on by the bot's tick)
+const walk = (p, to, o = {}) => p.evaluate(([to, o]) => __m.walk(typeof to === 'string' ? eval(to)() : to, { ...o, each: o.each ? eval(o.each) : null }), [typeof to === 'function' ? to.toString() : to, { ...o, each: o.each?.toString() }]);
+const press = p => p.evaluate(() => __m.press());
+const found = async p => { await until(p, () => (__m.tick(), zone.m2.M.phase === 'trip' && !zone.hud.busy() && !zone.story.playing), 40); return (await st(p)).phase === 'trip'; }; // the shot, row 6, the goal to the seller
+// from the tree with her found (debug.skip) to the walk home: the trip is not what these parts are about, so the hero is set down at the cart and back
+const toHome = async (p) => { await until(p, () => zone.m2.M.phase === 'trip' && !zone.hud.busy()); await p.evaluate(() => { __m.put(-1.7, -2.3); }); await step(p, 30); await press(p); await until(p, () => (__m.tick(), zone.m2.M.phase === 'back' && !zone.hud.busy() && !zone.story.playing));
+  await p.evaluate(() => { __m.put(...zone.m2.AT.put); }); await step(p, 30); await press(p); await until(p, () => zone.m2.M.phase === 'home' && !zone.hud.busy(), 60); await p.evaluate(() => { __m.walked = 0; __m.last = null; }); };
+const DOOR = '() => [zone.L.UNCLE.x + .95, zone.L.UNCLE.z]';
+// sample her every frame of a walk: inside a solid? how far in one frame while she is in the picture? how far behind her is the nearest friend?
+const watch = p => p.evaluate(() => { const c = zone.m2.cat.g.position, T = window.__t = { n: 0, solid: 0, jump: 0, at: null, was: null, back: [], zones: new Set(), rings: new Set(), minHearts: 1 }; __m.sample = () => { const on = !!__m.onScreen(c, .1), H = zone.m2.H; T.n++; if (!__m.free(c.x, c.z)) T.solid++;
+  if (T.was && on && T.was[2]) { const d = Math.hypot(c.x - T.was[0], c.z - T.was[1]); if (d > T.jump) { T.jump = d; T.at = [+c.x.toFixed(1), +c.z.toFixed(1)]; } } T.was = [c.x, c.z, on]; T.minHearts = Math.min(T.minHearts, H.hearts); for (const z of zone.m2.ZONES) { if (z.met) T.zones.add(z.id); if (z.ring.visible) T.rings.add(z.id); }
+  if (zone.hero.anim.loop !== 'idle' && !H.taken && !H.sat) T.back.push(Math.min(...['ngazwe', 'maythu', 'phoekyaw', 'chocho'].map(k => Math.hypot(zone.people[k].g.position.x - c.x, zone.people[k].g.position.z - c.z)))); }; });
+const watched = p => p.evaluate(() => { const T = __t; __m.sample = null; const b = T.back.slice(120).sort((a, b) => a - b); return { n: T.n, solid: T.solid, jump: +T.jump.toFixed(3), at: T.at, zones: [...T.zones], rings: [...T.rings], minHearts: +T.minHearts.toFixed(2), back: b.length ? [+b[Math.floor(b.length * .1)].toFixed(1), +b[Math.floor(b.length / 2)].toFixed(1)] : null }; });
+// the way home by N-street (the short one) or by the west lane and the main road
+const WAYS = { north: [[-33.4, -29.8], [-22.4, -27], [-22.4, -17.5], [-19.5, -13.2], [-15.6, -12.6], [-15.9, .5], [-11.8, 4.6], [-7.6, 6.1], [-3.7, 5.6]], west: [[-42.4, -12], [-42.2, -1], [-36, .6], [-24.6, 3.4], [-18, 6.2], [-7.6, 6.1], [-3.7, 5.6]] };
+const WASH = [[-42.4, -12], [-42.2, -2.5], [-36.5, -1.0], [-33.8, -.9], [-24.6, 3.4], [-18, 6.2], [-7.6, 6.1], [-3.7, 5.6]]; // …the west way along the washing's side of the loop's lane
+// walk a way home with her; what(): what to do when something has taken her ('show' | 'squat' | 'leave') · before: ids of zones to show a piece before
+async function walkHome(p, way, { before = [], stay = [], on = 'show' } = {}) { const ev = [];
+  const each = `() => { const H = zone.m2.H; if (H.taken) return 'taken:' + H.taken.id; const z = zone.m2.ZONES.find(z => z.ring.visible && !z.asked && ${JSON.stringify(before)}.includes(z.id)); if (z) { z.asked = true; return 'ring:' + z.id; } const s = zone.m2.ZONES.find(z => ${JSON.stringify(stay)}.includes(z.id) && zone.m2.active(z) && Math.hypot(zone.m2.cat.g.position.x - z.at().x, zone.m2.cat.g.position.z - z.at().z) < z.r - .6); return s ? 'in:' + s.id : null; }`;
+  for (const pt of [...way, null]) for (let k = 0; k < 6; k++) { const r = await walk(p, pt ?? DOOR, { r: pt ? .5 : 1.0, each, secs: 120 }); if (r.there) break; if (!r.why) { ev.push('stuck ' + JSON.stringify(pt)); break; } ev.push(r.why); const [kind, id] = r.why.split(':');
+    if (kind === 'ring') { ev.push('press ' + await press(p)); await step(p, 20); }
+    else if (kind === 'in') { await until(p, () => !!zone.m2.H.taken || (__m.sample?.(), false), 8); } // stand in the zone: the hearts drain
+    else { await until(p, () => (__m.sample?.(), __m.tick(), !zone.hud.busy() && !zone.story.playing && zone.m2.cat.anim.loop === 'sit'), 30); if (on === 'leave') return ev; // row 5 is tapped on; she is at the thing
+      await walk(p, () => [zone.m2.cat.g.position.x, zone.m2.cat.g.position.z], { r: 1.5 }); await step(p, 10); if (on === 'show') { ev.push('press ' + await press(p)); await until(p, () => (__m.sample?.(), !zone.m2.H.taken), 4); } else { const t0 = (await st(p)).t; await until(p, () => (__m.sample?.(), !zone.m2.H.taken), 9); ev.push('squat ' + ((await st(p)).t - t0).toFixed(1) + ' s'); } } }
+  return ev; }
+const finish = async p => { await step(p, 20); const pr = await press(p); await until(p, () => (__m.tick(), zone.m2.M.phase === 'done' && !zone.hud.busy() && !zone.story.playing), 30); await walk(p, () => [zone.L.AMP.at.x + .8, zone.L.AMP.at.z], { r: 1.0 }); await press(p); await until(p, () => zone.m2.state().carry && !zone.hud.busy(), 10);
+  for (const k of ['laneWest', 'laneCart', 'pastCart']) await walk(p, `() => zone.at.${k}`, { r: .4, secs: 20 }); /* (the two with the amplifier do not fit between the cart and the sign: round it, as docs/map/ward.cjs goes) */ await walk(p, () => [zone.L.STAGE.x - .4, zone.L.STAGE.z - 2.3], { r: 1.2, secs: 40 }); await press(p); await until(p, () => (__m.tick(), zone.S().step === '1-6' && !zone.hud.busy() && !zone.story.playing), 40); return pr; };
+// the whole of 1-5 by one of three players, from his door (after rows 1-3) to the tick → { mark, why, t (the mission's seconds), search: [m, s], left, ev }
+//   perfect  straight to the banyan, calls on the way; fetches the fish at a run; home at a jog by the west way, round the washing, a piece shown before the wall cat and before the dog
+//   careless the wrong leads first (the stray, the N-street kids, the cat on the wall); home by N-street at a run whenever she is up (she sits, he comes back), stands in every zone until it has her
+//   child    every clue in order; runs once with her; home by the west way through the washing's side, no piece shown before anything
+async function playAll(p, style) {
+  const TREE = () => [zone.m2.AT.tree[0] + 1.6, zone.m2.AT.tree[1] + 3.0], t0 = (await st(p)).t;
+  if (style === 'careless') { await walk(p, () => [zone.m2.AT.stray[0] + 1.3, zone.m2.AT.stray[1] - .9], { r: .5, run: true }); await step(p, 60); await walk(p, () => zone.m2.AT.ask.nst.at, { r: 1.2, run: true }); await press(p); await until(p, () => zone.m2.M.read.includes('nst'), 12); await walk(p, () => [zone.m2.AT.wall[0] + 1.0, zone.m2.AT.wall[1]], { r: .5, run: true }); await step(p, 60); }
+  if (style === 'child') for (const id of ['t:door', 'ball', 'sw', 't:sw', 'tyre', 't:stone', 't:roots']) { const to = await p.evaluate(id => { const q = zone.m2.placeOf(id); return [q.x, q.z + (id === 't:stone' ? .62 : 0)]; }, id); await walk(p, to, { r: id.startsWith('t:') ? .6 : 1.2, each: `() => zone.m2.M.read.includes('${id}') || null` }); if (!id.startsWith('t:')) { await step(p, 36); /* (looks a moment late) */ await press(p); await until(p, `() => zone.m2.M.read.includes('${id}')`, 12); } }
+  await walk(p, TREE, { r: .6, run: style === 'careless', each: style === 'perfect' ? () => { if (zone.W.time() - (__m.cT ?? 0) > 7 && !zone.hero.anim.one) { __m.cT = zone.W.time(); zone.m2.call(); } return null; } : null });
+  const s0 = await st(p), search = [s0.walked, +(s0.t - t0).toFixed(0)]; await press(p); if (!await found(p)) return { stuck: 'not found', search };
+  await walk(p, [-1.7, -2.3], { r: .9, run: true }); await press(p); await until(p, () => (__m.tick(), zone.m2.M.phase === 'back' && !zone.hud.busy() && !zone.story.playing), 30);
+  await walk(p, () => zone.m2.AT.put, { r: .9, run: true }); await press(p); await until(p, () => zone.m2.M.phase === 'home' && !zone.hud.busy(), 60);
+  if (style !== 'perfect') { await walk(p, [-42.2, -18], { run: true, each: () => zone.m2.H.sat || null }); await free(p); await walk(p, () => [zone.m2.cat.g.position.x, zone.m2.cat.g.position.z + 1.4], { r: .6 }); await step(p, 20); } // he runs with her: she sits, row 4, back to her
+  const ev = await walkHome(p, style === 'perfect' ? WAYS.west : style === 'careless' ? WAYS.north : WASH, style === 'perfect' ? { before: ['wallcat', 'dog'] } : style === 'careless' ? { stay: ['station', 'bike', 'dog', 'wallcat', 'washing'] } : {});
+  const s = await st(p); if (s.prompt !== 'ဦးဘတင်') return { stuck: 'not home: ' + ev.join(' · '), search }; await finish(p); const last = await p.evaluate(() => zone.acts.last); return { ...(last ?? { stuck: 'no mark' }), search, left: s.left, ev };
+}
+module.exports = { PAGE, step, st, until, free, walk, press, found, toHome, watch, watched, walkHome, finish, playAll, WAYS, WASH, DOOR,
+
   // open 1-5 and play the opening rows (fast), the search just begun; mode: 'easy' | undefined
   async start(open, port, { mode, q = '', skip = false, vp } = {}) { const p = await open(port, 'new&day=1&step=1-5' + (mode ? '&mode=' + mode : '') + q, vp ? { viewport: vp } : {}); await p.evaluate(PAGE); await p.evaluate(skip => { __f.blind(); zone.fast = true; zone.m2.skip = skip; const A = zone.SPOTS.find(s => s.goal() && s.auto), at = A.at(); zone.hero.g.position.set(at.x + .5, 0, at.z); }, skip);
     await p.evaluate(() => __f.step(60 * 30, () => zone.m2.M.on && !zone.hud.busy() && !zone.story.playing)); await p.evaluate(() => { zone.fast = false; __m.walked = 0; __m.last = null; }); return p; },

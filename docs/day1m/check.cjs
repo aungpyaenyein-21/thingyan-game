@@ -7,10 +7,10 @@
 //   reload   a reload in the middle → 1-4 from the top (bucket up, empty) and it can be finished
 //   pulley   still until the first press · a key held through a blur is let go · touch at 375×667 and 667×375
 //   shots    1280×800 and 390×780: rows 1, 2, 4, 7, 8, the cart menu, the pulley → docs/day1m/*.jpg; Auntie's head in frame, nothing solid in front
-//   cat        tiptoe all the way (she trots on, row 5 never) · the wait: in the circle, walking about, then still (hearts fall, then fill; row 8 once) ·
-//              the carry: straight at the cart, the bike and a wall (neither inside a solid, apart by gap ± .15) · step 1-6, S.got has speaker · cat-*.jpg (1280×800)
-//   cat:run    run at her: her warning on screen ≥ .4 s before she bolts, row 5 once · a reload in the middle: 1-5 again, no cat, circle or prints left
-//   cat:phone  touch (the stick) at 375×667 and 390×780: prints, circle, hearts and goal line on screen · cat-phone*-*.jpg
+//   cat        (T34: the search) 1-5 from his door to the tick on the frozen clock, by the keys: one clue asked, the look up, the fish, her coming down, the walk home (he runs once: row 4), U Ba Tin, the carry ·
+//              rows 1 2 3 6 7 4 9 10 11 in the box, row 8 the bubble · step 1-6, S.got has speaker, 3 flowers · cat-desk-*.jpg (1280×800)
+//   cat:run    run with her: she sits, row 4 once; something takes her: row 5 once · a reload in the middle of the search: 1-5 again, no cat, no stamps left
+//   cat:phone  the same play at 390×780 (the keys, not the stick) · cat:small 375×667: the goal line, the call's button, her chip, the hearts on screen · cat-phone-*.jpg, cat-small-*.jpg
 //   lights        1-7 at 1280×800: a bot that jogs to the nearest splasher and presses E → 0 shocks · rows 1-4, 7, 8 · all three strings lit · got lights · step 1-8 · lights-desk-*.jpg
 //   lights:phone  390×780 touch: one kid let through → row 5 once, ⚡⚡ left, the clock still during the shock; then the bot wins
 //   lights:away   1000×600: walk off and do nothing → 3 shocks, row 6, the 30 s again (phase 1 not), the gaps longer; then the bot wins
@@ -24,10 +24,24 @@ const ONLY = process.env.ONLY?.split(','), want = k => !ONLY || ONLY.some(o => k
 const ANGLE = process.env.ANGLE ? [`--use-angle=${process.env.ANGLE}`] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const fails = [], errs = [], log = (...a) => console.log(...a), ok = (c, m) => { log(c ? '  ok  ' : '  FAIL', m); if (!c) fails.push(m); };
 
-const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P;
+const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P, M2 = require('../m2/bot.cjs'); // (M2: T34, mission 2's frame-stepped bot)
 
 (async () => {
-  const b = await chromium.launch({ args: ANGLE });
+  const b = await chromium.launch({ args: ANGLE }), { open: open5 } = require('../map/frozen.cjs')(b), PORT5 = +(process.env.PORT || 8797);
+  // T34: 1-5 played from his door to the tick at one size, a picture of each beat (cat-<tag>-*.jpg): the search (one clue asked, the prints read), the look up, the fish, her coming down, the walk home (he runs once: row 4; a piece before each zone), U Ba Tin, the carry
+  async function catNew(tag, vp) {
+    const p = await M2.start(open5, PORT5, { vp }), snap = n => M2.shot(p, path.join(__dirname, `cat-${tag}-${n}.jpg`)), until = (f, s) => M2.until(p, f, s); await p.evaluate(() => { window.__cue = []; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.classList?.contains('cuebub')) __cue.push(n.textContent); }).observe(document.body, { childList: true }); });
+    await M2.step(p, 120); await snap('1-search'); await M2.walk(p, [-3.6, -1.6], { r: .5 }); await M2.walk(p, [-4.6, 21.6], { r: 1.2 }); const ask = await M2.press(p); await M2.step(p, 110); await snap('2-ask'); await until(() => zone.m2.M.read.includes('ball'), 8);
+    await M2.walk(p, () => [zone.m2.AT.tree[0] + 1.6, zone.m2.AT.tree[1] + 3.0], { r: .6, run: true }); const up = await M2.press(p); await M2.step(p, 230); await snap('3-lookup'); await until(() => !document.getElementById('dlg').hidden, 8); await M2.step(p, 40); await snap('4-row6'); const fnd = await M2.found(p);
+    await M2.walk(p, [-1.7, -2.3], { r: .9, run: true }); const beg = await M2.press(p); await until(() => !document.getElementById('dlg').hidden, 8); await M2.step(p, 40); await snap('5-row7'); await until(() => (__m.tick(), zone.m2.M.phase === 'back' && !zone.hud.busy() && !zone.story.playing), 30);
+    await M2.walk(p, () => zone.m2.AT.put, { r: .9, run: true }); const put = await M2.press(p); await until(() => !!document.querySelector('.cuebub'), 10); await M2.step(p, 30); await snap('6-row8'); await M2.step(p, 200); await snap('7-eat'); await until(() => zone.m2.M.phase === 'home' && !zone.hud.busy(), 60);
+    await M2.walk(p, [-42.2, -18], { run: true, each: () => zone.m2.H.sat || null }); await until(() => !document.getElementById('dlg').hidden, 8); await M2.step(p, 40); await snap('8-row4'); await M2.free(p); await M2.walk(p, () => [zone.m2.cat.g.position.x, zone.m2.cat.g.position.z + 1.4], { r: .6 }); await M2.step(p, 20);
+    await M2.walk(p, [-42.3, -15.5], {}); await snap('9-hearts'); const ev = await M2.walkHome(p, M2.WAYS.west, { before: ['wallcat', 'dog'] }); await snap('10-door'); const s = await M2.st(p), unc = await M2.finish(p), L = await p.evaluate(() => __m.lines.map(l => l[1])), cue = await p.evaluate(() => __cue), end = await M2.st(p);
+    const exp = [1, 2, 3, 6, 7, 4, 9, 10, 11].map(n => row6(n)[2]); ok(L.join('|') === exp.join('|') && cue.join() === row6(8)[2], `cat ${tag}: rows 1 2 3 6 7 4 9 10 11 in the box in that order, row 8 the bubble (${L.length} lines, ${cue.length} bubble)`);
+    ok([ask, up, beg, put, unc].join() === 'မေးမယ်,အပေါ် ကြည့်,ငါးခြောက် တောင်း,ငါးခြောက် ချ,ဦးဘတင်' && fnd, `cat ${tag}: the presses ${[ask, up, beg, put, unc].join(' · ')}`);
+    const st = await p.evaluate(() => ({ step: zone.S().step, got: zone.S().got, last: zone.acts.last, five: ['hero', 'ngazwe', 'maythu', 'phoekyaw', 'chocho'].map(k => zone.people[k].g.position) })), close = Math.min(...st.five.flatMap((a, i) => st.five.slice(i + 1).map(b => Math.hypot(a.x - b.x, a.z - b.z))));
+    ok(st.step === '1-6' && st.got.includes('speaker') && st.last?.mark === 3 && s.left === 0 && close > .3, `cat ${tag}: step ${st.step}, got ${st.got}, she never left (${ev.join(' · ')}): ${st.last?.mark} flowers, the five ${close.toFixed(2)} m apart at least`); await snap('11-done'); await p.context().close();
+  }
   const { open, state, hold, walkTo, play, texts, five, touchOn, press, lines, steer, SPOT, toSpot, m2, until, perch, startM2, tiptoe, solidsIn, seen, catPlay, padaukPlay, lightsPlay, rowsOf } = P({ b, URL, errs, log, ok });
 
   function padaukOk(tag, r, misses) { // T23c §4: every row in order, the blossom, 1-7; nobody in a solid on the carry; three misses widen the band and it still ends
@@ -132,47 +146,23 @@ const P = require('./play.cjs'), { ROWS, ROWS6, row, row6, row7, W7, RIGHT } = P
       }
     },
     // ---------- M2 ----------
-    async cat() { await catPlay('desk', { width: 1280, height: 800 }); },
-    async 'cat:phone'() { await catPlay('phone', { width: 390, height: 780 }, true); },
-    async 'cat:small'() { // 375×667 touch: prints, circle, hearts, goal line on screen and readable
-      const p = await open('new&day=1&step=1-5', { viewport: { width: 375, height: 667 }, touch: true }); p.__touch = true;
-      await p.evaluate(() => document.querySelector('#rot:not([hidden]) button')?.click());
-      await startM2(p); let v = await seen(p);
-      ok(v.prints >= 5 && v.goal.in && v.goal.px >= 12, `cat:small 375×667: ${v.prints} prints on screen, goal line in (${v.goal.px}px)`);
-      await steer(p, await perch(p, 0).then(([x, z]) => [x + 2.6, z - 1.2]), { r: .6 }); v = await seen(p);
-      ok(v.ring, 'cat:small: her circle on screen');
-      await p.screenshot({ path: path.join(__dirname, 'cat-small-circle.jpg'), type: 'jpeg', quality: 70 });
-      await p.evaluate(() => zone.mission.win()); // (the rest of the mission played through, to the wait)
-      await p.waitForFunction(() => zone.m2.state().phase === 'wait' || zone.m2.state().phase === 'eat', null, { timeout: 60000 }).catch(() => {});
-      v = await seen(p); ok(v.hearts || (await m2(p)).phase !== 'wait', 'cat:small: the hearts over her on screen in the wait');
-      await p.close();
+    // T34: 1-5 is the search now (docs/plans/T34-m2-search.md). Its four parts run on the frozen clock, frame-stepped, the hero walked by the keys (docs/m2/bot.cjs); the whole of it is docs/m2/check.cjs
+    async cat() { await catNew('desk', { width: 1280, height: 800 }); },
+    async 'cat:phone'() { await catNew('phone', { width: 390, height: 780 }); },
+    async 'cat:small'() { // 375 × 667: the goal line, the call's button, her chip, the hearts and the pieces on screen and readable
+      const p = await M2.start(open5, PORT5, { vp: { width: 375, height: 667 }, skip: true }), box = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { in: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.width > 0, px: parseFloat(getComputedStyle(e).fontSize), text: e.textContent }; }, sel);
+      await M2.until(p, () => zone.m2.M.phase === 'trip' && !zone.hud.busy()); let g = await box('#gtext'); ok(g.in && g.px >= 12, `cat:small 375×667: the goal line 「${g.text}」 in (${g.px}px)`);
+      await p.evaluate(() => { zone.m2.M.phase = 'search'; zone.m2.M.finding = false; __m.put(-40.4, -19.4); }); await M2.step(p, 30); const pr = await box('#ptext'); await M2.press(p); await M2.step(p, 70); const chip = await box('.m2c'); ok(pr?.in && pr.text === 'ရွှေဝါ!' && pr.px >= 12 && chip?.in, `cat:small: the button says ရွှေဝါ! (${pr?.px}px) and her chip is on screen`); await M2.shot(p, path.join(__dirname, 'cat-small-call.jpg'));
+      await p.evaluate(() => { zone.m2.M.phase = 'trip'; }); await M2.toHome(p); await M2.walk(p, [-42.2, -19], {}); g = await box('#gtext'); const tag = await p.evaluate(() => { const c = zone.m2.cat.g.position; return !!__m.onScreen(c, .9) && zone.m2.tag.visible; }); ok(g.in && g.text.includes('🐟🐟🐟') && tag, `cat:small: 「${g.text}」 in, the hearts over her on screen`); await M2.shot(p, path.join(__dirname, 'cat-small-hearts.jpg')); await p.context().close();
     },
-    async 'cat:run'() { // run at her: the warning before she bolts; row 5 once · a reload in the middle
-      const p = await open('new&day=1&step=1-5'); await startM2(p);
-      for (let i = 0; i < 2; i++) {
-        const [x, z] = await perch(p, i); for (const q of i ? [[x + 4.5, z]] : await p.evaluate(() => zone.at.toCat)) await steer(p, q, { r: .5 }); /* (round the cart, to just outside her circle) */
-        await p.waitForFunction(() => zone.m2.state().perched && !zone.hud.busy() && !zone.story.playing, null, { timeout: 30000 });
-        await p.evaluate(() => { const z = zone, t = window.__W = { sign: 0, up: 0, bolt: 0 }; (function f() { const s = z.m2.state(), n = performance.now() / 1000;
-          if (!t.sign && z.m2.sign.visible) t.sign = n; if (!t.up && s.alarm >= .4) t.up = n; if (!t.bolt && s.out === 'bolt') t.bolt = n; if (!t.bolt) requestAnimationFrame(f); })(); });
-        let snapped = false;
-        await steer(p, [x, z], { r: .2, run: true, max: 8000, stop: async () => { const w = await p.evaluate(() => __W); if (w.up && !snapped && !i) { snapped = true; await p.screenshot({ path: path.join(__dirname, 'cat-desk-warn.jpg'), type: 'jpeg', quality: 70 }); } return !!w.bolt; } });
-        await p.waitForFunction(() => __W.bolt, null, { timeout: 4000 }).catch(() => {}); const w = await p.evaluate(() => __W); if (!w.bolt) log('   ', JSON.stringify(await m2(p)), JSON.stringify(await p.evaluate(() => [zone.hero.g.position, zone.hero.anim.loop])));
-        ok(w.bolt && w.up && w.bolt - w.up >= .4, `cat:run ${i + 1}: ❗ on screen ${(w.bolt - w.up).toFixed(2)} s before she bolts (❓ ${(w.bolt - w.sign).toFixed(2)} s)`);
-        if (!i) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(__dirname, 'cat-desk-bolt.jpg'), type: 'jpeg', quality: 70 }); }
-        for (let k = 0; k < 60; k++) { await lines(p); await p.waitForTimeout(100); }
-        await p.waitForFunction(i => zone.m2.state().at === i + 1, i, { timeout: 20000 });
-      }
-      const L = texts(await p.evaluate(() => __L));
-      ok(L.filter(t => t === row6(5)[2]).length === 1, 'cat:run: row 5 once for two bolts');
-      ok(L.includes(row6(4)[2]), 'cat:run: row 4 when he first came into her circle');
-      // a reload in the middle: 1-5 again, nothing of the mission left
-      await p.goto(URL + '?debug&q=low'); await p.waitForFunction(() => window.zone, null, { timeout: 120000 });
-      await p.evaluate(() => { zone.fast = true; window.__L = []; zone.hud.onLine((n, t, o) => { if (!o?.closed) __L.push({ who: o?.who, text: t }); }); }); await p.waitForTimeout(800);
-      const s = await p.evaluate(() => ({ step: zone.S().step, armed: zone.acts.armed, running: zone.acts.running, m: zone.m2.state() }));
-      ok(s.step === '1-5' && s.armed === '1-5' && !s.running && !s.m.cat && !s.m.ring && !s.m.prints && s.m.phase === 'off', 'cat:run reload: 1-5 armed, no cat, circle or prints: ' + JSON.stringify(s));
-      await startM2(p); const t = await m2(p);
-      ok(t.phase === 'search' && t.at === 0 && t.prints > 5 && texts(await p.evaluate(() => __L))[0] === row6(1)[2], 'cat:run reload: and it starts again from row 1, her on the car');
-      await p.close();
+    async 'cat:run'() { // run with her: she sits, row 4 once · something takes her: row 5 once · a reload in the middle of the search: 1-5 again, nothing of the mission left
+      const p = await M2.start(open5, PORT5, { skip: true }); await M2.toHome(p); await M2.walk(p, [-42.2, -13], { run: true, each: () => zone.m2.H.sat || null }); let s = await M2.st(p); ok(s.sat, `cat:run: she sits down when he runs (${s.walked} m)`); await M2.free(p);
+      await M2.walk(p, () => [zone.m2.cat.g.position.x, zone.m2.cat.g.position.z + 1.4], { r: .6 }); await M2.step(p, 20); const ev = await M2.walkHome(p, M2.WASH, { stay: ['washing'] }), L = await p.evaluate(() => __m.lines.map(l => l[1]));
+      ok(L.filter(t => t === row6(4)[2]).length === 1 && L.filter(t => t === row6(5)[2]).length === 1 && ev.includes('taken:washing'), `cat:run: row 4 once, row 5 once (${ev.join(' · ')})`); await p.context().close();
+      const q = await M2.start(open5, PORT5); await M2.walk(q, [-3.6, -1.6], { r: .5 }); await q.evaluate(() => { __m.put(-4.6, 21.4); }); await M2.step(q, 30); await M2.press(q); await M2.until(q, () => zone.m2.M.read.includes('ball'), 10); const before = await M2.st(q);
+      await q.reload(); await q.waitForFunction(() => window.zone?.W, null, { timeout: 60000, polling: 200 }); await q.waitForTimeout(1500); await q.evaluate(() => { __f.begin(); __f.blind(); }); await q.evaluate(() => __f.step(60));
+      const r = await q.evaluate(() => ({ step: zone.S().step, armed: zone.acts.armed, running: zone.acts.running, m: zone.m2.state(), stamps: zone.hud.stamps().length, m2: zone.S().m2 ?? null }));
+      ok(before.read.length === 2 && r.step === '1-5' && r.armed === '1-5' && !r.running && !r.m.cat && r.m.phase === 'off' && !r.stamps && !r.m2, 'cat:run reload in the search: 1-5 armed again, no cat, no stamps, no checkpoint: ' + JSON.stringify({ step: r.step, armed: r.armed, phase: r.m.phase, cat: r.m.cat, stamps: r.stamps })); await q.context().close();
     },
     // ---------- T23c: 1-6, the padauk blossom (docs/plans/T23c-padauk.md §4) ----------
     async padauk() { padaukOk('desk', await padaukPlay('desk', { width: 1280, height: 800 }, false, null, { misses: 3 }), 3); },
