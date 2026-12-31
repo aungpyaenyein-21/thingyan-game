@@ -140,7 +140,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
 
   // ---------- 3.2 asking: the kids at play saw her, or did not. The answer is mime: a bubble with a cat in the colour they saw and an arrow, the kid turning and pointing; or ✗ ----------
   // (they are the ward's own people: life.js folk. While the mission runs they are not extras, so a line of the story does not send them off, and whoever is being asked is `mine`: his game leaves him be)
-  const F = life.folk, pause = s => new Promise(r => later(s, r)), turn = (c, d) => { c.g.rotation.y = Math.atan2(d[0], d[1]); };
+  const F = life.folk, pause = s => M.auto ? Promise.resolve() : new Promise(r => later(s, r)), turn = (c, d) => { c.g.rotation.y = Math.atan2(d[0], d[1]); };
   const WIT = Object.entries({ ball: F.kick.side, sw: F.stations[1], tyre: [F.still.west[1]], nst: F.stations[0], swings: [F.still.swings[1], F.still.swings[0]], east: F.stations[2], grandpa: [F.still.west[0]] })
     .map(([id, kids]) => { const cfg = AT.ask[id], fixed = cfg.at && V(...cfg.at); return { id, cfg, kids, asked: false, busy: false, at: () => fixed ?? nearest(kids).g.position }; });
   const nearest = l => l.reduce((a, b) => dist(a.g.position, hp) < dist(b.g.position, hp) ? a : b), up = c => c.g.visible && !c.asleep && !c.off && !life.sentOff(c);
@@ -172,11 +172,11 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     const go = live();
     for (let i = M.waiters.length - 1; i >= 0; i--) if ((go || M.finding && M.found) /* (the look-up shot is the mission's own cinematic) */ && (M.auto || M.waiters[i].f())) { const w = M.waiters.splice(i, 1)[0]; w.r(); }
     for (let i = queue.length - 1; i >= 0; i--) { const q = queue[i]; if ((q.t -= dt) <= 0) { queue.splice(i, 1); q.f(); } }
-    drawOver();
+    drawOver(); hops(dt);
     if (M.out && M.phase === 'search') { M.out = null; M.found = true; } // (checks: zone.m2.M.out = … moves the search on)
     if (['search', 'found', 'trip', 'back'].includes(M.phase)) { cat.g.position.copy(PERCH[0].at); if (M.turned) { let a = PERCH[0].ry + Math.PI - cat.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); cat.g.rotation.y += a * Math.min(1, dt * 5); } else if (!M.finding) cat.g.rotation.y = PERCH[0].ry; }
     if (!go) return;
-    M.callT -= dt;
+    M.callT -= dt; if (M.phase === 'trip' || M.phase === 'back') waiting(dt);
     if (M.phase === 'search' && !M.finding) { wrongCats(); readTraces(); hints(dt); signs(dt); M.meowT -= dt; if (M.meowT < 0) { meow.visible = !meow.visible; M.meowT = meow.visible ? 1.6 : 3.5 + rnd() * 2; } } else meow.visible = false; // the stray on the old car: 「ညောင်သံတော့ ကြားနေရတယ်」
   });
 
@@ -198,6 +198,26 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     M.shot = { az: W.orbit?.state.az, cam: W.cam.position.toArray() }; M.found = true;
   }
 
+  // ---------- 6.1 the fish: three wait under the tree, Cho Cho comes with you; back there you put it down and she comes down by the hanging roots ----------
+  const STAY = [ngazwe, maythu, phoekyaw], K = { hop: null };
+  const park = on => { for (const m of STAY) { m.paired = on; if (on) { const [x, z] = AT.look.five[m.id]; crew.put(m, x, z); m.anim.setLoop('idle'); face(m, PERCH[0].at); } } };
+  function waiting(dt) { if ((M.stayT -= dt) > 0) return; M.stayT = 3.5 + rnd() * 3; const m = STAY[Math.floor(rnd() * 3)]; if (m.anim.one || dist(m.g.position, hp) > 18) return; face(m, PERCH[0].at); m.anim.play(rnd() < .6 ? 'lookup' : 'call'); } // they look up, they call
+  const hopTo = (to, dur = .5) => new Promise(r => { if (M.auto) { cat.g.position.copy(to); r(); return; } K.hop = { from: cat.g.position.clone(), to: to.clone(), t: 0, dur, done: r }; cat.anim.play('hop'); });
+  function hops(dt) { const h = K.hop, cp = cat.g.position; if (!h) return; h.t += dt / h.dur; const k = Math.min(1, h.t); cp.lerpVectors(h.from, h.to, k); cp.y += Math.sin(k * Math.PI) * .45; cat.g.rotation.y = Math.atan2(h.to.x - h.from.x, h.to.z - h.from.z); if (k >= 1) { K.hop = null; h.done?.(); } }
+  async function comeDown(text8) {
+    hud.cinematic(true); crew.follow(false); M.phase = 'down'; for (const m of BANDS) m.count = 0;
+    const at = V(...AT.fish), g = W.ground(at.x, at.z); fiveAt(); face(hero, at); W.snapCam(); day.goal(''); W.orbit?.focus(V(...AT.eat.at, 1.3), { dist: AT.eat.dist, az: AT.eat.az, elev: AT.eat.elev, t: .7 });
+    hero.anim.play('pick'); await pause(.7); held = false; letGo();
+    fish = W.keep(mesh(new THREE.CylinderGeometry(.2, .16, .04, 14), '#f4efe6', at.x, g + .02, at.z)); if (!hang(fish, 'dried_fish', 0, .02, 0, { s: 1.15 })) mesh(new THREE.ConeGeometry(.07, .28, 6), '#c9a46b', 0, .07, 0, { parent: fish }).rotation.z = Math.PI / 2; // on a saucer: readable from the camera
+    for (const c of [hero, ...FOUR]) face(c, PERCH[0].at); cat.anim.setLoop('alert'); face(cat, { g: fish }); await pause(.8);
+    phoekyaw.act('loop:munch'); cat.anim.emote('bang', 1.2); await pause(.6); // everybody keeps quiet, but for Phoe Kyaw: row 8 is a bubble over May Thu (no tap)
+    bubble(text8, () => V(maythu.g.position.x, maythu.g.position.z, 1.45), 2.6); face(maythu, phoekyaw); maythu.anim.play?.('whisper'); await pause(2.6); phoekyaw.anim.setLoop('idle'); face(maythu, PERCH[0].at);
+    for (const [x, z, y] of AT.down) await hopTo(V(x, z, y || W.ground(x, z)), .5); await hopTo(V(at.x + .22, at.z - .2, g), .4); // three hops down, and to the saucer
+    M.turned = false; cat.anim.setLoop('sit'); face(cat, { g: fish }); cat.anim.emote('heart', 2); await pause(2.2); scene.remove(fish); fish = null;
+    cat.anim.play('shake'); face(chocho, cat); // 💦 she is still wet from the station: the drops off her fur over Cho Cho; Cho Cho laughs
+    jet(V(cat.g.position.x, cat.g.position.z, .3), V(chocho.g.position.x, chocho.g.position.z, .9), { n: 18, t: .4, spread: .3, own: cat.g }); await pause(.5); chocho.anim.soak?.(.4); chocho.anim.play('laugh'); await pause(1.2);
+  }
+
   // ---------- the scene ----------
   const roam = g => { W.orbit?.release(); crew.follow(true); hud.cinematic(false); day.goal(g); };
   let carry = null, held = false, fish = null;
@@ -207,7 +227,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   }
   function cleanup() { // every way out of the mission (acts.js): nothing of it is left behind
     const done = M.phase === 'done';
-    M.on = false; M.phase = 'off'; M.waiters.length = 0; M.auto = false; queue.length = 0; wipe(); meow.visible = false;
+    M.on = false; M.phase = 'off'; M.waiters.length = 0; M.auto = false; queue.length = 0; wipe(); meow.visible = false; K.hop = null;
     if (fish) { scene.remove(fish); fish = null; } if (held) { held = false; letGo(); }
     if (carry) { carry.end(); carry = null; L.AMP.g.position.copy(L.AMP.at).setY(.02); L.AMP.g.rotation.y = 0; Object.assign(L.AMP.solid, AMP_SOLID); }
     hero.arrive = false; W.gait = null; W.handsFull = false; W.watch = W.camFocus = null; W.orbit?.release();
@@ -223,7 +243,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
       cat: cat.g.visible ? cat.g.position.toArray().map(v => +v.toFixed(2)) : null, loop: cat.anim.loop, gait: hero.anim.loop, carry: !!carry, fish: fish && [fish.position.x, fish.position.z] }) };
 
   async function mission(ctx) {
-    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2, asked: [], wrong: [], read: [], hintT: 0, stage: 0, led: false, mark: null, looked: null, flashed: null, finding: false, turned: false, shot: null, leafT: 2, leaves: 0, glanceT: 3 }); seed = 340534;
+    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2, asked: [], wrong: [], read: [], hintT: 0, stage: 0, led: false, mark: null, looked: null, flashed: null, stayT: 2, finding: false, turned: false, shot: null, leafT: 2, leaves: 0, glanceT: 3 }); seed = 340534;
     hud.unstamp(); for (const c of KEEP) c.extra = false; layTraces();
     cat.g.visible = true; cat.g.position.copy(PERCH[0].at); cat.g.rotation.y = PERCH[0].ry; cat.anim.setLoop('sit');
     stray.held = 'm2'; stray.target = null; stray.g.visible = true; stray.g.position.set(AT.stray[0], AT.stray[2], AT.stray[1]); stray.g.rotation.y = AT.stray[3]; stray.anim.setLoop('sit'); // the grey one is out: a cat answers, and it is not her
@@ -232,15 +252,14 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (ctx.mid || debug.skip) { M.found = M.turned = true; fiveAt(); W.snapCam(); } /* a reload after she was found (the checkpoint) · checks: debug.skip = straight to the tree */
     await until(() => M.found); const fresh = M.phase === 'search' && !ctx.mid && !debug.skip;
     if (M.auto && !M.finding) { M.turned = true; fiveAt(); W.snapCam(); } /* (zone.next() plays it through) */
-    M.phase = 'found'; if (fresh) await ctx.play('perch'); roam(GOAL.fish);
+    M.phase = 'found'; if (fresh) await ctx.play('perch');
     ctx.S.m2 = { found: true }; save(); // the checkpoint: a reload starts here, at the banyan, with her found
-    // the fish
-    M.phase = 'trip'; await ctx.press(LABEL.beg, () => cart); await ctx.play('fish');
+    // the fish: now you know where to go, so a goal marker is right
+    M.phase = 'trip'; park(true); roam(GOAL.fish); await ctx.press(LABEL.beg, () => cart); await ctx.play('fish');
     held = true; take(holdable('basket', 'ငါးခြောက်', b => { if (hang(b, 'dried_fish', 0, .06, 0, { s: 1.15 })) return; const f = mesh(new THREE.ConeGeometry(.06, .26, 6), '#c9a46b', 0, .08, 0, { parent: b }); f.rotation.z = Math.PI / 2; }));
     hud.toast('+ ငါးခြောက်'); M.phase = 'back'; roam(GOAL.put);
     await ctx.press(LABEL.put, () => V(...AT.put));
-    for (const m of BANDS) m.count = 0; hud.cinematic(true); M.phase = 'down'; hero.anim.play('pick'); await wait(.7); held = false; letGo();
-    cat.g.position.set(AT.fish[0] + .25, W.ground(...AT.fish), AT.fish[1] - .2); cat.anim.setLoop('sit'); await wait(1);
+    await comeDown(ctx.SCENES['1-5'].beats.wait[0][1]); park(false);
     // home
     M.phase = 'home'; roam(GOAL.home);
     await ctx.press(LABEL.uncle, () => UNCLE);
