@@ -2,10 +2,10 @@
 // balloons, the hand pumps, the water-pot stands, the thanaka stone, puddles to stomp in. main.js calls createPlay() once, when the ward and its people are there.
 // The rules: nothing here is a goal or part of the story · all of it is off while a scene, a mission or the night is on (ok()) and lets go of you at once then · moving the stick
 // always leaves · nobody says a word: a body move, a bubble, a sound · dice of its own, never the town's W.rnd() · where things are: layout.js PLAY.
-import { PAL } from '../world.js?v=45';
-import { makeBike } from '../bike.js?v=11';
+import { PAL } from '../world.js?v=46';
+import { makeBike } from '../bike.js?v=12';
 import { has, hang, place } from '../props.js?v=8';
-import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=52';
+import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=53';
 import { createBirds } from './birds.js?v=2'; // T33
 import { PLAY as AT, PUDDLES} from './layout.js?v=5';
 
@@ -121,7 +121,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
 
   // a crate of water balloons by the N-street station: walk into it and one is in your hand; the next press lobs it
   const BLUES = ['#4fb3d9', '#e0574f', '#ffc83d', '#8a4f9a'];
-  { const [x, z] = AT.BALLOONS; for (const s of [-1, 1]) { box(.62, .24, .04, '#a8744a', x, .02, z + s * .21); box(.04, .24, .42, '#8a5a3a', x + s * .3, .02, z); } box(.6, .03, .42, '#8a5a3a', x, .02, z, { cast: false }); for (let i = 0; i < 9; i++) { const m = mesh(new THREE.SphereGeometry(.088, 8, 6), W.M(BLUES[i % 4], { flatShading: false }), x - .19 + (i % 3) * .19, .17 + (i > 5 ? .1 : 0), z - .12 + (i / 3 | 0) % 2 * .22 + (i > 5 ? -.1 : 0)); m.scale.y = .88; } solid(x, z, .62, .44); }
+  { const [x, z] = AT.BALLOONS; for (const s of [-1, 1]) { box(.62, .24, .04, '#a8744a', x, .02, z + s * .21); box(.04, .24, .42, '#8a5a3a', x + s * .3, .02, z); } box(.6, .03, .42, '#8a5a3a', x, .02, z, { cast: false }); for (let i = 0; i < 9; i++) { const m = mesh(new THREE.SphereGeometry(.088, 8, 6), W.M(BLUES[i % 4], { flatShading: false }), x - .19 + (i % 3) * .19, .17 + (i > 5 ? .1 : 0), z - .12 + (i / 3 | 0) % 2 * .22 + (i > 5 ? -.1 : 0)); m.scale.y = .88; } solid(x, z, .62, .44, { hop: true }); } /* T36: .36 m with the balloons: hopped */
   const ball = W.keep(new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), new THREE.MeshLambertMaterial({ color: BLUES[0] }))); ball.visible = false; let holding = false, refill = 0;
   const grab = () => { holding = true; ball.material.color.set(pick(BLUES)); const a = hero.ch.arms[1]; a.hand.add(ball); ball.position.set(0, -.08, .05); ball.visible = true; ha.play('pick'); ha.emote('note', 1); debug.balloon = true; found('balloon'); };
   const letGo = () => { holding = false; ball.visible = false; ball.removeFromParent(); };

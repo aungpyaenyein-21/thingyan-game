@@ -12,9 +12,9 @@ import { createAtlas } from './atlas.js?v=1'; // … and the signs' shared pages
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { has, parts } from './props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=52';
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=53';
 import { setFaceRenderer } from './gltfchibi.js?v=8'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=28';
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=29';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK, STEP } from './camera.js?v=8';
 import { createSky, createSurround } from './sky.js?v=5';
@@ -252,10 +252,14 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
 
   const solids = []; // AABBs the player can't walk into
-  const solid = (x, z, w, d) => solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
-  function collide(p) {
+  // T36: { hop: true } marks one a kid can hop over (the blocks down the middle of the road). It stops everybody like any other; only collide(p, true) —
+  // somebody in the air of a jump — goes through it. A class, not a height: p.y is never read. Solids keep their places in the list (their indexes carry meaning).
+  const hops = [], solid = (x, z, w, d, o) => { const s = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; if (o?.hop) { s.hop = true; hops.push(s); } return solids.push(s); };
+  const hopAt = (x, z) => { for (const s of hops) if (x > s.x0 - .3 && x < s.x1 + .3 && z > s.z0 - .3 && z < s.z1 + .3) return s; return null; }; // the hoppable solid whose band (itself + a body's .3 m) this point is in
+  function collide(p, up = false) {
     p.x = THREE.MathUtils.clamp(p.x, B.x0 + .4, B.x1 - .4); p.z = THREE.MathUtils.clamp(p.z, B.z0 + .4, B.z1 - .4);
     for (const s of solids) {
+      if (up && s.hop) continue;
       if (p.x > s.x0 - .3 && p.x < s.x1 + .3 && p.z > s.z0 - .3 && p.z < s.z1 + .3) {
         const dx0 = p.x - (s.x0 - .3), dx1 = s.x1 + .3 - p.x, dz0 = p.z - (s.z0 - .3), dz1 = s.z1 + .3 - p.z, m = Math.min(dx0, dx1, dz0, dz1);
         if (m === dx0) p.x = s.x0 - .3; else if (m === dx1) p.x = s.x1 + .3; else if (m === dz0) p.z = s.z0 - .3; else p.z = s.z1 + .3;
@@ -447,7 +451,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   // T9 MOVE (?tune 「လှုပ်ရှား」): stick bands (share of STICK) · accel / stop: seconds to full speed / to a halt (the speed eases, the
   // position still moves one collide()d step a frame) · turn: seconds to face the stick · carryWalk: carrying, the jog band walks · hopEvery: the player's hop-skip gap
   const MOVE = { walkBand: .45, runBand: .85, accel: .1, stop: .08, turn: .08, carryWalk: true, hopEvery: 6 };
-  let vMove = 0, vTop = 0; const lastP = new THREE.Vector3(); // the eased ground speed, the last gear's top speed, where the player ended last frame
+  let vMove = 0, vTop = 0, hopS = null; /* T36 hopS: over a hoppable solid, the way he took off { x, z, t } */ const lastP = new THREE.Vector3(); // the eased ground speed, the last gear's top speed, where the player ended last frame
   const STICK = 52; let touch = null; const fingers = new Map(); let pinch = 0;
   const stick = document.createElement('div'), knob = document.createElement('i'); stick.id = 'stick'; stick.appendChild(knob);
   Object.assign(stick.style, { position: 'fixed', zIndex: 3, width: '128px', height: '128px', marginLeft: '-64px', marginBottom: '-64px', borderRadius: '50%', pointerEvents: 'none',
@@ -642,14 +646,21 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     let loop = !moving ? 'idle' : keys.ShiftLeft || keys.ShiftRight ? 'run' : !push ? 'jog' : push < MOVE.walkBand ? 'walk' : push < MOVE.runBand ? 'jog' : 'run';
     if (loop === 'jog' && (W.talkWith || (MOVE.carryWalk && pa.load))) loop = 'walk';
     if (W.gait) loop = W.gait(loop) ?? loop; // T23b: a mission picks the loop (sneak near the cat, carry, onladder …); the speed follows the loop
-    if (!player.arrive && (!['dance', 'sit', 'huddle', 'floor', 'sleep', 'squat'].includes(pa.loop) || moving) && loop !== pa.loop) pa.setLoop(loop); // dancing / sitting (T23a: and the huddle, the floor, sleep) last until you move; a scripted walk (life.walk sets .arrive) sets its own loop; setLoop() drops any one-shot, so only on a real change
+    if (!player.arrive && (!['dance', 'sit', 'huddle', 'floor', 'sleep', 'squat'].includes(pa.loop) || moving) && loop !== pa.loop) { const j = pa.one === 'jump' ? pa.oneT : -1; pa.setLoop(loop); if (j >= 0) { pa.one = 'jump'; pa.oneT = j; } } /* T36: a jump under way is not lost when he starts to move (setLoop drops a one-shot): Space, then the stick, still carries him over the blocks */ // dancing / sitting (T23a: and the huddle, the floor, sleep) last until you move; a scripted walk (life.walk sets .arrive) sets its own loop; setLoop() drops any one-shot, so only on a real change
     // the speed eases (full in MOVE.accel s, a halt in MOVE.stop s); the position still takes one collide()d step a frame
     const top = moving ? pa.speed : 0, gear = ['walk', 'jog', 'run'].includes(pa.loop);
     if ((moving && !top) || (!moving && !gear && pa.loop !== 'idle') || W.frozen || Math.hypot(player.g.position.x - lastP.x, player.g.position.z - lastP.z) > 1) vMove = 0; // a one-shot that plants you, a seat, a cutscene, a teleport: no glide
     else if (top > vMove) vMove = Math.min(top, vMove + dt * top / MOVE.accel);
     else vMove = Math.max(top, vMove - dt * Math.max(vTop, top) / MOVE.stop);
     if (top) vTop = top;
-    if (vMove > 0) { player.g.position.addScaledVector(oMove, vMove * dt); collide(player.g.position); }
+    // T36: while his jump is in the air (anim.air: the pose draws the arc) what can be hopped lets him through. Over it he keeps the way he took off, at 2.2 m/s at least
+    // (a walking jump would come down on it); if he still comes down inside it he is carried out the way he was going, at 3 m/s, never by the nearest face.
+    const air = pa.air, hp = player.g.position; if (hopS && Math.hypot(hp.x - lastP.x, hp.z - lastP.z) > 1) hopS = null; /* (a scene moved him) */
+    if (hopS) { const sp = air ? Math.max(vMove, 2.2) : 3; hp.x += hopS.x * sp * dt; hp.z += hopS.z * sp * dt; collide(hp, true);
+      const s = hopAt(hp.x, hp.z); if (!s) hopS = null;
+      else if (!air) { const far = Math.min(hopS.x > 1e-3 ? (s.x1 + .3 - hp.x) / hopS.x : hopS.x < -1e-3 ? (s.x0 - .3 - hp.x) / hopS.x : 1e9, hopS.z > 1e-3 ? (s.z1 + .3 - hp.z) / hopS.z : hopS.z < -1e-3 ? (s.z0 - .3 - hp.z) / hopS.z : 1e9); /* metres to its far edge, his way */
+        if (far > 1.3 || (hopS.t += dt) > .6) { hopS = null; collide(hp); } } } // along it, or held by something that cannot be hopped: out by the nearest face after all
+    else if (vMove > 0) { hp.addScaledVector(oMove, vMove * dt); collide(hp, air); if (air && hopAt(hp.x, hp.z)) hopS = { x: oMove.x, z: oMove.z, t: 0 }; }
     let turnLeft = 0;
     if (moving && top) { // face the stick: ~95% of the way in MOVE.turn s
       let d = Math.atan2(oMove.x, oMove.z) - player.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -981,7 +992,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const snapClear = () => { snapCam(); if (!ORBIT || !orbit.free || !occluders.length || !hidden(cam.position)) return; for (const k of [1, -1, 2, -2, 3, -3, 4]) if (!hidden(orbit.eye(orbit.state.azGoal + k * STEP, eyeP))) { orbit.face(orbit.state.azGoal + k * STEP); snapCam(); return; } }; // T26 B1: a cut never ends behind a house
   const removeChar = c => { scene.remove(c.g); for (const list of [chars, W.idlers]) { const i = list.indexOf(c); if (i >= 0) list.splice(i, 1); } };
 
-  const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, seed: reseed, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
+  const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, seed: reseed, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, hopAt, ground,
     padauk, flowerSpots, trees, sag, cables, furniture, dress, nearM, near: NEAR, wind, low: Q === 'low', bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam: snapClear };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs

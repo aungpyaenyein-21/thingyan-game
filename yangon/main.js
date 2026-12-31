@@ -4,35 +4,35 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=45';
-import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=50';
+import { createWorld, PAL, SKINS } from '../world.js?v=46';
+import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=51';
 import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=5'; // T27 P0: every place in the ward
 import { createHud, play } from './hud.js?v=14';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=26';
-import { buildRooms } from './rooms.js?v=38';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=27';
+import { buildRooms } from './rooms.js?v=39';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=52';
+import { startLife } from './life.js?v=53';
 import { createSound } from '../sound.js?v=7';
-import { makeCast, earBlush } from '../cast.js?v=36';
+import { makeCast, earBlush } from '../cast.js?v=37';
 import { createCarry, ITEMS } from '../carry.js?v=11';
-import { makeBike, seatOn } from '../bike.js?v=11';
-import { load as loadSave, save as store, fresh } from './save.js?v=31';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=32';
+import { makeBike, seatOn } from '../bike.js?v=12';
+import { load as loadSave, save as store, fresh } from './save.js?v=32';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=33';
 import { createStory, GOALS, NIGHT } from './story.js?v=18';
 import { createMandat, PART_NAME } from './mandat.js?v=11';
 import { createDirector } from './talk.js?v=12';
 import { createCrew } from './crew.js?v=6';
-import { createList, SHEET, ACT_OF, flowers } from './list.js?v=17';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=18';
 import { createActs } from './acts.js?v=8';
-import { createMarbles } from './marbles.js?v=9'; // T26 A6
+import { createMarbles } from './marbles.js?v=10'; // T26 A6
 import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=10';
-import { createM2 } from './m2.js?v=13';
+import { createM2 } from './m2.js?v=14';
 import { createPadauk } from './padauk.js?v=10';
 import { createM3 } from './m3.js?v=9';
-import { buildGreen } from './green.js?v=6'; // T30: the plants
+import { buildGreen } from './green.js?v=7'; // T30: the plants
 import { buildDrains } from './drains.js?v=2'; // T32: the ward's drains and the water in them
-import { createPlay } from './play.js?v=7'; // T31: things to do on your way
+import { createPlay } from './play.js?v=8'; // T31: things to do on your way
 import { createBreeze } from './breeze.js?v=2'; // T33: petals, leaves, dust
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', wind: true, surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });

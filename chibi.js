@@ -848,6 +848,7 @@ export class ChibiAnimator {
     if (!c.bubble) { c.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoteTex(kind), depthWrite: false })); c.bubble.renderOrder = 10; c.root.add(c.bubble); }
     c.bubble.material.map = emoteTex(kind); c.bubble.visible = true; this.emT = 0; this.emDur = dur;
   }
+  get air() { if (this.one !== 'jump') return false; const t = this.oneT / this._dur(); return this.ch.glb ? t >= .17 && t < .17 + 6 / 13 : t >= .14 && t < .14 + 8 / 13; } /* T36: off the ground in a jump (_jump, _jumpGlb: push-off, then 2 v / g in the air). The pose draws the arc; world.js and crew.js let him over what can be hopped meanwhile */
   get speed() { return STILL.includes(this.one) ? 0 : this.speedOf(this.loop); } // ground speed (units/s) · T21: slower with a droop
   speedOf(loop) { return LOOPS[loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(loop) * this.strideOf(loop) * this._tn('speed', loop) * (1 - .28 * (this.droopK || 0)); } /* T36: the same for a loop he is not in (crew.js: which gear fits the hero's speed) */
   /* T21 motion tuning (docs/plans/T21.md): ch.tuning = { loops: { walk: { cycle, speed, leg, knee, arm, elbow, bounce, lean, sway, head } }, oneshots: { jump: { dur } } } (multipliers, default 1). No tuning -> every call here returns 1 / does nothing. */

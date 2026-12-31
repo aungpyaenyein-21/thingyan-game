@@ -4,9 +4,9 @@
 // Everything here is scenery: it is baked into a few meshes at start (world.bake). People and what they do live in main.js / story.js.
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL, lump } from '../world.js?v=45';
+import { PAL, lump } from '../world.js?v=46';
 import { has, hang, model, parts, place, dice } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { buildPlots } from './plots.js?v=8'; // T27 D2: the new ground round the old
+import { buildPlots } from './plots.js?v=9'; // T27 D2: the new ground round the old
 import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=5';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
@@ -117,7 +117,7 @@ export function buildSet(W) {
   { // the median: short white concrete blocks with gaps between, one solid strip per run so you cross at the zebras
     const gap = 1.3, runs = []; let a = B.x0;
     for (const cx of CROSSINGS) { runs.push([a, cx - gap]); a = cx + gap; } runs.push([a, B.x1]);
-    for (const [x0, x1] of runs) { for (let x = x0 < sx0 ? onGrid(sx0 - .2, .85, x0 + .3) : x0 + .4; x < x1 - .2; x += .85) box(.6, .26, .3, '#f3f1ea', x, .045, ROAD.mid, { cast: false }); solid((x0 + x1) / 2, ROAD.mid, x1 - x0, .34); }
+    for (const [x0, x1] of runs) { for (let x = x0 < sx0 ? onGrid(sx0 - .2, .85, x0 + .3) : x0 + .4; x < x1 - .2; x += .85) box(.6, .26, .3, '#f3f1ea', x, .045, ROAD.mid, { cast: false }); solid((x0 + x1) / 2, ROAD.mid, x1 - x0, .34, { hop: true }); } /* T36: .3 m high: a kid hops it (world.js solid) */
   }
   { const [mx, mz] = P('market', .9, 21.1), [yx, yz] = P('monastery', 20.3, 19.4);
   box(21.6, .02, 15.8, '#cfae86', mx, 0, mz, { cast: false });    // ③ market: packed earth

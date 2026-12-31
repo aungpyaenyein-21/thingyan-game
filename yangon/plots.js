@@ -2,12 +2,16 @@
 // Called by set.js at the end of buildSet(): `block`, `trishaw`, `pickup`, `bunting` and `frond` are its own. A number here is a place on the sheet, as in set.js's blocks;
 // the middles that other files will want (May Thu's yard, the banyan …) are in layout.js (DRAWN). No people here, no words, nothing that moves.
 // What is taller than 2 m by a walk is see-through (tall()), one box per house or pair: the walls round it are not in it, they are lower than the kid.
-import { PAL } from '../world.js?v=45';
+import { PAL } from '../world.js?v=46';
 import { has, parts, place, hang } from '../props.js?v=8';
 import { BOUNDS, BUNTING, TRACK, LIFE, DRAWN as D, PLAY, BIRDS } from './layout.js?v=5';
 
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2; // which way a front looks: south (+z), north, east, west
 const WALLS = ['#f4e6c8', '#bfd9c4', '#f1c2b8', '#cfe0e6', '#ecd5a0'], DOORS = ['#8a5a3a', '#4a78a8', '#3f7a5a', '#a8434a'], WASH = [undefined, { longyi: '#3f6f52', htamein: '#8a4f9a', shirt: '#2f6fb0', towel: '#bfd9c4' }, { longyi: '#a8434a', htamein: '#e2b45a', shirt: '#fff6ea', towel: '#e9a0b4' }];
+
+// T36: the parts of art/town.glb whose top is at most .40 m over their own ground: what a kid hops (world.js solid(…, { hop: true })). Made by `node docs/moving/tops.cjs` from the
+// parts' boxes in the file (the glb arrives after the solids are made, so it cannot be asked while the ward is built); run it again when the kit changes.
+const HOP = ["tyre_swing","laundry_line","drain_slipper","drain_grate","drain_plank","drain_cover_broken","drain_cover","drain_run","paper_boat","drain_sludge","drain_end","drain_slab","rail_track"];
 
 export const BANANAS = []; // where the bananas stand, [x, z] in the world (none of their districts is moved): green.js puts the Blender ones there (T30)
 
@@ -16,8 +20,8 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
   const { THREE, box, cyl, mesh, solid, sag, nearM } = W;
   // ---------- how things are put down ----------
   const turn = (x, z, ry, dx, dz) => [x + dx * Math.cos(ry) + dz * Math.sin(ry), z - dx * Math.sin(ry) + dz * Math.cos(ry)];
-  const block4 = (x, z, ry, hw, hd, dx = 0, dz = 0) => { const [a, b] = turn(x, z, ry, dx, dz), side = Math.abs(Math.sin(ry)) > .7; solid(a, b, (side ? hd : hw) * 2, (side ? hw : hd) * 2); }; // what you bump into: half its width and depth, where its middle is (quarter turns)
-  const put = (n, x, z, ry = 0, foot = null, o = {}) => { place(W, n, x, o.y ?? .01, z, { ry, ...o }); if (foot) block4(x, z, ry, ...foot); };
+  const block4 = (x, z, ry, hw, hd, dx = 0, dz = 0, o) => { const [a, b] = turn(x, z, ry, dx, dz), side = Math.abs(Math.sin(ry)) > .7; solid(a, b, (side ? hd : hw) * 2, (side ? hw : hd) * 2, o); }; // what you bump into: half its width and depth, where its middle is (quarter turns)
+  const put = (n, x, z, ry = 0, foot = null, o = {}) => { place(W, n, x, o.y ?? .01, z, { ry, ...o }); if (foot) block4(x, z, ry, foot[0], foot[1], foot[2], foot[3], HOP.includes(n) && !(o.y > .05) && !(o.s > 1) ? { hop: true } : undefined); }; /* T36: a part on the ground whose top a kid hops */
   const tall = f => W.occluder(f), low = f => W.occluder(f, { low: true }); // low: one side of a wall round a yard, see-through when you are right behind it (T27 D5)
   const earth = (x0, x1, z0, z1, c = '#cfae86', h = .015) => box(x1 - x0, h, z1 - z0, c, (x0 + x1) / 2, 0, (z0 + z1) / 2, { cast: false });
   const wall = (x0, z0, x1, z1, c = '#e9e1d2') => { const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0), along = w > d, X = (x0 + x1) / 2, Z = (z0 + z1) / 2; box(along ? w : .18, .9, along ? .18 : d, c, X, .01, Z); box(along ? w + .06 : .26, .06, along ? .26 : d + .06, '#cbbfae', X, .9, Z, { cast: false }); solid(X, Z, along ? w : .18, along ? .18 : d); };
@@ -135,7 +139,7 @@ export function buildPlots(W, { block, trishaw, pickup, bunting, frond }) {
     mesh(new THREE.RingGeometry(2.7, 3.6, 28), '#bd9a70', x + 2.6, .03, z, { cast: false }).rotation.x = -Math.PI / 2; pickup(x + 1.6, z - 3.2, 0);                                                                                 // where the pickup turns
     for (let r = 0; r < 2; r++) { for (let i = 0; i < 9; i++) frond(x - 6.6 + (i % 2) * .3, .08 + i * .06, z - 3.9 + r * 3.4 + (i % 3) * .4, i % 3 === 0, (i % 4 - 1.5) * .06, 2.3); solid(x - 5.4, z - 3.5 + r * 3.4, 2.6, 1.3); }
     for (let i = 0; i < 12; i++) { const b = cyl(.05, .05, 3.4, i % 4 ? PAL.bamboo : '#a9a85a', x - 6.6 + i * .15, .02, z + 5.35, 6); b.rotation.x = .24; } solid(x - 5.8, z + 5.3, 2.2, .8);
-    for (let i = 0; i < 9; i++) { const b = cyl(.05, .05, 4.2, i % 3 ? PAL.bamboo : '#a9a85a', x - 1.4, .06 + (i >> 2) * .1, z + 4.4 + (i % 4) * .13 - 2.1, 6); b.rotation.z = Math.PI / 2; b.position.set(x - .6, .08 + (i >> 2) * .1, z + 4.4 + (i % 4) * .13); } solid(x - .6, z + 4.6, 4.2, .6);
+    for (let i = 0; i < 9; i++) { const b = cyl(.05, .05, 4.2, i % 3 ? PAL.bamboo : '#a9a85a', x - 1.4, .06 + (i >> 2) * .1, z + 4.4 + (i % 4) * .13 - 2.1, 6); b.rotation.z = Math.PI / 2; b.position.set(x - .6, .08 + (i >> 2) * .1, z + 4.4 + (i % 4) * .13); } solid(x - .6, z + 4.6, 4.2, .6, { hop: true }); /* T36: canes lying on the ground, .33 m at the highest */
     put('bamboo_barrier', x + 4.6, z + 4.7, 0, [1.6, .6], { near: true }); drums(x + 6.8, z - 5.2); tree(x - 9.6, z - 3, 1); tree(x - 9.6, z + 4, .9); mango(-29.4, 43.2, 1); tree(-39.6, 43.0, .9); wall(-45.4, 41, -45.4, 62); tree(-16.4, 50.4, 1); fence(-15.6, 46.6, 0, 2, 1); mango(-14.8, 60.2, 2); pots(-18.6, 53.8, WEST); }
   block('southeast');
   { const [x, z] = D.ORCHARD; earth(x - 8, x + 8, z - 6, z + 6, '#c4b083'); wall(x + 8, z - 6, x + 8, z + 6, '#dfe6d6'); fence(x - .5, z - 6.2, 0, 5, 3); mango(x - 3.6, z - 3.2, .4); mango(x + 4.2, z + 3.0, 2.4); tyre(x + 1.2, z + .4); for (const [a, b] of [[4.8, -3.6], [6.2, -2.2], [5.6, -4.6], [-5.6, 3.2], [-4.4, 4.2]]) banana(x + a, z + b);

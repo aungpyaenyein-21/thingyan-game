@@ -73,6 +73,41 @@ const HELP = () => { const z = zone, W = z.W, V = new W.THREE.Vector3(), h = z.h
     ok(r.idleNear >= .44, `two seconds after the last stop nobody stands nearer than .45 m to another (${f2(r.idleNear)})`);
     await shot(p, 'lane'); await close(p); }
 
+  if (want('median')) { console.log('median: the blocks down the middle of the main road');
+    const p = await page();
+    const cross = (x, mode, dir = 1) => p.evaluate(async ([x, mode, dir]) => { const z = zone, W = z.W, M = __m, h = z.hero, hp = h.g.position, all = [h, ...M.G], MID = W.hopAt(x, 9.4), z0 = MID.z0 - .3, z1 = MID.z1 + .3, mid = (z0 + z1) / 2, near = dir > 0 ? z0 : z1;
+      M.put(x, mid - dir * 2.1, dir > 0 ? 0 : Math.PI); await __f.step(40); z.crew.debug.blocked.length = 0;
+      const side = all.map(c => Math.sign(c.g.position.z - mid)), jumped = all.map(() => -99), t = all.map(() => -1), out = { sneaks: [], inside: 0, carried: 0, minV: 9, push: 0, jumps: 0, who: {} }; let f = 0, last = hp.clone(), lastAll = all.map(c => c.g.position.clone()), was = all.map(c => M.seen(c));
+      const each = () => { M.steer(); f++; all.forEach((c, k) => { const q = c.g.position; if (c.anim.one === 'jump') jumped[k] = f; const s = q.z < z0 + .01 ? -1 : q.z > z1 - .01 ? 1 : 0, d = Math.hypot(q.x - lastAll[k].x, q.z - lastAll[k].z), see = M.seen(c);
+          if (s && s !== side[k]) { side[k] = s; if (s === dir) { t[k] = f; if (f - jumped[k] > 50) out.sneaks.push(c.id ?? 'hero'); } } if (d > 1.5 && (see || was[k])) out.jumps++; lastAll[k].copy(q); was[k] = see;
+          if (!s && c.anim.one !== 'jump' && !c.anim.air) { if (k && z.crew.debug.st.get(c).hop) out.carried++; /* (came down on it: carried out the way it was going, M3) */ else { out.inside++; out.who[c.id ?? 'hero'] = (out.who[c.id ?? 'hero'] ?? 0) + 1; } } });
+        if (W.hopAt(hp.x, hp.z) && W.hopAt(last.x, last.z)) out.minV = Math.min(out.minV, Math.hypot(hp.x - last.x, hp.z - last.z) * 60); last.copy(hp); }; /* (from the frame after he came over its edge) */
+      const space = () => { M.key('Space', true); M.key('Space', false); }, gear = mode === 'run' ? ['ShiftLeft'] : []; if (mode === 'walk') W.gait = l => l === 'jog' ? 'walk' : l;
+      if (mode === 'stand' || mode === 'push') { M.go(0, dir); await __f.step(mode === 'push' ? 90 : 45, each); out.held = Math.abs(hp.z - near) < .02; if (mode === 'stand') { M.halt(); await __f.step(25, each); space(); M.go(0, dir); await __f.step(80, each); } }
+      else { M.go(0, dir, ...gear); let done = false; await __f.step(200, () => { each(); if (!done && (near - hp.z) * dir < .35) { done = true; space(); } return f > 150 || (done && (hp.z - mid) * dir > 1.6); }); }
+      const over = (hp.z - (dir > 0 ? z1 : z0)) * dir >= 0, hf = t[0]; M.halt(); W.gait = null; /* he stands on the far side: how long until the four are over */
+      await __f.step(260, () => { each(); return over && t.every(v => v > 0) && f - Math.max(...t) > 40; });
+      return { x, mode, dir, over, held: out.held, hz: +hp.z.toFixed(2), t: t.map(v => v < 0 ? -1 : +((v - hf) / 60).toFixed(2)), sneaks: out.sneaks, inside: out.inside, carried: out.carried, who: out.who, minV: out.minV === 9 ? null : +out.minV.toFixed(2), jumps: out.jumps, blocked: z.crew.debug.blocked.splice(0), loops: M.G.map(m => m.anim.loop).join(' ') }; }, [x, mode, dir]);
+    const rows = []; for (const x of [-12, 5, 26]) for (const mode of ['jog', 'walk', 'run', 'stand']) rows.push(await cross(x, mode)); rows.push(await cross(-12, 'jog', -1), await cross(26, 'stand', -1));
+    for (const r of rows) console.log(`        x ${r.x} ${r.dir > 0 ? 'southwards' : 'northwards'}, ${r.mode}: he ${r.over ? 'is over' : 'is NOT over'} (z ${r.hz}), slowest over the block ${r.minV} m/s · the friends over after ${r.t.slice(1).join(' ')} s${r.blocked.length ? ' · stopped: ' + JSON.stringify(r.blocked) : ''}`);
+    ok(rows.every(r => r.over), `Space carries him over the blocks: ${rows.filter(r => r.over).length} of ${rows.length} crossings (walk, jog, run, from standing; three places, both ways)`);
+    ok(rows.every(r => r.minV === null || r.minV >= 2.19), `over the block he never makes less than 2.2 m/s (slowest ${Math.min(...rows.map(r => r.minV ?? 9))})`);
+    ok(rows.every(r => r.t.slice(1).every(v => v >= 0 && v <= 4)), `the four friends are over within 4 s of him (slowest ${Math.max(...rows.flatMap(r => r.t.slice(1).map(v => v < 0 ? 99 : v)))} s)`);
+    ok(rows.every(r => !r.sneaks.length), `nobody crosses without a jump (${rows.flatMap(r => r.sneaks).join(' ') || 'none'})`);
+    ok(rows.every(r => r.inside === 0), `nobody stands or walks inside the block's band (${rows.reduce((n, r) => n + r.inside, 0)} frames; ${rows.reduce((n, r) => n + r.carried, 0)} frames a friend that came down on it was carried off it${rows.some(r => r.inside) ? ': ' + JSON.stringify(rows.filter(r => r.inside).map(r => [r.x, r.mode, r.who])) : ''})`);
+    ok(rows.every(r => r.jumps === 0), `no jump of place in the picture (${rows.reduce((n, r) => n + r.jumps, 0)})`);
+    for (const x of [-12, 26]) { const r = await cross(x, 'push'); ok(!r.over && r.t.every(v => v < 0), `x ${x}: pushing against the blocks without Space carries nobody over (he stands at z ${r.hz}${r.held ? ', against them' : ': something on the road stopped him before them'})`); }
+    const more = await p.evaluate(async () => { const z = zone, W = z.W, M = __m, h = z.hero, hp = h.g.position, V = new W.THREE.Vector3(), out = {};
+      V.set(5, 0, 9.4); W.collide(V); out.walker = Math.abs(V.z - 9.4) > .4; V.set(5, 0, 9.4); W.collide(V, true); out.up = Math.abs(V.z - 9.4) < 1e-6; out.hops = W.solids.filter(s => s.hop).map(s => [(s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.z1 - s.z0].map(v => +v.toFixed(2))); out.n = W.solids.length;
+      // a 1 m wall (the compound walls of plots.js: .18 m thick, .96 m high): a run and a jump at it
+      const wall = W.solids.filter(s => !s.hop && Math.abs(s.z1 - s.z0 - .18) < .01 && s.x1 - s.x0 > 4).map(s => ({ s, x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2 })).find(w => [1, -1].some(d => [.6, 1, 1.5, 2].every(k => M.free(w.x, w.z + d * k)) && (w.d = d)));
+      M.put(wall.x, wall.z + wall.d * 2, wall.d > 0 ? Math.PI : 0); await __f.step(30); M.go(0, -wall.d, 'ShiftLeft'); let sp = false, air = 0; await __f.step(140, () => { M.steer(); if (!sp && Math.abs(hp.z - wall.z) < .9) { sp = true; M.key('Space', true); M.key('Space', false); } if (h.anim.air) air++; }); M.halt();
+      out.wall = { at: [wall.x, wall.z].map(v => +v.toFixed(1)), stopped: (hp.z - wall.z) * wall.d > .35, air, z: +hp.z.toFixed(2) }; return out; });
+    ok(more.walker && more.up, `a passer-by's collide(p) is still put out of the blocks (${more.walker}); collide(p, true) goes through (${more.up})`);
+    ok(more.wall.stopped && more.wall.air > 10, `a 1 m wall still stops him in the air: at ${more.wall.at} he ran and jumped (${more.wall.air} frames in the air) and stands at z ${more.wall.z}`);
+    console.log(`        hoppable solids (${more.hops.length} of ${more.n}): ${more.hops.map(s => s.join(' ')).join(' · ')}`);
+    await shot(p, 'median'); await close(p); }
+
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(fails ? `\n${fails} FAILED` : '\nall ok'); await b.close(); process.exit(fails ? 1 : 0);
 })();
