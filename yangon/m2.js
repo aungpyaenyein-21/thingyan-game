@@ -10,19 +10,32 @@ import { CAT_COATS } from '../critters.js?v=27';
 import { pair } from './pair.js?v=1';
 import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
 import { M2 as AT } from './layout.js?v=6'; // T27 P0: every place in the ward
+import { ChibiAnimator, ONESHOT } from '../chibi.js?v=51';
+
+// ---------- poses of this file, put onto the shared animator the way play.js does it: nobody here says a word ----------
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t)), held = (t, T, a = .3, b = .4) => ease(c01(t / a)) * (1 - ease(c01((t - (T - b)) / b)));
+ONESHOT.pointway = 3.0; // a held point: he has turned the way he means, the right arm out level along it (anim.wayDir: how far round from straight ahead, rad, + = his left: the glb's arm goes there by IK)
+ChibiAnimator.prototype._pointway = function (p, t) { const k = held(t, ONESHOT.pointway), a = this.wayDir || 0, j = k > .9 ? .04 * Math.sin(t * 16) : 0;
+  if (this.ch.glb && this._ikHand) { this._ikHand(a > .25 ? 'L' : 'R', Math.sin(a) * .95, -.06 + j * .3, Math.cos(a) * .95, k); return Object.assign(p, { spineRy: (p.spineRy ?? 0) + a * .35 * k, headRy: (p.headRy ?? 0) + a * .5 * k }); }
+  return Object.assign(p, { armRx: p.armRx + (-1.5 + j - p.armRx) * k, armRz: (p.armRz ?? 0) * (1 - k) - .1 * k, elbowR: (p.elbowR ?? 0) * (1 - k) - .06 * k, handRz: 0, spineRx: (p.spineRx ?? 0) + .07 * k, headRx: (p.headRx ?? 0) - .05 * k, expr: 'normal', mouth: k > .5 ? 'open' : 'smile' }); };
+ONESHOT.nohead = 1.5; // 「မဟုတ်ဘူး」/「မတွေ့ဘူး」: the head from side to side, three times
+ChibiAnimator.prototype._nohead = function (p, t) { const k = held(t, ONESHOT.nohead, .15, .3); return Object.assign(p, { headRy: (p.headRy ?? 0) + .55 * k * Math.sin(t * 12.6), headRx: (p.headRx ?? 0) + .06 * k, expr: 'normal', mouth: 'smile' }); };
+ONESHOT.lookup = 2.4; // the head back: up into the tree
+ChibiAnimator.prototype._lookup = function (p, t) { const k = held(t, ONESHOT.lookup, .35, .45); return Object.assign(p, { headRx: (p.headRx ?? 0) - .62 * k, spineRx: (p.spineRx ?? 0) - .1 * k, mouth: k > .6 ? 'o' : 'smile' }); };
 
 const GOAL = { find: 'ရွှေဝါကို ရှာ — ခေါ်၊ မေး၊ ခြေရာ ကြည့်', fish: 'ငါးခြောက် — ဈေးသည်ဆီ', put: 'ငါးခြောက် ချ — ညောင်ပင်အောက်', home: 'ရွှေဝါကို ဦးဘတင့်ဆီ ခေါ်သွား', amp: 'အသံချဲ့စက် — ဖိုးကျော်နဲ့ မ', carry: 'ကွက်လပ်ဆီ သယ်' };
 const LABEL = { call: 'ရွှေဝါ!', ask: 'မေးမယ်', up: 'အပေါ် ကြည့်', beg: 'ငါးခြောက် တောင်း', put: 'ငါးခြောက် ချ', show: 'ငါးခြောက် ပြ', uncle: 'ဦးဘတင်', lift: 'မ', down: 'ချ' };
-const COAT = { ginger: CAT_COATS[0].main, grey: CAT_COATS[1].main }, INK = '#5a3550';
+const COAT = { ginger: CAT_COATS[0].main, grey: CAT_COATS[1].main }, INK = '#5a3550', NO = '#c8553d';
 const CALL_EVERY = 2.5, CHIP = [30, 42, 56]; // seconds between two calls · her answer's chip: 14 m, 10 m, 5 m
 
 // the pictures of this mission: a cat's head in her coat's colour (with her bell or without), an arrow (it points +x: turned by css), a cross
 const catSvg = (c, bell) => `<svg viewBox="-12 -13 24 26"><path d="M-8-3L-9-11L-3-7Q0-8 3-7L9-11L8-3Q10 1 8 5Q4 9 0 9Q-4 9-8 5Q-10 1-8-3Z" fill="${c}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="-3.4" cy="0" r="1.2" fill="#3a2a2e"/><circle cx="3.4" cy="0" r="1.2" fill="#3a2a2e"/><path d="M-1.2 3L1.2 3L0 4.4Z" fill="#e8848a"/>${bell ? `<circle cx="0" cy="9.6" r="2.4" fill="#f2c14e" stroke="${INK}" stroke-width="1.2"/>` : ''}</svg>`;
 const ARROW = `<svg viewBox="-12 -12 24 24"><path d="M11 0L-2-8L-2-3L-10-3L-10 3L-2 3L-2 8Z" fill="${INK}"/></svg>`;
+const CROSS = `<svg viewBox="-12 -12 24 24"><path d="M-7-7L7 7M7-7L-7 7" stroke="${NO}" stroke-width="4.4" stroke-linecap="round"/></svg>`;
 
 // deps: W, hud, day, crew, life, PEOPLE, L (set.js), cart (the customers' side of the vegetable cart), put, face, wait, jet, holdable, take, letGo, stray (the grey cat of the lane), pets (W.pets), playing() (a story line is on),
-// bubble(text, at, secs) (main.js cueBubble: a line that needs no tap), save() (the checkpoint)
-export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, wait, jet, holdable, take, letGo, stray, playing, bubble = () => {}, save = () => {} }) {
+// bubble(text, at, secs) (main.js cueBubble: a line that needs no tap), save() (the checkpoint), swing() (play.js's pendulum under the girl on the swing set)
+export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, wait, jet, holdable, take, letGo, stray, playing, bubble = () => {}, save = () => {}, swing = () => null }) {
   const { THREE, scene, mesh, cyl, bubbleTex } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
   const { hero, ubatin: uncle, phoekyaw, chocho, ngazwe, maythu } = PEOPLE, FOUR = [ngazwe, maythu, phoekyaw, chocho];
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), hp = hero.g.position;
@@ -63,7 +76,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   const wipe = () => { for (const b of bubs.splice(0)) b.el.remove(); for (const c of chips.splice(0)) c.el.remove(); };
 
   // ---------- state ----------
-  const M = { on: false, phase: 'off', easy: false, auto: false, found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, waiters: [], meowT: 2 };
+  const M = { on: false, phase: 'off', easy: false, auto: false, found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, waiters: [], meowT: 2, asked: [], wrong: [] };
   const until = f => new Promise(r => M.waiters.push({ f, r }));
   const live = () => !hud.busy() && !playing(); // the clocks stop while a line, the list, a menu or a cinematic is up
   const queue = []; const later = (s, f) => queue.push({ t: s, f }); // game time: it stands still with the game
@@ -84,6 +97,35 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   }
   function clue() {} // (piece 3: the hint clock starts again with every new clue)
 
+  // ---------- 3.2 asking: the kids at play saw her, or did not. The answer is mime: a bubble with a cat in the colour they saw and an arrow, the kid turning and pointing; or ✗ ----------
+  // (they are the ward's own people: life.js folk. While the mission runs they are not extras, so a line of the story does not send them off, and whoever is being asked is `mine`: his game leaves him be)
+  const F = life.folk, pause = s => new Promise(r => later(s, r)), turn = (c, d) => { c.g.rotation.y = Math.atan2(d[0], d[1]); };
+  const WIT = Object.entries({ ball: F.kick.side, sw: F.stations[1], tyre: [F.still.west[1]], nst: F.stations[0], swings: [F.still.swings[1], F.still.swings[0]], east: F.stations[2], grandpa: [F.still.west[0]] })
+    .map(([id, kids]) => { const cfg = AT.ask[id], fixed = cfg.at && V(...cfg.at); return { id, cfg, kids, asked: false, busy: false, at: () => fixed ?? nearest(kids).g.position }; });
+  const nearest = l => l.reduce((a, b) => dist(a.g.position, hp) < dist(b.g.position, hp) ? a : b), up = c => c.g.visible && !c.asleep && !c.off && !life.sentOff(c);
+  const KEEP = [...new Set([...WIT.flatMap(w => w.kids), ...F.still.pump])]; // (the people at the pump too: they stand under the tree when row ၆ is said)
+  async function ask(w) {
+    if (w.busy || w.asked) return; w.busy = true; const { cfg } = w, k = nearest(w.kids), rest = w.kids.filter(c => c !== k).slice(0, 1), was = [k, ...rest].map(c => [c, c.g.rotation.y, c.mine]);
+    for (const [c] of was) c.mine = true; face(hero, k); if (!cfg.shake && cfg.beat !== 'push') face(k, hero);
+    hero.anim.play('call'); bub(`${catSvg(COAT.ginger, true)}<b>?</b>`, () => head(hero), 1.7); await pause(1.0);
+    if (cfg.beat === 'splash') { // one beat of their game: they splash you, you splash back
+      k.anim.emote('bang', .7); await pause(.55); face(k, hero); k.anim.play('splash'); jet(V(k.g.position.x, k.g.position.z, 1.0), V(hp.x, hp.z, .9), { n: 22, t: .4, spread: .3, own: k.g }); await pause(.45);
+      hero.anim.soak(.6); hero.anim.skip?.(9); hero.anim.play('startle'); for (const [c] of was) c.anim.emote('haha', 1.2); await pause(1.0);
+      face(hero, k); hero.anim.play('splash'); await pause(.5); k.anim.soak(.6); k.anim.play('startle'); W.onFx?.('hit', k.g.position); await pause(1.0); for (const [c] of was) if (!c.anim.one) c.anim.play('laugh'); await pause(.8);
+    } else if (cfg.beat === 'push') { // the girl on the swing: one push from you
+      const girl = rest[0] ?? k, s = swing(); face(hero, girl); hero.anim.play('shove'); await pause(.4); if (s) s.amp = Math.min(.42, s.amp + .14); girl.anim.emote('haha', 1.4); W.onFx?.('tick', girl.g.position); await pause(1.1); if (!k.anim.one) k.anim.play('cheer'); await pause(1.3);
+    }
+    const way = cfg.dir, stampAt = { x: k.g.position.x, z: k.g.position.z };
+    if (cfg.cat) { turn(k, way); k.anim.skip?.(9); k.anim.play('pointway'); for (const c of rest) turn(c, way); bub(`${catSvg(COAT[cfg.cat], cfg.cat === 'ginger')}<u>${ARROW}</u>`, () => head(k), 3.4, { way }); hud.stamp({ ...stampAt, kind: 'cat', c: COAT[cfg.cat], dir: way }); }
+    else if (cfg.shake) { k.anim.play('nohead'); bub(CROSS, () => head(k), 2.6); hud.stamp({ ...stampAt, kind: 'no' }); later(3.6, () => { if (M.on && !k.anim.one) k.anim.play('lookup'); }); } // grandpa: not seen. A moment later he glances up
+    else { k.anim.play('nohead'); bub(CROSS, () => head(k), 1.5); await pause(1.4); turn(k, way); k.anim.play('pointway'); bub(`${CROSS}<u>${ARROW}</u>`, () => head(k), 3.0, { way }); hud.stamp({ ...stampAt, kind: 'no', dir: way }); if (cfg.part) hud.stamp({ part: cfg.part }); } // not here: and they point where to look
+    w.asked = true; M.asked.push(w.id); clue(w.id); await pause(3.2); w.busy = false; for (const [c, ry, mine] of was) { c.mine = mine; if (!cfg.shake) c.g.rotation.y = ry; }
+  }
+  // a wrong cat: when the five reach it Cho Cho shakes her head at once (a pose, no line)
+  const WRONG = [{ id: 'stray', c: stray, seen: false }, { id: 'wall', c: W.pets.find(c => !c.ch.dog && c !== cat && dist(c.g.position, { x: AT.wall[0], z: AT.wall[1] }) < 1), seen: false }].filter(o => o.c);
+  function wrongCats() { for (const o of WRONG) { if (o.seen || dist(hp, o.c.g.position) > AT.cats || !chocho.g.visible || dist(chocho.g.position, hp) > 7 || chocho.anim.one) continue; o.seen = true; face(chocho, o.c); chocho.anim.play('nohead'); o.c.anim.emote?.('dots', 1.4);
+    hud.stamp({ x: o.c.g.position.x, z: o.c.g.position.z, kind: 'cat', c: o.c.ch.opts.coat.main, no: true }); M.wrong.push(o.id); clue('cat:' + o.id); } }
+
   W.tick(dt => {
     if (!M.on) return;
     const go = live();
@@ -94,7 +136,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (['search', 'found', 'trip', 'back'].includes(M.phase)) { cat.g.position.copy(PERCH[0].at); if (cat.anim.loop !== 'sit') cat.anim.setLoop('sit'); if (M.phase === 'search') cat.g.rotation.y = PERCH[0].ry; }
     if (!go) return;
     M.callT -= dt;
-    if (M.phase === 'search') { M.meowT -= dt; if (M.meowT < 0) { meow.visible = !meow.visible; M.meowT = meow.visible ? 1.6 : 3.5 + rnd() * 2; } } else meow.visible = false; // the stray on the old car: 「ညောင်သံတော့ ကြားနေရတယ်」
+    if (M.phase === 'search') { wrongCats(); M.meowT -= dt; if (M.meowT < 0) { meow.visible = !meow.visible; M.meowT = meow.visible ? 1.6 : 3.5 + rnd() * 2; } } else meow.visible = false; // the stray on the old car: 「ညောင်သံတော့ ကြားနေရတယ်」
   });
 
   // ---------- the scene ----------
@@ -111,15 +153,18 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (carry) { carry.end(); carry = null; L.AMP.g.position.copy(L.AMP.at).setY(.02); L.AMP.g.rotation.y = 0; Object.assign(L.AMP.solid, AMP_SOLID); }
     hero.arrive = false; W.gait = null; W.handsFull = false; W.watch = W.camFocus = null; W.orbit?.release();
     crew.ambient(true); for (const m of FOUR) m.paired = false; phoekyaw.anim.setLoop('idle');
+    hud.unstamp(); for (const w of WIT) { w.asked = w.busy = false; } for (const o of WRONG) o.seen = false; for (const c of KEEP) c.extra = true;
     stray.held = false; stray.g.position.copy(strayHome.p); stray.g.rotation.y = strayHome.ry;
     stage(done);
   }
   const debug = { skip: false, win() { if (!M.on || M.auto) return false; M.auto = true; return true; }, cat, M, PERCH, AT, call, bubs, chips,
-    state: () => ({ phase: M.phase, found: M.found, calls: M.calls, heard: M.heard, hint: M.hint, moving: M.moving, bubs: bubs.length, chips: chips.map(c => [c.el.dataset.cat, +c.el.dataset.n]),
+    WIT, ask,
+    state: () => ({ phase: M.phase, found: M.found, calls: M.calls, heard: M.heard, hint: M.hint, moving: M.moving, asked: [...M.asked], wrong: [...M.wrong], bubs: bubs.length, chips: chips.map(c => [c.el.dataset.cat, +c.el.dataset.n]),
       cat: cat.g.visible ? cat.g.position.toArray().map(v => +v.toFixed(2)) : null, loop: cat.anim.loop, gait: hero.anim.loop, carry: !!carry, fish: fish && [fish.position.x, fish.position.z] }) };
 
   async function mission(ctx) {
-    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2 }); seed = 340534;
+    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2, asked: [], wrong: [] }); seed = 340534;
+    hud.unstamp(); for (const c of KEEP) c.extra = false;
     cat.g.visible = true; cat.g.position.copy(PERCH[0].at); cat.g.rotation.y = PERCH[0].ry; cat.anim.setLoop('sit');
     stray.held = 'm2'; stray.target = null; stray.g.visible = true; stray.g.position.set(AT.stray[0], AT.stray[2], AT.stray[1]); stray.g.rotation.y = AT.stray[3]; stray.anim.setLoop('sit'); // the grey one is out: a cat answers, and it is not her
     crew.ambient(false); roam(GOAL.find);
@@ -154,10 +199,11 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     stall: { target: V(VD.x, VD.z, 1.05), dist: 2.6, az: -2.97, elev: .3 }, // T23c: row 7, the vendor's 「ဦးဘတင့် ရွှေဝါအတွက်လား…」: three-quarter on from the lane's south side (the free framing had her umbrella pole and the vegetables over her face)
     slow: { get target() { const c = chocho.g.position; return V(c.x, c.z, .75); }, dist: 3.0, az: 1.3, elev: .35 } }; // row 4, Cho Cho's 「ပြေးမလိုက်နဲ့နော်…」: she follows, so the target is wherever she stands (a getter: talk.js copies the shot at the line)
   // the search's own press spots: never a goal (no cone, no arrow, no map dot). The call is the hero's own: any other press spot he stands in is nearer
-  const searching = () => M.on && M.phase === 'search' && live(), here = new THREE.Vector3();
+  const searching = () => M.on && M.phase === 'search' && live(), here = new THREE.Vector3(), canAsk = w => searching() && !w.asked && !w.busy && w.kids.every(up);
   const spots = [
     { at: () => here.set(hp.x, 0, hp.z), r: .05, label: () => searching() ? LABEL.call : null, goal: () => false, run: call },
-    { at: () => PERCH[0].base, r: AT.near, label: () => searching() ? LABEL.up : null, goal: () => false, run: () => { M.found = true; } },
+    ...WIT.map(w => ({ at: w.at, r: w.cfg.r, label: () => canAsk(w) ? LABEL.ask : null, goal: () => false, run: () => { ask(w); } })),
+    { at: () => PERCH[0].base, r: AT.near, label: () => searching() && !WIT.some(w => canAsk(w) && dist(hp, w.at()) < w.cfg.r) /* (grandpa sits under her: whoever stands by him asks him first) */ ? LABEL.up : null, goal: () => false, run: () => { M.found = true; } },
   ];
   return { mission, cleanup, stage, shots, spots, debug };
 }

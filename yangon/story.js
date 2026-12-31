@@ -11,7 +11,7 @@
 // its own file (1-4 m1.js · 1-5 m2.js · 1-6 padauk.js · 1-7 m3.js); T23c removed T23a's stand-ins (stubs.js).
 // Each line waits for the player (E / tap) — T16. ?autotalk brings back the timer.
 
-import { clusters, mm } from './hud.js?v=14';
+import { clusters, mm } from './hud.js?v=15';
 
 export const NAMES = { hero: '{name}', mom: 'အမေ', bwabwa: 'ဘွားဘွား', ngazwe: 'ငဇွဲ', maythu: 'မေသူ', phoekyaw: 'ဖိုးကျော်', chocho: 'ချိုချို',
   sayagyi: 'ဆရာကြီး', kozaw: 'ကိုဇော်', auntsein: 'အန်တီစိန်', ubatin: 'ဦးဘတင်', vendor: 'ဟင်းသီးဟင်းရွက်သည်', htoohtoo: 'ထူးထူး', umyint: 'ဦးမြင့်', grocer: 'ကုန်စုံဆိုင် ဦးလေး' };

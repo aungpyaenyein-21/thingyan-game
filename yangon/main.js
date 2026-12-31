@@ -7,7 +7,7 @@ import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfc
 import { createWorld, PAL, SKINS } from '../world.js?v=44';
 import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=50';
 import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=6'; // T27 P0: every place in the ward
-import { createHud, play } from './hud.js?v=14';
+import { createHud, play } from './hud.js?v=15';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=25';
 import { buildRooms } from './rooms.js?v=37';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
@@ -19,7 +19,7 @@ import { makeBike, seatOn } from '../bike.js?v=10';
 import { CAT_COATS } from '../critters.js?v=27';
 import { load as loadSave, save as store, fresh } from './save.js?v=30';
 import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=32';
-import { createStory, GOALS, NIGHT } from './story.js?v=18';
+import { createStory, GOALS, NIGHT } from './story.js?v=19';
 import { createMandat, PART_NAME } from './mandat.js?v=11';
 import { createDirector } from './talk.js?v=12';
 import { createCrew } from './crew.js?v=4';
@@ -244,7 +244,7 @@ S.tool = 'bucket'; hud.tool('bucket'); $('tool').querySelector('small')?.remove(
 // M1 (1-4, m1.js): Auntie Sein's shopping — its bucket, its cues, its fixed shots for the director
 const m1 = createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart: CORNER, cartFront: V(...DAY1.CART_FRONT), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo() });
 // M2 (1-5, m2.js): Shwe Wa, the fish, the amplifier carried with Phoe Kyaw
-const m2 = createM2({ W, hud, day, crew, life, PEOPLE, L, cart: V(...DAY1.CART_FRONT), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo(), stray, playing: () => !!story?.playing, bubble: (t, at, secs) => cueBubble(t, at, secs), save: () => save() });
+const m2 = createM2({ W, hud, day, crew, life, PEOPLE, L, cart: V(...DAY1.CART_FRONT), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo(), stray, playing: () => !!story?.playing, bubble: (t, at, secs) => cueBubble(t, at, secs), save: () => save(), swing: () => things.girl ?? null });
 // 1-6 (padauk.js, T23c): after Htoo Htoo, the ladder carried with Nga Zwe, the climb, the timing presses
 const padauk = createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait: s => wait(s), walk: (...a) => walk(...a), cut: f => cut(f), fast: () => !!window.zone?.fast, step: () => S.step });
 // 1-7 (m3.js, T23c): three coils handed up to Ko Zaw, then 30 s guarding the plug box from splashers

@@ -141,9 +141,21 @@ export function createHud(W) {
     for (let i = 0; i < 40; i++) for (const a of L) { a.x = Math.max(a.w, Math.min(c.width - a.w, a.x)); a.y = Math.max(a.up, Math.min(c.height - a.dn, a.y)); for (const b of L) { if (a === b || a.y > b.y || Math.abs(a.x - b.x) >= a.w + b.w) continue; const over = a.y + a.dn - (b.y - b.up); if (over > 0) { a.y -= over / 2 + .5; b.y += over / 2 + .5; } } }
     c.labels = L; for (const n of L) { g.strokeText(n.label, n.x, n.y); g.fillText(n.label, n.x, n.y); } return c;
   }
+  // T34: what a search has found, stamped on the opened map (m2.js): { x, z, kind: 'cat' | 'paw' | 'no', c: its colour, dir: [dx, dz] an arrow that way, no: crossed out } · { part: a rect of the ward, greyed }
+  let stamps = [];
+  function drawStamps(g, k, ox, oz, u) {
+    for (const s of stamps) if (s.part) { g.fillStyle = 'rgba(96,88,104,.45)'; g.fillRect((s.part.x0 - ox) * k, (s.part.z0 - oz) * k, (s.part.x1 - s.part.x0) * k, (s.part.z1 - s.part.z0) * k); }
+    g.lineJoin = g.lineCap = 'round';
+    for (const s of stamps) { if (s.part) continue; const x = (s.x - ox) * k, y = (s.z - oz) * k, r = 5.2 * u;
+      if (s.dir) { const l = Math.hypot(s.dir[0], s.dir[1]) || 1, dx = s.dir[0] / l, dy = s.dir[1] / l, a = r + 2.5 * u, b = r + 13 * u, hx = x + dx * b, hy = y + dy * b; for (const [w, c] of [[5.4 * u, '#fff6ea'], [2.6 * u, '#5a3550']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x + dx * a, y + dy * a); g.lineTo(hx, hy); g.moveTo(hx - (dx * 5 - dy * 3.6) * u, hy - (dy * 5 + dx * 3.6) * u); g.lineTo(hx, hy); g.lineTo(hx - (dx * 5 + dy * 3.6) * u, hy - (dy * 5 - dx * 3.6) * u); g.stroke(); } }
+      g.lineWidth = 1.4 * u; g.strokeStyle = '#5a3550'; g.fillStyle = s.kind === 'no' ? '#fff6ea' : s.c;
+      if (s.kind === 'paw') { for (const [px, py, pr] of [[0, 1.6, 3], [-3.2, -1.8, 1.5], [0, -3.4, 1.5], [3.2, -1.8, 1.5]]) { g.beginPath(); g.arc(x + px * u, y + py * u, pr * u, 0, 7); g.fill(); g.stroke(); } }
+      else { if (s.kind === 'cat') for (const e of [-1, 1]) { g.beginPath(); g.moveTo(x + e * r * .95, y - r * .2); g.lineTo(x + e * r * .9, y - r * 1.5); g.lineTo(x + e * r * .2, y - r * .85); g.closePath(); g.fill(); g.stroke(); } g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); }
+      if (s.no || s.kind === 'no') { g.strokeStyle = '#c8553d'; g.lineWidth = 2.6 * u; g.beginPath(); g.moveTo(x - r * .62, y - r * .62); g.lineTo(x + r * .62, y + r * .62); g.moveTo(x + r * .62, y - r * .62); g.lineTo(x - r * .62, y + r * .62); g.stroke(); } }
+  }
   function drawMap(player, goals, T) {
     const c = $('map'), g = c.getContext('2d'), big = $('where').classList.contains('big'), base = big ? openMap() : null, w = big ? base.width : SMALL[0], h = big ? base.height : SMALL[1], k = w / (big ? B.x1 - B.x0 : ROUND * 2), ox = big ? B.x0 : player.x - w / 2 / k, oz = big ? B.z0 : player.z - h / 2 / k, u = big ? 2.4 : 1.5;
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } if (big) g.drawImage(base, 0, 0); else paint(g, w, h, k, ox, oz);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } if (big) { g.drawImage(base, 0, 0); if (stamps.length) drawStamps(g, k, ox, oz, u); } else paint(g, w, h, k, ox, oz);
     const E = 6 * u, pt = p => [Math.max(E, Math.min(w - E, (p.x - ox) * k)), Math.max(E, Math.min(h - E, (p.z - oz) * k))]; // what is farther off than the map stands at its edge
     const [x, y] = [(player.x - ox) * k, (player.z - oz) * k];
     if (W.orbit) { // north stays up; a soft wedge shows which way the camera looks (T2)
@@ -164,7 +176,7 @@ export function createHud(W) {
 
   const tool = t => { $('tool').innerHTML = t === 'gun' ? '<i>🔫</i><b>ရေသေနတ်</b><small>R · ပြောင်း</small>' : t === 'balloon' ? '<i>🎈</i><b>ပူဖောင်း</b><small>R · ပြောင်း</small>' : '<i>🪣</i><b>ရေပုံး</b><small>R · ပြောင်း</small>'; $('tool').classList.toggle('gun', t === 'gun' || t === 'balloon'); };
   tool(W.player?.ch.tool ?? 'bucket');
-  return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, clear, menu, closeMenu, timing, fade, paper, flash, cinematic, action, initMap, openMap, tool,
+  return { talk, say, next, finish, typing: () => !!typing, onLine: f => lineFns.push(f), toast, area, clear, menu, closeMenu, timing, fade, paper, flash, cinematic, action, initMap, openMap, tool, stamp: s => { stamps.push(s); }, unstamp: () => { stamps = []; }, stamps: () => stamps,
     map: (p, goals, T, dt) => { if ((mapT -= dt) <= 0 && ground) { mapT = .1; drawMap(p, goals, T); } },
     loose: on => { if (on !== undefined) { loose = !!on; sync(); } return loose; },
     talking: () => !!talking, menuOpen: () => !!menuOpen, mini: () => mini, busy: () => !!(talking || menuOpen || mini || scene || paperOpen) };
