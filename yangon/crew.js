@@ -100,9 +100,10 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       if (!a.one) s.jump = s.over = false; const hopping = s.jump && a.one === 'jump'; /* its hop over a block is the crew's own */
       if ((a.one && !hopping) || a.hold || m.paired || m.playing) { a.pace = 1; s.drive = false; s.rest = 0; s.hop = null; if (m.playing) s.home = false; continue; } /* (playing: gone to play by itself, play.js; when that lets go of it, it comes back to its slot at a jog) */ // (the pace is the crew's only while the crew drives the friend)
       const p = m.g.position, far = Math.hypot(p.x - hp().x, p.z - hp().z); s.rest += dt;
-      if ((far > 16 || s.stuck > 3) && !seen(p, .08)) { // lost, and nobody sees it: back on the trail behind him, at the first place the picture does not show (never a jump of place in view)
+      if (far > 16 || (s.stuck > 3 && !seen(p, .08))) { // lost (more than 16 m off: he was cut away, or it fell behind), or stuck where nobody sees it: back on the trail behind him, at the first place the picture does not show
         let k = sHead() - lagOf(m, s.k); for (; k > trail[0].s; k -= 1) { at(k, w); if (!seen(w, .08)) break; }
-        at(Math.max(trail[0].s, k), w); if (!seen(w, .08)) { put(m, w.x, w.z); s.s = Math.max(trail[0].s, k); s.stuck = s.slow = s.again = 0; a.pace = 1; continue; } }
+        at(Math.max(trail[0].s, k), w); if (!seen(w, .08)) { put(m, w.x, w.z); s.s = Math.max(trail[0].s, k); s.stuck = s.slow = s.again = 0; a.pace = 1; continue; }
+        if (far > 16) { home(m); s.s = sHead(); continue; } } /* nothing of the trail is out of the picture (a cut: the trail begins where he stands): round him at once, as after a reload. One that is only stuck is never moved in view: it keeps trying */
       if (s.hop) { const sp = a.air ? Math.max(s.hop.v, 2.2) : 3; p.x += s.hop.x * sp * dt; p.z += s.hop.z * sp * dt; W.collide(p, true); p.y = ground(p.x, p.z); s.rest = 0; // over the block: straight on, as he does (world.js)
         if (!W.hopAt(p.x, p.z)) { s.hop = null; s.over = true; /* one hop, one block: what is left of its time in the air takes it over nothing more */ for (let q = s.s; q <= sHead(); q += .1) { at(q, w); if (!nearHop(w.x, w.z) && clear(p.x, p.z, w.x, w.z)) { s.s = q; break; } } } /* over: on along the trail from this side of it (never back to a point it has skipped) */
         else if (!a.air && (s.hop.t += dt) > .6) { s.hop = null; W.collide(p); } continue; }
@@ -131,12 +132,13 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
   });
   function snap() { // put them round the hero at once (a reload, out of a room): their slot, turned until it is clear of walls (the home's door faces the street: behind him is the house)
     head = hero.g.rotation.y; reset(); still = STILL + 1;
-    for (const m of members) {
-      let ok = false; m.anim.pace = 1;
-      for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { slotAt(m, w, head + turn); if (free(w.x, w.z) && clear(hp().x, hp().z, w.x, w.z)) { ok = true; break; } }
-      if (!ok) w.set(hp().x, 0, hp().z);
-      put(m, w.x, w.z); m.anim.setLoop('idle'); face(m, hp().x, hp().z); Object.assign(st.get(m), { home: true, rest: 9, slow: 0, again: 0, stuck: 0 });
-    }
+    for (const m of members) home(m);
+  }
+  function home(m) { // one friend in its slot round him, now
+    let ok = false; m.anim.pace = 1;
+    for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { slotAt(m, w, head + turn); if (free(w.x, w.z) && clear(hp().x, hp().z, w.x, w.z)) { ok = true; break; } }
+    if (!ok) w.set(hp().x, 0, hp().z);
+    put(m, w.x, w.z); m.anim.setLoop('idle'); face(m, hp().x, hp().z); Object.assign(st.get(m), { home: true, rest: 9, slow: 0, again: 0, stuck: 0, hop: null });
   }
   return {
     follow(f) { if (!f) taken?.(); if (f && !on.follow) { reset(); still = STILL + 1; } on.follow = f; for (const m of members) m.anim.pace = 1; /* T36: whoever moves them next finds their own pace */ if (f) { for (const m of members) if (m.g.visible && m.anim.loop === 'huddle') m.anim.setLoop('idle'); } },
