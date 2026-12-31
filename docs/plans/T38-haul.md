@@ -32,7 +32,7 @@ From `L.flatsA.course` (T37): the parts' own boxes, so what is seen is what is h
 | ground → 1st | 2.2 m | one pot shelf, standing still: it teaches |
 | 1st → 2nd | 1.4 m | washing that flaps in the ward's wind (`W.wind`), an aircon |
 | 2nd → 3rd | .9 m | a gust announced by the washing a second before; a shutter that opens once, creaking first |
-| 3rd → her rail | .75 m | under her zinc awning; calm at the end |
+| 3rd → her rail | .75 m | past the zinc awning of the floor below (none hangs at her own bay, T37); calm at the end |
 
 The bucket is about .45 m wide. A careful haul takes about 40 s, a bold one about 22 s. Easy level: the free room 30 % wider, no gust, a hit costs one egg. At most four things move, all in her column.
 

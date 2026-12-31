@@ -114,3 +114,24 @@ Built 2026-12-31 by Opus, five stages in seven commits on `claude/flats`; `sw.js
 **Nobody has verified**: a real phone, frame time, the look by the creator. Flats B now throws its shadow over half the lot in the morning; the shop rooms are dark in the evening (no lamp inside).
 
 **For the creator**: "တိုက်တွေနဲ့ ဆိုင်တန်းကို အသစ်ပြန်ဆောက်ပြီးပါပြီ။ အန်တီစိန်က ၄ ထပ် ဝရန်တာထဲမှာ ရပ်နေပြီး အပြင် မထွက်တော့ပါ။ ဆိုင်တွေ နောက် ၁.၂ မီတာ ဆုတ်ပြီး ဆိုင်ရှင်တွေက ကောင်တာနောက်မှာ ရပ်ပါတယ်။"
+
+### Review (build)
+Reviewed 2026-12-31 by Fable (design). **Accepted as built; nothing goes back before T38.** Not on main: the merge waits for the creator's yes.
+
+**Read**: the Results, the diff (81 files), the pictures in `docs/flats/`. `flats.glb` holds no image and no texture (53 flat materials), so nothing of the creator's photos is in it; `docs/TASKS.md`, `docs/script/` and `art/private/` untouched. Version chain by my script: 41 changed modules, 104 references, 0 left unbumped; `sw.js` y73.
+
+**My own look** (one browser, 844 × 390, `q=high`, port 8951; not the builder's check):
+- Auntie Sein: a ray up from her feet meets the slab .30 m over the top of her head (standing); her body's front is .1 m behind the front. No part of her is outside the loggia.
+- The walk before the shops by `collide()`: middle 3.15 m, narrowest 1.75 m (main: 1.9 / .85).
+- The bus halts at the new shelter; its solid is x −11.95 … −9.25, z 5.3 … 5.8 and the pavement before it is as wide as everywhere (.8 m).
+- 755 solids; no page error.
+- A hero walking east with the key held at z 4.7 stops against the sugar-cane cart (x 26.5) and has to steer round it. That is a cart on a pavement, not a fault.
+
+**Taken as they are**: the grocer at 3,486 triangles (two bays; the row is still a sixth of what it was) · the sliver of the bus stop 19 m off at the edge of the lot's shots · `?debug&hits` · the bucket at 2.4 m/s · the four old camera workarounds left in `main.js`.
+
+**Goes on to the T38 builder** (same branch, before T38 itself):
+1. `mood`: line 19 of 1-2 at 375 × 667 upright. What stands there is the power pole with its box at (2.2, −5.4). The game is played sideways only (PR 89), so the upright size leaves `docs/mood/check.cjs` (`VPS`); 800 × 450 and 667 × 375 stay.
+2. `day1b`: the 1-3 line of May Thu that was blocked once in two runs. Find what stood between (run that part until it shows, log the object's name and place), then move the thing or the shot.
+3. At the end of T38, for the whole branch: budget `zoom`, `story`, `q=low`.
+
+**For the creator to see** (no change without a word): flats B's morning shadow on the lot · the shop rooms at dusk · barber, clothes, pharmacy and book shop stand without a keeper · the look of the three blocks against the four photos.
