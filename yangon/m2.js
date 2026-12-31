@@ -20,6 +20,10 @@ ChibiAnimator.prototype._pointway = function (p, t) { const k = held(t, ONESHOT.
   return Object.assign(p, { armRx: p.armRx + (-1.5 + j - p.armRx) * k, armRz: (p.armRz ?? 0) * (1 - k) - .1 * k, elbowR: (p.elbowR ?? 0) * (1 - k) - .06 * k, handRz: 0, spineRx: (p.spineRx ?? 0) + .07 * k, headRx: (p.headRx ?? 0) - .05 * k, expr: 'normal', mouth: k > .5 ? 'open' : 'smile' }); };
 ONESHOT.nohead = 1.5; // 「မဟုတ်ဘူး」/「မတွေ့ဘူး」: the head from side to side, three times
 ChibiAnimator.prototype._nohead = function (p, t) { const k = held(t, ONESHOT.nohead, .15, .3); return Object.assign(p, { headRy: (p.headRy ?? 0) + .55 * k * Math.sin(t * 12.6), headRx: (p.headRx ?? 0) + .06 * k, expr: 'normal', mouth: 'smile' }); };
+ONESHOT.peer = 2.6; // a hand over the eyes, looking far the way she has turned (Cho Cho, when nobody has found anything for a while)
+ChibiAnimator.prototype._peer = function (p, t) { const k = held(t, ONESHOT.peer);
+  if (this.ch.glb && this._ikHand) { this._ikHand('R', -.06, .34, .2, k); return Object.assign(p, { spineRx: (p.spineRx ?? 0) + .14 * k, headRx: (p.headRx ?? 0) - .06 * k }); }
+  return Object.assign(p, { armRx: p.armRx + (-2.25 - p.armRx) * k, armRz: (p.armRz ?? 0) * (1 - k) + .32 * k, elbowR: (p.elbowR ?? 0) * (1 - k) - 1.75 * k, handRz: 0, spineRx: (p.spineRx ?? 0) + .14 * k, headRx: (p.headRx ?? 0) - .06 * k, expr: 'normal', mouth: 'smile' }); };
 ONESHOT.lookup = 2.4; // the head back: up into the tree
 ChibiAnimator.prototype._lookup = function (p, t) { const k = held(t, ONESHOT.lookup, .35, .45); return Object.assign(p, { headRx: (p.headRx ?? 0) - .62 * k, spineRx: (p.spineRx ?? 0) - .1 * k, mouth: k > .6 ? 'o' : 'smile' }); };
 
@@ -27,6 +31,7 @@ const GOAL = { find: 'ရွှေဝါကို ရှာ — ခေါ်၊ 
 const LABEL = { call: 'ရွှေဝါ!', ask: 'မေးမယ်', up: 'အပေါ် ကြည့်', beg: 'ငါးခြောက် တောင်း', put: 'ငါးခြောက် ချ', show: 'ငါးခြောက် ပြ', uncle: 'ဦးဘတင်', lift: 'မ', down: 'ချ' };
 const COAT = { ginger: CAT_COATS[0].main, grey: CAT_COATS[1].main }, INK = '#5a3550', NO = '#c8553d';
 const CALL_EVERY = 2.5, CHIP = [30, 42, 56]; // seconds between two calls · her answer's chip: 14 m, 10 m, 5 m
+const HINT = [45, 90, 150], PRINT = .3, READ = 1.6, WET = '#2c3a4c', THANAKA = '#e9c64a'; // seconds without a new clue: Cho Cho looks, the map flashes, the marker stands (the easy level: half) · a print every … m · a trace is read this near its start
 
 // the pictures of this mission: a cat's head in her coat's colour (with her bell or without), an arrow (it points +x: turned by css), a cross
 const catSvg = (c, bell) => `<svg viewBox="-12 -13 24 26"><path d="M-8-3L-9-11L-3-7Q0-8 3-7L9-11L8-3Q10 1 8 5Q4 9 0 9Q-4 9-8 5Q-10 1-8-3Z" fill="${c}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="-3.4" cy="0" r="1.2" fill="#3a2a2e"/><circle cx="3.4" cy="0" r="1.2" fill="#3a2a2e"/><path d="M-1.2 3L1.2 3L0 4.4Z" fill="#e8848a"/>${bell ? `<circle cx="0" cy="9.6" r="2.4" fill="#f2c14e" stroke="${INK}" stroke-width="1.2"/>` : ''}</svg>`;
@@ -76,7 +81,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   const wipe = () => { for (const b of bubs.splice(0)) b.el.remove(); for (const c of chips.splice(0)) c.el.remove(); };
 
   // ---------- state ----------
-  const M = { on: false, phase: 'off', easy: false, auto: false, found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, waiters: [], meowT: 2, asked: [], wrong: [] };
+  const M = { on: false, phase: 'off', easy: false, auto: false, found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, waiters: [], meowT: 2, asked: [], wrong: [], read: [], hintT: 0, stage: 0, led: false, mark: null, prints: 0 };
   const until = f => new Promise(r => M.waiters.push({ f, r }));
   const live = () => !hud.busy() && !playing(); // the clocks stop while a line, the list, a menu or a cinematic is up
   const queue = []; const later = (s, f) => queue.push({ t: s, f }); // game time: it stands still with the game
@@ -95,7 +100,43 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (M.phase === 'search' && d <= AT.hear) { chip(cat.g.position, d < 5 ? 2 : d < 10 ? 1 : 0, COAT.ginger, true); W.onFx?.('icebell', cat.g.position); cat.anim.emote?.('note', 1.2); M.heard++; clue('heard'); } // a meow and her bell
     for (const c of others()) { const e = dist(hp, c.g.position); if (e > AT.other) continue; chip(c.g.position, e < 5 ? 2 : 1, c.ch.opts.coat.main, false); c.anim.emote?.('note', 1); if (c === stray) { meow.visible = true; M.meowT = 1.4; } } // a plain meow, no bell
   }
-  function clue() {} // (piece 3: the hint clock starts again with every new clue)
+
+  // ---------- 3.3 traces: prints only where she crossed water, and from May Thu's thanaka stone. They fade along their way, so their direction reads ----------
+  // (four sheets of prints, one per strength: the pool is 4 × 50)
+  const BANDS = [.88, .64, .42, .24].map(o => { const m = new THREE.InstancedMesh(new THREE.CircleGeometry(.1, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: o, depthWrite: false }), 50); m.count = 0; m.frustumCulled = false; scene.add(W.keep(m)); return m; });
+  const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), ps = new THREE.Vector3(), pp = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), pc = new THREE.Color();
+  function prints(pts, colour) { // ovals left / right in turn along a path of [x, z, (y: on a stone, on a wall's top)]; → how many
+    const len = pts.slice(1).reduce((s, b, i) => s + Math.hypot(b[0] - pts[i][0], b[1] - pts[i][1]), 0); let side = 1, done = 0, n = 0; pc.set(colour);
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / d, uz = (b[1] - a[1]) / d; pq.setFromAxisAngle(UP, Math.atan2(ux, uz));
+      for (let t = (PRINT - done % PRINT) % PRINT; t < d; t += PRINT) { const k = (done + t) / len, m = BANDS[Math.min(3, Math.floor(k * 4))]; if (m.count >= 50) continue; side = -side;
+        const x = a[0] + ux * t - uz * .07 * side, z = a[1] + uz * t + ux * .07 * side, y = a[2] !== undefined && b[2] !== undefined ? a[2] + (b[2] - a[2]) * t / d : W.ground(x, z);
+        pm.compose(pp.set(x, y + .016, z), pq, ps.set(1 - .25 * k, 1, 1.35 - .3 * k)); m.setMatrixAt(m.count, pm); m.setColorAt(m.count++, pc); n++; }
+      done += d; }
+    for (const m of BANDS) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } return n;
+  }
+  const TRACES = Object.entries(AT.traces).map(([id, t]) => ({ id: 't:' + id, t, read: false, at: V(t.way[0][0], t.way[0][1]), near: V(t.way[1][0], t.way[1][1]) }));
+  function layTraces() { for (const m of BANDS) m.count = 0; let n = 0; for (const tr of TRACES) n += prints([...tr.t.way, ...(M.easy ? tr.t.long : [])], tr.t.thanaka ? THANAKA : WET); M.prints = n; }
+  function readTraces() { for (const tr of TRACES) { if (tr.read || Math.min(dist(hp, tr.at), dist(hp, tr.near)) > READ) continue; tr.read = true; hud.stamp({ x: tr.at.x, z: tr.at.z, kind: 'paw', c: tr.t.thanaka ? THANAKA : WET, dir: tr.t.dir }); hero.anim.emote('bang', 1);
+    const m = friends().find(m => m === (tr.t.thanaka ? maythu : chocho) && !m.anim.one && dist(m.g.position, hp) < 7); if (m) { turn(m, tr.t.dir); m.anim.face?.(tr.t.thanaka ? 'shock' : 'joy', 2); m.anim.wayDir = 0; m.anim.play('pointway'); } // May Thu's face says whose thanaka that is: a pose, no line
+    clue(tr.id); } }
+
+  // ---------- 4. neither a marker to follow nor lost: a clock since the last new clue ----------
+  // 45 s: Cho Cho turns to the nearest clue nobody has read and looks · 90 s: that place flashes on the map · 150 s: the hint's marker stands on the next clue of her trail, and from then on it leads
+  // from clue to clue, until you find one by yourself again
+  const TRAIL = ['t:door', 'ball', 'sw', 't:sw', 'tyre', 't:stone', 't:roots', 'tree'], OFF = ['nst', 'swings', 'east', 'grandpa'], JUMP = { heard: 5, nst: 4, 'cat:wall': 5, grandpa: 6 }; // (JUMP: what tells you that you are past this much of her trail)
+  const placeOf = id => id === 'tree' ? PERCH[0].base : id.startsWith('t:') ? TRACES.find(t => t.id === id).at : WIT.find(w => w.id === id).at();
+  const far = () => Math.max(-1, ...M.read.map(id => TRAIL.indexOf(id)), ...M.read.map(id => JUMP[id] ?? -1));
+  const nearestOf = l => l.length ? l.reduce((a, b) => dist(placeOf(a), hp) < dist(placeOf(b), hp) ? a : b) : null;
+  const nextClue = (all) => nearestOf([...TRAIL.filter((id, i) => i > far()), ...(all ? OFF.filter(id => !M.read.includes(id)) : [])]);
+  function clue(id) { if (M.read.includes(id)) return; M.read.push(id); M.hintT = 0; M.stage = 0; if (M.led && id !== M.mark) M.led = false; M.mark = M.led ? nextClue(false) : null; }
+  function hints(dt) {
+    const k = M.easy ? .5 : 1; M.hintT += dt;
+    if (M.stage === 0 && M.hintT > HINT[0] * k) { M.stage = 1; M.lookT = 0; }
+    if (M.stage >= 1 && (M.lookT -= dt) <= 0) { M.lookT = 14; const id = nextClue(true), p = id && placeOf(id); if (p && chocho.g.visible && !chocho.paired && !chocho.anim.one && dist(chocho.g.position, hp) < 9) { turn(chocho, [p.x - chocho.g.position.x, p.z - chocho.g.position.z]); chocho.anim.play('peer'); M.looked = id; } }
+    if (M.stage === 1 && M.hintT > HINT[1] * k) { M.stage = 2; const id = nextClue(true); if (id) { hud.flash(placeOf(id), 3); M.flashed = id; } }
+    if (M.stage === 2 && M.hintT > HINT[2] * k) { M.stage = 3; M.led = true; M.mark = nextClue(false); }
+    M.hint = M.led && !!M.mark;
+  }
 
   // ---------- 3.2 asking: the kids at play saw her, or did not. The answer is mime: a bubble with a cat in the colour they saw and an arrow, the kid turning and pointing; or ✗ ----------
   // (they are the ward's own people: life.js folk. While the mission runs they are not extras, so a line of the story does not send them off, and whoever is being asked is `mine`: his game leaves him be)
@@ -136,7 +177,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (['search', 'found', 'trip', 'back'].includes(M.phase)) { cat.g.position.copy(PERCH[0].at); if (cat.anim.loop !== 'sit') cat.anim.setLoop('sit'); if (M.phase === 'search') cat.g.rotation.y = PERCH[0].ry; }
     if (!go) return;
     M.callT -= dt;
-    if (M.phase === 'search') { wrongCats(); M.meowT -= dt; if (M.meowT < 0) { meow.visible = !meow.visible; M.meowT = meow.visible ? 1.6 : 3.5 + rnd() * 2; } } else meow.visible = false; // the stray on the old car: 「ညောင်သံတော့ ကြားနေရတယ်」
+    if (M.phase === 'search') { wrongCats(); readTraces(); hints(dt); M.meowT -= dt; if (M.meowT < 0) { meow.visible = !meow.visible; M.meowT = meow.visible ? 1.6 : 3.5 + rnd() * 2; } } else meow.visible = false; // the stray on the old car: 「ညောင်သံတော့ ကြားနေရတယ်」
   });
 
   // ---------- the scene ----------
@@ -153,18 +194,19 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (carry) { carry.end(); carry = null; L.AMP.g.position.copy(L.AMP.at).setY(.02); L.AMP.g.rotation.y = 0; Object.assign(L.AMP.solid, AMP_SOLID); }
     hero.arrive = false; W.gait = null; W.handsFull = false; W.watch = W.camFocus = null; W.orbit?.release();
     crew.ambient(true); for (const m of FOUR) m.paired = false; phoekyaw.anim.setLoop('idle');
+    for (const m of BANDS) m.count = 0; for (const t of TRACES) t.read = false;
     hud.unstamp(); for (const w of WIT) { w.asked = w.busy = false; } for (const o of WRONG) o.seen = false; for (const c of KEEP) c.extra = true;
     stray.held = false; stray.g.position.copy(strayHome.p); stray.g.rotation.y = strayHome.ry;
     stage(done);
   }
   const debug = { skip: false, win() { if (!M.on || M.auto) return false; M.auto = true; return true; }, cat, M, PERCH, AT, call, bubs, chips,
-    WIT, ask,
-    state: () => ({ phase: M.phase, found: M.found, calls: M.calls, heard: M.heard, hint: M.hint, moving: M.moving, asked: [...M.asked], wrong: [...M.wrong], bubs: bubs.length, chips: chips.map(c => [c.el.dataset.cat, +c.el.dataset.n]),
+    WIT, ask, TRACES, BANDS, HINT, placeOf,
+    state: () => ({ phase: M.phase, found: M.found, calls: M.calls, heard: M.heard, hint: M.hint, moving: M.moving, asked: [...M.asked], wrong: [...M.wrong], read: [...M.read], hintT: +M.hintT.toFixed(1), stage: M.stage, led: M.led, mark: M.mark, looked: M.looked, flashed: M.flashed, prints: M.prints, bubs: bubs.length, chips: chips.map(c => [c.el.dataset.cat, +c.el.dataset.n]),
       cat: cat.g.visible ? cat.g.position.toArray().map(v => +v.toFixed(2)) : null, loop: cat.anim.loop, gait: hero.anim.loop, carry: !!carry, fish: fish && [fish.position.x, fish.position.z] }) };
 
   async function mission(ctx) {
-    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2, asked: [], wrong: [] }); seed = 340534;
-    hud.unstamp(); for (const c of KEEP) c.extra = false;
+    Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2, asked: [], wrong: [], read: [], hintT: 0, stage: 0, led: false, mark: null, looked: null, flashed: null }); seed = 340534;
+    hud.unstamp(); for (const c of KEEP) c.extra = false; layTraces();
     cat.g.visible = true; cat.g.position.copy(PERCH[0].at); cat.g.rotation.y = PERCH[0].ry; cat.anim.setLoop('sit');
     stray.held = 'm2'; stray.target = null; stray.g.visible = true; stray.g.position.set(AT.stray[0], AT.stray[2], AT.stray[1]); stray.g.rotation.y = AT.stray[3]; stray.anim.setLoop('sit'); // the grey one is out: a cat answers, and it is not her
     crew.ambient(false); roam(GOAL.find);
@@ -177,7 +219,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     held = true; take(holdable('basket', 'ငါးခြောက်', b => { if (hang(b, 'dried_fish', 0, .06, 0, { s: 1.15 })) return; const f = mesh(new THREE.ConeGeometry(.06, .26, 6), '#c9a46b', 0, .08, 0, { parent: b }); f.rotation.z = Math.PI / 2; }));
     hud.toast('+ ငါးခြောက်'); M.phase = 'back'; roam(GOAL.put);
     await ctx.press(LABEL.put, () => V(...AT.put));
-    hud.cinematic(true); M.phase = 'down'; hero.anim.play('pick'); await wait(.7); held = false; letGo();
+    for (const m of BANDS) m.count = 0; hud.cinematic(true); M.phase = 'down'; hero.anim.play('pick'); await wait(.7); held = false; letGo();
     cat.g.position.set(AT.fish[0] + .25, W.ground(...AT.fish), AT.fish[1] - .2); cat.anim.setLoop('sit'); await wait(1);
     // home
     M.phase = 'home'; roam(GOAL.home);
@@ -203,7 +245,8 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   const spots = [
     { at: () => here.set(hp.x, 0, hp.z), r: .05, label: () => searching() ? LABEL.call : null, goal: () => false, run: call },
     ...WIT.map(w => ({ at: w.at, r: w.cfg.r, label: () => canAsk(w) ? LABEL.ask : null, goal: () => false, run: () => { ask(w); } })),
-    { at: () => PERCH[0].base, r: AT.near, label: () => searching() && !WIT.some(w => canAsk(w) && dist(hp, w.at()) < w.cfg.r) /* (grandpa sits under her: whoever stands by him asks him first) */ ? LABEL.up : null, goal: () => false, run: () => { M.found = true; } },
+    { at: () => PERCH[0].base, r: AT.near, label: () => searching() && !WIT.some(w => canAsk(w) && dist(hp, w.at()) < w.cfg.r) /* (grandpa sits under her: whoever stands by him asks him first) */ ? LABEL.up : null, goal: () => M.hint && M.mark === 'tree', run: () => { M.found = true; } },
+    { auto: true, at: () => placeOf(M.mark), mark: () => { const p = placeOf(M.mark); return V(p.x, p.z, -.6); }, stand: () => hp.clone(), r: 0, label: () => null, goal: () => M.on && M.phase === 'search' && M.hint && M.mark !== 'tree', run() {} }, // the hint's marker: over the clue it leads to
   ];
   return { mission, cleanup, stage, shots, spots, debug };
 }
