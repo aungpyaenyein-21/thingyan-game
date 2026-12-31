@@ -23,7 +23,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
   const { THREE } = W;
   let seed = 36036; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; // T36: dice of its own for what is new here (never the town's W.rnd())
   const on = { follow: false, ambient: true }, st = new Map(members.map(m => [m, { s: 0, g: 0, stuck: 0, ambT: 2 + Math.random() * 5, k: 0, gear: 1, hg: 1, lim: 0, wait: 0, rest: 9, slow: 0, again: 0, home: false, drive: false, go: false, amb: false, jump: false, hop: null, over: false }])); // k: 0 single file … 1 abreast · gear, hg: its loop and the hero's (GEARS) · lim: seconds the pace has sat at a limit · wait: how much later than the others it stops · rest: seconds it has stood · slow, again: making no way, and the wait before the next try · home: it stands where it was going, until he moves · drive: the crew set its loop
-  let hidden = false, head = 0, trail = [], still = 0, vTop = 0, wasBusy = false;
+  let hidden = false, head = 0, trail = [], still = 0, vTop = 0, wasBusy = false, taken = null;
   const v = new THREE.Vector3(), w = new THREE.Vector3(), u = new THREE.Vector3(), last = new THREE.Vector3(), c01 = x => Math.min(1, Math.max(0, x));
   const hp = () => hero.g.position;
   const slotAt = (m, out, h = head) => { const s = SLOT[m.id] ?? [0, -2], c = Math.cos(h), sn = Math.sin(h); return out.set(hp().x + s[0] * c + s[1] * sn, 0, hp().z - s[0] * sn + s[1] * c); };
@@ -98,7 +98,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       const s = st.get(m), a = m.anim; if (!m.g.visible) m.g.visible = true;
       if (a.one && s.amb && still === 0 && !a.hold && !m.paired) a.setLoop(a.loop); /* T36: its own idle splash or hop is dropped the moment he moves (setLoop ends a one-shot): they start with him */ if (!a.one) s.amb = false;
       if (!a.one) s.jump = s.over = false; const hopping = s.jump && a.one === 'jump'; /* its hop over a block is the crew's own */
-      if ((a.one && !hopping) || a.hold || m.paired) { a.pace = 1; s.drive = false; s.rest = 0; s.hop = null; continue; } // (the pace is the crew's only while the crew drives the friend)
+      if ((a.one && !hopping) || a.hold || m.paired || m.playing) { a.pace = 1; s.drive = false; s.rest = 0; s.hop = null; if (m.playing) s.home = false; continue; } /* (playing: gone to play by itself, play.js; when that lets go of it, it comes back to its slot at a jog) */ // (the pace is the crew's only while the crew drives the friend)
       const p = m.g.position, far = Math.hypot(p.x - hp().x, p.z - hp().z); s.rest += dt;
       if ((far > 16 || s.stuck > 3) && !seen(p, .08)) { // lost, and nobody sees it: back on the trail behind him, at the first place the picture does not show (never a jump of place in view)
         let k = sHead() - lagOf(m, s.k); for (; k > trail[0].s; k -= 1) { at(k, w); if (!seen(w, .08)) break; }
@@ -109,7 +109,7 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
       const stand = () => { if (a.loop !== 'idle' && !['munch', 'listen'].includes(a.loop) && !hopping) a.setLoop('idle'); /* (its hop is played to the end) */ a.pace = 1; s.lim = 0; s.drive = false; };
       if (s.again > 0) { s.again -= dt; s.stuck += dt; stand(); continue; } // it made no way: it stands for a moment, then tries again
       const stopped = still > STILL + s.wait;
-      if (s.home && stopped) { stand(); face(m, hp().x, hp().z, Math.min(1, dt * 5)); s.stuck = 0; // where it was going: it stays there until he moves
+      if (s.home && stopped) { stand(); face(m, (m.look ?? hp()).x, (m.look ?? hp()).z, Math.min(1, dt * 5)); s.stuck = 0; /* (look: play.js has it watch the two who play) */ // where it was going: it stays there until he moves
         if (on.ambient && still > .7 && (s.ambT -= dt) < 0) { s.ambT = 5 + Math.random() * 6; const o = members.filter(x => x !== m && x.g.visible)[(Math.random() * 3) | 0]; if (o) { face(m, o.g.position.x, o.g.position.z); a.play(Math.random() < .75 ? 'splash' : 'jump'); s.amb = true; } }
         continue; }
       const kind = goalOf(m, s, w, dt, stopped), d = Math.hypot(w.x - p.x, w.z - p.z);
@@ -139,14 +139,16 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
     }
   }
   return {
-    follow(f) { if (f && !on.follow) { reset(); still = STILL + 1; } on.follow = f; for (const m of members) m.anim.pace = 1; /* T36: whoever moves them next finds their own pace */ if (f) { for (const m of members) if (m.g.visible && m.anim.loop === 'huddle') m.anim.setLoop('idle'); } },
-    get following() { return on.follow; }, ambient(b) { on.ambient = b; }, snap,
+    follow(f) { if (!f) taken?.(); if (f && !on.follow) { reset(); still = STILL + 1; } on.follow = f; for (const m of members) m.anim.pace = 1; /* T36: whoever moves them next finds their own pace */ if (f) { for (const m of members) if (m.g.visible && m.anim.loop === 'huddle') m.anim.setLoop('idle'); } },
+    get following() { return on.follow; }, ambient(b) { on.ambient = b; }, get ambientOn() { return on.ambient; }, snap,
+    onTake(f) { taken = f; }, /* T36: play.js is told the moment a scene takes the crew (follow(false), ring, put): whoever is at play is let go before he is placed */
+    idle(m, one) { m.anim.play(one); st.get(m).amb = true; }, /* a one-shot of its own while it stands (a cheer for the two who play): dropped when he moves */
     // an arc of the four round `centre` (x, z), on the side the hero is on, facing it: the hero keeps his own place
-    ring(centre, { r = 2.3, spread = 62 } = {}) {
+    ring(centre, { r = 2.3, spread = 62 } = {}) { taken?.();
       const base = Math.atan2(hp().x - centre.x, hp().z - centre.z), n = members.length;
       members.forEach((m, i) => { const a = base + (i - (n - 1) / 2) * (spread * 2 / (n - 1)) * Math.PI / 180; put(m, centre.x + Math.sin(a) * r, centre.z + Math.cos(a) * r); m.anim.setLoop('idle'); face(m, centre.x, centre.z); });
     },
-    put,
+    put(m, x, z, ry) { taken?.(m); put(m, x, z, ry); },
     debug: { st, blocked, get trail() { return trail; }, get still() { return still; }, placeOf(m, out = new THREE.Vector3()) { place(m, st.get(m).k, out); return out; }, slotOf: (m, out = new THREE.Vector3()) => slotAt(m, out), lagOf: m => lagOf(m, st.get(m).k) }, // (what docs/moving/check.cjs reads)
   };
 }

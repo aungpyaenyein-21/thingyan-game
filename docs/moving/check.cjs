@@ -108,6 +108,39 @@ const HELP = () => { const z = zone, W = z.W, V = new W.THREE.Vector3(), h = z.h
     console.log(`        hoppable solids (${more.hops.length} of ${more.n}): ${more.hops.map(s => s.join(' ')).join(' · ')}`);
     await shot(p, 'median'); await close(p); }
 
+  if (want('play')) { console.log('play: by the swings, standing');
+    const p = await page();
+    const r = await p.evaluate(async () => { const z = zone, W = z.W, M = __m, h = z.hero, hp = h.g.position, T = z.things, GP = T.gangPlay, [sx, sz] = T.at.SWINGSET, out = {}, up = m => m.g.position.y > W.ground(m.g.position.x, m.g.position.z) + .12 || Math.abs(m.g.rotation.x) > .01, riding = () => M.G.filter(m => m.playing && up(m));
+      M.put(sx + .55, sz + 1.5, Math.PI); await __f.step(30); const finds0 = JSON.stringify(z.S().finds ?? []); let rode = 0, most = 0, first = -1, cheers = 0; const ids = new Set(), early = [];
+      await __f.step(36 * 60, i => { const pl = M.G.filter(m => m.playing); most = Math.max(most, pl.length); if (pl.length && first < 0) first = i / 60; if (pl.length && i < 24 * 60) early.push(i); for (const g of GP.games) ids.add(g.toy.id); if (riding().length) rode++; if (M.G.some(m => !m.playing && m.anim.one === 'cheer' && m.anim.oneT < .02)) cheers++; });
+      Object.assign(out, { first, rode: rode / 60, most, ids: [...ids], early: early.length, cheers, at36: M.G.map(m => `${m.id} ${m.anim.loop}${m.playing ? ' (at play)' : ''}`).join(' · ') });
+      // he moves: all four follow again
+      let back = -1; M.go(1, 0); await __f.step(240, i => { M.steer(); if (back < 0 && M.G.every(m => !m.playing && !up(m) && M.gap(m) < 1.5)) back = (i + 1) / 60; }); M.halt(); out.back = back; out.ended = T.playEnded;
+      out.finds = JSON.stringify(z.S().finds ?? []) === finds0; out.findsNow = (z.S().finds ?? []).join(' ');
+      // again, and this time a scene starts while one rides
+      M.put(sx + .55, sz + 1.5, Math.PI); let t = 0; await __f.step(50 * 60, i => { t = i / 60; return riding().length > 0 && GP.games.some(g => g.st === 'on' && g.t > 1); }); out.rodeAgain = riding().map(m => m.id).join(' '); out.wait = t;
+      z.acts.arm('1-4'); z.acts.start('1-4'); out.sameTick = M.G.filter(m => m.playing || up(m)).map(m => m.id); await __f.step(1); out.frame1 = M.G.filter(m => m.playing || up(m) || ['swing', 'sit', 'pump'].includes(m.anim.loop)).map(m => m.id + ' ' + m.anim.loop); out.games = GP.games.length; out.step = z.acts.running;
+      return out; });
+    console.log(`        the first friend goes after ${f2(r.first)} s · most at play at once ${r.most} · what they played: ${r.ids.join(', ')} · a friend rode for ${f2(r.rode)} s of the 36 · the others cheered ${r.cheers} times · at 36 s: ${r.at36}`);
+    ok(r.rode > 1, `standing 36 s by the swings: a friend rides (${f2(r.rode)} s on a seat)`);
+    ok(r.early === 0 && r.first >= 25, `nobody goes before 25 s (first at ${f2(r.first)} s)`);
+    ok(r.most <= 2, `never more than two at play (${r.most})`);
+    ok(r.back > 0 && r.back <= 3, `he moves: all four are off their seats and within 1.5 m of their places after ${f2(r.back)} s (3; it ended on "${r.ended}")`);
+    ok(r.finds, `the friends' play is no find of his (S.finds: ${r.findsNow || 'none'})`);
+    ok(r.rodeAgain && !r.sameTick.length && !r.frame1.length && r.games === 0, `a scene starts (1-4) while ${r.rodeAgain || 'nobody'} rides (after ${f2(r.wait)} s): nobody on a seat or at play at once (${r.sameTick.join(' ') || 'none'}) nor on its first frame (${r.frame1.join(', ') || 'none'})`);
+    await shot(p, 'play-scene'); await close(p);
+    const q = await page(); await q.evaluate(async () => { const z = zone, M = __m, [sx, sz] = z.things.at.SWINGSET, up = m => m.g.position.y > z.W.ground(m.g.position.x, m.g.position.z) + .12; M.put(sx + .55, sz + 1.5, Math.PI); await __f.step(50 * 60, () => M.G.some(m => m.playing && up(m)) && z.things.gangPlay.games.some(g => g.st === 'on' && g.t > 2.5)); }); await shot(q, 'play'); await close(q); }
+
+  if (want('road')) { console.log('road: standing in a lane of the main road');
+    const p = await page();
+    const r = await p.evaluate(async () => { const z = zone, W = z.W, M = __m, h = z.hero, hp = h.g.position, L = z.life, bus = L.bus.position, B = L.BUS, x = Math.min(50, z.L.STOP.x + 9), out = { gap: 99, moved: 0, cars: 99 };
+      M.put(x, B.lane, -Math.PI / 2); z.crew.follow(false); for (const m of M.G) m.g.visible = false; /* he alone: the bus must stop for him, not for a friend */ await __f.step(10); const at = hp.clone(); let stopped = -1, t = 0, since = 0;
+      await __f.step(120 * 60, i => { t = i / 60; const front = bus.x - B.len / 2, gap = front - hp.x; if (B.away <= 0 && gap > -B.len && gap < 30) { out.gap = Math.min(out.gap, gap); if (gap < 2.5) { if (stopped < 0) stopped = t; since = t - stopped; } } out.moved = Math.max(out.moved, Math.hypot(hp.x - at.x, hp.z - at.z));
+        for (const v of L.vehicles()) if (v !== bus && Math.abs(v.z - hp.z) < .6) out.cars = Math.min(out.cars, Math.abs(v.x - hp.x)); return since >= 12; });
+      return { ...out, x, lane: B.lane, stopped, since, why: B.why, busAt: +bus.x.toFixed(2), waited: t }; });
+    ok(r.stopped > 0 && r.since >= 12 && r.gap > .3 && r.moved < .05, `he stands in the bus's lane (x ${r.x}, z ${r.lane}): the bus comes after ${f2(r.stopped)} s, stops ${f2(r.gap)} m before him and waits the 12 s he stands there (because of "${r.why}"); he is moved ${(r.moved * 100).toFixed(0)} cm` + (r.cars < 99 ? ` · a car in his lane came no nearer than ${f2(r.cars)} m (its middle)` : ''));
+    await shot(p, 'road'); await close(p); }
+
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(fails ? `\n${fails} FAILED` : '\nall ok'); await b.close(); process.exit(fails ? 1 : 0);
 })();
