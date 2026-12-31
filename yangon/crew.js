@@ -12,7 +12,7 @@
 // Never on the spot: a friend that makes under 30 % of its way for .15 s stands, and tries again .6 s later. Put back on the trail only where nobody sees it.
 // Where he hopped they hop: the trail may cross a solid that can be hopped (world.js { hop: true }: the blocks down the road) only where he went over it in the air.
 // A friend whose way runs into it there plays the jump, and while that is in the air its collide is asked with `up`, like his; over the block it keeps its way.
-const SLOT = { ngazwe: [-1.2, -1.7], chocho: [1.2, -1.8], phoekyaw: [-2.0, -2.9], maythu: [.5, -2.6] }; // (right, back) of the hero's heading, metres (T36: Cho Cho and May Thu have changed places, so that each stands on its own side of the line and Cho Cho, in the front pair, in front)
+const SLOT = { ngazwe: [-1.2, -1.7], maythu: [1.2, -1.8], phoekyaw: [-2.0, -2.9], chocho: [.5, -2.6] }; // (right, back) of the hero's heading, metres
 const FILE = { chocho: 1.1, ngazwe: 1.8, maythu: 2.5, phoekyaw: 3.2 }; // single file: metres back along the trail, one behind the other
 const PAIR = { chocho: [1.3, .45], ngazwe: [1.3, -.45], maythu: [2.3, .45], phoekyaw: [2.3, -.45] }; // two abreast: [metres back, metres to the side (SLOT's side)]; Cho Cho, the slowest, in the front pair
 const QUEUE = { chocho: .8, ngazwe: 1.6, maythu: 2.4, phoekyaw: 3.2 }; // he stopped where the slots are not clear (a lane): they stand on the trail, this far behind him

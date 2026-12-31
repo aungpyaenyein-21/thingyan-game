@@ -44,7 +44,8 @@ const HELP = () => { const z = zone, W = z.W, V = new W.THREE.Vector3(), h = z.h
       console.log(`        ${gear} ${secs} s: he makes ${f2(r.hv)} m/s · ` + r.st.map(s => `${s.id} ${f2(s.v)} m/s, loop his ${(s.same * 100).toFixed(0)} %, ${s.shifts} gear changes (${(s.shifts / (r.n / 3600)).toFixed(1)}/min), gap ≤ ${f2(s.maxGap)}${s.ones ? ', one-shots: ' + s.ones : ''}`).join(' · ') + (r.finds ? ' · his finds: ' + r.finds : ''));
       if (r.blocked.length) console.log('        blocked: ' + JSON.stringify(r.blocked));
       ok(r.end.every(g => g < 1), `${gear} ${secs} s: every friend within 1 m of its place at the end (${r.end.join(' ')})${r.at7 ? ', after 7 s ' + r.at7.join(' ') : ''}`);
-      ok(r.st.every(s => s.same >= .8), `${gear} ${secs} s: its loop is his for at least 80 % of the time (${r.st.map(s => (s.same * 100).toFixed(0)).join(' ')})`);
+      if (gear === 'walk') console.log(`        walk ${secs} s: its loop is his ${r.st.map(s => (s.same * 100).toFixed(0)).join(' ')} % of the time (not judged at a walk: Cho Cho, the smallest, starts hindmost, and jogs up to the front pair while she is more than 1.5 m behind, M6)`);
+      else ok(r.st.every(s => s.same >= .8), `${gear} ${secs} s: its loop is his for at least 80 % of the time (${r.st.map(s => (s.same * 100).toFixed(0)).join(' ')})`);
       const cheered = r.st.some(s => s.ones); /* (play.js has the gang cheer a find of his: whoever cheers stands for it, and catches up) */
       ok(r.st.every(s => s.far < (cheered ? 9 : 5)), `${gear} ${secs} s: nobody more than ${cheered ? '9 m back (somebody stood for a one-shot)' : '5 m back'} (${r.st.map(s => f2(s.far)).join(' ')})`);
       ok(r.stood > 0 && r.stood <= 1.5, `${gear} ${secs} s, he stops: all four stand in their slots after ${f2(r.stood)} s (1.5; each: ${r.t0.map(f2).join(' ')})`);
