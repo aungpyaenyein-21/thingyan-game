@@ -10,7 +10,7 @@ const CORE = [
   'props.js', 'art/props.glb', 'art/town.glb', 'art/play.glb', 'art/plants.glb', 'art/flats.glb', // (T37: the flats and the shop row · T27: the ward's kit · T31: what the kid can ride · T30: the plants) the day-1 props made in Blender (docs/PROPS.md)
   'faces.json', 'tics/index.json', 'tics/bow.json', 'tics/note.json', 'tics/lob.json', // T6.5: the face table + the JSON tics cast.js loads at start
   'cast.js', 'carry.js', 'bike.js', 'rules.js', // T5: the named cast, carrying (the bowl), Phoe Kyaw's bike, the water-fight rules
-  'art/stalls.glb', 'art/bike.glb', 'art/gun.glb', 'art/tap.glb', 'art/trishaw.glb', 'art/bus.glb', 'art/flat-balcony.glb', 'art/flat-lattice.glb', 'art/flat-dish.glb', // T2: the stalls (the town shows code-built ones until they load), the vehicles, the flats' parts
+  'art/stalls.glb', 'art/bike.glb', 'art/gun.glb', 'art/tap.glb', 'art/trishaw.glb', 'art/bus.glb', // T2: the stalls (the town shows code-built ones until they load), the vehicles, the flats' parts
   'fonts/fonts.css', 'fonts/NotoSansMyanmar-myanmar.woff2', 'fonts/NotoSansMyanmar-latin.woff2', 'fonts/NotoSansMyanmar-latin-ext.woff2',
   ...['boot', 'main', 'hud', 'icons', 'life', 'rooms', 'save', 'set', 'wardrobe', 'brew', 'pulley', 'day', 'story', 'mandat', 'talk', 'acts', 'crew', 'list', 'm1', 'm2', 'pair', 'padauk', 'm3', 'marbles', 'layout', 'plots', 'folk', 'play', 'green', 'drains', 'breeze', 'birds', 'flats'].map(f => `yangon/${f}.js`),
   'audio/credits.json',
