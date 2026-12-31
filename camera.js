@@ -3,7 +3,7 @@
 // ရွေ့တာကို `forward()` / `right()` နဲ့ — snap tween အတွင်း *ပြနေတဲ့* az ကို သုံးလို့ လှည့်နေတုန်း ကစားသူ ဘေးမလွဲ
 //
 // API (CAMERA.md §၆):  update(dt, focus, motion?) · snap(focus?) · rotate(±1) · drag(px) / dragEnd() · zoom(k) (ကစားသူ offset)
-//   context(name, on, data?)  run | ride | war | talk (data = NPC position) | room (data = { az }, cut)
+//   context(name, on, data?)  run | ride | war | talk (data = NPC position) | room (data = { az, floor: { x0, x1, z0, z1 }, at: Vector3 }, cut; T35: its distance and height are fitted to the floor, ROOM)
 //   focus(obj | Vector3, { dist, az, elev, t }) · lock(az) · shake(amp, sec) · release()   ← ဇာတ်လမ်း scene
 //   T26 B1: whatever a staged shot, a talk or a room does with the angle, the side the player had is kept (`mine`) and comes back when they have the view again · swing(k) k × 45° by itself, slowly · eye(az) where the camera would stand
 //   forward() / right() · tune (lil-gui ?tune — CAMERA.md §၈)
@@ -29,6 +29,9 @@ export const elevDefault = (d, t = TUNE) => t.elevMin + (t.elevMax - t.elevMin) 
 export const TALK = { glide: .35, back: 1.0, third: 1 / 3, edge: .85, thirdPortrait: .36, edgePortrait: .8, otsFrac: .16, otsFar: 5, otsElev: .26, otsMax: 4.5, otsMin: .7, headDrop: .08,
   twoMin: 3.2, twoK: 1.9, twoPad: 1.4, twoElev: .25, twoYaw: .35, closeDist: 2.0, closeElev: .08, closeYaw: .45, wideElev: .55, wideYaw: .8, wideSpeaker: .5, widePad: 1, wideMin: 4.5, wideMax: 10,
   pullMax: .3, peopleR: .7, peopleK: .4, roomSpan: 60, boxLift: .22, cheat: 1.3, face: .9 };
+// T35 C3 (issue #104): a room's view is fitted, not tabled. The distance is the smallest from which the room's floor, at the ground and at head height (head m), is inside the
+// picture with `margin` of it to spare on every side, at the window's shape now; the height goes from elevSmall (a floor `small` m corner to corner) to elevBig (`big` m: the tea shop)
+export const ROOM = { margin: .06, head: 1.4, small: 8, big: 17.2, elevSmall: .4, elevBig: .72, max: 40 };
 const PRI = { run: 1, ride: 2, war: 3, talk: 4, room: 5 }; // scene (6) sits above them all (CAMERA.md §၂)
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -38,22 +41,30 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
   const t = { ...TUNE, ...tune }; if (base !== undefined) t.base = base;
   let user = 1; try { if (storageKey) user = clamp(+localStorage.getItem(storageKey) || 1, userMin, userMax); } catch {}
   const ctx = new Set(), data = {}, look = new THREE.Vector3(), aim = new THREE.Vector3(), tmp = new THREE.Vector3(), shakeOff = new THREE.Vector3();
-  let runT = 0, stillT = 0, scene = null, sh = { amp: 0, t: 0, d: 1 }, clock = 0, azTalk = 0, relT = 0, talkFrom = null, mine = null; // mine: the player's own angle while something else has the view (null = they have it)
+  let runT = 0, stillT = 0, refit = false, scene = null, sh = { amp: 0, t: 0, d: 1 }, clock = 0, azTalk = 0, relT = 0, talkFrom = null, mine = null; // mine: the player's own angle while something else has the view (null = they have it)
   const s = { az, azGoal: az, drag: 0, dist: t.base, el: null, target: new THREE.Vector3(), locked: false, min, max, ctx, get user() { return user; } };
   const delta = () => { // the context zoom: the highest priority wins; run + war add up (the only pair that does)
     let top = null; for (const c of ctx) if (!top || PRI[c] > PRI[top]) top = c;
     if (!top) return 0; if (top === 'war' && ctx.has('run')) return t.war + t.run; return t[top];
   };
+  const roomView = () => { // T35 C3: { dist, elev } of the room we are in, worked out again when the window's shape changes (then it is a cut: refit)
+    const d = data.room, f = d?.floor; if (!f || !d.at) return { dist: d?.dist ?? t.room, elev: d?.elev ?? .35 };
+    const { v, h } = halfTan(), key = v + '|' + h; if (d.fit?.key === key) return d.fit;
+    const el = d.elev ?? ROOM.elevSmall + (ROOM.elevBig - ROOM.elevSmall) * clamp((Math.hypot(f.x1 - f.x0, f.z1 - f.z0) - ROOM.small) / (ROOM.big - ROOM.small), 0, 1), a = d.az ?? 0, m = 1 - ROOM.margin;
+    const dir = new THREE.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)), rt = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), up = new THREE.Vector3().crossVectors(dir, rt), q = new THREE.Vector3();
+    let need = 0; for (const x of [f.x0, f.x1]) for (const z of [f.z0, f.z1]) for (const y of [0, ROOM.head]) { q.set(x, y, z).sub(d.at); need = Math.max(need, q.dot(dir) + Math.max(Math.abs(q.dot(rt)) / (m * h), Math.abs(q.dot(up)) / (m * v))); } /* (a point is in the picture when it is no farther off the axis than the half-picture at its depth) */
+    refit = !!d.fit; return d.fit = { key, dist: d.dist ?? clamp(need, 2.5, ROOM.max), elev: el };
+  };
   const goal = () => {
     if (scene?.dist) return clamp(scene.dist, 2, max);
-    if (ctx.has('room')) return t.room; // a designed view: the player's zoom doesn't apply
+    if (ctx.has('room')) return roomView().dist; // a designed view: the player's zoom doesn't apply
     return clamp((t.base + delta()) * user, min, max);
   };
   Object.defineProperty(s, 'distGoal', { get: goal, set(d) { user = clamp(d / Math.max(1, t.base + delta()), userMin, userMax); save(); }, enumerable: true }); // old callers (camlab) set a distance
   const save = () => { try { if (storageKey) localStorage.setItem(storageKey, user.toFixed(3)); } catch {} };
   const elev = () => {
     if (scene?.elev !== undefined) return scene.elev;
-    if (ctx.has('room')) return .35;
+    if (ctx.has('room')) return roomView().elev;
     let e = elevDefault(s.dist, t); if (ctx.has('ride')) e += .1; if (ctx.has('talk')) e = Math.max(.3, e);
     return e;
   };
@@ -165,7 +176,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
       const had = ctx.has(name);
       if (on) { ctx.add(name); if (d !== undefined) data[name] = d; } else { ctx.delete(name); delete data[name]; }
       if (name === 'room' && on !== had) { // in / out of a shop is a cut, not a glide
-        if (on) { keep(); o.lock(d?.az ?? 0); s.dist = t.room; } else { s.locked = !!scene?.lock; if (!scene) back(true); s.dist = goal(); }
+        if (on) { keep(); o.lock(d?.az ?? 0); s.dist = roomView().dist; } else { s.locked = !!scene?.lock; if (!scene) back(true); s.dist = goal(); }
         place();
       }
     },
@@ -227,7 +238,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
       const glide = scene?.glide || relT > 0, gk = scene?.glide ? scene.k : 6; if (relT > 0) relT -= dt; // T10: a talk cut glides target, angle, distance and height together
       if (scene) { const p = scene.obj.isObject3D ? scene.obj.getWorldPosition(tmp) : tmp.copy(scene.obj); s.target.lerp(p, 1 - Math.exp(-dt * scene.k)); }
       else {
-        aim.copy(focus).add(look);
+        aim.copy(focus); if (!ctx.has('room')) aim.add(look); /* T35: a room's view is fitted to its floor: it does not lean after him */
         if (ctx.has('talk') && data.talk) aim.copy(focus).add(data.talk).multiplyScalar(.5).setY(focus.y);
         s.target.lerp(aim, 1 - Math.exp(-dt * (glide ? Math.max(gk, t.followK) : t.followK)));
       }
@@ -240,7 +251,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
       }
       azTalk += (want - azTalk) * (1 - Math.exp(-dt * 3));
       s.az += (s.azGoal + s.drag + azTalk - s.az) * (1 - Math.exp(-dt * (glide ? Math.max(gk, t.azK) : t.azK)));
-      const g = goal(); s.dist += (g - s.dist) * (1 - Math.exp(-dt * (glide ? gk : g > s.dist ? t.distOutK : t.distInK))); // out quick (see ahead when you run), in slow
+      const g = goal(); if (refit) { refit = false; if (!scene && relT <= 0) s.dist = g; } /* T35: a room whose window changed shape */ s.dist += (g - s.dist) * (1 - Math.exp(-dt * (glide ? gk : g > s.dist ? t.distOutK : t.distInK))); // out quick (see ahead when you run), in slow
       if (glide) { const e = elev(); s.el = (s.el ?? e) + (e - (s.el ?? e)) * (1 - Math.exp(-dt * gk)); } else s.el = null; // the height eases only in a talk glide (other scenes cut it, as before)
       if (sh.t > 0) { sh.t -= dt; const k = sh.amp * Math.max(0, sh.t / sh.d); shakeOff.set(Math.sin(clock * 47) * k, Math.sin(clock * 53) * k * .5, Math.cos(clock * 41) * k); } else shakeOff.set(0, 0, 0);
       place();

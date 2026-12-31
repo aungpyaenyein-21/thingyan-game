@@ -2,8 +2,8 @@
 // balloons, the hand pumps, the water-pot stands, the thanaka stone, puddles to stomp in. main.js calls createPlay() once, when the ward and its people are there.
 // The rules: nothing here is a goal or part of the story · all of it is off while a scene, a mission or the night is on (ok()) and lets go of you at once then · moving the stick
 // always leaves · nobody says a word: a body move, a bubble, a sound · dice of its own, never the town's W.rnd() · where things are: layout.js PLAY.
-import { PAL } from '../world.js?v=44';
-import { makeBike } from '../bike.js?v=10';
+import { PAL } from '../world.js?v=45';
+import { makeBike } from '../bike.js?v=11';
 import { has, hang, place } from '../props.js?v=8';
 import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=51';
 import { createBirds } from './birds.js?v=2'; // T33

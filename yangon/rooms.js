@@ -1,7 +1,7 @@
 // yangon/rooms.js — the interiors you can walk into: tea shop, clothes shop (a tailor's), barber off the main street, and home
 // on the lane (T5). Each is a cut-away room built far off the island (only two walls, so the camera sees in), switched in with
 // world.setRoom(). People and what you do inside live in main.js; this is the set and where things are.
-import { PAL } from '../world.js?v=44';
+import { PAL } from '../world.js?v=45';
 import { has, parts, place } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
 import { icon, TEA_MENU } from './icons.js?v=1';
 
@@ -16,7 +16,7 @@ export function buildRooms(W) {
     box(w, H, .2, wall, cx, .02, z0 - .1, { cast: false }); box(.2, H, d, wall, x0 - .1, .02, cz, { cast: false });
     box(w, 1.0, .22, wallLow, cx, .02, z0 - .09, { cast: false }); box(.22, 1.0, d, wallLow, x0 - .09, .02, cz, { cast: false }); // the lower half painted darker, like every tea shop
     box(.6, .04, .4, '#c8553d', cx, .05, z1 - .3, { cast: false }); // doormat = the way out
-    const r = { bounds: { x0, x1, z0, z1 }, ground: () => .05, camBounds: { x0: cx - .5, x1: cx - .5, z0: cz - .7, z1: cz - .7 } /* aim a little up the walls */, view: opts.view ?? 9, background: opts.bg ?? '#2e2236',
+    const r = { bounds: { x0, x1, z0, z1 }, ground: () => .05, camBounds: { x0: cx, x1: cx, z0: cz, z1: cz } /* T35: the camera aims at the middle of the floor, from as far as the whole floor needs (camera.js ROOM) */, dist: opts.dist, elev: opts.elev, view: opts.view ?? 9, background: opts.bg ?? '#2e2236',
       door: new THREE.Vector3(cx, 0, z1 - .3), spawn: new THREE.Vector3(cx, 0, z1 - .9) };
     return r;
   }
@@ -29,12 +29,13 @@ export function buildRooms(W) {
   {
     const cx = 130, cz = 0, W2 = 14, D2 = 10, r = R.tea = room(cx, cz, W2, D2, '#f6efe0', '#7fae9a', floorTex('#b9b2a8', '#aaa298', 12), { view: 14.5 });
     const z0 = cz - D2 / 2, x0 = cx - W2 / 2;
-    box(5.0, 1.0, .7, '#8a5a3a', cx - 3.6, .05, z0 + .75); box(5.1, .06, .8, '#d9cdb8', cx - 3.6, 1.05, z0 + .75);           // counter
-    box(1.6, .5, .5, '#cfe6f2', cx - 5.2, 1.1, z0 + .75); for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(.09, 8, 6), pick(['#e8b85a', '#fbf4e6', '#d99a4a']), cx - 5.8 + (i % 3) * .4, 1.25 + (i >> 1 & 1) * .14, z0 + .7); // glass case of snacks
-    cyl(.3, .26, .7, '#c9a24a', cx - 2.0, 1.08, z0 + .7, 14); cyl(.12, .3, .3, '#c9a24a', cx - 2.0, 1.78, z0 + .7, 14); cyl(.04, .04, .3, '#5a4a52', cx - 1.65, 1.3, z0 + .7, 6).rotation.z = 1.2; // the big brass kettle
-    for (let i = 0; i < 6; i++) cyl(.06, .05, .1, '#fff6ea', cx - 4.3 + i * .3, 1.08, z0 + .95, 8);                          // cups lined up for the pour
-    for (let i = 0; i < 4; i++) { cyl(.07, .07, .26, i % 2 ? '#d9dde3' : '#fbf4e6', cx - 2.9 + i * .2, 1.1, z0 + .5, 8); cyl(.05, .05, .05, '#e0302f', cx - 2.9 + i * .2, 1.36, z0 + .5, 8); } // thermoses waiting to go out
-    solid(cx - 3.6, z0 + .75, 5.1, .8);
+    const BZ = z0 + 1.2, BT = .85; // T35 (issue #104): the counter stands .45 m into the room and is .85 m high (it was 1.05), so the owner behind it is seen from the chest up: .8 m behind it, 1.07 m in front to the first tables
+    box(5.0, BT - .05, .7, '#8a5a3a', cx - 3.6, .05, BZ); box(5.1, .06, .8, '#d9cdb8', cx - 3.6, BT, BZ);           // counter
+    box(1.6, .5, .5, '#cfe6f2', cx - 5.2, BT + .05, BZ); for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(.09, 8, 6), pick(['#e8b85a', '#fbf4e6', '#d99a4a']), cx - 5.8 + (i % 3) * .4, BT + .2 + (i >> 1 & 1) * .14, BZ - .05); // glass case of snacks
+    cyl(.3, .26, .7, '#c9a24a', cx - 2.0, BT + .03, BZ - .05, 14); cyl(.12, .3, .3, '#c9a24a', cx - 2.0, BT + .73, BZ - .05, 14); cyl(.04, .04, .3, '#5a4a52', cx - 1.65, BT + .25, BZ - .05, 6).rotation.z = 1.2; // the big brass kettle
+    for (let i = 0; i < 6; i++) cyl(.06, .05, .1, '#fff6ea', cx - 4.3 + i * .3, BT + .03, BZ + .2, 8);                          // cups lined up for the pour
+    for (let i = 0; i < 4; i++) { cyl(.07, .07, .26, i % 2 ? '#d9dde3' : '#fbf4e6', cx - 2.9 + i * .2, BT + .05, BZ - .25, 8); cyl(.05, .05, .05, '#e0302f', cx - 2.9 + i * .2, BT + .31, BZ - .25, 8); } // thermoses waiting to go out
+    solid(cx - 3.6, BZ, 5.1, .8);
     poster(cx - 3.6, 2.55, z0 + .02, 4.6, .5, textTex('ရွှေလမင်း လက်ဖက်ရည်ဆိုင် · ကြိုဆိုပါ၏', '#fbf4e6', '#5a3a8a', 1024, 112, 60)); // the name banner over the counter
     poster(cx + 2.9, 2.2, z0 + .02, 7.0, 1.1, (() => { // the long blue price board, white writing, like every big tea shop
       const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const q = c.getContext('2d'); q.fillStyle = '#1f5fa8'; q.fillRect(0, 0, 1024, 160);
@@ -78,8 +79,8 @@ export function buildRooms(W) {
       if (rnd() < .2) { box(.3, .26, .16, pick(['#e0574f', '#4f8f5a', '#7a8fd0']), tx - .55, .05, tz + .45); box(.31, .05, .17, '#f2c14e', tx - .55, .15, tz + .45); } // somebody's woven shopping bag
       solid(tx, tz, .9, .65); r.tables.push({ x: tx, z: tz, top: .67, seats });
     }
-    r.counter = new THREE.Vector3(cx - 3.6, 0, z0 + 1.6); r.boss = { x: cx - 3.6, z: z0 + .2 };
-    r.aisle = { xs: [cx - 2.3, cx + .3, cx + 2.9], zs: [z0 + 1.8, cz - .8, cz + 1.6] }; // walkways between the tables, for the waiters and the paper seller
+    r.counter = new THREE.Vector3(cx - 3.6, 0, BZ + .85); r.boss = { x: cx - 3.6, z: z0 + .2 }; r.bar = { z: BZ, top: BT, x0: cx - 6.15, x1: cx - 1.05 }; // (bar: the counter itself, for the palata man's griddle in main.js and the check)
+    r.aisle = { xs: [cx - 2.3, cx + .3, cx + 2.9], zs: [BZ + .9, cz - .8, cz + 1.6] }; // walkways between the tables, for the waiters and the paper seller
   }
 
   // ---------- clothes shop / tailor (အထည်ဆိုင်): longyi bolts stacked on the shelves, shirts on rails, a sewing machine, a tall mirror ----------

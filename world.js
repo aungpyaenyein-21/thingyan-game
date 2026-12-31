@@ -16,7 +16,7 @@ import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, 
 import { setFaceRenderer } from './gltfchibi.js?v=8'; // T20: the glb hero's face bake draws into a render target with this renderer
 import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=27';
 import { PAL as TONE } from './palette.js?v=1';
-import { createOrbit, TALK, STEP } from './camera.js?v=8';
+import { createOrbit, TALK, STEP } from './camera.js?v=9';
 import { createSky, createSurround } from './sky.js?v=5';
 
 export { THREE };
@@ -972,7 +972,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   function setRoom(r) { // r: { bounds, ground, camBounds, background, view }; the camera jumps straight there
     if (!r) { B = outside.B; ground = outside.ground; camBounds = outside.camBounds; scene.background = sky ? null : skyT; if (sky) { sky.visible = true; scene.fog = outside.fog ?? scene.fog; } if (town) town.group.visible = true; if (outside.view) { VIEW = outside.view; outside.view = null; fitCam(); } if (ORBIT) orbit.context('room', false); }
     else { B = r.bounds; ground = r.ground; camBounds = r.camBounds; scene.background = new THREE.Color(r.background || '#3a2a3e'); if (sky) { sky.visible = false; outside.fog ??= scene.fog; scene.fog = null; } if (town) town.group.visible = false; if (r.view) { outside.view ??= VIEW; VIEW = r.view; fitCam(); }
-      if (ORBIT) orbit.context('room', true, { az: r.az ?? 0 }); } // inside a shop: a cut to a fixed, closer view (three walls are built, so no turning)
+      if (ORBIT) { const x = (camBounds.x0 + camBounds.x1) / 2, z = (camBounds.z0 + camBounds.z1) / 2; orbit.context('room', true, { az: r.az ?? 0, floor: r.bounds, at: new THREE.Vector3(x, ground(x, z) + .5, z), dist: r.dist, elev: r.elev }); } } // inside a shop: a cut to a fixed view fitted to its floor (T35 C3; two walls are built, so no turning)
     W.ground = ground; W.bounds = B;
     W.player.g.position.y = ground(W.player.g.position.x, W.player.g.position.z);
   }

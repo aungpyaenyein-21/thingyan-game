@@ -5,7 +5,7 @@
 // places; a row that does not hold is left out and noted in W.green.skip (docs/green/check.cjs wants that empty). Dice of its own, never the town's W.rnd().
 import { has, place } from '../props.js?v=8';
 import { weld } from '../lean.js?v=2';
-import { BANANAS } from './plots.js?v=7';
+import { BANANAS } from './plots.js?v=8';
 import { BOUNDS, RECTS, DAY1, LIFE, PLAY, M1, M2, M6, MARBLES, DRAWN as D } from './layout.js?v=5';
 
 const WEEDY = { cell: 40, far: 32, cast: false }, BIG = { cell: 37, far: 45, cast: true }; // a square's side (m), how far from the camera it is still drawn (11 m behind the kid; a tuft is 4 px high there), whether it throws a shadow

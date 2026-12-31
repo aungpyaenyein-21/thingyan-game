@@ -12,7 +12,7 @@
 // the nearest cast member. Your own lines frame you. The scene's side of the line of action is picked at its first shot and kept.
 // A wide too spread out for wideMax is an ots instead (camera.js). The mouth flaps while the line types, and at least .6 s.
 // zone.fast: cuts, no glide, no gestures, turns at once.
-import { TALK } from '../camera.js?v=8';
+import { TALK } from '../camera.js?v=9';
 
 const TURNS = ['idle', 'shoulder', 'handsback', 'munch']; // loops a body may turn in (not sitting, peeking, walking, on a bike)
 const LISTEN = ['idle', 'sit']; // loops the chat 'listen' layer suits (it folds the arms of a standing one)
