@@ -112,8 +112,6 @@
     background:#7ec8e3;color:#fff;font:inherit;font-size:15px;box-shadow:0 4px 0 #4f9fbd;display:none}
   #splash.act{background:#f2a65a;box-shadow:0 4px 0 #c97f3a}
   #jump{position:fixed;z-index:3;right:calc(104px + env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:0;background:#b39bd1;color:#fff;font:inherit;font-size:14px;box-shadow:0 4px 0 #8a74a8;display:none}
-  #turn{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));display:flex;gap:8px} /* T2: turn the view 45° (also Z / C, a sideways drag on the right half, right mouse drag) */
-  #turn button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,246,232,.92);color:#5a3550;font:inherit;font-size:22px;line-height:1;box-shadow:0 3px 0 #e9c9a8;cursor:pointer;touch-action:manipulation}
   #tool{position:fixed;z-index:3;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));min-width:84px;padding:6px 10px;border:0;border-radius:14px;background:#4fb3d9;color:#fff;font:inherit;font-size:13px;line-height:1.3;box-shadow:0 3px 0 #2f8ab0;cursor:pointer}
   #inst,#upd{position:fixed;z-index:5;max-width:calc(100vw - 200px);text-align:left;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(62px + env(safe-area-inset-bottom,0px));padding:6px 12px;border:0;border-radius:14px;background:#fff6ea;color:#5a3550;font:inherit;font-size:13px;box-shadow:0 3px 0 #d9c9b8;cursor:pointer}
   #upd{bottom:calc(106px + env(safe-area-inset-bottom,0px));background:#f2c14e;box-shadow:0 3px 0 #c99a2e}
@@ -153,7 +151,7 @@
   #credits ul{padding-left:18px;margin:8px 0} #credits a{color:#7a4a9a;word-break:break-word} #credits p{margin:4px 0;color:#7a6f86}
   #credits button{font:inherit;border:0;border-radius:10px;padding:6px 14px;background:#5a3550;color:#fff;cursor:pointer}
   #tool small{display:block;font-size:10px;opacity:.85} #tool.gun{background:#ff7f3f;box-shadow:0 3px 0 #c95a26}
-  @media (pointer:coarse){#tool{bottom:calc(104px + env(safe-area-inset-bottom,0px))}#tool small{display:none}#turn{bottom:calc(226px + env(safe-area-inset-bottom,0px))}}
+  @media (pointer:coarse){#tool{bottom:calc(104px + env(safe-area-inset-bottom,0px))}#tool small{display:none}}
   @media (pointer:coarse){#splash,#jump{display:block}#hint{display:none!important}#prompt{bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
   @media (max-width:640px){
     #goal{width:min(250px,calc(100% - 170px));font-size:12px}
@@ -218,7 +216,6 @@
     #menu{max-height:calc(100% - 20px)}
     #mini{left:16px;right:auto;transform:none;width:min(300px,36vw);padding:8px 12px 10px;font-size:14px} /* T26 B7: beside the climber (1-6), not over him */
     #credits{max-height:calc(100vh - 20px)}
-    #turn{bottom:calc(190px + env(safe-area-inset-bottom,0px))} /* under the map, above the tool button */
     body:has(:is(#end,#pick,#confirm):not([hidden])) :is(#goal,#where,#opt,#opts,#splash,#jump,#tool,#turn,#stick,#prompt,#pin,#edge){display:none!important} /* a card (end / scene picker / restart confirm) owns the screen */
   }
   /* T23a May Thu's list (yangon/list.js): a torn notebook page, open = the world stands still, pinned = a small paper at the left under the goal line */
@@ -282,7 +279,6 @@
   <div class="two"><button id="eagain" type="button" class="alt">🔁 ရက် ၁ ပြန်ကစားမယ်</button><button id="eone" type="button" hidden>🌼 တစ်ခု ပြန်ကစားမယ်</button></div></div>
 <button id="splash" type="button" aria-label="ရေပက် / လုပ်"><b>💦</b>ရေပက်</button>
 <button id="jump" type="button" aria-label="ခုန်"><b>⏫</b>ခုန်</button>
-<div id="turn"><button id="rotl" type="button" aria-label="ဘယ်ဘက် လှည့်" hidden>⟲</button><button id="rotr" type="button" aria-label="ညာဘက် လှည့်" hidden>⟳</button></div>
 <button id="tool" type="button" aria-label="ရေပုံး / ရေသေနတ် ပြောင်း"></button>
 <button id="opt" type="button" aria-label="ဆက်တင်">⚙️</button>
 <div id="confirm" class="panel" hidden><p>save ဖျက်ပြီး အစက ပြန်စမလား</p><button id="cyes" type="button">ပြန်စမယ်</button><button id="cno" type="button" class="alt">မလုပ်တော့ဘူး</button></div>
@@ -309,7 +305,7 @@
     <dt>💦 ရေပက်</dt><dd><span class="tp">💦 ခလုတ်</span><span class="kb"><span class="k">E</span></span></dd>
     <dt>👋 လုပ်</dt><dd><span class="tp">ခလုတ်က 👋 ဖြစ်နေရင် နှိပ် (စကားပြော၊ ယူ)</span><span class="kb">စာတန်းပေါ်လာရင် <span class="k">E</span> (စကားပြော၊ ယူ)</span></dd>
     <dt>💬 စကား ဆက်</dt><dd><span class="tp">စာကွက်ကို တို့</span><span class="kb"><span class="k">E</span> / ကလစ်</span></dd>
-    <dt>🔄 ဘေးလှည့်ကြည့်</dt><dd><span class="tp"><span class="sym">⟲ ⟳</span> / ညာဘက်ကို ဘေးတိုက် ဆွဲ</span><span class="kb"><span class="k">Z</span> <span class="k">C</span> / ညာကလစ် ဆွဲ</span></dd>
+    <dt>🔄 လှည့်ကြည့်</dt><dd><span class="tp">ညာဘက်ကို ဆွဲ (ဘယ်ညာ · အပေါ်အောက်) · နှစ်ချက် တို့ရင် နောက်ကျောဘက်ကနေ</span><span class="kb">လက်နှစ်ချောင်းနဲ့ ပွတ် / ညာကလစ် ဆွဲ · <span class="k">Z</span> <span class="k">C</span></span></dd>
   </dl>
   <button id="ctlx" type="button" class="go">နားလည်ပြီ</button></div>
 <div id="rot" hidden role="dialog" aria-label="ဖုန်း စောင်း"><div id="rotc" class="panel"><svg id="rotico" viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="6" width="26" height="52" rx="5" fill="none" stroke="#5a3550" stroke-width="4"/><circle cx="32" cy="50" r="2.5" fill="#5a3550"/><path d="M26 11h12" stroke="#c8553d" stroke-width="3" stroke-linecap="round"/></svg>

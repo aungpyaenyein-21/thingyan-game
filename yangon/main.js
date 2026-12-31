@@ -686,6 +686,9 @@ W.tick(dt => {
   if ((k === 'walk' && ['walk', 'jog', 'run'].includes(a.loop)) || (k === 'run' && a.loop === 'run') || (k === 'jump' && a.one === 'jump') || (k === 'door' && !inside)) { tut.i++; tut.t = 0; return; }
   if ((tut.t -= dt) <= 0) { tut.t = story.playing ? 8 : 3; hud.toast(text); }
 });
+// T35: once per save, after 20 s outdoors without having turned the view: how to look round (never, if he finds it by himself first)
+let lookT = 0; W.tick(dt => { if (S.lookHint || !W.orbit) return; if (W.looks) { S.lookHint = true; save(); return; } if (inside || tut || W.frozen || hud.busy() || story.playing) return;
+  if ((lookT += dt) > 20) { S.lookHint = true; save(); hud.toast(matchMedia('(pointer:coarse)').matches ? 'ညာဘက်ကို ဆွဲပြီး လှည့်ကြည့်ပါ' : 'လက်နှစ်ချောင်းနဲ့ ပွတ်ပြီး လှည့်ကြည့်ပါ'); } });
 async function scene12() { // Scene B (lines 10–36: the gang gathers, the huddle, May Thu's list) runs straight into 1-3
   crew.follow(false); hud.loose(true); pen = DAY1.PEN_DOOR; // about 5 m round the door
   await story.play('1-2'); advance('1-3'); scene13();

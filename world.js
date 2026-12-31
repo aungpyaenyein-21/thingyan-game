@@ -487,7 +487,6 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTouch);
   document.getElementById('splash')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (W.looseTalk) act('splash'); else action(); }); // (T26 B2: in a loose scene the round button is water, a tap on the picture moves the line on)
   document.getElementById('jump')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (!W.frozen) act('jump'); });
-  for (const [id, d] of [['rotl', -1], ['rotr', 1]]) { const b = document.getElementById(id); if (!b) continue; b.hidden = !ORBIT; b.addEventListener('pointerdown', e => { e.stopPropagation(); turnBy(d); }); }
 
   // ---------- post (T24): the scene into one target -> the glow from it -> one pass to the screen: depth of field round you, + glow, grade, grain, sRGB ----------
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q === 'off' ? 0 : 4, resolveDepthBuffer: false });
