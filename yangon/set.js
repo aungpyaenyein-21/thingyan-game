@@ -4,9 +4,9 @@
 // Everything here is scenery: it is baked into a few meshes at start (world.bake). People and what they do live in main.js / story.js.
 // T5 (v6 day 1): the lot is cleared for the mandat (mandat.js), U Ba Tin's amplifier + the zinc lean-to (M2), ④'s fence (1-7).
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL, lump } from '../world.js?v=46';
+import { PAL, lump } from '../world.js?v=47';
 import { has, hang, model, parts, place, dice } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { buildPlots } from './plots.js?v=9'; // T27 D2: the new ground round the old
+import { buildPlots } from './plots.js?v=10'; // T27 D2: the new ground round the old
 import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=5';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
