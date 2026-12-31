@@ -42,7 +42,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
   const t = { ...TUNE, ...tune }; if (base !== undefined) t.base = base;
   let user = 1, userEl = 0; try { if (storageKey) { user = clamp(+localStorage.getItem(storageKey) || 1, userMin, userMax); userEl = clamp(+localStorage.getItem(storageKey + '.tilt') || 0, -1, 1); } } catch {} // userEl (T35 C4): the player's tilt, an offset on the height the distance gives, kept like the zoom
   const ctx = new Set(), data = {}, look = new THREE.Vector3(), aim = new THREE.Vector3(), tmp = new THREE.Vector3(), shakeOff = new THREE.Vector3();
-  let uel = userEl, dragEl = null, pGoal = 0, pAz = 0, pTurn = 0, spinT = 0; // uel: the tilt shown (it eases to userEl like the angle) · dragEl: the tilt a drag began from · T35 C2: pGoal: every change the player made to the goal angle, summed; pAz: the same, eased as the shown angle is; pTurn: what of it took() has not handed out yet
+  let uel = userEl, dragEl = null, pGoal = 0, pAz = 0, pTurn = 0, spinT = 0; // uel: the tilt shown (it eases to userEl like the angle; to 0 in a scene's shot) · dragEl: the tilt a drag began from · T35 C2: pGoal: every change the player made to the goal angle, summed; pAz: the same, eased as the shown angle is; pTurn: what of it took() has not handed out yet
   let runT = 0, stillT = 0, refit = false, scene = null, sh = { amp: 0, t: 0, d: 1 }, clock = 0, azTalk = 0, relT = 0, talkFrom = null, mine = null; // mine: the player's own angle while something else has the view (null = they have it)
   const s = { az, azGoal: az, drag: 0, dist: t.base, el: null, target: new THREE.Vector3(), locked: false, min, max, ctx, get user() { return user; } };
   const delta = () => { // the context zoom: the highest priority wins; run + war add up (the only pair that does)
@@ -72,6 +72,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
   };
   const tilted = (e, u) => u ? clamp(e + u, Math.min(t.tiltMin, e), Math.max(t.tiltMax, e)) : e; // T35 C4: the free view only (not a room, not a scene); lower than tiltMin shows the whole ward and puts the camera into walls
   const tiltTo = u => { let e = elevDefault(goal(), t); if (ctx.has('ride')) e += .1; userEl = clamp(u, Math.min(t.tiltMin, e) - e, Math.max(t.tiltMax, e) - e); }; // (the offset stops where the height does, so the way back starts at once)
+  const uelGoal = () => scene || ctx.has('room') ? 0 : userEl; // (a story's shot and a room are seen as they were designed: the tilt eases out, and back in after)
   const dropDrag = () => { pGoal -= s.drag; s.drag = 0; dragEl = null; }; // the game takes the view in the middle of a drag: what the finger had turned goes
   const place = () => {
     const el = s.el ?? elev(); let d = s.dist;
@@ -205,7 +206,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
     face(a) { mine = null; s.azGoal = s.az + wrap(a - s.az); relT = .7; if (s.el === null) s.el = curEl(); }, // the player's side from now on: a (1-10's chase: along the lane)
     eye(a, out = new THREE.Vector3()) { const d = goal(), e = tilted(elevDefault(d, t) + (ctx.has('ride') ? .1 : 0), userEl); /* (C4: with the player's tilt, or it probes a camera that is not there) */ out.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); tmp.copy(s.target); const hit = collide ? collide(tmp, tmp.clone().addScaledVector(out, d)) : null; return out.multiplyScalar(hit !== null && hit < d ? Math.max(2.5, hit - .3) : d).add(s.target); },
     get free() { return !scene && !s.locked && !ctx.has('room') && !s.drag; },
-    snap(focus) { if (focus) s.target.copy(focus); s.az = s.azGoal + s.drag; pTurn += pGoal - pAz; pAz = pGoal; uel = userEl; s.dist = goal(); s.el = null; relT = 0; place(); },
+    snap(focus) { if (focus) s.target.copy(focus); s.az = s.azGoal + s.drag; pTurn += pGoal - pAz; pAz = pGoal; uel = uelGoal(); s.dist = goal(); s.el = null; relT = 0; place(); },
     // T10: a talk director's shot. speaker / listener = head positions (Vector3); group = more heads (wide); room = { open, x0, z0 }
     // (a cut-away room: walls only at x0 and z0, the camera stays on the open side); side = the scene's side of the line of action
     // (a ground Vector3, kept for the whole scene — the 180° rule), null = pick the clearer one. t = glide seconds (0 = a cut).
@@ -232,7 +233,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
     },
     get talking() { return !!scene?.talk; },
     get shot() { return !!scene; }, // a story shot or a line's (T27 P1: everybody in it is drawn in full)
-    jump() { if (!scene) return; s.target.copy(scene.obj.isObject3D ? scene.obj.getWorldPosition(tmp) : scene.obj); s.az = s.azGoal; s.dist = goal(); s.el = null; place(); o.onJump?.(); }, // to where the shot is, at once (T26 B3; main.js: out of black)
+    jump() { if (!scene) return; s.target.copy(scene.obj.isObject3D ? scene.obj.getWorldPosition(tmp) : scene.obj); s.az = s.azGoal; s.dist = goal(); s.el = null; uel = uelGoal(); place(); o.onJump?.(); }, // to where the shot is, at once (T26 B3; main.js: out of black)
     // motion: { dir (ground, normalised, or null), kind: 'walk' | 'jog' | 'run' | 'ride' }
     update(dt, focus, motion = null) {
       clock += dt;
@@ -261,7 +262,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
       azTalk += (want - azTalk) * (1 - Math.exp(-dt * 3));
       const ak = 1 - Math.exp(-dt * (glide ? Math.max(gk, t.azK) : spinT > 0 ? Math.max(t.azK, 4.6 / t.behind) : t.azK)); if (spinT > 0) spinT -= dt; // (a double tap: there within t.behind s)
       s.az += (s.azGoal + s.drag + azTalk - s.az) * ak;
-      { const d = (pGoal - pAz) * ak; pAz += d; pTurn += d; } uel += (userEl - uel) * ak; // T35 C2: the part of this step that was the player's own turn; the tilt eases with it
+      { const d = (pGoal - pAz) * ak; pAz += d; pTurn += d; } uel += (uelGoal() - uel) * ak; // T35 C2: the part of this step that was the player's own turn; the tilt eases with it
       const g = goal(); if (refit) { refit = false; if (!scene && relT <= 0) s.dist = g; } /* T35: a room whose window changed shape */ s.dist += (g - s.dist) * (1 - Math.exp(-dt * (glide ? gk : g > s.dist ? t.distOutK : t.distInK))); // out quick (see ahead when you run), in slow
       if (glide) { const e = elev(); s.el = (s.el ?? e) + (e - (s.el ?? e)) * (1 - Math.exp(-dt * gk)); } else s.el = null; // the height eases only in a talk glide (other scenes cut it, as before)
       if (sh.t > 0) { sh.t -= dt; const k = sh.amp * Math.max(0, sh.t / sh.d); shakeOff.set(Math.sin(clock * 47) * k, Math.sin(clock * 53) * k * .5, Math.cos(clock * 41) * k); } else shakeOff.set(0, 0, 0);
