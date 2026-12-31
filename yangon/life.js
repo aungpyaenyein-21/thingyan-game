@@ -7,10 +7,10 @@
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
 import { PAL, lump } from '../world.js?v=44';
 import { has, hang, place } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { glbTrishaw } from './set.js?v=49';
+import { glbTrishaw } from './set.js?v=50';
 import { makeChibi, ChibiAnimator } from '../chibi.js?v=51';
-import { ROAD, LIFE } from './layout.js?v=5'; // T27 P0: every place in the ward
-import { startFolk } from './folk.js?v=5'; // T27 D5: the new ground's people
+import { ROAD, LIFE } from './layout.js?v=6'; // T27 P0: every place in the ward
+import { startFolk } from './folk.js?v=6'; // T27 D5: the new ground's people
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {

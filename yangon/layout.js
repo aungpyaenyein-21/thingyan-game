@@ -358,10 +358,27 @@ export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at 
   cart: all('home', { hero: [-1.6, -2.1], ngazwe: [-.6, -1.5], maythu: [-.1, -2.0], chocho: [-2.4, -2.2], phoekyaw: [-3.4, -2.6] }),
   balconyCam: P('home', .6, -5.0), cartCam: P('home', -1.6, -1.5), splash: P('home', -1.1, -1.9),
 };
-const [aCar, bLane, cLane, dStand, eBench, fStop] = way('home', [-3.9, 2.4], [-4.6, -.6], [-4.2, -2.6], [6.4, -2.6], [5.0, -3.0], [3.0, -2.9]);
-export const M2 = { // 1-5, the cat: the water-pot stand's circle and the hop down from its roof · her ways on the ground between the perches, ≥ .5 m from the cart, the bike, the poles (docs/t26 grid of W.collide) · this morning's prints, to the car
-  stand: P('home', 6.95, .4), hop: P('home', 7.55, -.05), trail: way('home', [-5.6, -.6], [-5.0, .8], [-4.0, 2.5]),
-  way: { '0>1': [aCar], '1>2': [bLane, cLane, dStand], '0>3': [], '1>4': [bLane, cLane, eBench], '1>3': [aCar], '3>4': [fStop], '3>1': [aCar], '3>2': [], '4>1': [eBench, cLane, bLane], '4>2': [dStand], '4>3': [fStop] },
+export const M2 = { // 1-5, the cat (T34, docs/plans/T34-m2-search.md): her morning's walk and what it left, who saw her, the other cats, the banyan, the way home · [x, z, (y)] in the world
+  tree: P('west', -37.6, -25.6), perch: [...P('west', -38.85, -23.65), 3.2], perchRy: 2.5, near: 4, hear: 14, other: 10, // the banyan's trunk · her bough, over grandpa (the model's bough is 3.14 high there) · the look-up press, her answer, another cat's: metres
+  look: { five: all('west', { hero: [-38.2, -20.9], chocho: [-39.1, -21.2], ngazwe: [-37.2, -21.1], maythu: [-36.3, -21.5], phoekyaw: [-39.9, -21.7] }), az: -.25, elev: -.06, dist: 6.6 }, // the made shot: the five south of the crown, outside the tree's see-through box; the lens low in the south, a little west
+  down: [[...P('west', -38.45, -22.95), 2.0], [...P('west', -38.1, -22.3), .95], [...P('west', -37.9, -21.55), 0]], fish: P('west', -37.5, -21.3), put: P('west', -37.6, -20.6), stay: all('west', { ngazwe: [-36.3, -21.0], maythu: [-35.7, -21.9], phoekyaw: [-39.6, -21.4] }), // three hops down by the hanging roots · the saucer · where you stand to put it down · the three who wait
+  stray: [...P('home', -3.95 + OX, 4.1), 1.2, .6], wall: P('west', -45.4, -18.4), cats: 2.6, // the grey stray on the old car's roof (y, ry) · the cat on the west wall · this near a wrong cat Cho Cho shakes her head
+  // what she left: wet prints (dark) and thanaka prints (yellow); each run fades along its way. long: how much farther it goes on the easy level
+  traces: {
+    door: { way: way('home', [-3.6, -2.2], [-3.7, 1.0], [-3.5, 3.4], [-3.5, 5.7]), long: [PP('home', -3.4, 'street', 9.4), PP('home', -3.7, 'street', 13.4)], dir: [0, 1] },                       // from the puddle by his door, down the side lane to the main road
+    sw: { way: [[-23.7, 26.9], [-23.2, 24.2], [-23.3, 21.0]], long: [[-23.2, 17.6], [-22.9, 15.0]], dir: [-.6, -.8] },                                                                              // from the south-west station's puddle, up W-street
+    stone: { way: [[...P('west', -33.1, -3.0), .46], [...P('west', -33.1, -3.25), .46], [...P('west', -34.6, -3.5), .97], [...P('west', -34.6, -5.9), .97], P('west', -35.2, -6.2), P('west', -38.6, -7.4), P('west', -39.8, -7.9)], long: [P('west', -42.4, -9.6), P('west', -42.6, -15.2)], dir: [0, -1], thanaka: true }, // over May Thu's stone, along her wall's top, to the west lane
+    roots: { way: way('west', [-36.0, -26.6], [-36.5, -26.2], [-36.9, -25.9]), long: [], dir: [-.8, .6] },                                                                                         // the last few, from the pump's puddle to the banyan's roots
+  },
+  // who saw her: where you stand to ask (r) · the answer: a chip's colour and an arrow [dx, dz], or none: ✗ · beat: one beat of their game first · part: the ✗ greys this part of the ward on the map
+  ask: {
+    ball: { r: 1.9, cat: 'ginger', dir: [-1, 0] }, sw: { at: [-23.6, 25.1], r: 2.1, cat: 'ginger', dir: [-.6, -.8], beat: 'splash' }, tyre: { r: 1.9, cat: 'ginger', dir: [0, -1] },
+    nst: { at: [-18.1, -14.6], r: 2.1, cat: 'grey', dir: [-1, 0], beat: 'splash' }, swings: { at: [16.0, -23.5], r: 2.0, dir: [-1, 0], beat: 'push', part: rect('north', WEST, EAST, N0, NORTH) },
+    east: { at: [41.0, -13.5], r: 2.1, dir: [-1, 0], part: rect('east', EAST, E1, N0, 5.8) }, grandpa: { r: 2.2, shake: true },
+  },
+  // the way home: what takes her eye (r: the zone; sit: where she goes and stays) · the bicycle's two lines, its speed · where the walker dog waits
+  zones: { station: { at: [-18.1, -15.85], r: 4.5, sit: [-18.2, -14.2] }, wallcat: { at: P('west', -45.4, -18.4), r: 4, sit: P('west', -44.3, -18.4) }, washing: { at: P('west', -33.8, -4.6), r: 4.5, sit: P('west', -33.6, -1.1) } },
+  bike: { r: 4, v: 2.4, ahead: 17, lines: [{ x: -21.6, z0: -31, z1: 12.4 }, { z: -13.4, x0: -23.5, x1: 8.5 }] }, dog: { r: 4, near: 24, at: [P('home', -4.1, 4.6), P('home', .6, -2.9)] },
 };
 export const M3 = { // 1-7, Ko Zaw's lights, on the market's second lane: the ladder's three places (one per string: either side of his stall, then one more; its foot on the lane's north edge) · the strings · the plug box · where you take a coil · the lane's middle · the friends in front of the stall · you in the plug's shot, and after it
   LADX: [2.4, 5.4, 8.4].map(x => X('market', x)), LAD_Z: Z('market', 22.9), STRING_Z: Z('market', 22.55), PLUG: P('market', 4.0, 24.2), STALL: P('market', 4.0, 22.85), LANE: P('market', 4.0, 23.55), FRIENDS_Z: Z('market', 22.85), HERO_Z: Z('market', 23.1), END_Z: Z('market', 23.4),

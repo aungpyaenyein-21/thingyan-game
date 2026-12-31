@@ -6,8 +6,8 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, lump } from '../world.js?v=44';
 import { has, hang, model, parts, place, dice } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { buildPlots } from './plots.js?v=7'; // T27 D2: the new ground round the old
-import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=5';
+import { buildPlots } from './plots.js?v=8'; // T27 D2: the new ground round the old
+import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=6';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 // T27 P0: every place comes from layout.js: the lanes, roads, areas, the island and the landmarks as they stand in the world; the buildings below are drawn on the sheet

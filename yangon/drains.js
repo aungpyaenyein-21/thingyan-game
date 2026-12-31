@@ -6,7 +6,7 @@
 //   W.drains.at(x, z)                       in open water? { line, s } · near(p, r): the nearest open water within r · launch(line, s): a boat goes on its way, → { on, p, done }
 import { has, parts } from '../props.js?v=8';
 import { weld } from '../lean.js?v=2';
-import { DRAINS as N, PLAY } from './layout.js?v=5';
+import { DRAINS as N, PLAY } from './layout.js?v=6';
 
 const P = 12, FRONT = 2.6; // the streaks repeat every 12 m (so their phase can be wrapped on the CPU) · how fast the front of day 2's water comes on, m/s
 const LANE = .1;           // a streak is this wide (m): thinner ones do not live through the last blur

@@ -5,35 +5,36 @@
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
 import { createWorld, PAL, SKINS } from '../world.js?v=44';
-import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=49';
-import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=5'; // T27 P0: every place in the ward
+import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=50';
+import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=6'; // T27 P0: every place in the ward
 import { createHud, play } from './hud.js?v=14';
 import { openBarber, openClothes, redress } from './wardrobe.js?v=25';
 import { buildRooms } from './rooms.js?v=37';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=51';
+import { startLife } from './life.js?v=52';
 import { createSound } from '../sound.js?v=7';
 import { makeCast, earBlush } from '../cast.js?v=35';
 import { createCarry, ITEMS } from '../carry.js?v=11';
 import { makeBike, seatOn } from '../bike.js?v=10';
+import { CAT_COATS } from '../critters.js?v=27';
 import { load as loadSave, save as store, fresh } from './save.js?v=30';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=31';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=32';
 import { createStory, GOALS, NIGHT } from './story.js?v=18';
 import { createMandat, PART_NAME } from './mandat.js?v=11';
 import { createDirector } from './talk.js?v=12';
 import { createCrew } from './crew.js?v=4';
-import { createList, SHEET, ACT_OF, flowers } from './list.js?v=16';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=17';
 import { createActs } from './acts.js?v=8';
-import { createMarbles } from './marbles.js?v=8'; // T26 A6
+import { createMarbles } from './marbles.js?v=9'; // T26 A6
 import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { createM1 } from './m1.js?v=10';
-import { createM2 } from './m2.js?v=12';
-import { createPadauk } from './padauk.js?v=10';
-import { createM3 } from './m3.js?v=9';
-import { buildGreen } from './green.js?v=5'; // T30: the plants
-import { buildDrains } from './drains.js?v=2'; // T32: the ward's drains and the water in them
-import { createPlay } from './play.js?v=6'; // T31: things to do on your way
-import { createBreeze } from './breeze.js?v=2'; // T33: petals, leaves, dust
+import { createM1 } from './m1.js?v=11';
+import { createM2 } from './m2.js?v=13';
+import { createPadauk } from './padauk.js?v=11';
+import { createM3 } from './m3.js?v=10';
+import { buildGreen } from './green.js?v=6'; // T30: the plants
+import { buildDrains } from './drains.js?v=3'; // T32: the ward's drains and the water in them
+import { createPlay } from './play.js?v=7'; // T31: things to do on your way
+import { createBreeze } from './breeze.js?v=3'; // T33: petals, leaves, dust
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', wind: true, surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
 const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = W;
@@ -187,14 +188,14 @@ async function greet() {
 const boyBack = () => { doorBoy.asking = false; const gen = ++rounds; life.walk(doorBoy, [DOOR_POST]).then(() => { doorBoy.g.rotation.y = -Math.PI / 2; if (gen === rounds) waitTables(gen); }); };
 
 W.addPet('dog', 'house', ...DAY1.PETS.house); // home dog on the porch step
-const stray = W.addPet('cat', 'house', ...DAY1.PETS.stray); // cat at the stairwell (hidden in 1-5: Shwe Wa has a ginger coat too)
+const stray = W.addPet('cat', 'house', ...DAY1.PETS.stray, { coat: CAT_COATS[1] }); // the grey cat at the stairwell (T34: grey, so that it is never taken for Shwe Wa; in 1-5 it sits on the old car, m2.js)
 W.addPet('dog', 'walker', ...DAY1.PETS.walker, { roam: DAY1.PETS.roam });
 W.addPet('dog', 'shop', ...DAY1.PETS.tea);      // waiting by the tea shop for scraps
 W.addPet('dog', 'shop', ...DAY1.PETS.mohinga);  // and by the mohinga pot
 W.addPet('dog', 'park', ...DAY1.PETS.stand);    // asleep in the shade at the trishaw stand
 W.addPet('cat', 'house', ...DAY1.PETS.pharmacy); // pharmacy step
 { const was = W.seed(); W.seed(270531); /* T27 D5: two more, with dice of their own */ W.addPet('dog', 'park', ...DAY1.PETS.orchard); // in the shade of the south-east pocket
-  const [x, z, y] = DAY1.PETS.wall, c = W.addPet('cat', 'house', x, z); c.held = true; c.g.position.y = y; c.g.rotation.y = Math.PI / 2; c.anim.setLoop('sit'); c.hit = () => { c.anim.soak(); c.anim.play('hop'); c.anim.emote('bang'); }; W.seed(was); } // she stays up on the west wall, wet or not
+  const [x, z, y] = DAY1.PETS.wall, c = W.addPet('cat', 'house', x, z, { coat: CAT_COATS[1] }); /* (T34: grey too) */ c.held = true; c.g.position.y = y; c.g.rotation.y = Math.PI / 2; c.anim.setLoop('sit'); c.hit = () => { c.anim.soak(); c.anim.play('hop'); c.anim.emote('bang'); }; W.seed(was); } // she stays up on the west wall, wet or not
 // ---------- T23a: the rest of day 1's people (beans) ----------
 const grocer = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none', x: L.GROCER.x, z: L.GROCER.z - 1.0, ry: 0 }); // the grocer in front of his shop (1-8)
 const htoohtoo = npc({ age: 'kid', hair: 'short', topStyle: 'tee', shirt: '#6fbf73', bottom: 'shorts', hat: 'none' }); // on the school swing (1-6)
@@ -243,7 +244,7 @@ S.tool = 'bucket'; hud.tool('bucket'); $('tool').querySelector('small')?.remove(
 // M1 (1-4, m1.js): Auntie Sein's shopping — its bucket, its cues, its fixed shots for the director
 const m1 = createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart: CORNER, cartFront: V(...DAY1.CART_FRONT), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo() });
 // M2 (1-5, m2.js): Shwe Wa, the fish, the amplifier carried with Phoe Kyaw
-const m2 = createM2({ W, hud, day, crew, PEOPLE, L, cart: V(...DAY1.CART_FRONT), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo(), stray, playing: () => !!story?.playing, bubble: (t, at, secs) => cueBubble(t, at, secs) });
+const m2 = createM2({ W, hud, day, crew, life, PEOPLE, L, cart: V(...DAY1.CART_FRONT), put, face, wait: s => wait(s), jet, holdable, take: it => takeNow(it), letGo: () => letGo(), stray, playing: () => !!story?.playing, bubble: (t, at, secs) => cueBubble(t, at, secs), save: () => save() });
 // 1-6 (padauk.js, T23c): after Htoo Htoo, the ladder carried with Nga Zwe, the climb, the timing presses
 const padauk = createPadauk({ W, hud, day, crew, PEOPLE, L, put, face, wait: s => wait(s), walk: (...a) => walk(...a), cut: f => cut(f), fast: () => !!window.zone?.fast, step: () => S.step });
 // 1-7 (m3.js, T23c): three coils handed up to Ko Zaw, then 30 s guarding the plug box from splashers
@@ -749,7 +750,7 @@ const SPOTS = [
   // 1-3: the bowl on the bench
   { at: () => V(L.BENCH.at.x, L.BENCH.at.z), mark: () => V(L.BENCH.at.x, L.BENCH.at.z, -.9) /* (low: the porch roof would hide it) */, stand: () => V(L.BENCH.at.x - .4, L.BENCH.at.z + 1.0), r: 1.7, label: () => benchReady && bowl.state === 'placed' && !pc.item && !pc.busy && !story.playing ? 'ဖလား ယူ' : null, goal: () => benchReady && bowl.state === 'placed', run: () => { benchDone?.(); benchDone = null; } },
   // 1-4 … 1-8 (the activity's own spot, and its missions' presses) — acts.js
-  ...acts.spots(), m2.spot, padauk.spot, // (m2.spot: the goal marker over Shwe Wa after 25 s of not finding her)
+  ...acts.spots(), ...m2.spots, padauk.spot, // (m2.spots, T34: the search's own presses: the call, the kids to ask, the look up; the hint's marker)
   // 1-9: back at the lot: the menu
   { auto: true, at: () => LOT_FRONT, r: 3.2, label: () => armed19 && lotAllowed && !story.playing && !hud.busy() && !inside ? 'မဏ္ဍပ်' : null, goal: () => armed19 && !story.playing, run: ask19 },
   // 1-9: the six things on the lot, put up one by one

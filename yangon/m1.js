@@ -6,7 +6,7 @@
 // createM1(deps) → { mission(ctx) (acts.js), cues (story.js), stage(k), spot (the bucket's press point, on the ground), shots (talk.js), debug }
 import { pulley } from './pulley.js?v=3';
 import { hang, model } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { M1 } from './layout.js?v=5'; // T27 P0: every place in the ward
+import { M1 } from './layout.js?v=6'; // T27 P0: every place in the ward
 
 const VEG = [ // choices in this order; right = the index of the right one
   { title: 'ချဉ်… 🚗ပီ ပီ! …ရွက်', items: ['🥬 ကန်စွန်းရွက်', '🌿 ချဉ်ပေါင်ရွက်'], right: 1 },
