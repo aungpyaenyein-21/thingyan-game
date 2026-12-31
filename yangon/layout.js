@@ -92,6 +92,7 @@ export const RECTS = [
   { x0: BX0, x1: BX1, z0: ROAD.z0, z1: ROAD.z1, h: .045, c: 'road' },          // ② main street: two lanes each way, a line of white blocks down the middle
   ...pavement(ROAD.walk[0], ROAD.z0),                                          // its north sidewalk
   { x0: X('shops', 10.6), x1: X('shops', EAST), z0: Z('shops', 4.4), z1: ROAD.walk[0], h: .14, c: 'walk' }, // the shop fronts' apron
+  { ...rect('street', -12.05, -9.15, 5.3, 5.8), h: .14, c: 'walk' },           // T37: the bus shelter's own slab, on the verge behind the pavement
   ...pavement(ROAD.z1, SOUTH),                                                 // south sidewalk
   { x0: M0, x1: MARKET_ST.x1, z0: MARKET_ST.z0, z1: BZ1, h: .045, c: 'road' }, // market street, on past the market to the tea shop and the school (cross street)
   { ...LANES.back, h: .05, c: '#cdc2b6' },                                     // ① back lane along the flats (the home lane)
@@ -208,7 +209,7 @@ const MARKS = {
     AMP: [-5.3 + OX, -1.55], ROOF: [-4.75 + OX, -1.55, 1.75], UNCLE: [-5.15 + OX, -.7], CAR: [-3.95 + OX, 4.3] }, // U Ba Tin's amplifier, the zinc over it, where he stands by his door (T12: moved west with flats B) · the old car against the side lane's west edge (1.7 m clear beside it)
   yards: { FIELD: [20, -5.4], FENCE4: [11.14 + EX, -3.4, 1.95], LAND4: [11.14 + EX + 1.36, -3.35] },     // the chinlone lot, a patch of beaten earth between two compound walls · the bowl goes over the pink compound's fence in 1-7 and lands in its yard
   shops: { BETEL: [16.7, 5.6] },
-  street: { STOP: [2.6, 6.2] },
+  street: { STOP: [-10.6, 5.65] },                                                                        // T37: west of U Ba Tin's lane, back on the verge (the pavement before it stays open); it stood before the lot, (2.6, 6.2)
   market: { FRONDS: [-6.6, 24.1], MOHINGA: [9.4, 15.8], LIGHTS: [4.0, 23.1] },                            // the frond + bamboo yard · the mohinga stall · the lights + electrics stall
   monastery: { GATE: [15.8, 18.8], MONASTERY: [21.2, 18.6 + 4.0 / 2 + 1.5], BELL: [17.2, 16.1], WELL: [17.0 + .9, 22.8], POND: [23.6 - 1.8, 23.1], STAND: [18.6, 27.0] },
   tea: { TEA: [10.4, 33.0], UNLOAD: [-6.4 - 1.6, 31.4] },                                                 // in off the terrace · where the porters take the baskets off the back of the pickup
@@ -256,7 +257,7 @@ const PAVE = sz(6.05), M1Z = Z('market', 16.9), M2Z = Z('market', 23.5), CX = X(
 export const LIFE = {
   KNOTS: { aunties: P('home', -.5, 2.6), men: P('street', 23.6, 13.1), market: P('market', 8.7, 23.5), yard: P('monastery', 20.4, 15.3) },
   MOHINGA: way('market', [8.0, 14.4], [10.8, 14.4]), BROWSE: way('market', [-5.6, 16.45], [2.2, 17.35], [-.4, 23.05], [7.2, 23.95]).map((p, i) => [...p, i % 2 ? 0 : Math.PI]), // the low tables · squatting over the trays (x, z, ry)
-  STOP: { z: PAVE, in: [X('street', .9), X('street', 4.3)], seat: P('street', 2.6, 6.08), board: sz(6.45), door: sz(6.5), off: X('street', -.8) }, // the bus stop: the line they walk, from the west / east, the bench, up to the door
+  STOP: { z: PAVE, in: [X('street', -12.3), X('street', -8.9)], seat: P('street', -10.6, 5.53), board: sz(6.45), door: sz(6.5), off: X('street', -14.0) }, // the bus stop: the line they walk, from the west / east, the bench, up to the door, the way off (T37: moved with MARKS.STOP)
   KERBS: { south: sz(11.7), north: sz(6.95) }, BIKES: [[X('cross', 13.85), sz(13.4)], [X('cross', 13.8), sz(11.7)]], // bicycles along each kerb · out of the market street
   TRIKE: P('home', -2.2, 1.0),                                                                       // the trishaw waits on the verge by the side lane (clear of the old car)
   TRIKE_OUT: [P('home', -2.2, 5.0), PP('home', -3.0, 'street', 7.4), PP('home', -3.1, 'street', 10.8), PP('cross', 11.6, 'street', 10.8), [CX, sz(13.8)], PP('cross', 13.0, 'street', 15), PP('cross', 13.0, 'market', 12.5), [CX, Z('market', 15.5)]], // T27 R: the market street is 27 m longer. West to east on it: people home from the market 10.9 and going there 11.4 (beside the road), the trishaw (its sidecar on the right: 13.0 going south, 12.3 coming back), bicycles 13.85, the pilgrims 14.8 (beside it)
@@ -358,10 +359,10 @@ export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at 
   cart: all('home', { hero: [-1.6, -2.1], ngazwe: [-.6, -1.5], maythu: [-.1, -2.0], chocho: [-2.4, -2.2], phoekyaw: [-3.4, -2.6] }),
   balconyCam: P('home', .6, -5.0), cartCam: P('home', -1.6, -1.5), splash: P('home', -1.1, -1.9),
 };
-const [aCar, bLane, cLane, dStand, eBench, fStop] = way('home', [-3.9, 2.4], [-4.6, -.6], [-4.2, -2.6], [6.4, -2.6], [5.0, -3.0], [3.0, -2.9]);
-export const M2 = { // 1-5, the cat: the water-pot stand's circle and the hop down from its roof · her ways on the ground between the perches, ≥ .5 m from the cart, the bike, the poles (docs/t26 grid of W.collide) · this morning's prints, to the car
+const [aCar, bLane, cLane, dStand, eBench, mouth] = way('home', [-3.9, 2.4], [-4.6, -.6], [-4.2, -2.6], [6.4, -2.6], [5.0, -3.0], [-3.6, 6.1]);
+export const M2 = { // 1-5, the cat: the water-pot stand's circle and the hop down from its roof · her ways on the ground between the perches, ≥ .5 m from the cart, the bike, the poles (docs/t26 grid of W.collide) · this morning's prints, to the car · T37: the bus shelter (3) stands west of the lane now, round the corner of flats B: by the lane's mouth
   stand: P('home', 6.95, .4), hop: P('home', 7.55, -.05), trail: way('home', [-5.6, -.6], [-5.0, .8], [-4.0, 2.5]),
-  way: { '0>1': [aCar], '1>2': [bLane, cLane, dStand], '0>3': [], '1>4': [bLane, cLane, eBench], '1>3': [aCar], '3>4': [fStop], '3>1': [aCar], '3>2': [], '4>1': [eBench, cLane, bLane], '4>2': [dStand], '4>3': [fStop] },
+  way: { '0>1': [aCar], '1>2': [bLane, cLane, dStand], '0>3': [mouth], '1>4': [bLane, cLane, eBench], '1>3': [aCar, mouth], '3>4': [mouth, aCar, bLane, cLane, eBench], '3>1': [mouth, aCar], '3>2': [mouth, aCar, bLane, cLane, dStand], '4>1': [eBench, cLane, bLane], '4>2': [dStand], '4>3': [eBench, cLane, bLane, aCar, mouth] },
 };
 export const M3 = { // 1-7, Ko Zaw's lights, on the market's second lane: the ladder's three places (one per string: either side of his stall, then one more; its foot on the lane's north edge) · the strings · the plug box · where you take a coil · the lane's middle · the friends in front of the stall · you in the plug's shot, and after it
   LADX: [2.4, 5.4, 8.4].map(x => X('market', x)), LAD_Z: Z('market', 22.9), STRING_Z: Z('market', 22.55), PLUG: P('market', 4.0, 24.2), STALL: P('market', 4.0, 22.85), LANE: P('market', 4.0, 23.55), FRIENDS_Z: Z('market', 22.85), HERO_Z: Z('market', 23.1), END_Z: Z('market', 23.4),
@@ -388,7 +389,7 @@ export const CHECKS = {
   // docs/map/same.cjs: every district seen twice
   // T27 R: the ward's corners and the ends of its two streets
   nw: P('west', -46.5, -54.5), ne: P('east', 60.5, -54.5), sw: P('southwest', -46.5, 62.5), se: P('southeast', 60.5, 62.5), farWestEnd: P('street', -46.5, 9.4), farEastEnd: P('street', 60.5, 9.4), southEnd: P('cross', 13, 62.5), bandMid: P('cross', 13, 26),
-  ...all('home', { door: [4.4, -4.0], bench: [6.6, -3.2], lot: [.2, .6], uncle: [-4.6, -.6], eastlane: [10.2, -6] }), ...all('yards', { court: [20, -5.4], condo: [27.9, -1.4] }), ...all('street', { stop: [2.6, 7.0], shops: [15, 6.1], pharmacy: [29, 6.0] }),
+  ...all('home', { door: [4.4, -4.0], bench: [6.6, -3.2], lot: [.2, .6], uncle: [-4.6, -.6], eastlane: [10.2, -6] }), ...all('yards', { court: [20, -5.4], condo: [27.9, -1.4] }), ...all('street', { stop: [-10.6, 7.0], shops: [15, 6.1], pharmacy: [29, 6.0] }),
   ...all('market', { mohinga: [6.2, 16.9], shed: [3.4, 23.5] }), ...all('monastery', { yard: [18.6, 21.6], stand: [16.4, 28.4] }), ...all('school', { school: [18.6, 34.0], htoo: [27.3, 34.4] }), ...all('tea', { terrace: [12.6, 33], kitchen: [-3.6, 33.6] }),
   // the missions' bots (docs/day1m, t26, talkcam, day1b, landscape)
   ...all('home', { prints: [-4.4, -.4], cartEast: [-.5, -2.6], cartWest: [-4, -2.6], flatsWall: [-8.6, -1.0], laneWest: [-4.2, -2.8], laneCart: [-2.0, -2.8], cart: [-2.0, -1.0], pastCart: [-.4, -2.8], aloof: [-4.5, -2.6], lotSouth: [2.6, 4.0], bikeRound: [-3.6, -3.3], laneMid: [1, -3.1] }),
@@ -396,5 +397,5 @@ export const CHECKS = {
   ...all('school', { schoolGate: [16.4, 34.6], inYard: [16.6, 33.8], swing: [17.4, 35.2] }), farWest: P('tea', 5, 36), ...all('market', { stallWest: [.6, 23.6], idle: [-1.8, 23.6] }), lane2: Z('market', 23.6), plugLane: Z('market', 23.55), grocer: P('shops', 13.6, 7.5),
   // docs/perf, docs/camera, docs/ward, docs/map
   ...all('market', { shed1: [4.0, 21.6], lane1: [6.0, 16.5], lights: [4.0, 23.6], stalls: [9.4, 17.2] }), fade: way('market', [4.0, 21.6], [3.0, 21.4], [6.0, 21.6], [4.0, 25.4], [2.0, 25.6]), ...all('tea', { tea: [10.4, 33.0], teaStreet: [12.8, 32.5] }),
-  ...all('street', { kerb: [1.5, 6], palette: [4.6, 6.25], middle: [11, 9.4], eastEnd: [26, 9.4], westEnd: [-3, 9.4], busStop: [2.6, 6.2] }), ...all('home', { homeFront: [5.6, -2.6], homeLane: [4.4, -3.0], padauk: [9.8, -5.8], pole3: [2.1, 0], pole2: [1.9, -2.4], pole1: [0, 0] }),
+  ...all('street', { kerb: [1.5, 6], palette: [4.6, 6.25], middle: [11, 9.4], eastEnd: [26, 9.4], westEnd: [-3, 9.4], busStop: [-10.6, 6.2] }), ...all('home', { homeFront: [5.6, -2.6], homeLane: [4.4, -3.0], padauk: [9.8, -5.8], pole3: [2.1, 0], pole2: [1.9, -2.4], pole1: [0, 0] }),
 };

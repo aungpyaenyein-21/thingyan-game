@@ -7,10 +7,10 @@
 // extras within 10 m of you walk off past 12 m and stay away till it's over.
 import { PAL, lump } from '../world.js?v=44';
 import { has, hang, place } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { glbTrishaw } from './set.js?v=49';
+import { glbTrishaw } from './set.js?v=50';
 import { makeChibi, ChibiAnimator } from '../chibi.js?v=51';
-import { ROAD, LIFE } from './layout.js?v=5'; // T27 P0: every place in the ward
-import { startFolk } from './folk.js?v=5'; // T27 D5: the new ground's people
+import { ROAD, LIFE } from './layout.js?v=6'; // T27 P0: every place in the ward
+import { startFolk } from './folk.js?v=6'; // T27 D5: the new ground's people
 
 const WEAVE = [{ weave: '#e0574f', weavb: '#ffc83d' }, { weave: '#2f6fb0', weavb: '#fbf4e6' }, { weave: '#4f8f5a', weavb: '#ffc83d' }]; // the plastic-strip baskets' colours
 export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
@@ -194,7 +194,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   async function waiter(c, seatX) {
     for (;;) {
       show(c, false); await wait(3 + rnd() * 14);
-      const all = rnd() < .5 ? [[BOUNDS.x0 - .6, PZ], [LIFE.STOP.in[0], PZ]] : [[BOUNDS.x1 + .6, PZ], [LIFE.STOP.in[1], PZ]], from = comeIn(all, asWas(all)); // in along the north pavement from either end of the street
+      const all = rnd() < .5 ? [[BOUNDS.x0 - .6, PZ], [LIFE.STOP.in[0], PZ]] : [[BOUNDS.x1 + .6, PZ], [LIFE.STOP.in[1], PZ]], from = comeIn(all, Math.max(6, asWas(all))); // in along the north pavement from either end of the street (T37: the stop is at the small ward's west end now: they still walk the last 6 m)
       c.g.position.copy(V(...from[0])); show(c, true);
       await walk(c, [...from.slice(1), [seatX, LIFE.STOP.seat[1]]]);
       c.g.rotation.y = 0; c.anim.setLoop('sit'); c.anim.play('sitdown'); lift(c, BENCH_Y);
@@ -205,7 +205,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
   }
   [[LIFE.STOP.seat[0], { age: 'elder' }]].forEach(([x, o]) => waiter(npc(o), x));
   const alighter = npc({ age: 'adult', hair: 'long', topStyle: 'shirt', bottom: 'htamein' }); alighter.ch.hang = shopBag(alighter); show(alighter, false);
-  async function getOff() { const c = alighter; c.g.position.copy(DOOR()); show(c, true); await leave(c, [[LIFE.STOP.off, PZ], [BOUNDS.x0 - .6, PZ]], LIFE.STOP.off - ENDW); } // off along the pavement, out of the ward
+  async function getOff() { const c = alighter; c.g.position.copy(DOOR()); show(c, true); await leave(c, [[LIFE.STOP.off, PZ], [BOUNDS.x0 - .6, PZ]], Math.max(4, LIFE.STOP.off - ENDW)); } // off along the pavement, out of the ward
   function stepBus(dt) {
     if (BUS.away > 0) { BUS.away -= dt; return; }
     if (BUS.wait > 0 || BUS.boarding > 0) { BUS.wait -= dt; conductor.visible = BUS.wait > .8; if (BUS.wait < -8) BUS.boarding = 0; return; }

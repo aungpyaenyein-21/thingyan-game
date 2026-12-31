@@ -6,8 +6,8 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, lump } from '../world.js?v=44';
 import { has, hang, model, parts, place, dice } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { buildPlots } from './plots.js?v=7'; // T27 D2: the new ground round the old
-import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=5';
+import { buildPlots } from './plots.js?v=8'; // T27 D2: the new ground round the old
+import { LANES, BOUNDS, ROAD, CROSSINGS, MARKET_ST, RECTS, AREAS, BLOCKS, PEOPLE_SEED, PUDDLES, TREES, WIRES, BUNTING, SHED2_IN, PLACES, DRAWN, EDGE, shiftOf, P } from './layout.js?v=6';
 
 export const MM = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
 // T27 P0: every place comes from layout.js: the lanes, roads, areas, the island and the landmarks as they stand in the world; the buildings below are drawn on the sheet
@@ -695,15 +695,15 @@ export function buildSet(W) {
   block('stop');
   // ---------- bus stop (ဘတ်စ်ကားမှတ်တိုင်) on the main street ----------
   {
-    const [X, Z] = DRAWN.STOP; W.occluder(() => { // T27 D3: the panel and the roof go see-through
+    const [X, Z] = DRAWN.STOP; W.occluder(() => { // T27 D3: the panel and the roof go see-through · T37: on the verge, its back to the end wall of flats B; the posts stand clear of the pavement (z 5.8…6.6), only the roof hangs over it
     box(2.6, 1.7, .08, '#3f6fa8', X, .14, Z - .3); box(2.4, .9, .1, '#9fc4e8', X, .7, Z - .29);
-    for (const px of [-1.25, 1.25]) cyl(.05, .05, 2.1, '#d9dde3', X + px, .14, Z + .25, 6);
+    for (const px of [-1.25, 1.25]) cyl(.05, .05, 2.1, '#d9dde3', X + px, .14, Z + .12, 6);
     const rf = box(2.9, .1, 1.0, '#3f6fa8', X, 2.2, Z); rf.rotation.x = -.08;
     box(2, .1, .35, '#d9dde3', X, .5, Z - .1); box(2, .4, .06, '#d9dde3', X, .14, Z - .1);
     mesh(new THREE.PlaneGeometry(2.3, .4), new THREE.MeshLambertMaterial({ map: textTex('ဘတ်စ်ကားမှတ်တိုင်', '#3f6fa8', '#fff6ea', 512, 90, 52) }), X, 2.04, Z + .51, { cast: false }); });
     cyl(.04, .04, 2.4, F('#d9dde3'), X + 1.9, .14, Z + .2, 6); // the route sign on its post
     mesh(new THREE.PlaneGeometry(.6, .6), W.furniture(new THREE.MeshLambertMaterial({ map: textTex('၃၆ · ၄၃', '#c8553d', '#fff6ea', 256, 256, 70), side: THREE.DoubleSide })), X + 1.9, 2.25, Z + .2, { cast: false });
-    solid(X, Z - .2, 2.7, .5);
+    solid(X, Z - .1, 2.7, .5);
   }
   block('road');
   // ---------- T27 R: the main street's new ends: its pavement trees, poles, wires and lamps carry on as they were (no paper flags: those are the old street's) ----------

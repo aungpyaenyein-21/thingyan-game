@@ -9,7 +9,7 @@
 import { CAT_COATS } from '../critters.js?v=27';
 import { pair } from './pair.js?v=1';
 import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { M2 } from './layout.js?v=5'; // T27 P0: every place in the ward
+import { M2 } from './layout.js?v=6'; // T27 P0: every place in the ward
 
 const GOAL = { find: 'ရွှေဝါကို ရှာ — ခြေရာ 🐾 လိုက်', slow: 'ဖြည်းဖြည်း — မပြေးနဲ့ 🐾', fish: 'ငါးခြောက် — ဈေးသည်ဆီ', put: 'ငါးခြောက် ချပြီး ငြိမ်ငြိမ် စောင့်',
   wait: 'စက်ဝိုင်း အပြင်မှာ ငြိမ်ငြိမ် ရပ်', home: 'ရွှေဝါကို ဦးဘတင်ဆီ ခေါ်သွား', amp: 'အသံချဲ့စက် — ဖိုးကျော်နဲ့ မ', carry: 'ကွက်လပ်ဆီ သယ်' };
@@ -29,7 +29,7 @@ export function createM2({ W, hud, day, crew, PEOPLE, L, cart, put, face, wait, 
     { at: B.at(0, .47, .25), base: flat(B.at(0, 0, 1.2)), ry: Math.PI / 2 },
     { at: V(L.POTS.x, L.POTS.z, 1.62), base: V(...M2.stand), ry: -2.3, mid: V(...M2.hop, .58) },
     // T26 A3, normal: scared, she runs off to one of these first (at most twice), then on to where she was going
-    { at: V(L.STOP.x - .1, L.STOP.z - .1, 2.3), base: V(L.STOP.x - .1, L.STOP.z - 1.2), ry: Math.PI, detour: true }, // 3: the bus shelter's roof, over the lot
+    { at: V(L.STOP.x - .1, L.STOP.z - .1, 2.3), base: V(L.STOP.x - .1, L.STOP.z + .6), ry: 0, detour: true }, // 3: the bus shelter's roof, by the lane's mouth (T37)
     { at: V(L.BENCH.at.x, L.BENCH.at.z + .25, .54), base: V(L.BENCH.at.x, L.BENCH.at.z + 1.2), ry: 0, detour: true }, // 4: the bench by the hero's door
   ];
   const b = i => PERCH[i].base;
