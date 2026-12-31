@@ -100,7 +100,8 @@ const P = require('../day1m/play.cjs'), M2 = require('../m2/bot.cjs'); // (M2: T
       ok(R.every(r => !r.stuck), `${id} ${lv}: every bot finishes (${R.filter(r => r.stuck).map(r => r.style).join(', ') || 'all'})`);
       if (!P0 || P0.stuck) continue;
       ok(P0.mark === 3, `${id} ${lv}: careful play gets 3 flowers (${P0.mark})`);
-      for (const r of R.filter(r => ['careless', 'idle'].includes(r.style) && !r.stuck)) ok(r.mark === 1 && r.t >= P0.t * 1.2, `${id} ${lv}: ${r.style} gets 1 flower (${r.mark}) and takes ≥ 20 % longer (${r.t} s vs ${P0.t} s)`);
+      for (const r of R.filter(r => ['careless', 'idle'].includes(r.style) && !r.stuck)) if (id === '1-5') ok(r.mark <= (lv === 'easy' ? 2 : 1) && r.t >= P0.t * 1.2, `${id} ${lv}: ${r.style} gets ${lv === 'easy' ? 'at most 2 flowers' : '1 flower'} (${r.mark}) and takes ≥ 20 % longer (${r.t} s vs ${P0.t} s)`); /* (T34: on the easy level only two zones count, and one of them may let her through: two leavings are not sure) */
+        else ok(r.mark === 1 && r.t >= P0.t * 1.2, `${id} ${lv}: ${r.style} gets 1 flower (${r.mark}) and takes ≥ 20 % longer (${r.t} s vs ${P0.t} s)`);
     }
   }
   const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 't26a-shots'); fs.mkdirSync(SHOTS, { recursive: true }); // pictures to look at (never the repo)

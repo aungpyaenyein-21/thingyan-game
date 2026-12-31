@@ -69,7 +69,7 @@ const finish = async p => { await step(p, 20); const pr = await press(p); await 
   for (const k of ['laneWest', 'laneCart', 'pastCart']) await walk(p, `() => zone.at.${k}`, { r: .4, secs: 20 }); /* (the two with the amplifier do not fit between the cart and the sign: round it, as docs/map/ward.cjs goes) */ await walk(p, () => [zone.L.STAGE.x - .4, zone.L.STAGE.z - 2.3], { r: 1.2, secs: 40 }); await press(p); await until(p, () => (__m.tick(), zone.S().step === '1-6' && !zone.hud.busy() && !zone.story.playing), 40); return pr; };
 // the whole of 1-5 by one of three players, from his door (after rows 1-3) to the tick → { mark, why, t (the mission's seconds), search: [m, s], left, ev }
 //   perfect  straight to the banyan, calls on the way; fetches the fish at a run; home at a jog by the west way, round the washing, a piece shown before the wall cat and before the dog
-//   careless the wrong leads first (the stray, the N-street kids, the cat on the wall); home by N-street at a run whenever she is up (she sits, he comes back), stands in every zone until it has her
+//   careless the wrong leads first (the stray, the N-street kids, the cat on the wall); runs off with her twice (she sits, he comes back); home by N-street, into every zone whose ring he sees, to the thing itself, until it has her
 //   child    every clue in order; runs once with her; home by the west way through the washing's side, no piece shown before anything
 async function playAll(p, style) {
   const TREE = () => [zone.m2.AT.tree[0] + 1.6, zone.m2.AT.tree[1] + 3.0], t0 = (await st(p)).t;
@@ -79,7 +79,7 @@ async function playAll(p, style) {
   const s0 = await st(p), search = [s0.walked, +(s0.t - t0).toFixed(0)]; await press(p); if (!await found(p)) return { stuck: 'not found', search };
   await walk(p, [-1.7, -2.3], { r: .9, run: true }); await press(p); await until(p, () => (__m.tick(), zone.m2.M.phase === 'back' && !zone.hud.busy() && !zone.story.playing), 30);
   await walk(p, () => zone.m2.AT.put, { r: .9, run: true }); await press(p); await until(p, () => zone.m2.M.phase === 'home' && !zone.hud.busy(), 60);
-  if (style !== 'perfect') { await walk(p, [-42.2, -18], { run: true, each: () => zone.m2.H.sat || null }); await free(p); await walk(p, () => [zone.m2.cat.g.position.x, zone.m2.cat.g.position.z + 1.4], { r: .6 }); await step(p, 20); } // he runs with her: she sits, row 4, back to her
+  for (const to of style === 'perfect' ? [] : style === 'careless' ? [[-42.2, -19], [-42.2, -15]] : [[-42.2, -18]]) { await walk(p, to, { run: true, each: () => zone.m2.H.sat || null }); await free(p); await walk(p, to, { run: true }); await step(p, 90); await walk(p, () => [zone.m2.cat.g.position.x, zone.m2.cat.g.position.z + 1.4], { r: .6 }); await step(p, 20); } // he runs with her: she sits (row 4 the first time), he runs on, looks round, and has to walk back to her; the careless one twice
   const ev = await walkHome(p, style === 'perfect' ? WAYS.west : style === 'careless' ? WAYS.north : WASH, style === 'perfect' ? { before: ['wallcat', 'dog'] } : style === 'careless' ? { stay: ['station', 'bike', 'dog', 'wallcat', 'washing'] } : {});
   const s = await st(p); if (s.prompt !== 'ဦးဘတင်') return { stuck: 'not home: ' + ev.join(' · '), search }; await finish(p); const last = await p.evaluate(() => zone.acts.last); return { ...(last ?? { stuck: 'no mark' }), search, left: s.left, ev };
 }

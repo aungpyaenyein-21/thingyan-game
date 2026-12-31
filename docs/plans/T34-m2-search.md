@@ -129,3 +129,103 @@ Then the round: `day1b`, `day1m` (its 1-5 part is rewritten to the new play: say
 - **Not taken from the blind review:** the short way (door → N-street → banyan, about 2 minutes) as the true trail: the creator wants a reason to go round the ward, so the longer loop stays and the short way stays possible; the walker dog following the fish on the trip (later, if the trip feels empty).
 - **Dropped from the first design:** the time words on the cards, and the seven new spoken lines (the answers are mime).
 - **Open with the creator:** the bubbles and the stamps are new pictures to look at; whether the fish may be "bought" (the approved line ၇ has the seller give it).
+
+### Results (build)
+
+Built on `claude/m2-search` by Fable 5.2, 2026-12-31, in a cloud container without a GPU (Chromium on swiftshader). sw `y72`. One commit per piece (1–6), the seventh piece in three, and two small ones. **Nobody has played it by hand; no person has looked at it on a phone.**
+
+**Not pushed.** Every `git push` from the build session was refused (403: its GitHub account has no write access to the repository), to this branch's name as to any other. The commits exist in that session's container and in a git bundle (`T34-m2-search.bundle`, `main..claude/m2-search`) handed to the session's owner.
+
+#### What stands
+- **The search.** She sits on the banyan's south-west bough, over grandpa, from the first second (the model's bough is 3.14 m high there). No `ctx.press`, no cone, no edge arrow, no map dot while the search runs. The action button says `ရွှေဝါ!` wherever no other press spot is nearer (a spot on the hero himself, radius 5 cm); 2.5 s between calls; the friends within 6 m echo it with small bubbles.
+- **Her answer.** Within 14 m: a chip at the screen's edge on her side (30 / 42 / 56 px for 14 / 10 / 5 m; under 5 m it stands at the top and points up) and her bell. Another cat within 10 m: a chip in its own colour, no bell.
+- **The witnesses** (`မေးမယ်`, spots of the search, never a goal): the football kids, the three stations, the boy at the tyre, the swings, grandpa. The hero asks with a bubble of a ginger cat and `?`. The south-west and the N-street station splash him and he splashes back first, at the swings he pushes once (about 5 s before the answer; 8.6 s with the bubble). The answer: a cat chip in the colour they saw and an arrow turned to the screen, the kid turning and pointing (`pointway`, a new held one-shot), or a cross (`nohead`). Stamped on the opened map (`hud.stamp`); the swings' and the east station's cross greys that part.
+- **The other cats.** The stray and the wall cat are grey tabbies now (their dice are untouched: `addPet`'s `coat` option). In 1-5 the stray sits on the old car, 5 m down the lane, and meows (row 3's meow). Within 2.6 m of either Cho Cho shakes her head; a crossed grey cat is stamped there.
+- **The traces.** Wet prints from the puddle by his door (8 m down the side lane, past its second puddle), from the south-west station's puddle (6 m up W-street), four from the pump's puddle to the banyan's roots; thanaka prints on May Thu's stone, along her wall's top and over the grass to the west lane. 84 prints (easy: 159; the pool is 200), in four strengths so that a run fades along its way. Read within 2 m of a run's start: a paw and an arrow on the map; at the stone May Thu turns and points.
+- **The hint ladder.** 45 s without a new clue: Cho Cho turns to the nearest unread clue and looks (`peer`); 90 s: that place flashes on the map; 150 s: the hint's marker stands on the next clue of her trail. Easy: half.
+- **Finding her.** A leaf drifts down from her bough every 5–9 s while you are within 13 m; grandpa glances up. Within 4 m of the trunk: `အပေါ် ကြည့်` (by grandpa, he is asked first). One made shot, the four call, she turns her back, row 6 (a fixed shot of its own). Then the checkpoint (`S.m2`): a reload starts at the banyan with her found (`acts.resume`: no hour card, no opening rows).
+- **The fish.** A goal marker to the seller. Nga Zwe, May Thu and Phoe Kyaw stay on their marks (parked, they look up and call), Cho Cho comes along. Row 7 as written. Back under the tree `ငါးခြောက် ချ`: row 8 as the bubble over May Thu, three hops down, she eats, shakes herself over Cho Cho. 10.6 s from the press to her following.
+- **The walk home.** Five hearts over her. She walks on the hero's trail a metre behind and 0.6 m to the side of the lens (he hid her when he walked towards it), at his pace, with `W.collide`. Run and she sits (row 4 the first time); she gets up when you are back within 4 m, not running. Zones with a faint ring from 8 m: the N-street station (4.5 m), the cat on the west wall (4 m), May Thu's washing (4.5 m), a bicycle that comes once along W- or N-street towards you (4 m, it moves), the walker dog at the mouth of his lane or in the back lane (4 m). Hearts drain in 3 s inside, come back in 6 s outside; empty, she goes to the thing and sits (row 5 the first time). `ငါးခြောက် ပြ` within 2.3 m of her wins her back; shown while a ring is in sight it carries her through the next zone. Normal: the first three zones she is in count, then the rest are off; 3 pieces. Easy: two; 5 pieces. Out of fish: he squats by her, 5 s. The friends walk a metre farther back than usual (`crew.back`).
+- **The mark**: she never left 3, once 2, more 1.
+- **Her picture** (ginger, white socks, a bell) is the first card on May Thu's paper and on its pin while the mission runs. She wears a red collar with a bell.
+
+#### Measured
+On the grid of `W.collide` (0.5 m cells, 0.2 m of room): door → football 23.6 m → south-west station 19.8 → tyre 35.5 → stone 18.0 → banyan 40.8 = **138 m** (design 141). The short way door → banyan 66 m. **Banyan → the seller 69 m each way** (design 46: that is nearly the straight line, 43 m; there is no such way).
+
+A first search by the three bots, at the keyboard's jog (2.4 m/s), never stopping to think:
+
+| bot | walked | time | |
+|---|---|---|---|
+| straight to the banyan, a call every 7 s | 68.6 m | 31 s | her first answer after 28 s, 59.6 m |
+| every clue in order | 137.7 m | 61 s | all seven read, the marker never came |
+| does nothing | 134.3 m | 204 s | the marker at 150 s, then six clues one after the other |
+
+A child who does not know the way will be several times slower; the design's 2½–3 minutes is not measured.
+The whole mission by `docs/t26/a.cjs`'s bots: careful 124.7 s and 3 flowers on both levels; careless 154.5 s and 1 flower on normal (she left twice: the wall cat, the station), 160.2 s and 2 flowers on easy (once: the second of the two zones that count there let her through); the child (easy, every clue, runs once) 157.9 s and 3 flowers. The two failures known before (1-5 easy; the careless bot of 1-5 normal) were of the old bots and are gone with them. For 1-5 the careless bot's rule is its own now: 1 flower on normal, at most 2 on easy, and ≥ 20 % longer (24 % and 28 %).
+Home with her: 87 m by N-street in 35 s, 78 m by the west lane in 31 s. Her largest step in one frame while in the picture 0.064–0.085 m; frames inside a solid 0. The nearest friend 4.0 m behind her (median at a jog; a tenth of the time under 2.8–3.4 m).
+
+#### The look-up shot, and the banyan's see-through
+**From the west-south-west.** The lens stands on the west lane's far edge at (−44.1, 3.8, −21.9), 5.6 m from her and 0.6 m over her bough (`elev` .15, as designed); the five stand on the lane at x ≤ −41.7. She is at pixel (422, 142) of 844 × 390, every material of hers opaque, a ray from the lens to her head meets nothing of the tree, and the tree's opacity is 1 (0.25 a moment before, with the hero under the crown) (`docs/m2/lookup-shot.jpg`). The same lens at `elev` −.06, 0 and .3 sees her head clear too.
+**Why it goes see-through.** `tall()` makes the whole banyan one occluder with one box: trunk, hanging roots, shrine and crown, x −41.17…−34.15, z −29.28…−22.62, 6.3 m high, the trunk 0.35 m north of its middle. `fadeOccluders()` fades a box when the ray from the hero's feet or chest to the lens crosses it. So: under the crown he is inside the box and the tree is see-through from every side; outside it the tree fades only when it stands between him and the lens (`shot` prints the table: hero 5 m east → lens in the west: see-through; lens south, east, north: solid; and so round). "From the west only" was the hero on the east side, where one walks in from W-street, by the pump. The old mission also gave `W.watch` (the cat) as a second ray: a cat inside the box would fade the tree from every side, so `W.watch` stays null here.
+That is why the five are moved out of the box for the shot, and why it is taken from their side. South of the tree stand the row houses (the lens would be inside one), north the trunk is before her, east she is behind the trunk.
+
+#### Checks
+All on swiftshader, served on one port, one browser at a time. `three` came from npm through a Playwright route (the CDN is not reachable from this container); the Mac-only `--use-angle=metal` of the `docs/map` checks was replaced by swiftshader in the same wrapper. Nothing in the repo was changed for that.
+
+| check | result | runs |
+|---|---|---|
+| `docs/m2/check.cjs` (new: 12 parts, 53 lines) | **all ok**, 366 s | whole: 2 (the second after the last change to the game); its parts while building: clues 4, call 3, bots 8, wrong 3, shot 5, reload 4, home 8, marks 5, rows 5, easy 2, pics 3 |
+| `docs/day1b/check.cjs` | **ALL PASS**, 79 ok, 861 s (the whole day by `zone.next()`: 1-5's rows come 1 2 3 6 7 4 9 10 11) | 1 |
+| `docs/mood/check.cjs` | **ALL PASS**, 592 s | 1 |
+| `docs/play/check.cjs` | **ALL PASS**, 82 s | 1 |
+| `docs/map/plots.cjs` (top, pics, walk; pictures to a scratch folder) | **ALL PASS**, 657 s | 1 |
+| `docs/map/budget.cjs` | **not finished**: at `q=high` ward and core 8 ok, 0 FAIL (ward calls p95 757 ≤ 1,233), the zoom and story tables printed (the story went through 1-5); my 30-minute cap stopped it before `q=low` | 1 |
+| `docs/day1m/check.cjs`, its four 1-5 parts | **ALL PASS** alone (`ONLY=cat`, 69 s) | 4 |
+| `docs/day1m/check.cjs`, whole | 11 ok, 20 FAIL. It opens sixteen pages at once and plays missions 1, 3 and the padauk in real time: here they time out. `ONLY=right` alone fails the same four lines on `main`. In that crowd three of the cat parts could not load (`waitForLoadState` 30 s). **Not mine as far as I can tell; needs the Mac.** | 1 (+ `right` once on the branch, once on main) |
+| `docs/t26/a.cjs`, `play:1-5` and `down` | **ALL PASS** | 3 |
+| `docs/t26/a.cjs`, the rest | **not run**: real-time bots of 1-4, 1-6, 1-7 and the menu parts; on swiftshader the game runs at about a twentieth of its pace | 0 |
+| `docs/crew/check.cjs` | **fails here, on `main` too**: main 9 FAIL (the hero walks 53 of 54 waypoints, teleports, all six legs), the branch 11 and 12 FAIL in two runs that differ from each other more than from main (the friends 65 m behind in one, 7 m in the other). `crew.js` is arithmetically what it was while `back` is 0. Real time at `dt=.2` on swiftshader: **needs the Mac (`GPU=1`)**. | branch 2, main 1 |
+| `docs/map/literals.cjs` | 4, as on main (`m2.js` 0, its list of non-places updated) | 2 |
+
+Rewritten to the new play. `docs/day1m/check.cjs`: lines 10–13 (what the cat parts are), 27 (the bot), 30–44 (`catNew`), 149–165 (the parts `cat`, `cat:phone`, `cat:small`, `cat:run`; they were 135–175). `docs/t26/a.cjs`: lines 1–3 and 12 (the head), 19, 39–41 (`play15`), the old 86–109 inside `play()` (out), 96, 99, 103–104 (the matrix: who plays 1-5, its lines, its rule), 201–205 (`down` in place of `cat8` and `wait`, the old 222–253). They run on the frozen clock now, on any machine; the other missions' parts in those two files are untouched.
+
+#### Different from the design
+1. **`play.js` is not opened** (§8, second point). What 1-5 needs is alive without it: the stations' kids throw by `life.js`, the dog and the wall cat are `world.js` pets, the washing moves in the wind whether `ok()` is true or not; the beat at a station is `m2.js`'s own (the kid is `mine` while asked). So T31's fights with their tell, 「ခွေးလေး ခေါ်」, the wall cat jumping down and the washing flapping when you run through stay off in 1-5. `play.js` has only its two import lines changed.
+2. **The five are moved for the shot** (to the west lane, out of the tree's box), so that the tree stays solid; the design has the hero press within 4 m and says nothing of where he stands in the picture.
+3. **The hint's marker stays once it has come** and moves on with every clue to the tree. The design names the marker at 150 s and is silent on what follows; with the clock starting again the do-nothing bot would wait 150 s at every clue (about 17 minutes).
+4. **Three beats, not two**: the splash at the south-west and the N-street station, the push at the swings, as §3.2's table has it.
+5. **"Three zones on any way home"** is built as: three stand on each way (their rings come up), walking round is free, and after the third she has been in the others switch off. By N-street: the station, the bicycle, the dog. By the west lane: the wall cat, the washing, the dog. The washing's zone reaches only the north half of the loop's lane.
+6. **The bicycle is the mission's own** (a red one with a rider, dice of its own), not one of `life.js`'s two; it comes once. The dog is the ward's walker dog, held for the mission.
+7. **The friends hang 4 m behind her at a jog** (`crew.back(1)`); with 3.5 m more they were 6 m behind.
+8. **A trace is read from 2 m**, not only "onto its start": the stone stands in a corner where the last half metre is a squeeze.
+9. **The script's rows stand in the order they are played** (1 2 3 6 7 8 4 5 9 10 11), each under its approved number, with a note under the table. Row 4's acting cell said "tiptoe"; it says 「ရွှေဝါ ထိုင်နေတာ ကြည့်ရင်း」 now. No spoken word is touched (`rows` compares all eleven with the file).
+10. **Row 6 has a fixed shot** (`shot: 'perch'` in `story.js`, nothing else there).
+11. **She walks 0.6 m beside the trail**, not on it.
+12. **The pieces left are 🐟 in the goal line**; the hearts are over her head only.
+13. **Added**: a crossed grey cat stamped at a wrong cat; her picture on the list (§3.2 names it; the drawing is mine).
+14. **No meow is heard**: `audio/` has no cat and I may not add one. The bell is the `icebell` effect.
+15. **A reload during the walk home** goes back to the banyan with her found and the fish to fetch again (the one checkpoint).
+16. Reading the stone: May Thu turns and points along the prints (the design: "her face says it").
+
+#### Cut
+- The perches, the circle, tiptoeing (`W.gait` 'sneak'), the wary cat, the stand-still hearts, the 25 s hint, the chip that pointed at her from anywhere, the two toasts.
+- `docs/day1m`: the 45 old `cat-*.jpg`; 24 new ones. `docs/t26/a.cjs`: `cat8` and `wait` (replaced by `down`).
+- The real-time, real-key play of 1-5 and the touch stick: the rewritten parts are frame-stepped and key-driven.
+
+#### Not verified
+- **Whether the search is fun.** Bots found her; nobody looked for her.
+- A phone, a touch stick, a real GPU's timing, the bell by ear, the Burmese by a native reader.
+- The glb hero (`art/private` is absent): `pointway` and `peer` have an IK branch that has never run.
+- The bicycle on W-street (the checks met it on N-street only); the dog's place in the back lane; the easy level by N-street.
+- The answers' bubbles and the stamps at 375 × 667 (only the goal line, the call, her chip and the hearts are checked there).
+- **Checks outside the round that speak the old play and will fail or mislead**: `docs/day1m/play.cjs` `catPlay` (dead now) and through it `docs/talkcam/check.cjs` `play:*`; `docs/t26/b.cjs` `cat` (walks `PERCH[0…2]`; there is one); `docs/map/same.cjs` steps `1-5:bolt` / `1-5:tiptoe` and `docs/map/ward.cjs`, `lines.cjs`, `move.cjs` (they set `M.out`, which now simply ends the search). `docs/map/literals.cjs` still lists two patterns for the old `m2.js`.
+- Once the hint's marker is up `zone.next()` (the checks' "do what the goal points at") stands on the marker and no longer plays the search through; no check of the round waits that long.
+- The top of `DAY1.md` still carries the creator's note "M2: hard to understand when she runs…"; T34 answers it, striking it is the creator's.
+
+#### For the creator
+New words on screen. From the design: `ရွှေဝါ!` · `မေးမယ်` · `အပေါ် ကြည့်` · `ငါးခြောက် ပြ` · the goals `ရွှေဝါကို ရှာ — ခေါ်၊ မေး၊ ခြေရာ ကြည့်`, `ရွှေဝါကို ဦးဘတင့်ဆီ ခေါ်သွား`. **Mine, to be corrected**: the goal on the way back `ငါးခြောက် ချ — ညောင်ပင်အောက်` · the mark's reasons `ရွှေဝါ တစ်ခါမှ မထွက်သွားဘူး`, `ရွှေဝါ ထွက်သွား ၁ ခါ` · the stage directions of §၆. Kept: `ညောင်~`, `+ ငါးခြောက်`, `ငါးခြောက် တောင်း`, `ငါးခြောက် ချ`, `ဦးဘတင်`.
+
+> ကြောင်ရှာ mission (၁-၅) ကို အသစ် ပြန်ဆောက်ထားပါတယ်။ စကား ၁၁ ကြောင်းက တစ်လုံးမှ မပြောင်းပါ — ဘယ်နေရာမှာ ပြောတယ် ဆိုတာပဲ ပြောင်းပါတယ် (၄ နဲ့ ၅ က အိမ်ပြန်လမ်းမှာ)။
+> ရွှေဝါက အစကတည်းက အနောက်ဘက် ကွက်လပ်က ညောင်ပင်ပေါ်မှာ။ ရှာတဲ့အခါ လမ်းပြ အမှတ်အသား မပါတော့ဘူး — 「ရွှေဝါ!」 လို့ ခေါ်၊ ဆော့နေတဲ့ ကလေးတွေကို 「မေးမယ်」၊ ခြေရာ ကြည့်။ ကလေးတွေက စကား မပြောဘဲ ကြောင်ပုံနဲ့ မြှား ပါတဲ့ ပူဖောင်းနဲ့ လက်ညှိုးညွှန် ဖြေပါတယ်။ အဖြေတွေက မြေပုံကြီးပေါ်မှာ တံဆိပ် ကျန်ပါတယ်။
+> ညောင်ပင်အောက် 「အပေါ် ကြည့်」 → ငါးခြောက် သွားယူ → ချ → ရွှေဝါ ဆင်း။ အိမ်ပြန်လမ်းမှာ ရွှေဝါ ခေါင်းပေါ် ❤️ ၅ လုံး၊ ပြေးရင် ထိုင်ချ၊ လမ်းက အာရုံလွဲစရာ (အဝါရောင် စက်ဝိုင်း) ထဲ ကြာရင် ထွက်သွား၊ 「ငါးခြောက် ပြ」 ပြီး ပြန်ခေါ်။
+> ကြည့်ပေးစေချင်တာ — `docs/m2/` ထဲက ပုံတွေ (မေးတဲ့ ပူဖောင်းတွေ၊ မြေပုံ တံဆိပ်၊ အပေါ် ကြည့်တဲ့ ပုံ၊ ❤️ နဲ့ စက်ဝိုင်း)၊ မေသူ့ စာရင်းပေါ်က ရွှေဝါ ပုံ၊ ကျွန်တော် ရေးထားတဲ့ စာသား အသစ် ၃ ခု၊ §၆ ရဲ့ ဇာတ်ညွှန်း စာကြောင်းတွေ။ လက်နဲ့ ကစားကြည့်တာ မရှိသေးလို့ ရှာရတာ ပျော်စရာ ကောင်းမကောင်း မသိရသေးပါ။
