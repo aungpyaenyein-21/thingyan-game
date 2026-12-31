@@ -33,7 +33,7 @@ const LABEL = { call: 'ရွှေဝါ!', ask: 'မေးမယ်', up: 'အ
 const COAT = { ginger: CAT_COATS[0].main, grey: CAT_COATS[1].main }, INK = '#5a3550', NO = '#c8553d';
 const CALL_EVERY = 2.5, CHIP = [30, 42, 56]; // seconds between two calls · her answer's chip: 14 m, 10 m, 5 m
 const HEEL = 1.0, BACK = 1.0, DRAIN = 3, FILL = 6, NEAR = 2.3, RISE = 4, SQUAT = 5, CAP = { normal: [3, 3], easy: [2, 5] }; // the walk home: she walks this far behind you, the friends this much farther · a zone empties the hearts in … s, they come back in … · this near her you can show the fish · she gets up again when you are back within … m · out of fish: squat by her … s · [zones on a way home, pieces] per level
-const HINT = [45, 90, 150], PRINT = .3, READ = 1.6, WET = '#2c3a4c', THANAKA = '#e9c64a'; // seconds without a new clue: Cho Cho looks, the map flashes, the marker stands (the easy level: half) · a print every … m · a trace is read this near its start
+const HINT = [45, 90, 150], PRINT = .3, READ = 2, WET = '#2c3a4c', THANAKA = '#e9c64a'; // seconds without a new clue: Cho Cho looks, the map flashes, the marker stands (the easy level: half) · a print every … m · a trace is read this near its start
 
 // the pictures of this mission: a cat's head in her coat's colour (with her bell or without), an arrow (it points +x: turned by css), a cross
 const catSvg = (c, bell) => `<svg viewBox="-12 -13 24 26"><path d="M-8-3L-9-11L-3-7Q0-8 3-7L9-11L8-3Q10 1 8 5Q4 9 0 9Q-4 9-8 5Q-10 1-8-3Z" fill="${c}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="-3.4" cy="0" r="1.2" fill="#3a2a2e"/><circle cx="3.4" cy="0" r="1.2" fill="#3a2a2e"/><path d="M-1.2 3L1.2 3L0 4.4Z" fill="#e8848a"/>${bell ? `<circle cx="0" cy="9.6" r="2.4" fill="#f2c14e" stroke="${INK}" stroke-width="1.2"/>` : ''}</svg>`;
@@ -41,8 +41,8 @@ const ARROW = `<svg viewBox="-12 -12 24 24"><path d="M11 0L-2-8L-2-3L-10-3L-10 3
 const CROSS = `<svg viewBox="-12 -12 24 24"><path d="M-7-7L7 7M7-7L-7 7" stroke="${NO}" stroke-width="4.4" stroke-linecap="round"/></svg>`;
 
 // deps: W, hud, day, crew, life, PEOPLE, L (set.js), cart (the customers' side of the vegetable cart), put, face, wait, jet, holdable, take, letGo, stray (the grey cat of the lane), pets (W.pets), playing() (a story line is on),
-// bubble(text, at, secs) (main.js cueBubble: a line that needs no tap), save() (the checkpoint), swing() (play.js's pendulum under the girl on the swing set)
-export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, wait, jet, holdable, take, letGo, stray, playing, bubble = () => {}, save = () => {}, swing = () => null }) {
+// bubble(text, at, secs) (main.js cueBubble: a line that needs no tap), save() (the checkpoint), swing() (play.js's pendulum under the girl on the swing set), list (list.js: her picture is the first card on May Thu's paper while she is looked for)
+export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, wait, jet, holdable, take, letGo, stray, playing, bubble = () => {}, save = () => {}, swing = () => null, list = null }) {
   const { THREE, scene, mesh, cyl, bubbleTex } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
   const { hero, ubatin: uncle, phoekyaw, chocho, ngazwe, maythu } = PEOPLE, FOUR = [ngazwe, maythu, phoekyaw, chocho];
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), hp = hero.g.position;
@@ -64,6 +64,10 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     .m2c{position:fixed;z-index:3;left:0;top:0;display:none;align-items:center;justify-content:center;border:2px solid ${INK};border-radius:50%;background:#fff6ea;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 2px 0 rgba(90,53,80,.18)}
     .m2c svg{width:74%;height:74%}.m2c i{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%}.m2c i svg{width:100%;height:100%}`;
   document.head.appendChild(css);
+  // her picture, so that everybody knows whom to look for: ginger, white socks, a bell. The first card on May Thu's list (the open paper and the pin) while the mission runs
+  const CARD = `<svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="6" fill="#fff6ea" stroke="${INK}" stroke-width="2"/><path d="M40 50Q56 50 53 34" fill="none" stroke="${COAT.ginger}" stroke-width="5" stroke-linecap="round"/><path d="M19 54Q14 36 24 30L40 30Q50 36 45 54Z" fill="${COAT.ginger}" stroke="${INK}" stroke-width="1.6"/><path d="M21 19L19 7L28 13Q32 12 36 13L45 7L43 19Q46 25 43 30Q38 35 32 35Q26 35 21 30Q18 25 21 19Z" fill="${COAT.ginger}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="27" cy="23" r="1.8" fill="#3a2a2e"/><circle cx="37" cy="23" r="1.8" fill="#3a2a2e"/><path d="M30.4 27L33.6 27L32 29Z" fill="#e8848a"/><path d="M24 33Q32 38 40 33" fill="none" stroke="#c8553d" stroke-width="2.6"/><circle cx="32" cy="38" r="3" fill="#f2c14e" stroke="${INK}" stroke-width="1.2"/><ellipse cx="25" cy="54" rx="5" ry="3.2" fill="#fff" stroke="${INK}" stroke-width="1.4"/><ellipse cx="39" cy="54" rx="5" ry="3.2" fill="#fff" stroke="${INK}" stroke-width="1.4"/></svg>`;
+  const cards = list?.el ? [[list.el.paper.querySelector('.sheet') ?? list.el.paper, 'width:76px;height:76px;float:right;margin:2px 4px 6px 10px;transform:rotate(4deg)'], [list.el.pin, 'position:absolute;right:-14px;bottom:-16px;width:34px;height:34px;transform:rotate(6deg)']].map(([at, style]) => { const e = document.createElement('i'); e.className = 'm2card'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'display:block;' + style; e.innerHTML = CARD; e.hidden = true; at.insertBefore(e, at.firstChild); return e; }) : [];
+  const card = on => { for (const e of cards) e.hidden = !on; };
   const bubs = [], chips = [], q3 = new THREE.Vector3(), q4 = new THREE.Vector3(), er = new THREE.Vector3(), ef = new THREE.Vector3();
   // a bubble over a point of the world for `secs` of game time; html: what is in it; way: [dx, dz] turns its arrow that way on the screen
   function bub(html, at, secs = 2.4, { small = false, way = null } = {}) { const el = document.createElement('div'); el.className = 'm2b' + (small ? ' s' : ''); el.innerHTML = html; document.body.appendChild(el); const b = { el, at, end: W.time() + secs, way, arrow: el.querySelector('u') }; bubs.push(b); return b; }
@@ -307,7 +311,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   }
   function cleanup() { // every way out of the mission (acts.js): nothing of it is left behind
     const done = M.phase === 'done';
-    M.on = false; M.phase = 'off'; M.waiters.length = 0; M.auto = false; queue.length = 0; wipe(); meow.visible = false; K.hop = null;
+    M.on = false; M.phase = 'off'; M.waiters.length = 0; M.auto = false; queue.length = 0; wipe(); meow.visible = false; K.hop = null; card(false);
     if (fish) { scene.remove(fish); fish = null; } if (held) { held = false; letGo(); }
     if (carry) { carry.end(); carry = null; L.AMP.g.position.copy(L.AMP.at).setY(.02); L.AMP.g.rotation.y = 0; Object.assign(L.AMP.solid, AMP_SOLID); }
     hero.arrive = false; W.gait = null; W.handsFull = false; W.watch = W.camFocus = null; W.orbit?.release();
@@ -326,14 +330,14 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
 
   async function mission(ctx) {
     Object.assign(M, { on: true, easy: !!ctx.easy, phase: 'search', found: false, moving: false, out: null, callT: 0, calls: 0, heard: 0, hint: false, meowT: 2, asked: [], wrong: [], read: [], hintT: 0, stage: 0, led: false, mark: null, looked: null, flashed: null, stayT: 2, finding: false, turned: false, shot: null, leafT: 2, leaves: 0, glanceT: 3 }); seed = 340534;
-    hud.unstamp(); for (const c of KEEP) c.extra = false; layTraces();
+    hud.unstamp(); for (const c of KEEP) c.extra = false; layTraces(); card(true);
     cat.g.visible = true; cat.g.position.copy(PERCH[0].at); cat.g.rotation.y = PERCH[0].ry; cat.anim.setLoop('sit');
     stray.held = 'm2'; stray.target = null; stray.g.visible = true; stray.g.position.set(AT.stray[0], AT.stray[2], AT.stray[1]); stray.g.rotation.y = AT.stray[3]; stray.anim.setLoop('sit'); // the grey one is out: a cat answers, and it is not her
     crew.ambient(false); roam(GOAL.find);
     // the search: nothing leads you; what finds her is looking up under the tree
-    if (ctx.mid || debug.skip) { M.found = M.turned = true; fiveAt(); W.snapCam(); } /* a reload after she was found (the checkpoint) · checks: debug.skip = straight to the tree */
+    if (ctx.mid || debug.skip) M.found = true; /* a reload after she was found (the checkpoint) · checks: debug.skip = straight to the tree */
     await until(() => M.found); const fresh = M.phase === 'search' && !ctx.mid && !debug.skip;
-    if (M.auto && !M.finding) { M.turned = true; fiveAt(); W.snapCam(); } /* (zone.next() plays it through) */
+    if (!M.finding) { M.turned = true; fiveAt(); W.snapCam(); } /* (not by the shot: the checkpoint, or a check playing it through with zone.next() or M.out) */
     M.phase = 'found'; if (fresh) await ctx.play('perch');
     ctx.S.m2 = { found: true }; save(); // the checkpoint: a reload starts here, at the banyan, with her found
     // the fish: now you know where to go, so a goal marker is right
@@ -349,7 +353,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
     if (M.auto) H.ev = 'sat'; /* (played through by zone.next(): row 4 as if he had run once) */
     for (;;) { await until(() => H.ev); const ev = H.ev; H.ev = null; if (ev === 'home') break;
       if (ev === 'sat' && !H.told4) { H.told4 = true; await ctx.play('mid1'); } else if (ev === 'taken' && !H.told5) { H.told5 = true; await ctx.play('bolt'); } }
-    hud.cinematic(true); M.phase = 'done'; W.gait = null; crew.back(0); dogOff(); for (const z of ZONES) z.ring.visible = false; face(uncle, hero); face(hero, uncle);
+    hud.cinematic(true); M.phase = 'done'; card(false); W.gait = null; crew.back(0); dogOff(); for (const z of ZONES) z.ring.visible = false; face(uncle, hero); face(hero, uncle);
     const chest = uncle.ch.sockets?.chest; if (chest) { chest.add(cat.g); cat.g.position.set(0, -.25, .12); cat.g.rotation.set(0, Math.PI / 2, 0); cat.anim.setLoop('sit'); } // in his arms
     await ctx.play('done');
     scene.attach(cat.g); stage(true); cat.anim.emote('heart'); delete ctx.S.m2; save();
