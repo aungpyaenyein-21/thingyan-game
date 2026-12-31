@@ -196,7 +196,7 @@ W.addPet('cat', 'house', ...DAY1.PETS.pharmacy); // pharmacy step
 { const was = W.seed(); W.seed(270531); /* T27 D5: two more, with dice of their own */ W.addPet('dog', 'park', ...DAY1.PETS.orchard); // in the shade of the south-east pocket
   const [x, z, y] = DAY1.PETS.wall, c = W.addPet('cat', 'house', x, z); c.held = true; c.g.position.y = y; c.g.rotation.y = Math.PI / 2; c.anim.setLoop('sit'); c.hit = () => { c.anim.soak(); c.anim.play('hop'); c.anim.emote('bang'); }; W.seed(was); } // she stays up on the west wall, wet or not
 // ---------- T23a: the rest of day 1's people (beans) ----------
-const grocer = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none', x: L.GROCER.x, z: L.GROCER.z - 1.0, ry: 0 }); // the grocer in front of his shop (1-8)
+const grocer = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none', x: DAY1.GROCER_IN[0], z: DAY1.GROCER_IN[1], ry: 0 }, .14); // the grocer in his shop, behind the counter (T37); 1-8 brings him out
 const htoohtoo = npc({ age: 'kid', hair: 'short', topStyle: 'tee', shirt: '#6fbf73', bottom: 'shorts', hat: 'none' }); // on the school swing (1-6)
 const umyint = npc({ age: 'elder', hair: 'short', topStyle: 'taikpon', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none' }); // his father, on the porch step
 const passers = { kids: [0, 1].map(() => npc({ age: 'kid', hair: 'short', topStyle: 'tank', bottom: 'shorts', hat: 'none', prop: 'bucket' })), men: [0, 1].map(i => npc({ age: 'adult', hair: i ? 'spiky' : 'short', topStyle: i ? 'tank' : 'shirt', bottom: i ? 'shorts' : 'longyi', hat: 'none', prop: 'bucket' })) }; // 1-2 (the bucket on the huddle) · 1-10 (they splash Thura)
