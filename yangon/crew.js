@@ -142,6 +142,8 @@ export function createCrew(W, { members, hero, ground, inRoom = () => false, bus
   function home(m) { // one friend in its slot round him, now
     let ok = false; m.anim.pace = 1;
     for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { slotAt(m, w, head + turn); if (free(w.x, w.z) && clear(hp().x, hp().z, w.x, w.z)) { ok = true; break; } }
+    if (!ok) { const lone = (x, z) => members.every(o => o === m || !o.g.visible || Math.hypot(o.g.position.x - x, o.g.position.z - z) > .5), k0 = members.indexOf(m); /* T36: no slot is clear (a small yard): any free spot near him that nobody else stands on, so that the five are not on one spot (nothing pushes them apart at once any more) */
+      for (const r of [.8, 1.2, 1.7]) { for (let i = 0; i < 8 && !ok; i++) { const q = head + Math.PI + (k0 * 2 + i * 3) * Math.PI / 4, x = hp().x + Math.sin(q) * r, z = hp().z + Math.cos(q) * r; if (free(x, z) && clear(hp().x, hp().z, x, z) && lone(x, z)) { w.set(x, 0, z); ok = true; } } if (ok) break; } }
     if (!ok) w.set(hp().x, 0, hp().z);
     put(m, w.x, w.z); m.anim.setLoop('idle'); face(m, hp().x, hp().z); Object.assign(st.get(m), { home: true, rest: 9, slow: 0, again: 0, stuck: 0, hop: null, cut: false });
   }
