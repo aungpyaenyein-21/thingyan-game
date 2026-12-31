@@ -4,28 +4,28 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=44';
+import { createWorld, PAL, SKINS } from '../world.js?v=45';
 import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=50';
 import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=6'; // T27 P0: every place in the ward
 import { createHud, play } from './hud.js?v=14';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=25';
-import { buildRooms } from './rooms.js?v=37';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=26';
+import { buildRooms } from './rooms.js?v=38';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
 import { startLife } from './life.js?v=52';
 import { createSound } from '../sound.js?v=7';
-import { makeCast, earBlush } from '../cast.js?v=35';
-import { createCarry, ITEMS } from '../carry.js?v=11';
-import { makeBike, seatOn } from '../bike.js?v=10';
-import { load as loadSave, save as store, fresh } from './save.js?v=30';
+import { makeCast, earBlush } from '../cast.js?v=36';
+import { createCarry, ITEMS } from '../carry.js?v=12';
+import { makeBike, seatOn } from '../bike.js?v=11';
+import { load as loadSave, save as store, fresh } from './save.js?v=31';
 import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=32';
 import { createStory, GOALS, NIGHT } from './story.js?v=18';
-import { createMandat, PART_NAME } from './mandat.js?v=11';
+import { createMandat, PART_NAME } from './mandat.js?v=12';
 import { createDirector } from './talk.js?v=12';
 import { createCrew } from './crew.js?v=4';
 import { createList, SHEET, ACT_OF, flowers } from './list.js?v=17';
 import { createActs } from './acts.js?v=8';
 import { createMarbles } from './marbles.js?v=9'; // T26 A6
-import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
+import { hang } from '../props.js?v=9'; // the Blender props (docs/PROPS.md)
 import { createM1 } from './m1.js?v=11';
 import { createM2 } from './m2.js?v=13';
 import { createPadauk } from './padauk.js?v=11';

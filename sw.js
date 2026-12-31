@@ -7,7 +7,7 @@ const THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
 const CORE = [
   'yangon.html', 'index.html', 'pwa.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg',
   'world.js', 'lean.js', 'atlas.js', 'wind.js', 'chibi.js', 'gltfchibi.js', 'gltfface.js', 'critters.js', 'sound.js', 'palette.js', 'camera.js', 'sky.js', // T2: the orbit camera, the sky, the palette
-  'props.js', 'art/props.glb', 'art/town.glb', 'art/play.glb', 'art/plants.glb', // (T27: the ward's kit · T31: what the kid can ride · T30: the plants) the day-1 props made in Blender (docs/PROPS.md)
+  'props.js', 'art/props.glb', 'art/town.glb', 'art/play.glb', 'art/plants.glb', 'art/flats.glb', // (T37: the flats and the shop row · T27: the ward's kit · T31: what the kid can ride · T30: the plants) the day-1 props made in Blender (docs/PROPS.md)
   'faces.json', 'tics/index.json', 'tics/bow.json', 'tics/note.json', 'tics/lob.json', // T6.5: the face table + the JSON tics cast.js loads at start
   'cast.js', 'carry.js', 'bike.js', 'rules.js', // T5: the named cast, carrying (the bowl), Phoe Kyaw's bike, the water-fight rules
   'art/stalls.glb', 'art/bike.glb', 'art/gun.glb', 'art/tap.glb', 'art/trishaw.glb', 'art/bus.glb', 'art/flat-balcony.glb', 'art/flat-lattice.glb', 'art/flat-dish.glb', // T2: the stalls (the town shows code-built ones until they load), the vehicles, the flats' parts

@@ -2,12 +2,13 @@
 // ordinary kid walking among them and each one's name on a board. Page: kit.html. A tool for the creator, not part of the game.
 // kit.html?set=plants: the forty plants of art/plants.glb instead (T30, docs/plans/T30-plants.md), each with the colours the game may pass.
 //   ?set=core: T29's row, the old core's buildings made anew (docs/plans/T29-core-look.md), a grown-up by each door
+//   ?set=flats: T37's parts for the flats and the shop-houses (docs/plans/T37-flats.md)
 //   ◀ ▶ go from part to part (?at=3 or ?at=pole_tangle starts at one) · walk with the stick / WASD · Z C or ⟲ ⟳ turn · wheel / pinch zoom
 // The parts are put down with place() like the town's, so bake() merges them; the swing hangs with hang() and swings.
 // The ?v= below are the game's of the day this was written; an older number still loads today's file, so they need no bumping.
-import { createWorld, PAL } from '../world.js?v=44';
-import { makeCast, earBlush } from '../cast.js?v=35';
-import { has, hang, model, place } from '../props.js?v=8';
+import { createWorld, PAL } from '../world.js?v=45';
+import { makeCast, earBlush } from '../cast.js?v=36';
+import { has, hang, model, place } from '../props.js?v=9';
 import { shwedagon } from './set.js?v=50';
 
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search);
@@ -116,7 +117,13 @@ const CORE = [
   ['school_block', 'မူလတန်းကျောင်း', { w: 12.4, kid: [.6, 1.9], off: -1.5, r: [4.5, 1.2], man: [-1.25, .15, .07], signs: SCHOOL_SIGN }],
   ['school_block_3', 'မူလတန်းကျောင်း (တံခါး ၃ ပေါက်)', { w: 12.4, kid: [.6, 1.9], off: -1.5, r: [4.5, 1.2], man: [-1.25, .15, .07], signs: SCHOOL_SIGN }],
 ];
-const SET = P.get('set') ?? 'town', ROW = { plants: PLANTS, core: CORE }[SET] ?? KIT;
+// ---- ?set=flats (T37): a storey's part stands on the ground, so what is under its floor is not seen; what hangs on a front hangs at its own height
+const up = (n, my, o = {}) => [n, my, { w: 4, kid: [.6, 1.3], off: -.6, r: null, y: .18, ...o }], FLATS = [
+  up('bay_door', 'ဝရန်တာ · သံဇကာတံခါး'), up('bay_shutters', 'ဝရန်တာ · ရွက်လှဲတံခါး'), up('front_plain', 'လက်ရန်း (ရိုးရိုး)'), up('front_curly', 'လက်ရန်း (ပန်းနွယ်)'), up('front_cage', 'သံဇကာ အပြည့်'), up('stair_storey', 'လှေကား (အပေါ်ထပ်)'), up('stair_ground', 'လှေကားဝ', { y: 0 }),
+  up('flat_ground', 'မြေညီထပ် အခန်း', { y: 0 }), up('shop_ground', 'ဆိုင်ခန်း', { y: 0, off: 0, man: [-.3, -.9] }), up('parapet', 'ခေါင်မိုးစွန်း'), up('wash_pole', 'အဝတ်လှန်းဝါး', { w: 3.2 }), up('awning_zinc', 'သွပ်အမိုး', { w: 3.2, y: 0 }), up('aircon', 'အဲယားကွန်း', { w: 3 }), up('dish', 'စလောင်း', { w: 3 }),
+  up('downpipe', 'ရေပိုက်', { w: 3 }), up('rail_pots', 'ပန်းအိုး', { w: 3 }), up('shop_counter', 'ကောင်တာ', { y: 0 }), up('shop_shelves', 'ကုန်စင်', { y: 0 }),
+];
+const SET = P.get('set') ?? 'town', ROW = { plants: PLANTS, core: CORE, flats: FLATS }[SET] ?? KIT;
 const LEN = ROW.reduce((a, r) => a + r[2].w, 0), B = { x0: -9, x1: LEN + 8, z0: -7, z1: 16 };
 const path = z => z > 1.9 && z < 4.6, ground = (x, z) => path(z) ? .02 : .01;
 const W = createWorld({ bounds: B, ground, paintSky: shwedagon, camBounds: { x0: 0, x1: LEN, z0: -3, z1: 6 }, view: 16, camera: 'orbit', surround: { rects: [] } }), { THREE, scene } = W;

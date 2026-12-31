@@ -4,7 +4,7 @@
 //   W.drains.set({ level, speed, where })   the water: how high over the ground (m), how many times day 1's speed; where: 'festival' = only what the big road's water takes: `east`, then the trunk down to the pond
 //   W.drains.flood(on)                      day 2's water comes in from the big road as a front and runs down the trunk (?debug&drain=2 shows it)
 //   W.drains.at(x, z)                       in open water? { line, s } · near(p, r): the nearest open water within r · launch(line, s): a boat goes on its way, → { on, p, done }
-import { has, parts } from '../props.js?v=8';
+import { has, parts } from '../props.js?v=9';
 import { weld } from '../lean.js?v=2';
 import { DRAINS as N, PLAY } from './layout.js?v=6';
 
