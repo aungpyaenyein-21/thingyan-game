@@ -1,105 +1,131 @@
-# T34 — Mission 2 (1-5, the cat Shwe Wa): the search
+# T34 — Mission 2 (1-5, the cat Shwe Wa): search the ward, find her on the banyan, the fish, the walk home
 
-Design only (Fable 5.2, 2026-12-31). Issue #98 has the creator's words and the outline. Nothing is built; no blind review yet. This file designs the part the creator called the heart of the mission: **finding where in the ward she is**. The fish and the walk home are outlined in §8 and get their own pass.
+Design (Fable 5.2, 2026-12-31) for issue #98, second writing: the first design of the search, the creator's answers to it and a blind review (a fresh Fable, on the problem, not on the design) are worked in. Built by Opus; nothing here is built yet. Base: main `8fb4433` (sw y66). This track takes **sw y72**; module `?v=` numbers go up from main's and are renumbered at merge if another track lands first.
 
-## 0. What the creator decided (2026-12-31)
+## 0. What the creator decided
+- Too easy today; tiptoeing up to her and the stand-still hearts go.
 - She has simply wandered off and not come back. No special reason.
-- You find her by asking neighbourhood kids who saw her, by her prints, by looking where she could hide.
-- She is found on the **banyan** in the west square, and will not come down however she is called.
-- Cho Cho says she likes dried fish; then you go to the vegetable seller (who stays where she is), come back, put it down; she comes down and follows; on the way home fish wins her attention back.
-- Tiptoeing and the stand-still hearts go. The search must be the part that is fun: "if that is not fun, mission 2 has no point".
+- First you find where in the ward she is: ask the neighbourhood kids, read her prints, look where a cat could be. **"This search is the most attractive part: if it is not fun, mission 2 has no point."**
+- She is found high on the **banyan** in the west square and will not come down however she is called.
+- Cho Cho says she likes dried fish; then you go to the vegetable seller (who stays where she is), come back, put it down; she comes down and follows; on the way home fish wins her attention back; you bring her to U Ba Tin.
+- Nothing is locked to an order. Going straight to a later clue or to the tree only makes the search shorter, on a second play too. Accepted.
+- No failing; a mark of 1–3; an easy level (`ctx.easy`).
+
+**The approved dialogue stays as it is** (`docs/script/DAY1.md` §၆); only where its lines are played changes (§7). No new spoken line is needed.
 
 ## 1. The idea
-Three things a child really does when a cat is lost, and each is one tool:
-1. **Call her** (`ရွှေဝါ…!`): she answers if she is near. That is the hot/cold.
-2. **Ask the kids** who are out playing: each saw a cat at some time, going some way. Not every cat they saw is her.
-3. **Read what she left**: wet prints, thanaka prints, things knocked over.
-
-Her morning is one real walk through the ward (§2). Every clue is a true fact about that walk or about another cat, so clues agree with each other and nothing is staged for the player's position. She is on the banyan from the first second: a player who walks there and calls has found her.
+Three things a child does when a cat is lost: **call her, ask the kids, read what she left.** Her morning is one real walk (§2); every clue is a true fact about that walk or about another cat that really lives in the ward. A clue is **a direction or a "not here"**, never a place name. She is on the tree from the first second.
 
 ## 2. Her morning (the true trail)
-World coordinates (x east, z south). Walking distances are measured on the game's collision grid (Dijkstra, .5 m cells, main's content).
+World coordinates (x east, z south); distances measured on the game's collision grid.
 
-| # | When | Where | What she did | What it leaves |
-|---|---|---|---|---|
-| 0 | early | U Ba Tin's door (-6.2, -0.7) | left by the side lane, south | wet prints, 8 m, fading where his lane meets the main road |
-| 1 | early | the football ground (-4, 25) | watched the ball from the touchline, patted at it once | the football kids saw her: went west along the ground |
-| 2 | later | the south-west water station (-26, 25) | got a bowl of water over her | the station's kids saw her run; wet prints 6 m from their puddle (-23.7, 26.9), north-west, toward the main road |
-| 3 | just now | the tyre tree on the main road (-41.2, 3.2) | went along the top of the wall | the boy at the tyre saw her: into May Thu's lane, north |
-| 4 | just now | May Thu's yard, the thanaka stone (-33.1, -3.0) | walked over the stone | paw marks on the stone; yellow thanaka prints along the yard wall's top and on the west lane, north, 8 m |
-| 5 | now | the banyan (-37.6, -25.6) | up the fork, on a low bough on the east side, away from the spirit shrine | she answers a call within 14 m |
+| # | Where | What she did | What it leaves |
+|---|---|---|---|
+| 0 | U Ba Tin's door (-6.2, -0.7) | out by the side lane, south | wet prints from the puddle by his door, 8 m, fading where his lane meets the main road |
+| 1 | the football ground (-4, 25) | watched the ball, patted at it | the football kids saw her: west |
+| 2 | the south-west water station (-26, 25) | got a bowl of water over her | its kids saw her run; wet prints 6 m from their puddle (-23.7, 26.9), north-west |
+| 3 | the tyre tree on the main road (-41.2, 3.2) | along the top of the wall | the boy at the tyre saw her: north, into May Thu's lane |
+| 4 | May Thu's thanaka stone (-33.1, -3.0) | walked over it | paw marks on the stone; yellow thanaka prints on the wall's top and the west lane, north, 8 m |
+| 5 | the banyan (-37.6, -25.6) | up the trunk | wet prints end at its roots; she answers a call within 14 m |
 
-Distances: door → football 24 m · football → station 21 m · station → tyre 37 m · tyre → stone 20 m · stone → banyan 39 m (the yard is walled; the way is round by the lane). **The whole trail is 141 m: 74 s walking, 50 s running**, plus three short talks: a search of about 2½–3 minutes for a first-time player. (Today's whole mission is about 1½.) It crosses the centre, the south band and the west: three of the ward's six parts.
+Door → football 24 m → station 21 m → tyre 37 m → stone 20 m → banyan 39 m: **141 m**, 74 s walking, 50 s running; a first search of about 2½–3 minutes across three of the ward's six parts.
 
-The trail can be cut: football → tyre directly is 44 m. A player who goes north first and calls along N-street west of x -28 is within 14 m of the banyan and gets an answer (door → N-street kids 23 m, then 10 m more to the west). That is a fair find and stays possible; the first prints point south, so few will start that way. (At 20 m the N-street kids themselves, 22 m from the tree, would be almost inside the range: that is why it is 14.)
-
-### Starting in the middle (the creator asked, 2026-12-31; decided: leave it open)
-Nothing is locked to an order. Whoever goes straight to stop 3 gets that boy's card and goes on from there (102 m in all); straight to stop 4, the thanaka prints are there (77 m); straight to the banyan, one call finds her (46 m). No mark is lost. On a first play nobody knows where those are; on a second play the search is short, and **the creator accepts that** ("1 でいいよ"). Not taken: clues that only appear in order (it would feel false that a boy who saw her says nothing); several trails or several end places (later, only if the built search is fun enough to be worth replaying).
-
-## 3. The three tools
+## 3. The tools
 ### 3.1 Calling
-- A button of its own while the search runs: `ရွှေဝါ!` (where the action button is; it gives way to any nearer press spot). The hero cups a hand and calls; the friends who are near echo it with small bubbles, each in their own way. 2.5 s between calls.
-- **She answers within 14 m** (straight line): a meow **and the little bell on her collar**. Because phones are often silent, the answer is also seen: a ripple at the screen's edge on the side it came from (eight directions), in three sizes for under 5 m / 10 m / 14 m. No ripple, no sound: she is not near. From the tyre (29 m) and from May Thu's stone (23 m) there is no answer; on the west lane it comes about where the thanaka prints end.
-- **Any other cat within 10 m answers too**, with a plain meow, no bell, and a grey ripple. Three other cats really live in the ward today (`W.pets`): by the home lane (-2, -5.6), on the east main road (28.6, 5), and on the west wall (-45.4, -18.4), 11 m from the banyan. The last one makes the final metres a small choice between two answers.
-- Calling never brings her down. That is what the fish is for.
+- While the search runs the action button says `ရွှေဝါ!` wherever no other press spot is nearer. The hero cups a hand and calls (`call`); friends near him echo it with small bubbles. 2.5 s between calls.
+- **She answers within 14 m**: a meow and her collar's bell, and, because phones are often silent, a chip at the screen's edge on the side it came from, in three sizes (under 5 m, 10 m, 14 m). Beyond 14 m: nothing, from any direction. (Today's chip that points at her from anywhere goes.)
+- **Another cat within 10 m answers too**: a plain meow, no bell, a grey chip.
 
-### 3.2 Asking
-- Kids at play have a `မေးမယ်` spot. They are in the middle of their game: you join **one beat** of it first (one kick, one push of the tyre, one push of the swing; one press, at most 6 s, the existing T31 activities), then they tell you. This is where the ward's toys get used on the way.
-- Each answer is a **sighting card**: a cat's picture in the colour they saw, a time word (`မနက်စောစော` / `ရေစပက်တုန်းက` / `ခုနလေးတင်`), and an arrow. The card goes on May Thu's list and as a pin with its arrow on the opened map.
-- U Ba Tin says at the start what she looks like: ginger, with a bell on her collar. A card that shows a grey or a black-and-white cat is somebody else's cat. Nobody says "that is the wrong cat": the picture says it.
+### 3.2 Asking: mime, not a dialogue box
+- The kids at play have a press spot `မေးမယ်` (the search's own spots, never a goal: no gold cone, no arrow, no map dot). The hero calls with a little bubble of a cat and a question mark.
+- Kids are busy. At **two** places you take one beat of their game first, 8 s at most, one press: at the water stations they splash you and you splash back; at the swings you push once. The others answer at once.
+- The answer is a bubble over the kid, no tap: **a cat chip in the colour they saw and an arrow**, with the kid turning and pointing that way; or **✗**. It is stamped on the opened map where the kid stands (the chip, the arrow), and a ✗ greys that part of the ward on the map.
+- Nobody lies. A wrong lead is honest half-knowledge about **another cat that really is there**, and it lies near the true way, so even a wrong lead brings you nearer.
 
-| Who | Where | Their beat | What they saw | Card |
-|---|---|---|---|---|
-| the football kids | (-4, 25) | kick the ball back to them | a ginger cat watched the game and went off along the ground, west | ginger · early · west |
-| the station's kids | (-26, 25) | (they splash you first) | they threw water at a ginger cat; she ran for the main road | ginger · later · north-west |
-| the boy at the tyre | (-41.2, 3.2) | push his tyre | a ginger cat on the wall, into May Thu's lane | ginger · just now · north |
-| the N-street kids | (-18, -15.6) | a water balloon | a cat by the kids' own lane: black and white | black-and-white · just now · south-east (it is the home lane's cat) |
-| the swings | (16.8, -20.8) | push the swing | a grey cat on the main road, east | grey · later · east |
-| grandpa under the banyan | (-38.6, -23.6) | none | he has seen no cat. Her tail hangs over his head. | no card: the joke that makes you look up |
+| Who | Where | Answer |
+|---|---|---|
+| the football kids | (-4, 25) | ginger chip, arrow west |
+| the south-west station's kids | (-26, 25) | ginger chip, arrow north-west (after the splash) |
+| the boy at the tyre | (-41.2, 3.2) | ginger chip, arrow north |
+| the N-street station's kids | (-18, -15.6) | a grey chip, arrow west: the cat on the west wall, 11 m from the banyan (after the splash) |
+| the swings | (16.8, -20.8) | ✗, and they point west (after the push) |
+| the east station's kids | (43.5, -13.5) | ✗, and they point west |
+| grandpa under the banyan | (-38.6, -23.6) | ✗, shaking his head; her tail hangs over him. He glances up a moment later. |
 
-The three true cards chain by place and agree by time. Two false ones are near the start in the two directions the prints do not point. A player who chases a false card finds a real cat there, the wrong colour; the friends' faces say it (no new line needed), and it costs the walk.
+- **Shwe Wa is ginger with white socks and a bell.** U Ba Tin's door has her empty cushion; the first card on May Thu's list is her picture. A chip of another colour is another cat. When the five reach a wrong cat, Cho Cho shakes her head at once (a pose, no line).
+- **The stray by the stairs** (which `m2.js` hides today) is out and meows by U Ba Tin's lane: that is the meow of script line ၃ ("ညောင်သံတော့ ကြားနေရတယ်"), and the first lesson, ten steps from the start: a cat answers, it is grey, it is not her.
 
 ### 3.3 Traces
-- **Wet prints** only where she was wet: from his door (as today, turned south) and from the station's puddle. They fade along their length, so their direction reads.
-- **Thanaka prints** from May Thu's stone: yellow, on the stone, along the wall's top and on the lane. May Thu is with you; this is her moment (a new line, the creator's wording).
-- No other trace kinds in the first build (fur, knocked pots, hiding places to peek into: later, if the search wants more).
+- **Wet prints** only where she crossed water: from the puddle by his door, from the station's puddle, and the last few to the banyan's roots from the pump's puddle (-36, -26.6). They fade along their length, so their direction reads. Reading a trace (walking onto its start) stamps a paw and an arrow on the map.
+- **Thanaka prints** from May Thu's stone: yellow, on the stone, the wall's top, the lane. May Thu's face says it (a pose, no line).
+- The prints' pool holds 200 today (about 60 m): budget them (three wet runs and the thanaka run fit in 120).
 
-## 4. The sheet and the map
-- May Thu's list shows the cards in the order found. The opened map shows each as a pin with its arrow and its cat's colour; prints found are a paw pin with an arrow.
-- When two ginger pins' arrows meet in one part of the ward, May Thu circles that part on the map. It is a part (some 30 m across), never the tree.
-- If 75 s pass without a new card or print, a friend looks toward the next true clue (a look and a point, no line). On the easy level the wet and thanaka prints are twice as long.
+## 4. Neither a marker to follow nor lost
+- No `ctx.press` and no goal marker during the search; today's 25 s hint goes.
+- A clock since the last new clue: at **45 s** Cho Cho turns toward the nearest unread clue and looks; at **90 s** that part of the ward flashes on the map (`hud.flash`); at **150 s** the existing hint marker stands on it. Easy level: half those times, and the prints are twice as long.
+- The ✗ answers in the east and north-east point west: a wrong direction still pays.
 
 ## 5. Finding her
-- Under the banyan (within 6 m of the trunk) a call is answered from straight above: leaves come down, the bell rings.
-- Then one fixed shot **from the east side, looking up at the fork**, where the trunk is drawn solid (checked: from the west the banyan turns see-through for the game camera, from the east it does not). She must be drawn solid whatever the tree does.
-- Standing at the roots for 3 s without calling also does it: a twig lands on the hero's head.
-- Then the creator's beats: everybody calls, she only looks down; Cho Cho's line 6; the fish.
+- From the game's high camera she is under the leaves: walking past does not find her. What finds her is noticing: the prints end at the roots, a leaf drifts down now and then, grandpa glances up, a call is answered from straight above (the chip at its largest, pointing up).
+- Within 4 m of the trunk the action button says `အပေါ် ကြည့်`: one made shot from low (`W.orbit.focus`, elev about .15, aimed at her height) from the side where the crown is open, with her **drawn solid whatever the tree does** (the banyan goes see-through from the west; she must not go with it). Results say from which side and show the picture.
+- The four call; she turns her back. Then line ၆ (Cho Cho: she likes dried fish).
+- **A checkpoint is saved here**: a reload starts at the banyan with her found.
 
-## 6. Why this should be fun (what I am betting on)
-- **Calling is something you do**, all the time, anywhere, and the world answers. It is the first thing a child would do.
-- **Each clue narrows the place and each is a small scene**: a kick, a splash, a tyre, May Thu's stone. The ward's toys are the stops.
-- **The player can be clever**: read the colour, take the latest sighting, follow the prints, or cut across. And can be lucky. Nothing is a wall.
-- **Wrong is funny, not a failure**: a real cat sits at the end of a false lead.
+## 6. The fish, and bringing her home
+### 6.1 The trip (46 m each way)
+- Three friends stay under the tree (parked); **Cho Cho comes with you**. A goal marker to the vegetable seller is right here: now you know where to go.
+- At the cart: line ၇ as written (the seller gives it for nothing).
+- Back under the tree you put it down (`ငါးခြောက် ချ`) and everybody keeps quiet: **line ၈** (May Thu to Phoe Kyaw: stop chewing) plays here. She comes down by the hanging roots in three hops, eats, and shakes herself over Cho Cho (she is still wet from the station: the script's water beat keeps its reason).
 
-## 7. Marks, levels, length
-- No failing. Mark: three for finding her with no visit to a wrong cat; two with one; one otherwise (the walk home adds its own count, §8).
-- Easy: longer prints, the friends' look after 45 s, the other cats do not answer calls.
-- First-time length of the search: 2½–3 min; of the whole mission about 5.
+### 6.2 The walk home is the game
+- Five hearts over her head are her interest. **She heels at a walk or a jog; if you run she sits down** (line ၄, Cho Cho's "don't run… slowly", plays the first time).
+- On the way lie **distractions**, each with a zone of 4–5 m, shown as a faint ring from 8 m away: the N-street station's kids throwing water, a bike coming along W- or N-street, the cat on the west wall, May Thu's flapping washing, the walker dog. Inside a zone the hearts drain in about 3 s; empty, she goes to the thing and stays there, and Nga Zwe says line ၅ ("she has run off again").
+- To get her back you go to her and press `ငါးခြောက် ပြ`: she comes, one piece gone. A piece shown **before** a zone carries her through it. Walking round a zone costs nothing.
+- Normal: three zones on any way home, 3 pieces besides the one that brought her down. Easy: two zones, 5 pieces. Out of fish: squat by her for 5 s and she comes.
+- The friends hang back 3–4 m behind her (today's slots would put them on her heels).
+- She follows on a trail like the friends do (with `W.collide`, at the hero's pace, never straight through things, no jumping of place in view).
+- At U Ba Tin's: lines ၉, ၁၀, the amplifier carry, line ၁၁, as today.
+- **Mark:** how often she left you: never 3, once 2, more 1.
 
-## 8. After she is found (outline, own pass later)
-- Cart ↔ banyan is **46 m each way** (not the 55 m of the issue's first count, which did not allow diagonals): 16 s running, 24 s walking. The friends stay under the tree and call; if you take over 70 s she moves one bough higher and the coming-down takes longer.
-- She comes down by the hanging roots, shakes herself over Cho Cho (she is still wet from the station: the script's water beat keeps its reason), and follows the fish.
-- The way home, 46 m by N-street or about 58 m by May Thu's lane and the main road: four pieces of fish; the N-street station's water, the west wall's cat and a rolling ball take her attention; a piece put down wins it back.
+## 7. The script (no word changes)
+| Line | Today | Now |
+|---|---|---|
+| ၁–၃ | at his door | the same; the meow of line ၃ is the stray's |
+| ၄ Cho Cho: don't run, slowly | on tiptoeing | the first time she sits because you ran, on the way home |
+| ၅ Nga Zwe: she has run off again | when she leaves a perch | when a distraction takes her |
+| ၆ Cho Cho: she likes dried fish | at the water-pot stand | under the banyan |
+| ၇ the seller | at the cart | the same |
+| ၈ May Thu: stop chewing | during the hearts | when the fish is put down |
+| ၉–၁၁ | at his door | the same |
 
-## 9. What changes in the script (DAY1.md §၆): the creator's wording needed
-- Line 3 (`ညောင်သံတော့ ကြားနေရတယ်`): he cannot hear her 46 m away. In its place: what she looks like (ginger, the bell).
-- Lines 4 and 5 (tiptoe; "she has run off again") and line 8 (keeping still): their play is gone.
-- New: one line each for the five who answer, grandpa's, May Thu's at her stone. Seven short lines. On screen: `ရွှေဝါ!`, `မေးမယ်`, the three time words.
+The stage directions in §၆ that name the car's roof, the balcony and the water-pot stand are rewritten in Burmese to match, for the creator to read; the spoken lines are not touched. New words on screen: `ရွှေဝါ!`, `မေးမယ်`, `အပေါ် ကြည့်`, `ငါးခြောက် ချ` (exists), `ငါးခြောက် ပြ`. The goal lines: `ရွှေဝါကို ရှာ — ခေါ်၊ မေး၊ ခြေရာ ကြည့်` → `ငါးခြောက် — ဈေးသည်ဆီ` → `ရွှေဝါကို ဦးဘတင့်ဆီ ခေါ်သွား`.
 
-## 10. What it touches
-`yangon/m2.js` (the perches, the circle and the hearts go; the search, the cards, the call), `M2` in `yangon/layout.js` (the trail, the witnesses, the bough), the list and the map (cards, pins), `sound.js` (a collar bell, a second meow), the banyan (a bough she can sit on, drawn solid), the script. Checks to write: every true clue is reachable and in the picture at 844×390; the three true arrows lead to the banyan; a call at 13 m is answered and at 15 m is not; a bot that follows only the cards finds her; a bot that follows only the prints and calls finds her; a bot that chases both false cards still finds her.
+## 8. What the code needs (from the blind review; all checked against it before building)
+- `acts.js` `press()` holds one slot and is always a goal: the search uses spots of its own with `goal: () => false`.
+- In a mission `homeOk()` is false, so `play.js` `ok()` is false and the ward is switched off: stations' fights, dogs, the wall cat, the washing. Mission 2 needs them alive: open what it needs for 1-5, nothing more.
+- The kids at play are crowd people without a talk hook, and `play.js` may `take()` them as partners: give the witnesses a hook and keep them from being taken while asked.
+- There is no pointing pose: add one (a held one-shot, arm out along a given direction).
+- `hud.js` draws goals and timed flashes on the map, no stamps: add stamps (a chip, an arrow, a paw, a ✗ on a part).
+- Today's follow is made for 8 m: straight, no `collide`, a jump of place at 8 m, 2.4 m/s at most.
+- The fish is a thing held (`pc.item` blocks splashing): at the two splash beats it must not be in hand yet (it is not: they are in the search).
+- Why the banyan goes see-through from the west only is not known: find out (`tall()` and `W.watch`).
+- Correction 34 of the script limits May Thu's note-taking: the stamps are made by the game, she does not write on the walk.
 
-## 11. Open
-- Is the call's ripple too much help, or right? (My view: right, because sound alone fails on a silent phone.)
-- Should the grown-ups answer too, or only kids? (Designed: kids, and the grandpa's joke.)
-- Not verified: that a bough of `banyan_shrine` on the east side is free of the hanging roots; where exactly each `မေးမယ်` spot clears the kids' own activity spots.
+## 9. Checks
+New `docs/m2/check.cjs`, frame-stepped (the frozen clock of `docs/map/frozen.cjs`), 844 × 390:
+- every clue of §2 and §3.2 is reachable and inside the picture when stood at;
+- no goal marker, no cone and no edge chip while she is farther than 14 m during the search;
+- a call at 13 m is answered with the bell and at 15 m is not; another cat at 9 m answers without it;
+- three bots finish: one that goes straight to the banyan and calls; one that reads every clue in order; one that does nothing (it is led there within 150 s by §4);
+- a bot that takes both wrong leads still finishes, and Cho Cho's head shake plays at the wrong cat;
+- the look-up shot's picture shows her (not see-through), from the side Results name;
+- a reload after finding her starts at the banyan;
+- on both ways home she never passes through a solid and never jumps place in the picture; running makes her sit; a zone empties the hearts; a piece gets her back; the mark is 3, 2, 1 for 0, 1, 2 leavings;
+- lines ၁–၁၁ are all played, each once, in a normal run.
+
+Then the round: `day1b`, `day1m` (its 1-5 part is rewritten to the new play: say so), `t26/a` (its 1-5 bots likewise), `mood`, `crew`, `play`, `map/plots.cjs`, `map/budget.cjs`. Pictures for the creator: the door, each clue with its bubble, the opened map with stamps, the look-up shot, the hearts and a zone's ring.
+
+## 10. Not taken, and open
+- **Not taken from the blind review:** the short way (door → N-street → banyan, about 2 minutes) as the true trail: the creator wants a reason to go round the ward, so the longer loop stays and the short way stays possible; the walker dog following the fish on the trip (later, if the trip feels empty).
+- **Dropped from the first design:** the time words on the cards, and the seven new spoken lines (the answers are mime).
+- **Open with the creator:** the bubbles and the stamps are new pictures to look at; whether the fish may be "bought" (the approved line ၇ has the seller give it).
