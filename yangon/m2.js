@@ -6,7 +6,7 @@
 // At the stand she stays: dried fish from the vegetable seller, put it down, step out of the circle and keep still (❤️ × 5); she
 // comes down, eats, shakes herself over Cho Cho and follows you to U Ba Tin. Then the amplifier, carried with Phoe Kyaw (pair.js).
 // Nothing is saved mid-mission (a reload starts 1-5 again). createM2(deps) → { mission, cleanup, stage(home), shots, spot, debug }
-import { CAT_COATS } from '../critters.js?v=27';
+import { CAT_COATS } from '../critters.js?v=28';
 import { pair } from './pair.js?v=1';
 import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
 import { M2 } from './layout.js?v=5'; // T27 P0: every place in the ward

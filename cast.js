@@ -2,7 +2,7 @@
 // animation tics that belong to each of them. makeCast(id) → { ch, anim, acts } where acts = this character's own buttons.
 import * as THREE from 'three';
 import { has, model } from './props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { makeChibi, ChibiAnimator, LOOPS, ONESHOT, SKINS, HAIRS, HAIR_GREY, IRIS, registerTic, setFaces } from './chibi.js?v=51';
+import { makeChibi, ChibiAnimator, LOOPS, ONESHOT, SKINS, HAIRS, HAIR_GREY, IRIS, registerTic, setFaces } from './chibi.js?v=52';
 import { HERO_GLB } from './gltfchibi.js?v=8'; // T19: ?glb= re-skins the hero (null otherwise)
 
 const BLUE = '#2f8fd6', RED = '#e0574f', YELLOW = '#ffc83d';

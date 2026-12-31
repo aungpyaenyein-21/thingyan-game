@@ -829,7 +829,7 @@ export class ChibiAnimator {
     return r;
   }
   setCharacter(ch) { this.ch = ch; this.kid = ch.opts?.age === 'kid'; }
-  gaitOf(loop) { return this.ch.gait * (!this.kid ? 1 : MOVES.includes(loop) ? KID.gait : KID.oldGait); } // T9: kids' walk / jog / run are quicker
+  gaitOf(loop) { return this.ch.gait * (!this.kid ? 1 : MOVES.includes(loop) ? KID.gait : KID.oldGait) * (MOVES.includes(loop) ? this.pace ?? 1 : 1); } // T9: kids' walk / jog / run are quicker · T36 anim.pace (crew.js keeps it within .75–1.3): the one factor on walk / jog / run that scales the step rate and the ground speed together, so a friend keeps the hero's pace with its feet planted
   strideOf(loop) { return this.kid && MOVES.includes(loop) ? KID.stride : 1; }
   setLoop(name) { if (name === this.loop && !this.one) return; this.loop = name; this.one = null; this._xfade(); }
   play(name) {
@@ -848,7 +848,8 @@ export class ChibiAnimator {
     if (!c.bubble) { c.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoteTex(kind), depthWrite: false })); c.bubble.renderOrder = 10; c.root.add(c.bubble); }
     c.bubble.material.map = emoteTex(kind); c.bubble.visible = true; this.emT = 0; this.emDur = dur;
   }
-  get speed() { return STILL.includes(this.one) ? 0 : LOOPS[this.loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(this.loop) * this.strideOf(this.loop) * this._tn('speed') * (1 - .28 * (this.droopK || 0)); } // ground speed (units/s) · T21: slower with a droop
+  get speed() { return STILL.includes(this.one) ? 0 : this.speedOf(this.loop); } // ground speed (units/s) · T21: slower with a droop
+  speedOf(loop) { return LOOPS[loop].speed * this.ch.scale * this.ch.legK * this.gaitOf(loop) * this.strideOf(loop) * this._tn('speed', loop) * (1 - .28 * (this.droopK || 0)); } /* T36: the same for a loop he is not in (crew.js: which gear fits the hero's speed) */
   /* T21 motion tuning (docs/plans/T21.md): ch.tuning = { loops: { walk: { cycle, speed, leg, knee, arm, elbow, bounce, lean, sway, head } }, oneshots: { jump: { dur } } } (multipliers, default 1). No tuning -> every call here returns 1 / does nothing. */
   _tn(key, loop = this.loop) { const v = this.ch.tuning?.loops?.[loop]?.[key]; return v > 0 || v === 0 ? v : 1; }
   _dur() { const d = this.ch.tuning?.oneshots?.[this.one]?.dur; return d > 0 ? Math.min(3, Math.max(.3, d)) : 1; }
