@@ -146,8 +146,8 @@ export function createHud(W) {
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } if (big) g.drawImage(base, 0, 0); else paint(g, w, h, k, ox, oz);
     const E = 6 * u, pt = p => [Math.max(E, Math.min(w - E, (p.x - ox) * k)), Math.max(E, Math.min(h - E, (p.z - oz) * k))]; // what is farther off than the map stands at its edge
     const [x, y] = [(player.x - ox) * k, (player.z - oz) * k];
-    if (W.orbit) { // north stays up; a soft wedge shows which way the camera looks (T2)
-      const a = Math.atan2(-Math.cos(W.orbit.az), -Math.sin(W.orbit.az)), r = 22 * u; g.fillStyle = 'rgba(255,246,232,.55)';
+    if (W.orbit) { // north stays up; the soft wedge is the way you face, the same angle as the arrow (T35: it used to be the camera's; nothing on the map shows the camera now)
+      const ry = W.player.g.rotation.y, a = Math.atan2(Math.cos(ry), Math.sin(ry)), r = 22 * u; g.fillStyle = 'rgba(255,246,232,.55)';
       g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a - .55, a + .55); g.closePath(); g.fill();
     }
     for (const p of goals) { if (p.x > B.x1 + 20) continue; /* (inside a room, which stands off the island) */ const [x, y] = pt(p); g.fillStyle = '#f2c14e'; g.strokeStyle = '#5a3550'; g.lineWidth = 1.5 * u; g.beginPath(); g.arc(x, y, (4 + Math.sin(T * 4) * .8) * u, 0, 7); g.fill(); g.stroke(); }
