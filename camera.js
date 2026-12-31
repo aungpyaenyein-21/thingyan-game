@@ -1,8 +1,8 @@
 // camera.js — Go-Go Town! ပုံစံ ကင်မရာ · ဒီဇိုင်း = docs/CAMERA.md (ကွဲလွဲရင် CAMERA.md ကို ယူ)
-// follow (lag) + look-ahead · ၄၅° snap လှည့် (ကစားသူ) · zoom = အခြေအနေ (context) × ကစားသူ offset · ဇာတ်လမ်း scene API
-// ရွေ့တာကို `forward()` / `right()` နဲ့ — snap tween အတွင်း *ပြနေတဲ့* az ကို သုံးလို့ လှည့်နေတုန်း ကစားသူ ဘေးမလွဲ
+// follow (lag) + look-ahead · လွတ်လွတ် လှည့်ကြည့် (ကစားသူ: ဆွဲ / လက်နှစ်ချောင်း / Z C) · zoom = အခြေအနေ (context) × ကစားသူ offset · ဇာတ်လမ်း scene API
+// T35: ရွေ့တဲ့ ဦးတည်ချက်က world.js ရဲ့ `W.moveAz` — ကစားသူ ကိုယ်တိုင် လှည့်တာပဲ လိုက် (`took()`), ဂိမ်းက လှည့်တာ (swing, shot ပြန်လာ) မလိုက်
 //
-// API (CAMERA.md §၆):  update(dt, focus, motion?) · snap(focus?) · rotate(±1) · drag(px) / dragEnd() · zoom(k) (ကစားသူ offset)
+// API (CAMERA.md §၆):  update(dt, focus, motion?) · snap(focus?) · rotate(±1) (the next 45° that way) · drag(px, py) / dragEnd() (it stays where the finger left it) · look(daz, del) · took() · zoom(k) (ကစားသူ offset)
 //   context(name, on, data?)  run | ride | war | talk (data = NPC position) | room (data = { az, floor: { x0, x1, z0, z1 }, at: Vector3 }, cut; T35: its distance and height are fitted to the floor, ROOM)
 //   focus(obj | Vector3, { dist, az, elev, t }) · lock(az) · shake(amp, sec) · release()   ← ဇာတ်လမ်း scene
 //   T26 B1: whatever a staged shot, a talk or a room does with the angle, the side the player had is kept (`mine`) and comes back when they have the view again · swing(k) k × 45° by itself, slowly · eye(az) where the camera would stand
@@ -14,7 +14,8 @@ const clamp = THREE.MathUtils.clamp;
 export const STEP = Math.PI / 4;
 // CAMERA.md §၈ — the numbers lil-gui (?tune) edits; copy the JSON back into the doc when they feel right
 export const TUNE = { followK: 3.2, azK: 9, distOutK: 2, distInK: 4, base: 11, run: 3, ride: 5, war: 2, talk: -4, room: 6,
-  lookWalk: 1.2, lookJog: 1.6, lookRun: 2, lookRide: 2.5, lookK: .5, elevMin: .22, elevMax: .85, fade: .25, autoRotate: false };
+  lookWalk: 1.2, lookJog: 1.6, lookRun: 2, lookRide: 2.5, lookK: .5, elevMin: .22, elevMax: .85, fade: .25, autoRotate: false,
+  turnPx: .006, tiltPx: .004, tiltMin: .30, tiltMax: 1.2 }; // T35: a drag turns / tilts this many rad a px · the player's tilt keeps the height within tiltMin … tiltMax
 export const elevDefault = (d, t = TUNE) => t.elevMin + (t.elevMax - t.elevMin) * Math.pow(clamp((d - 5) / 19, 0, 1), .8); // close in = low and level (sky shows), far out = looking down
 // T10 talk shots (CAMERA.md §၆-ခ) — ?tune 「စကားပြော」. ots: behind the listener's shoulder (back m behind them, the side offset solved
 // per FOV so the speaker sits on the ⅓ line (third) and the listener's head towards the frame's edge (edge)); over otsMax m apart a
@@ -39,8 +40,9 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 //       collide(target, camPos) → distance at which the camera would be inside a wall, or null (CAMERA.md §၅)
 export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6, userMax = 1.6, storageKey = null, collide = null, tune = {} } = {}) {
   const t = { ...TUNE, ...tune }; if (base !== undefined) t.base = base;
-  let user = 1; try { if (storageKey) user = clamp(+localStorage.getItem(storageKey) || 1, userMin, userMax); } catch {}
+  let user = 1, userEl = 0; try { if (storageKey) { user = clamp(+localStorage.getItem(storageKey) || 1, userMin, userMax); userEl = clamp(+localStorage.getItem(storageKey + '.tilt') || 0, -1, 1); } } catch {} // userEl (T35 C4): the player's tilt, an offset on the height the distance gives, kept like the zoom
   const ctx = new Set(), data = {}, look = new THREE.Vector3(), aim = new THREE.Vector3(), tmp = new THREE.Vector3(), shakeOff = new THREE.Vector3();
+  let uel = userEl, dragEl = null, pGoal = 0, pAz = 0, pTurn = 0; // uel: the tilt shown (it eases to userEl like the angle) · dragEl: the tilt a drag began from · T35 C2: pGoal: every change the player made to the goal angle, summed; pAz: the same, eased as the shown angle is; pTurn: what of it took() has not handed out yet
   let runT = 0, stillT = 0, refit = false, scene = null, sh = { amp: 0, t: 0, d: 1 }, clock = 0, azTalk = 0, relT = 0, talkFrom = null, mine = null; // mine: the player's own angle while something else has the view (null = they have it)
   const s = { az, azGoal: az, drag: 0, dist: t.base, el: null, target: new THREE.Vector3(), locked: false, min, max, ctx, get user() { return user; } };
   const delta = () => { // the context zoom: the highest priority wins; run + war add up (the only pair that does)
@@ -61,13 +63,16 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
     return clamp((t.base + delta()) * user, min, max);
   };
   Object.defineProperty(s, 'distGoal', { get: goal, set(d) { user = clamp(d / Math.max(1, t.base + delta()), userMin, userMax); save(); }, enumerable: true }); // old callers (camlab) set a distance
-  const save = () => { try { if (storageKey) localStorage.setItem(storageKey, user.toFixed(3)); } catch {} };
+  const save = () => { try { if (storageKey) { localStorage.setItem(storageKey, user.toFixed(3)); localStorage.setItem(storageKey + '.tilt', userEl.toFixed(3)); } } catch {} };
   const elev = () => {
     if (scene?.elev !== undefined) return scene.elev;
     if (ctx.has('room')) return roomView().elev;
     let e = elevDefault(s.dist, t); if (ctx.has('ride')) e += .1; if (ctx.has('talk')) e = Math.max(.3, e);
-    return e;
+    return tilted(e, uel);
   };
+  const tilted = (e, u) => u ? clamp(e + u, Math.min(t.tiltMin, e), Math.max(t.tiltMax, e)) : e; // T35 C4: the free view only (not a room, not a scene); lower than tiltMin shows the whole ward and puts the camera into walls
+  const tiltTo = u => { let e = elevDefault(goal(), t); if (ctx.has('ride')) e += .1; userEl = clamp(u, Math.min(t.tiltMin, e) - e, Math.max(t.tiltMax, e) - e); }; // (the offset stops where the height does, so the way back starts at once)
+  const dropDrag = () => { pGoal -= s.drag; s.drag = 0; dragEl = null; }; // the game takes the view in the middle of a drag: what the finger had turned goes
   const place = () => {
     const el = s.el ?? elev(); let d = s.dist;
     tmp.copy(s.target).add(shakeOff);
@@ -168,9 +173,12 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
   const o = {
     state: s, tune: t,
     get az() { return s.az; },
-    rotate(dir) { if (!s.locked) { s.azGoal += dir * STEP; mine = null; } },
-    drag(px) { if (!s.locked) s.drag = -px * .006; },                                // the view follows the finger …
-    dragEnd() { s.azGoal = Math.round((s.azGoal + s.drag) / STEP) * STEP; s.drag = 0; if (!s.locked) mine = null; }, // … and snaps to the nearest 45° on release
+    rotate(dir) { if (s.locked) return; const a = (s.azGoal + s.drag) / STEP, to = (dir > 0 ? Math.floor(a + 1e-4) + 1 : Math.ceil(a - 1e-4) - 1) * STEP - s.drag; pGoal += to - s.azGoal; s.azGoal = to; mine = null; }, // T35 C5: Z / C, to the next multiple of 45° that way (the view may stand at any angle now)
+    drag(px, py = 0) { if (s.locked) return; const d = -px * t.turnPx; pGoal += d - s.drag; s.drag = d; dragEl ??= userEl; tiltTo(dragEl - py * t.tiltPx); }, // the view follows the finger: sideways turns it, up and down tilts it (finger up = more from above) …
+    dragEnd() { s.azGoal += s.drag; s.drag = 0; if (dragEl !== null) { dragEl = null; save(); } if (!s.locked) mine = null; }, // … and stays where the finger left it (T35: no snap)
+    look(daz, del = 0) { if (s.locked) return; s.azGoal += daz; pGoal += daz; mine = null; tiltTo(userEl + del); save(); }, // two fingers on a trackpad
+    took() { const d = pTurn; pTurn = 0; return d; }, // how far the shown angle has turned by the player's own hand since the last call (world.js: W.moveAz goes with it, C2)
+    get tilt() { return userEl; },
     zoom(k) { user = clamp(user * k, userMin, userMax); save(); },                    // the player's offset, kept through every context
     context(name, on, d) {
       const had = ctx.has(name);
@@ -180,7 +188,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
         place();
       }
     },
-    lock(a = null) { s.locked = a !== null; if (s.locked) { s.az = s.azGoal = a; s.drag = 0; } },
+    lock(a = null) { s.locked = a !== null; if (s.locked) { dropDrag(); s.az = s.azGoal = a; pAz = pGoal; } },
     focus(obj, { dist, az: fa, elev: fe, t: ft = .6 } = {}) {
       if (scene?.talk) { const f = talkFrom; talkFrom = null; scene = null; s.locked = !!f?.locked; if (f) s.azGoal = s.az + wrap(f.az - s.az); } // T26 B1: a story shot straight after a line: the talk's own angle and lock go first (they used to stay for good)
       if (fa !== undefined) keep();
@@ -188,15 +196,15 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
       if (ft <= .05) { o.lock(fa); return; }
       /* T26 B3: the angle glides with the rest (it was cut while the target was still on its way); from 9 m and more it is a jump, out of black */
       const T = obj.isObject3D ? obj.getWorldPosition(new THREE.Vector3()) : obj, e = elev(), d = goal(), C = new THREE.Vector3(Math.sin(fa) * Math.cos(e), Math.sin(e), Math.cos(fa) * Math.cos(e)).multiplyScalar(d).add(T);
-      s.locked = true; s.drag = 0; s.azGoal = s.az + wrap(fa - s.az); if (C.distanceTo(cam.position) > 9) o.jump(); else { if (s.el === null) s.el = curEl(); scene.glide = true; } },
+      s.locked = true; dropDrag(); s.azGoal = s.az + wrap(fa - s.az); if (C.distanceTo(cam.position) > 9) o.jump(); else { if (s.el === null) s.el = curEl(); scene.glide = true; } },
     shake(amp = .12, sec = .15) { sh = { amp, t: sec, d: sec }; },
     release() { // the player has it back, on the side they had (B1), in ~.5 s; the previous context comes back by itself
       const wasLocked = scene?.lock; if (scene) { relT = .5; if (s.el === null) s.el = curEl(); } scene = null; if (wasLocked && !ctx.has('room')) s.locked = false; if (!ctx.has('room')) back(); },
     swing(k) { if (!s.locked) { s.azGoal += k * STEP; relT = .7; if (s.el === null) s.el = curEl(); } },
     face(a) { mine = null; s.azGoal = s.az + wrap(a - s.az); relT = .7; if (s.el === null) s.el = curEl(); }, // the player's side from now on: a (1-10's chase: along the lane)
-    eye(a, out = new THREE.Vector3()) { const e = elevDefault(goal(), t), d = goal(); out.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); tmp.copy(s.target); const hit = collide ? collide(tmp, tmp.clone().addScaledVector(out, d)) : null; return out.multiplyScalar(hit !== null && hit < d ? Math.max(2.5, hit - .3) : d).add(s.target); },
+    eye(a, out = new THREE.Vector3()) { const d = goal(), e = tilted(elevDefault(d, t) + (ctx.has('ride') ? .1 : 0), userEl); /* (C4: with the player's tilt, or it probes a camera that is not there) */ out.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); tmp.copy(s.target); const hit = collide ? collide(tmp, tmp.clone().addScaledVector(out, d)) : null; return out.multiplyScalar(hit !== null && hit < d ? Math.max(2.5, hit - .3) : d).add(s.target); },
     get free() { return !scene && !s.locked && !ctx.has('room') && !s.drag; },
-    snap(focus) { if (focus) s.target.copy(focus); s.az = s.azGoal + s.drag; s.dist = goal(); s.el = null; relT = 0; place(); },
+    snap(focus) { if (focus) s.target.copy(focus); s.az = s.azGoal + s.drag; pTurn += pGoal - pAz; pAz = pGoal; uel = userEl; s.dist = goal(); s.el = null; relT = 0; place(); },
     // T10: a talk director's shot. speaker / listener = head positions (Vector3); group = more heads (wide); room = { open, x0, z0 }
     // (a cut-away room: walls only at x0 and z0, the camera stays on the open side); side = the scene's side of the line of action
     // (a ground Vector3, kept for the whole scene — the 180° rule), null = pick the clearer one. t = glide seconds (0 = a cut).
@@ -208,7 +216,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
       if (!scene?.talk) { keep(); talkFrom = { az: s.azGoal, scene, locked: s.locked }; } // what the camera was doing (a story focus() too): back to it after the talk
       const goalAz = s.az + wrap(r.az - s.az);
       scene = { obj: r.target, dist: r.dist, elev: r.elev, k: 3 / Math.max(.05, gt), lock: true, talk: true, glide: gt > 0 };
-      s.locked = true; s.drag = 0; s.azGoal = goalAz;
+      s.locked = true; dropDrag(); s.azGoal = goalAz;
       if (gt <= 0) { s.az = goalAz; s.dist = r.dist; s.el = null; s.target.copy(r.target); place(); } // a cut (zone.fast)
       else if (s.el === null) s.el = curEl();
       return r;
@@ -250,7 +258,9 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
         want = clamp(Math.abs(p1) < Math.abs(p2) ? p1 : p2, -.35, .35);
       }
       azTalk += (want - azTalk) * (1 - Math.exp(-dt * 3));
-      s.az += (s.azGoal + s.drag + azTalk - s.az) * (1 - Math.exp(-dt * (glide ? Math.max(gk, t.azK) : t.azK)));
+      const ak = 1 - Math.exp(-dt * (glide ? Math.max(gk, t.azK) : t.azK));
+      s.az += (s.azGoal + s.drag + azTalk - s.az) * ak;
+      { const d = (pGoal - pAz) * ak; pAz += d; pTurn += d; } uel += (userEl - uel) * ak; // T35 C2: the part of this step that was the player's own turn; the tilt eases with it
       const g = goal(); if (refit) { refit = false; if (!scene && relT <= 0) s.dist = g; } /* T35: a room whose window changed shape */ s.dist += (g - s.dist) * (1 - Math.exp(-dt * (glide ? gk : g > s.dist ? t.distOutK : t.distInK))); // out quick (see ahead when you run), in slow
       if (glide) { const e = elev(); s.el = (s.el ?? e) + (e - (s.el ?? e)) * (1 - Math.exp(-dt * gk)); } else s.el = null; // the height eases only in a talk glide (other scenes cut it, as before)
       if (sh.t > 0) { sh.t -= dt; const k = sh.amp * Math.max(0, sh.t / sh.d); shakeOff.set(Math.sin(clock * 47) * k, Math.sin(clock * 53) * k * .5, Math.cos(clock * 41) * k); } else shakeOff.set(0, 0, 0);

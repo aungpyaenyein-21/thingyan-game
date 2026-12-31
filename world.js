@@ -449,6 +449,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const MOVE = { walkBand: .45, runBand: .85, accel: .1, stop: .08, turn: .08, carryWalk: true, hopEvery: 6 };
   let vMove = 0, vTop = 0; const lastP = new THREE.Vector3(); // the eased ground speed, the last gear's top speed, where the player ended last frame
   const STICK = 52; let touch = null; const fingers = new Map(); let pinch = 0;
+  const DIRS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); let moveAz = 0, idleT = 9, apart = null, easeT = 0, heldN = 0, calm = 9, syncAz = true, wasFrozen = false; // T35 C2 (frame())
   const stick = document.createElement('div'), knob = document.createElement('i'); stick.id = 'stick'; stick.appendChild(knob);
   Object.assign(stick.style, { position: 'fixed', zIndex: 3, width: '128px', height: '128px', marginLeft: '-64px', marginBottom: '-64px', borderRadius: '50%', pointerEvents: 'none',
     background: 'rgba(255,246,234,.22)', border: '3px solid rgba(255,246,234,.6)', boxSizing: 'border-box', display: PHONE ? 'block' : 'none', transition: 'opacity .2s' });
@@ -461,10 +462,11 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   };
   home();
   const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  let turn = null; // orbit: one finger on the right half (or the right mouse button) dragged sideways turns the view, snapping to 45° on release
+  let turn = null; // orbit: one finger on the right half (or the right mouse button) dragged turns the view (sideways) and tilts it (up and down); it stays where the finger left it (T35)
+  let lookedAt = -99; const looked = () => { lookedAt = T; W.looks++; }; // T35: when the player last turned the view himself (C1: no swing for 4 s after)
   if (ORBIT) renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
   renderer.domElement.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse') { if (ORBIT && e.button === 2) turn = { id: e.pointerId, x0: e.clientX }; return; }
+    if (e.pointerType === 'mouse') { if (ORBIT && e.button === 2) turn = { id: e.pointerId, x0: e.clientX, y0: e.clientY }; return; }
     if (W.frozen) { action(); return; } // talking / a cutscene: a tap anywhere moves it on
     if (!touch && fingers.size === 0 && e.clientX < innerWidth * .5) {
       touch = { t0: e.timeStamp, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -472,16 +474,16 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     }
     if (touch && Math.hypot(touch.x - touch.x0, touch.y - touch.y0) < 12) { fingers.set(touch.id, { x: touch.x, y: touch.y }); touch = null; home(); } // two fingers: a pinch after all
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) pinch = spread();
-    if (ORBIT) { if (fingers.size === 1 && e.clientX >= innerWidth * .5) turn = { id: e.pointerId, x0: e.clientX, t0: e.timeStamp }; else if (turn && fingers.size > 1) { orbit.drag(0); orbit.dragEnd(); turn = null; } } // a second finger: it's a pinch
+    if (ORBIT) { if (fingers.size === 1 && e.clientX >= innerWidth * .5) turn = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: e.timeStamp }; else if (turn && fingers.size > 1) { orbit.dragEnd(); turn = null; } } // a second finger: it's a pinch (the view stays where the first had turned it)
   });
   addEventListener('pointermove', e => {
     if (touch && e.pointerId === touch.id) { touch.x = e.clientX; touch.y = e.clientY; drawStick(); return; }
-    if (turn && e.pointerId === turn.id && Math.abs(e.clientX - turn.x0) > 8) orbit.drag(e.clientX - turn.x0);
+    if (turn && e.pointerId === turn.id && (turn.on || Math.hypot(e.clientX - turn.x0, e.clientY - turn.y0) > 8)) { turn.on = true; orbit.drag(e.clientX - turn.x0, e.clientY - turn.y0); looked(); }
     const f = fingers.get(e.pointerId); if (f) { f.x = e.clientX; f.y = e.clientY; }
     if (fingers.size === 2 && pinch) { const d = spread(); if (d > 10) { zoom(pinch / d); pinch = d; } }
   });
   const endTouch = e => { { const q = [touch, turn].find(q => q?.t0 && q.id === e.pointerId); if (q && e.type === 'pointerup' && e.timeStamp - q.t0 < 260 && Math.hypot(e.clientX - q.x0, e.clientY - (q.y0 ?? e.clientY)) < 10) W.onTap?.(); }
-    if (turn && e.pointerId === turn.id) { const a = orbit.state.azGoal; orbit.dragEnd(); turn = null; clearTurn(Math.sign(Math.round((orbit.state.azGoal - a) / STEP))); } fingers.delete(e.pointerId); if (fingers.size < 2) pinch = 0; if (touch && e.pointerId === touch.id) { touch = null; if (!PHONE) stick.style.display = 'none'; home(); } };
+    if (turn && e.pointerId === turn.id) { orbit.dragEnd(); turn = null; } fingers.delete(e.pointerId); if (fingers.size < 2) pinch = 0; if (touch && e.pointerId === touch.id) { touch = null; if (!PHONE) stick.style.display = 'none'; home(); } };
   addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTouch);
   document.getElementById('splash')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (W.looseTalk) act('splash'); else action(); }); // (T26 B2: in a loose scene the round button is water, a tap on the picture moves the line on)
   document.getElementById('jump')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (!W.frozen) act('jump'); });
@@ -633,7 +635,14 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     let push = 0; // the stick: how far out, 0..1 (0 = keyboard)
     if (touch) { const dx = touch.x - touch.x0, dy = touch.y0 - touch.y, l = Math.hypot(dx, dy); if (l > 10) { ix = dx / l; iy = dy / l; push = Math.min(1, l / STICK); } }
     if (W.frozen) ix = iy = 0;
-    if (ORBIT) { orbit.right(oR); orbit.forward(oF); } // the angle on screen right now (mid-turn too), so a turn never knocks you sideways
+    if (ORBIT) { // T35 C2: the stick and the keys are read against moveAz, not the angle on screen: it goes with a turn the player makes (took()), not with one the game makes (a swing, a shot coming back, a glide)
+      moveAz += orbit.took(); const has = ix || iy, n = DIRS.reduce((k, c) => k + (keys[c] ? 1 : 0), 0), take = () => { moveAz = orbit.az; apart = null; easeT = 0; };
+      if (syncAz || W.frozen && !wasFrozen) take(); syncAz = false; wasFrozen = W.frozen; /* a room entered or left, a scene begun */
+      if (!has) { if ((idleT += dt) >= .12) take(); } else { if (idleT >= .12) take(); idleT = 0; /* nothing held: it is the angle on screen */
+        const now = Math.atan2(ix, iy); if (Math.abs(wrap(orbit.az - moveAz)) < .004) apart = null; else apart ??= now; /* the two came apart: where the stick pointed then */
+        if (apart !== null && !easeT && (push ? Math.abs(wrap(now - apart)) > Math.PI / 6 : n > heldN)) easeT = .2; /* the stick over 30° from there, or one more direction key: he steers by what he sees now */
+        if (easeT > 0) { moveAz += wrap(orbit.az - moveAz) * Math.min(1, dt / easeT); if ((easeT -= dt) <= 0) { easeT = 0; apart = null; } } } /* … and the basis eases to the angle on screen in .2 s (no jump) */
+      heldN = n; calm = has ? 0 : calm + dt; oR.set(Math.cos(moveAz), 0, -Math.sin(moveAz)); oF.set(-Math.sin(moveAz), 0, -Math.cos(moveAz)); }
     const mv = v3.set(0, 0, 0).addScaledVector(ORBIT ? oR : RIGHT, ix).addScaledVector(ORBIT ? oF : UP, iy);
     const moving = mv.lengthSq() > .01;
     if (moving) oMove.copy(mv).normalize();
@@ -807,7 +816,15 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       scene.add(petals);
     }
     addEventListener('resize', resize); resize();
-    addEventListener('wheel', e => zoom(1 + Math.sign(e.deltaY) * .1), { passive: true });
+    { // T35 C6: over the picture the page itself neither scrolls nor zooms. A mouse wheel zooms; a trackpad pinch (ctrlKey) zooms; two fingers moved on a trackpad look round (sideways) and tilt (up and down)
+      const el = renderer.domElement; let at = -1e9, kind = null, gs = 1;
+      el.addEventListener('wheel', e => { e.preventDefault(); const gap = e.timeStamp - at; at = e.timeStamp; if (gap > 200) kind = null; /* one gesture is one kind, until 200 ms pass without an event */
+        if (e.ctrlKey) { zoom(Math.exp(THREE.MathUtils.clamp(e.deltaY, -60, 60) * .01)); return; }
+        kind ??= !ORBIT || e.deltaMode !== 0 || e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50 && gap >= 150 ? 'wheel' : 'look'; /* a wheel: lines or pages, or a whole number of 50 and more straight down after a pause */
+        if (kind === 'wheel') zoom(Math.exp(THREE.MathUtils.clamp(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1), -400, 400) * .0012)); /* CAMERA.md §၂ (it was a flat 10 %) */
+        else if (!W.frozen && orbit.free) { orbit.look(e.deltaX * orbit.tune.turnPx, e.deltaY * orbit.tune.tiltPx); looked(); } }, { passive: false });
+      el.addEventListener('gesturestart', e => { e.preventDefault(); gs = e.scale; }); el.addEventListener('gesturechange', e => { e.preventDefault(); if (!fingers.size) zoom(gs / e.scale); gs = e.scale; }); /* Safari on a Mac: its trackpad pinch is not a wheel event (on a phone the fingers are the pinch already) */
+    }
     snapCam();
     if (ORBIT && P.has('tune')) tunePanel(); // ?tune: lil-gui for the camera numbers (docs/CAMERA.md §၈)
     renderer.setAnimationLoop(frame);
@@ -849,16 +866,17 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     }
   }
   // T26 B1: a building between the camera and you for over HID s while you have the control (no story shot, no room, the view not being turned): the camera swings
+  // T35 C1: … only when there has been no stick or key for 1 s and the player has not turned the view himself for 4 s (it used to turn while he walked, and bend his way); while he moves, the building's fade shows him
   // to the nearest 45° from which you are clear, at most once in SWING s. (See-through or not: a faded house still fills the picture.)
   const HID = 1, SWING = 4; let hidT = 0, swingAt = -99; const eyeP = new THREE.Vector3(), eyeD = new THREE.Vector3();
   const hidden = eye => { const p = W.player.g.position; for (const y of [.25, 1.1]) { RAY.origin.set(p.x, p.y + y, p.z); eyeD.copy(eye).sub(RAY.origin); const d = eyeD.length(); RAY.direction.copy(eyeD.divideScalar(d)); for (const o of occluders) if (!o.low && RAY.intersectBox(o.box, rayHit) && rayHit.distanceTo(RAY.origin) < d) return true; } return false; };
-  // T27 D3: your own turn (the buttons, Z / C, a drag let go) does not stop at a side from which you would be hidden: on, the same way round, to the next clear one, two further at most; when there is none it stops where it always did
+  // T27 D3: your own turn by Z / C (T35: not a drag, not the two-finger look: those stay where they were left) does not stop at a side from which you would be hidden: on, the same way round, to the next clear one, two further at most; when there is none it stops where it always did
   function clearTurn(d) { if (!d || !orbit?.free || !W.player) return; for (let k = 0; k < 3; k++) if (!hidden(orbit.eye(orbit.state.azGoal + d * k * STEP, eyeP))) { while (k-- > 0) orbit.rotate(d); return; } }
-  function turnBy(d) { orbit?.rotate(d); clearTurn(d); }
+  function turnBy(d) { orbit?.rotate(d); clearTurn(d); looked(); }
   function unhide(dt) {
     if (W.frozen || !orbit.free) { hidT = HID - .3; swingAt = -99; return; } // (behind a house the moment the view comes back to you: .3 s is enough)
-    if (turn || W.player.arrive || W.camFocus || !hidden(cam.position)) { hidT = 0; return; }
-    if ((hidT += dt) < HID || T - swingAt < SWING) return; hidT = 0; swingAt = T;
+    if (turn || W.steer || W.player.arrive || W.camFocus || !hidden(cam.position)) { hidT = 0; return; }
+    if ((hidT += dt) < HID || calm < 1 || T - lookedAt < 4 || T - swingAt < SWING) return; hidT = 0; swingAt = T;
     for (const k of [1, -1, 2, -2, 3, -3, 4]) if (!hidden(orbit.eye(orbit.state.azGoal + k * STEP, eyeP))) { orbit.swing(k); W.onSwing?.(k); return; }
   }
   // T24: a fading material is see-through only while it is below 1 (an opaque one is drawn once, front to back, and early-z
@@ -973,7 +991,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     if (!r) { B = outside.B; ground = outside.ground; camBounds = outside.camBounds; scene.background = sky ? null : skyT; if (sky) { sky.visible = true; scene.fog = outside.fog ?? scene.fog; } if (town) town.group.visible = true; if (outside.view) { VIEW = outside.view; outside.view = null; fitCam(); } if (ORBIT) orbit.context('room', false); }
     else { B = r.bounds; ground = r.ground; camBounds = r.camBounds; scene.background = new THREE.Color(r.background || '#3a2a3e'); if (sky) { sky.visible = false; outside.fog ??= scene.fog; scene.fog = null; } if (town) town.group.visible = false; if (r.view) { outside.view ??= VIEW; VIEW = r.view; fitCam(); }
       if (ORBIT) { const x = (camBounds.x0 + camBounds.x1) / 2, z = (camBounds.z0 + camBounds.z1) / 2; orbit.context('room', true, { az: r.az ?? 0, floor: r.bounds, at: new THREE.Vector3(x, ground(x, z) + .5, z), dist: r.dist, elev: r.elev }); } } // inside a shop: a cut to a fixed view fitted to its floor (T35 C3; two walls are built, so no turning)
-    W.ground = ground; W.bounds = B;
+    W.ground = ground; W.bounds = B; syncAz = true; /* T35: the steering basis is taken afresh in and out of a room */
     W.player.g.position.y = ground(W.player.g.position.x, W.player.g.position.z);
   }
   function zoom(k) { if (ORBIT) return orbit.zoom(k); VIEW = THREE.MathUtils.clamp(VIEW * k, 7, 28); fitCam(); } // iso: only changes the projection
@@ -984,6 +1002,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, seed: reseed, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
     padauk, flowerSpots, trees, sag, cables, furniture, dress, nearM, near: NEAR, wind, low: Q === 'low', bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam: snapClear };
+  W.looks = 0; Object.defineProperty(W, 'moveAz', { get: () => moveAz, enumerable: true }); // T35 C2: the angle the stick and the keys are read against (the bots that hold keys steer by it) · looks: how often the player has turned the view himself
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
   W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; W.far = FAR; FAR.of = farOf; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)
   return W;

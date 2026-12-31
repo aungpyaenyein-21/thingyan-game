@@ -41,7 +41,7 @@ module.exports = ({ b, URL, errs }) => {
   const hold = async (p, want) => { const ks = p.__keys ??= new Set(); for (const k of [...ks]) if (!want.includes(k)) { await p.keyboard.up(k); ks.delete(k); } for (const k of want) if (!ks.has(k)) { await p.keyboard.down(k); ks.add(k); } };
   const stop = async p => { await hold(p, []); await stick(p, null); };
   async function push(p, x, z, run) { // towards a point, relative to the camera on the screen now
-    const g = await p.evaluate(([x, z]) => { const h = zone.hero.g.position, az = zone.W.orbit.az, dx = x - h.x, dz = z - h.z; return { d: Math.hypot(dx, dz), f: -(dx * Math.sin(az) + dz * Math.cos(az)), r: dx * Math.cos(az) - dz * Math.sin(az) }; }, [x, z]); if (g.d < .05) return g.d;
+    const g = await p.evaluate(([x, z]) => { const h = zone.hero.g.position, az = zone.W.moveAz ?? zone.W.orbit.az /* T35: the angle the keys are read against */, dx = x - h.x, dz = z - h.z; return { d: Math.hypot(dx, dz), f: -(dx * Math.sin(az) + dz * Math.cos(az)), r: dx * Math.cos(az) - dz * Math.sin(az) }; }, [x, z]); if (g.d < .05) return g.d;
     if (p.__touch) await stick(p, g.r / g.d * (run ? 50 : 34), -g.f / g.d * (run ? 50 : 34));
     else { const a = Math.atan2(g.r, g.f) * D, ks = run ? ['ShiftLeft'] : []; if (Math.abs(a) < 67.5) ks.push('KeyW'); if (Math.abs(a) > 112.5) ks.push('KeyS'); if (a > 22.5 && a < 157.5) ks.push('KeyD'); if (a < -22.5 && a > -157.5) ks.push('KeyA'); await hold(p, ks); }
     return g.d;

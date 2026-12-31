@@ -24,7 +24,7 @@ function helpers({ b, URL, errs, log, ok }) {
   async function walkTo(p, r) { // hold the arrow keys (camera-relative) until the goal spot is under you, then let go
     const t0 = Date.now();
     while (Date.now() - t0 < 20000) {
-      const g = await p.evaluate(() => { const s = zone.SPOTS.find(s => s.goal() && (s.label() || s.auto)); if (!s || zone.hud.busy() || zone.story.playing) return null; const a = s.at(), h = zone.hero.g.position, az = zone.W.orbit.az;
+      const g = await p.evaluate(() => { const s = zone.SPOTS.find(s => s.goal() && (s.label() || s.auto)); if (!s || zone.hud.busy() || zone.story.playing) return null; const a = s.at(), h = zone.hero.g.position, az = zone.W.moveAz ?? zone.W.orbit.az /* T35: the angle the keys are read against */;
         const dx = a.x - h.x, dz = a.z - h.z; return { d: Math.hypot(dx, dz), r: s.r, auto: !!s.auto, f: -(dx * Math.sin(az) + dz * Math.cos(az)), rt: dx * Math.cos(az) - dz * Math.sin(az) }; });
       if (!g) { await hold(p, []); return null; }
       if (g.d < g.r - .5) { await hold(p, []); return g; }
@@ -80,7 +80,7 @@ function helpers({ b, URL, errs, log, ok }) {
     const t0 = Date.now();
     while (Date.now() - t0 < max) {
       if (await lines(p)) { await hold(p, []); await touchOn(p, null); await p.waitForTimeout(90); continue; }
-      const g = await p.evaluate(a => { const [x, z] = typeof a === 'string' ? eval(a)() : a, h = zone.hero.g.position, az = zone.W.orbit.az, dx = x - h.x, dz = z - h.z; return { d: Math.hypot(dx, dz), f: -(dx * Math.sin(az) + dz * Math.cos(az)), rt: dx * Math.cos(az) - dz * Math.sin(az) }; }, at);
+      const g = await p.evaluate(a => { const [x, z] = typeof a === 'string' ? eval(a)() : a, h = zone.hero.g.position, az = zone.W.moveAz ?? zone.W.orbit.az /* T35: the angle the keys are read against */, dx = x - h.x, dz = z - h.z; return { d: Math.hypot(dx, dz), f: -(dx * Math.sin(az) + dz * Math.cos(az)), rt: dx * Math.cos(az) - dz * Math.sin(az) }; }, at);
       if (g.d < r || (stop && await stop())) break;
       if (p.__touch) await touchOn(p, g.rt / g.d * (run ? 50 : push), -g.f / g.d * (run ? 50 : push));
       else { const ks = run ? ['ShiftLeft'] : []; if (g.f > .25 * g.d) ks.push('ArrowUp'); if (g.f < -.25 * g.d) ks.push('ArrowDown'); if (g.rt > .25 * g.d) ks.push('ArrowRight'); if (g.rt < -.25 * g.d) ks.push('ArrowLeft'); await hold(p, ks); }
