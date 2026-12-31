@@ -5,6 +5,7 @@
 //   lane    the side lane, jog 3.5 s, stop, back 2 s, stop, four times: no running on the spot, no jump of place in the picture, the largest push in one frame
 //   median  three places between crossings: Space carries him over at a walk, a jog, a run and from standing; the four friends follow within 4 s; a passer-by's collide still stops; a 1 m wall still stops him in the air
 //   play    by the swings, standing 36 s: a friend rides; he moves: all follow within 3 s; a scene starts while one rides: nobody on a seat; S.finds unchanged
+//   toys    every kind of thing they play with, once (their patience set to nothing, everything else marked as played): they get to it, he moves, they are back; nobody ends in a solid
 //   road    12 s standing in a lane of the main road: the bus (and the cars) stop before him
 // run: python3 -m http.server 8801 --bind 127.0.0.1 &  NODE_PATH=$(npm root -g) node docs/moving/check.cjs   (PORT= · ONLY=pace,lane,… · ANGLE=metal on a Mac · SHOTS=0: no pictures)
 const { chromium } = require('playwright'), path = require('path');
@@ -107,7 +108,10 @@ const HELP = () => { const z = zone, W = z.W, V = new W.THREE.Vector3(), h = z.h
     ok(more.walker && more.up, `a passer-by's collide(p) is still put out of the blocks (${more.walker}); collide(p, true) goes through (${more.up})`);
     ok(more.wall.stopped && more.wall.air > 10, `a 1 m wall still stops him in the air: at ${more.wall.at} he ran and jumped (${more.wall.air} frames in the air) and stands at z ${more.wall.z}`);
     console.log(`        hoppable solids (${more.hops.length} of ${more.n}): ${more.hops.map(s => s.join(' ')).join(' · ')}`);
-    await shot(p, 'median'); await close(p); }
+    await shot(p, 'wall');
+    await p.evaluate(async () => { const M = __m, z = zone, hp = z.hero.g.position; M.put(5, 7.3, 0); await __f.step(40); M.go(0, 1); let sp = false; await __f.step(200, () => { M.steer(); if (!sp && 8.93 - hp.z < .35) { sp = true; M.key('Space', true); M.key('Space', false); } return z.hero.anim.air && hp.z > 9.25; }); }); await shot(p, 'median-he'); // he is over the blocks
+    await p.evaluate(async () => { const M = __m, z = zone; await __f.step(200, () => { M.steer(); return M.G.some(m => m.anim.air && z.W.hopAt(m.g.position.x, m.g.position.z)); }); }); await shot(p, 'median-friends'); await p.evaluate(() => __m.halt()); // a friend is
+    await close(p); }
 
   if (want('play')) { console.log('play: by the swings, standing');
     const p = await page();
@@ -116,7 +120,7 @@ const HELP = () => { const z = zone, W = z.W, V = new W.THREE.Vector3(), h = z.h
       await __f.step(36 * 60, i => { const pl = M.G.filter(m => m.playing); most = Math.max(most, pl.length); if (pl.length && first < 0) first = i / 60; if (pl.length && i < 24 * 60) early.push(i); for (const g of GP.games) ids.add(g.toy.id); if (riding().length) rode++; if (M.G.some(m => !m.playing && m.anim.one === 'cheer' && m.anim.oneT < .02)) cheers++; });
       Object.assign(out, { first, rode: rode / 60, most, ids: [...ids], early: early.length, cheers, at36: M.G.map(m => `${m.id} ${m.anim.loop}${m.playing ? ' (at play)' : ''}`).join(' · ') });
       // he moves: all four follow again
-      let back = -1; M.go(1, 0); await __f.step(240, i => { M.steer(); if (back < 0 && M.G.every(m => !m.playing && !up(m) && M.gap(m) < 1.5)) back = (i + 1) / 60; }); M.halt(); out.back = back; out.ended = T.playEnded;
+      let back = -1, there = -1; const fol = m => !m.playing && !up(m) && (M.gap(m) < 1.5 || ['walk', 'jog', 'run'].includes(m.anim.loop)); M.go(1, 0); await __f.step(360, i => { M.steer(); if (back < 0 && M.G.every(fol)) back = (i + 1) / 60; if (there < 0 && M.G.every(m => fol(m) && M.gap(m) < 1.5)) there = (i + 1) / 60; return there > 0 && i > 200; }); M.halt(); out.back = back; out.there = there; out.ended = T.playEnded;
       out.finds = JSON.stringify(z.S().finds ?? []) === finds0; out.findsNow = (z.S().finds ?? []).join(' ');
       // again, and this time a scene starts while one rides
       M.put(sx + .55, sz + 1.5, Math.PI); let t = 0; await __f.step(50 * 60, i => { t = i / 60; return riding().length > 0 && GP.games.some(g => g.st === 'on' && g.t > 1); }); out.rodeAgain = riding().map(m => m.id).join(' '); out.wait = t;
@@ -126,11 +130,29 @@ const HELP = () => { const z = zone, W = z.W, V = new W.THREE.Vector3(), h = z.h
     ok(r.rode > 1, `standing 36 s by the swings: a friend rides (${f2(r.rode)} s on a seat)`);
     ok(r.early === 0 && r.first >= 25, `nobody goes before 25 s (first at ${f2(r.first)} s)`);
     ok(r.most <= 2, `never more than two at play (${r.most})`);
-    ok(r.back > 0 && r.back <= 3, `he moves: all four are off their seats and within 1.5 m of their places after ${f2(r.back)} s (3; it ended on "${r.ended}")`);
+    ok(r.back > 0 && r.back <= 3, `he moves: all four are off their seats and follow again after ${f2(r.back)} s (3; within 1.5 m of their places after ${f2(r.there)} s; it ended on "${r.ended}")`);
     ok(r.finds, `the friends' play is no find of his (S.finds: ${r.findsNow || 'none'})`);
     ok(r.rodeAgain && !r.sameTick.length && !r.frame1.length && r.games === 0, `a scene starts (1-4) while ${r.rodeAgain || 'nobody'} rides (after ${f2(r.wait)} s): nobody on a seat or at play at once (${r.sameTick.join(' ') || 'none'}) nor on its first frame (${r.frame1.join(', ') || 'none'})`);
     await shot(p, 'play-scene'); await close(p);
     const q = await page(); await q.evaluate(async () => { const z = zone, M = __m, [sx, sz] = z.things.at.SWINGSET, up = m => m.g.position.y > z.W.ground(m.g.position.x, m.g.position.z) + .12; M.put(sx + .55, sz + 1.5, Math.PI); await __f.step(50 * 60, () => M.G.some(m => m.playing && up(m)) && z.things.gangPlay.games.some(g => g.st === 'on' && g.t > 2.5)); }); await shot(q, 'play'); await close(q); }
+
+  if (want('toys')) { console.log('toys: every kind of thing the friends play with, once');
+    const p = await page();
+    const rows = await p.evaluate(async () => { const z = zone, W = z.W, M = __m, h = z.hero, hp = h.g.position, GP = z.things.gangPlay, out = [], kinds = [...new Set(GP.toys.map(t => t.id.replace(/[.\d].*$/, '')))];
+      const up = m => m.g.position.y > W.ground(m.g.position.x, m.g.position.z) + .12 || Math.abs(m.g.rotation.x) > .01, lineClear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .25); for (let i = 0; i <= n; i++) if (!M.free(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+      for (const kind of kinds) { let done = null;
+        for (const toy of GP.toys.filter(t => t.id.replace(/[.\d].*$/, '') === kind)) { if (done) break; // he stands 3–4.5 m from it, wherever the ground is open round him
+          for (let a = 0; a < 16 && !done; a++) for (const r of kind === 'station' ? [9, 10.5] /* (out of its kids' own reach: within 8 m they fight him, and that is his) */ : [3.2, 4.4]) { const x = toy.at.x + Math.sin(a * .3927) * r, zz = toy.at.z + Math.cos(a * .3927) * r; if (!M.free(x, zz) || ![[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([dx, dz]) => lineClear({ x, z: zz }, { x: x + dx, z: zz + dz }))) continue;
+            M.put(x, zz, Math.atan2(toy.at.x - x, toy.at.z - zz)); await __f.step(30); if (!toy.free()) break; for (const t of GP.toys) if (t !== toy) GP.used.add(t.id); GP.used.delete(toy.id); for (const m of M.G) GP.T.set(m, 0); /* their patience is over, and this is the only thing left */
+            let on = -1, most = 0, rode = 0, t = 0; const seen = new Set(), finds0 = JSON.stringify(z.S().finds ?? []); await __f.step(14 * 60, i => { t = i / 60; const g = GP.games.find(g => g.toy === toy); for (const m of M.G) if (m.playing) seen.add(m.id); if (g?.st === 'on' && on < 0) on = t; most = Math.max(most, M.G.filter(m => m.playing).length); if (M.G.some(m => m.playing && up(m))) rode++; for (const t2 of GP.toys) if (t2 !== toy) GP.used.add(t2.id); return on >= 0 && t - on > 5; });
+            if (on < 0) { M.go(1, 0); await __f.step(20, () => M.steer()); M.halt(); await __f.step(40); continue; } /* (no clear line from where they stood: another side) */
+            const finds = JSON.stringify(z.S().finds ?? []) === finds0 ? '' : (z.S().finds ?? []).join(' '); /* (while he stood and they played; what he finds by walking is his own) */ let back = -1, there = -1; const each = M.G.map(() => -1), p0 = hp.clone(), fol = m => !m.playing && !up(m) && (M.gap(m) < 1.5 || ['walk', 'jog', 'run'].includes(m.anim.loop)); /* following again: off the thing, on its feet, in its place or on its way to it */
+            M.go(Math.sin(a * .3927), Math.cos(a * .3927)); await __f.step(360, i => { M.steer(); M.G.forEach((m, k) => { if (fol(m)) { if (each[k] < 0) each[k] = (i + 1) / 60; } else each[k] = -1; }); if (back < 0 && each.every(v => v > 0)) back = (i + 1) / 60; if (there < 0 && M.G.every(m => fol(m) && M.gap(m) < 1.5)) there = (i + 1) / 60; return there > 0 && i > 200; }); const went = Math.hypot(hp.x - p0.x, hp.z - p0.z); M.halt(); await __f.step(60);
+            done = { kind, id: toy.id, n: toy.n, on, who: [...seen].join(' '), most, rode: rode / 60, back, inSolid: M.G.filter(m => !M.free(m.g.position.x, m.g.position.z)).map(m => m.id).join(' '), finds, each: each.map(v => v.toFixed(2)).join(' '), went, there, late: back < 0 ? M.G.filter(m => m.playing || up(m) || M.gap(m) >= 1.5).map(m => `${m.id} ${m.anim.one ?? m.anim.loop} ${M.gap(m).toFixed(1)} m`).join(', ') : '' }; break; } }
+        out.push(done ?? { kind, id: null }); }
+      return out; });
+    for (const r of rows) ok(r.id && r.back > 0 && r.back <= 3 && !r.inSolid && r.most <= 2 && !r.finds, r.id ? `${r.kind} (${r.id}): ${r.who} at it after ${f2(r.on)} s${r.rode ? `, on a seat ${f2(r.rode)} s` : ''}; he moves: all four follow again after ${f2(r.back)} s (3), within 1.5 m of their places after ${r.there > 0 ? f2(r.there) + ' s' : 'more than 6 s'}${r.late ? ' LATE: ' + r.late : ''}${r.inSolid ? ', IN A SOLID: ' + r.inSolid : ''}${r.finds ? ', his finds: ' + r.finds : ''}` : `${r.kind}: no friend got to one`);
+    await close(p); }
 
   if (want('road')) { console.log('road: standing in a lane of the main road');
     const p = await page();

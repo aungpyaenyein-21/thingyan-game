@@ -32,7 +32,7 @@ import { createPadauk } from './padauk.js?v=10';
 import { createM3 } from './m3.js?v=9';
 import { buildGreen } from './green.js?v=7'; // T30: the plants
 import { buildDrains } from './drains.js?v=2'; // T32: the ward's drains and the water in them
-import { createPlay } from './play.js?v=10'; // T31: things to do on your way
+import { createPlay } from './play.js?v=11'; // T31: things to do on your way
 import { createBreeze } from './breeze.js?v=2'; // T33: petals, leaves, dust
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', wind: true, surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
