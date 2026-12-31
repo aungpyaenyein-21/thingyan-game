@@ -324,6 +324,34 @@ export const PLAY = {
   BIKES: [{ at: [-8.6, 35.3], stall: true }, { at: [-31.3, -7.2], ry: .1, colour: '#4a78a8' }, { at: [34.2, -15.7], ry: -.15, colour: '#8a4f9a' }], // the repair stall · May Thu's house · a row by N-street
   KADAW: [19.05, 25], ICE: [{ at: [8.2, 36.2], seller: [8.2, 34.75, 0] }, { at: [52.8, 15.7], who: 3 }],  // before the stupa's niche · the two ice carts: where you stand, who serves
 };
+// ---------- T33: what the wind and running feet lift (breeze.js), the birds (birds.js) · tables of their own, outside PLAY (green.js keeps its plants off everything in there) · in the world ----------
+// where fallen leaves gather: [x, z, half its width, half its depth, how many, m mango brown · p padauk yellow]
+export const LEAVES = [
+  [-16.6, -34.0, 2.4, 1.6, 9, 'm'], [-10.4, -26.9, 2.2, 1.5, 8, 'm'], [-4.8, -33.8, 2.2, 1.5, 8, 'm'], [1.6, -27, 2.2, 1.6, 8, 'm'], [5.4, -34, 2, 1.6, 7, 'm'], [17.6, -33.4, 2.2, 2.2, 8, 'm'], [25.4, -36.6, 2, 2, 7, 'm'], [44.8, -38.4, 1.6, 2.2, 7, 'm'], [54.6, 28.8, 2.2, 2.2, 8, 'm'], [-42.4, 17.2, 1.8, 2.2, 8, 'm'], [-29.4, 34.6, 2.2, 1.4, 7, 'm'], [-31, -44.2, 2.4, 1.6, 8, 'm'], [-29.4, 43.4, 2.2, 1.6, 8, 'm'], [-14.8, 60, 2, 1.8, 8, 'm'], [46.4, 48.9, 2.2, 1.8, 9, 'm'], [54.2, 55, 2.2, 1.6, 8, 'm'], [-37.4, -23.4, 3, 1.4, 10, 'm'], // under the mangoes, the banyan
+  [1.6, -4.7, 1.8, .5, 7, 'p'], [9.9, -3.2, 1, 1.4, 7, 'p'], [-6.5, 12.6, 2, .4, 7, 'p'], [5.4, 12.6, 2, .4, 7, 'p'], [17.5, 12.6, 2, .4, 7, 'p'], [29.5, 12.6, 2, .4, 7, 'p'], [-17, 12.6, 2, .4, 6, 'p'], [-30, 12.6, 2, .4, 6, 'p'], [45.3, 12.6, 2, .4, 6, 'p'], [20.6, 61.6, 2, 1.6, 10, 'p'], [18.4, 32.4, 1, 1.2, 6, 'p'], [15.4, -23.2, 1.5, 1.4, 7, 'p'], // under the padauks, along the kerb
+  [-5.0, -4.0, .5, 1.1, 6, 'p'], [-21, -11.8, 1.6, .4, 6, 'm'], [2, -15.2, 3.5, .3, 7, 'm'], [38.6, -14.9, .5, 1.1, 6, 'm'], [-23.6, -29.8, .4, 1.2, 6, 'm'], [9, -44.4, .6, .8, 5, 'm'], [-6, 36.8, 3.5, .3, 7, 'p'], [27, 36.8, 3.5, .3, 7, 'p'], [-19.8, 36.9, .8, .4, 5, 'p'], [38.3, 24, .3, 2.5, 6, 'm'], // the lanes' corners, kerbs and wall feet
+];
+// bare earth that dusts, with its colour (never where RECTS has a street or a floor of another colour, nor where it is wet: breeze.js)
+export const DUSTY = { worn: WORN, floors: [
+  { ...rect('band', -18, 10, 16, 34), c: '#c99a6b', ball: true }, { ...rect('north', 14, 26, -24, -16), c: '#c99a6b' }, { ...rect('west', -41, -33.6, -28.5, -21.6), c: '#c99a6b' }, { ...rect('southeast', 42, 58, 46, 58), c: '#c4b083' }, { ...rect('southwest', -40, -24, 46, 58), c: '#cfae86' }, // the football ground · the playground · the banyan's square · the orchard · the yard
+  ...STREETS.filter(r => r.c === WORN).map(({ x0, x1, z0, z1, c }) => ({ x0, x1, z0, z1, c })), ...[[23.4, 24.6, -44.9, -25.8], [12, 23.4, -27, -25.8], [42, 54.6, -36.8, -35.6], [53.4, 54.6, -35.6, -9.8], [42, 53.4, -11, -9.8], [-14.7, -13.5, 44.8, 56]].map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, c: WORN }))] }; // the worn paths
+// the pigeons' other two floors (the first two: PLAY.PIGEONS) · where each flock sits, in the same order · the rows that never come down (birds.js). A wire: the middle of its span, from–to along it; a ridge: x0, z0, x1, z1, its height (docs/life/check.cjs lays a ray on each)
+export const BIRDS = {
+  FLOORS: [{ at: [7.5, 38.2], n: 8, r: 1.4 }, { at: [11.2, 55.6], n: 6, r: 1 }], // the market's front on F-street · the tea shop's corner
+  PERCHES: [
+    [{ ridge: [32.2, 23.3, 32.2, 26.7, 3.99], gap: [.36, .64] }, { wire: [13, 28], from: .25, to: .75 }],
+    [{ ridge: [-2.6, -39.6, .4, -39.6, 3.77] }, { wire: [6.2, -42.6], from: .3, to: .5 }],
+    [{ wire: [13, 34], from: .2, to: .75 }, { wire: [-1, 42.6], from: .5, to: .66 }],
+    [{ ridge: [6.6, 60, 9, 60, 4.28] }, { wire: [13, 44.3], from: .25, to: .75 }],
+  ],
+  // the sparrows: [x, z, how many, how far apart] · where a paddy sheaf hangs, [x, y of its string, z, ry] · the tree they gather in at dusk (beside the kyaung)
+  SPARROWS: [[-3.8, -14.5, 4, .7], [18.2, 47.4, 4, .8], [-2, 54.3, 3, .6], [10.3, 57.2, 4, .5]], // n2's gate on N-street · the kyaung's yard · the market's back lane · the tea shop's terrace
+  EAVES: [[1.6, 2.24, 49.2], [-2.4, 2.24, 49.2], [10.2, 2.25, 59.4]], // where there is no bush to dive into: the market's cable, the tea shop's awning
+  SHEAVES: [[-4.6, 2.16, -18.9, 0], [30.05, 2.62, 27.4, -Math.PI / 2]], ROOST: [21.9, 52.7],
+  // rice: where you stand, where the handful lands, where the two crows wait · the bowl before n2 on its stool (the other is the rice shop's own bins) · before the east end's rice shop they come by themselves
+  RICE: [{ at: [17, 36.75], to: [17.8, 38.4], crows: { wire: [13, 34], from: .87, to: .95 } }, { at: [-1.1, -14.7], to: [-1.2, -13], crows: { ridge: [-2, -21.17, -1.4, -21.17, 3.77] } }], BOWL: [-1.1, -15.35], EAST: [48, 4.6],
+  ROWS: [{ n: 5, perches: [{ wire: [18.5, 6.3], from: .3, to: .6 }, { wire: [13.5, 6.3], from: .4, to: .7 }] }, { n: 4, perches: [{ wire: [13, 22], from: .35, to: .6 }, { wire: [13, 16], from: .4, to: .65 }] }, { n: 5, perches: [{ ridge: [2.6, -21.17, 4.4, -21.17, 3.77] }, { ridge: [-4.6, -21.17, -2.8, -21.17, 3.77] }] }], // the main street · the market street · N-street
+};
 // ---------- the missions ----------
 export const M1 = { // 1-4, Auntie Sein's shopping: the five at the bucket / at the cart, the two fixed shots, the vendor's splash
   bucket: all('home', { hero: [.7, -4.1], ngazwe: [-.5, -3.9], maythu: [1.75, -3.9], chocho: [.1, -3.2], phoekyaw: [1.6, -3.0] }),

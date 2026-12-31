@@ -1,6 +1,7 @@
 // docs/map/frozen.cjs — T27 P0: the game with its clock in our hand, shared by same.cjs and move.cjs. performance.now, requestAnimationFrame, setTimeout,
 // setInterval and Math.random are ours from the first script on: nothing moves until step(n) runs n frames of 1/60 s, so two pages that got the same steps
 // have done exactly the same things — two builds can be compared pixel by pixel, and person by person.
+// T33: every page stands in ?calm (no wind: pictures of two builds compare like with like) unless its query says `wind`.
 //   const { open } = require('./frozen.cjs')(browser)  ·  const p = await open(port, 'new&day=1&step=1-4')  ·  await p.evaluate(n => __f.step(n), 30)
 const INIT = () => {
   let t = 1000, id = 1, virtual = false, raf = [], timers = []; const real = { st: window.setTimeout.bind(window), si: window.setInterval.bind(window), ct: window.clearTimeout.bind(window) };
@@ -24,7 +25,7 @@ module.exports = b => ({
     const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, ...o }), p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     p.on('console', m => { if (m.type() === 'warning' && /unknown cue|not loaded|keeping the stand-in/.test(m.text())) p.errs.push(m.text()); });
     for (const [f, fn] of Object.entries(patch ?? {})) await p.route(new RegExp('/' + f.replace('.', '\\.')), async r => { const x = await r.fetch({ maxRetries: 4 }); await r.fulfill({ response: x, body: fn(await x.text()) }); });
-    await p.addInitScript(INIT); for (let k = 0; ; k++) { await p.goto(`http://127.0.0.1:${port}/yangon.html?${q}&debug&upright`); try { await p.waitForFunction(() => window.zone?.W, null, { timeout: 40000, polling: 200 }); break; } catch (e) { if (k > 1) throw e; } } // (python's http.server drops a file now and then: load again)
+    await p.addInitScript(INIT); for (let k = 0; ; k++) { await p.goto(`http://127.0.0.1:${port}/yangon.html?${q}${/(^|&)wind\b/.test(q) ? '' : '&calm'}&debug&upright`); try { await p.waitForFunction(() => window.zone?.W, null, { timeout: 40000, polling: 200 }); break; } catch (e) { if (k > 1) throw e; } } // (python's http.server drops a file now and then: load again)
     await p.waitForLoadState('networkidle'); await p.waitForTimeout(1500); await p.evaluate(() => __f.begin()); return p;
   },
 });

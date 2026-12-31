@@ -2,7 +2,7 @@
 // the pump in the west, the halt, the shop corners east, the two pockets, the vegetable beds, people and two bicycles going round the new streets, and the kids at the three
 // water stations. Nobody here says a word. Where they stand: layout.js LIFE.FOLK. Everybody by the 40 m rule: a knot is at least 30 m from the next, at most 8 bodies near any spot.
 // They have dice of their own, so the people and the street that were there before go on as they did.
-import { LIFE } from './layout.js?v=4';
+import { LIFE } from './layout.js?v=5';
 
 export function startFolk(W, { npc: person, knot, walk, drive, show, bike, basket, isNight, ground, people, roadKids, bikes, dayOnly }) {
   const { THREE, mesh, scene } = W, F = LIFE.FOLK, was = W.seed(); W.seed(20270530);

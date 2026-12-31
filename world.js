@@ -6,14 +6,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { weld, rounded } from './lean.js?v=1'; // T27 P1: merged geometry that takes little memory
+import { weld, rounded } from './lean.js?v=2'; // T27 P1: merged geometry that takes little memory
+import { createWind } from './wind.js?v=1'; // T33: the ward's wind
 import { createAtlas } from './atlas.js?v=1'; // … and the signs' shared pages
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { has, parts } from './props.js?v=7'; // the Blender props (docs/PROPS.md)
-import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=50';
+import { has, parts } from './props.js?v=8'; // the Blender props (docs/PROPS.md)
+import { makeChibi, ChibiAnimator, HAIRS, HAIRS_DYED, HAIR_GREY, TOPS, ACCENTS, KID, bucketPour } from './chibi.js?v=51';
 import { setFaceRenderer } from './gltfchibi.js?v=8'; // T20: the glb hero's face bake draws into a render target with this renderer
-import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=26';
+import { makeCritter, CritterAnimator, DOG_COATS, CAT_COATS } from './critters.js?v=27';
 import { PAL as TONE } from './palette.js?v=1';
 import { createOrbit, TALK, STEP } from './camera.js?v=8';
 import { createSky, createSurround } from './sky.js?v=5';
@@ -69,7 +70,7 @@ export function lump(root, keep = () => false, { colours = false, skip = () => f
   return root;
 }
 
-export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, camClamp = 4, camBounds, view = 15, seed = 20270413, camera = 'iso', surround = null } = {}) {
+export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, camClamp = 4, camBounds, view = 15, seed = 20270413, camera = 'iso', surround = null, wind: windy = false } = {}) {
   const ORBIT = camera === 'orbit';
   let B = bounds ?? { x0: -half, x1: half, z0: -half, z1: half };
   const P = new URLSearchParams(location.search);
@@ -158,16 +159,20 @@ export function createWorld({ half = 9, bounds, ground = () => .01, paintSky, ca
 float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const float B[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.); return (B[k] + .5) / 16.; }
 `;
-  function furniture(mt) {
-    mt.userData.near = true;
+  // T33: one composed hook for whatever a material's userData asks for: near (the lens fade above) and sway (wind.js; only merged meshes carry the weights). A clone loses its hook and keeps its userData: dress() it again.
+  const wind = createWind({ bounds: B, calm: !windy || P.has('calm') });
+  function dress(mt) {
+    const { near, sway } = mt.userData; if (!near && !sway) return mt;
     mt.onBeforeCompile = sh => {
+      if (sway) wind.hook(sh); if (!near) return;
       sh.uniforms.uNearIn = NEAR.uNearIn; sh.uniforms.uNearOut = NEAR.uNearOut;
       sh.fragmentShader = NEAR_GLSL + sh.fragmentShader.replace('#include <clipping_planes_fragment>',
         '#include <clipping_planes_fragment>\n  if (smoothstep(uNearIn, uNearOut, length(vViewPosition)) < nearBayer(gl_FragCoord.xy)) discard;');
     };
-    mt.customProgramCacheKey = () => 'near1';
+    mt.customProgramCacheKey = () => (near ? 'near1' : '') + (sway ? 'sway1' : '');
     return mt;
   }
+  const furniture = mt => { mt.userData.near = true; return dress(mt); };
   const nearCache = {};
   const nearM = (c, o = {}) => nearCache[c + JSON.stringify(o)] ??= furniture(new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o }));
   const statics = [], LOD = 26; // LOD: |dx| + |dz| from the camera beyond which people and pets stop animating
@@ -259,7 +264,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   }
 
   // padauk trees: their blossom spots feed the instanced flowers + falling petals (built in start())
-  const flowerSpots = [];
+  const flowerSpots = [], trees = []; // trees: where one stands and how high the middle of its crown is, [x, z, y] (T33: leaves rustle, sparrows hide)
   function padauk(x, z, s = 1, bloom = true, turn = (x * 7 + z * 3) % 6.28) { // bloom: false for a tree that hasn't flowered yet
     const n0 = statics.length;
     cyl(.12 * s, .18 * s, 1.4 * s, nearM(PAL.trunk), x, 0, z, 6); // T12: trunk and canopy fade near the lens, like the poles
@@ -271,13 +276,14 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
       }
     }
     const T = typeof bloom === 'number' ? 'tree_big' : 'tree_plain'; // the Blender tree takes the balls' place (the flowers' spots above stay: same crown)
-    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : turn; } }
+    if (has(T)) { for (const m of statics.splice(n0)) m.removeFromParent(); for (const p of parts(T)) { const m = mesh(p.geo, nearM(p.color, { flatShading: false }), x, 0, z); m.scale.setScalar(s); m.rotation.y = typeof bloom === 'number' ? 0 : turn; if (bloom === false) m.userData.sway = { up: .16 * s, y0: 1.6, y1: Math.max(2.4, 2.97 * s), pow: 1.3, ph: Math.abs(x * .13 + z * .17) % 1 }; } } /* T33: its crown goes with the wind; the one in flower stands still (its flowers, the ladder) */
+    trees.push([x, z, 2.5 * s]);
     solid(x, z, .6, .6);
   }
-  const cableM = nearM('#3b3040');
+  const cableM = nearM('#3b3040'), cables = []; // (T33: the birds sit on them)
   function sag(a, b, drop = .45) { // sagging overhead cable between two points
     const mid = a.clone().lerp(b, .5); mid.y -= drop;
-    mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, b), 16, .014, 4), cableM, 0, 0, 0, { cast: false });
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b); cables.push(curve); mesh(new THREE.TubeGeometry(curve, 16, .014, 4), cableM, 0, 0, 0, { cast: false });
   }
 
   // ---------- bean characters ----------
@@ -764,7 +770,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     for (const c of pets) { sleep(c, FAR.on && !c.held && c.g.visible && far(c) > FAR.sleep[c.asleep ? 1 : 0]); if (!c.asleep) c.ch.setFar(farOf(c)); }
   }
   const seen = c => { ndc.copy(c.g.parent === scene ? c.g.position : c.g.getWorldPosition(v3)).project(cam); return ndc.x > -1.2 && ndc.x < 1.2 && ndc.y > -1.3 && ndc.y < 1.5; }; // on screen, about
-  const ticks = [];
+  const ticks = [(dt, T) => wind.step(dt, T)]; // (the wind first)
   // ?tune (CAMERA.md §၈): the camera's numbers live; 「JSON」 copies them so they can go back into the doc
   async function tunePanel() {
     try {
@@ -827,7 +833,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     for (const m of statics.slice(n0)) {
       if (Array.isArray(m.material)) continue;
       let c = own.get(m.material);
-      if (!c) { c = m.material.clone(); c.userData.base = m.material; if (m.material.userData.near) furniture(c); own.set(m.material, c); } // clone() drops the near-fade hook: put it back
+      if (!c) { c = m.material.clone(); c.userData.base = m.material; dress(c); own.set(m.material, c); } // clone() drops the near-fade hook: put it back
       m.material = c; box.expandByObject(m);
     }
     occluders.push({ box, low, mats: [...own.values()], a: 1 }); return r;
@@ -865,7 +871,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   function prewarm(mats, root = scene) {
     const want = new Set(mats.filter(m => !m.transparent)), seen = new Set(), add = new THREE.Scene();
     root.traverse(o => { const m = o.material; if (!o.isMesh || !want.has(m) || seen.has(m)) return; seen.add(m);
-      const c = m.clone(); c.transparent = true; c.opacity = .5; c.depthWrite = false; if (m.userData.near) furniture(c);
+      const c = m.clone(); c.transparent = true; c.opacity = .5; c.depthWrite = false; dress(c);
       const d = new THREE.Mesh(o.geometry, c); d.receiveShadow = o.receiveShadow; d.frustumCulled = false; add.add(d); });
     if (!seen.size) return; renderer.setRenderTarget(rt); const done = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(add, cam, scene) : Promise.resolve(renderer.compile(add, cam, scene)); renderer.setRenderTarget(null); // (without the extension three warns; then at once, while the title is up)
     done.then(() => { scene.add(add); renderer.setRenderTarget(warmRT); renderer.render(scene, cam); renderer.setRenderTarget(null); scene.remove(add); warm.add(add); }).catch(() => {});
@@ -884,7 +890,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     scene.updateMatrixWorld(true);
     for (const c of added) c.traverse(m => {
       if (!m.isMesh || Array.isArray(m.material)) return;
-      let k = own.get(m.material); if (!k) { k = m.material.clone(); k.userData.base = m.material; if (m.material.userData.near) furniture(k); own.set(m.material, k); }
+      let k = own.get(m.material); if (!k) { k = m.material.clone(); k.userData.base = m.material; dress(k); own.set(m.material, k); }
       m.material = k; occ.box.expandByObject(m);
     });
     occ.mats = [...own.values()];
@@ -948,13 +954,15 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
         key = fam + flags + (o ?? cut(sq)); if (!groups.has(key)) groups.set(key, { mat: pm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
       else if (mt.map?.isTexture && mt.isMeshLambertMaterial && !mt.vertexColors && !mt.emissiveMap && mt.map.wrapS === THREE.RepeatWrapping && mt.map.wrapT === THREE.RepeatWrapping && !W.fades?.includes(mt)) { // a picture that tiles: how often is said by the uv, so one material does for every size of it
         moved.add(mt); if (mt.map.matrixAutoUpdate) mt.map.updateMatrix(); uvm = mt.map.matrix.clone(); const o = owner.get(mt), fam = ['tile', mt.map.source.uuid, mt.side, mt.flatShading, mt.alphaTest, mt.transparent, mt.opacity, mt.depthWrite, mt.color.getHex(), mt.emissive.getHex(), mt.userData.near, o].join();
-        const tm = pageMats[fam] ??= (() => { const t = mt.map.clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.center.set(0, 0); t.rotation = 0; t.needsUpdate = true; const k = mt.clone(); k.map = t; k.userData = { ...mt.userData, at: mt.id }; return mt.userData.near ? furniture(k) : k; })();
+        const tm = pageMats[fam] ??= (() => { const t = mt.map.clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.center.set(0, 0); t.rotation = 0; t.needsUpdate = true; const k = mt.clone(); k.map = t; k.userData = { ...mt.userData, at: mt.id }; return dress(k); })();
         if (o !== undefined && !occluders[o].mats.includes(tm)) occluders[o].mats.push(tm); key = fam + flags + (o === undefined ? cut(mt.userData.near ? 16 : 8) : ''); if (!groups.has(key)) groups.set(key, { mat: tm, cast: m.castShadow, recv: m.receiveShadow, geos: [] }); }
       if (!groups.has(key)) groups.set(key, { mat: mt, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
-      groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color, uvm }); m.parent.remove(m);
+      groups.get(key).geos.push({ g, m: m.matrixWorld, color: mt.color, uvm, sway: m.userData.sway?.out ? { ...m.userData.sway, x: m.matrixWorld.elements[12], z: m.matrixWorld.elements[14] } : m.userData.sway }); // (out: round the mesh's own middle)
+      m.parent.remove(m);
     }
     for (const { mat, dye, cast, recv, geos } of groups.values()) {
-      const merged = new THREE.Mesh(weld(geos, { color: !!dye, uv: !!(mat.map || mat.emissiveMap || mat.isShaderMaterial), flat: !!mat.flatShading }), mat); merged.castShadow = cast; merged.receiveShadow = recv; scene.add(merged);
+      const swaying = dye && !wind.calm && geos.some(p => p.sway); if (!swaying) for (const p of geos) p.sway = null; else if (!mat.userData.sway) { mat.userData.sway = true; dress(mat); } // T33: a weight to every corner, no draw more (what has none, a wall, a trunk, a post, has 0)
+      const merged = new THREE.Mesh(weld(geos, { color: !!dye, uv: !!(mat.map || mat.emissiveMap || mat.isShaderMaterial), flat: !!mat.flatShading }), mat); merged.castShadow = cast; merged.receiveShadow = recv; if (swaying && cast) merged.customDepthMaterial = wind.depth; scene.add(merged);
     }
     { const used = new Set(); scene.traverse(m => { if (m.material) for (const k of [m.material].flat()) used.add(k); }); for (const o of occluders) o.mats = o.mats.filter(k => !moved.has(k) || used.has(k)); } // (nothing is drawn with those any more: nothing to fade or prewarm)
     statics.length = 0;
@@ -974,7 +982,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   const removeChar = c => { scene.remove(c.g); for (const list of [chars, W.idlers]) { const i = list.indexOf(c); if (i >= 0) list.splice(i, 1); } };
 
   const W = { THREE, scene, cam, renderer, orbit, sky, half, bounds: B, rnd, pick, seed: reseed, M, mesh, box, cyl, textTex, stripeTex, bubbleTex, solids, solid, collide, ground,
-    padauk, flowerSpots, sag, furniture, nearM, near: NEAR, bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
+    padauk, flowerSpots, trees, sag, cables, furniture, dress, nearM, near: NEAR, wind, low: Q === 'low', bean, adopt, chars, swapTool, quality: () => AQ.lvl, setGfx, speak, setPlayer, player: null, idlers: [], addPet, pets, spawn, splash, keys, act,
     onAction: null, gait: null, handsFull: false, frozen: false, paused: false, talkDirector: false, camFocus: null, watch: null, lift: 0, tick: f => ticks.push(f), start, time: () => T, setTime, dusk: () => dusk, night: () => night, keep, swap, occluder, hero, bake, removeChar, offLimits: null, setRoom, snapCam: snapClear };
   W.move = { tune: MOVE, kid: KID, speed: () => vMove }; // T9: ?tune and docs/speed/check.cjs
   W.post = { look, rt, bloom, draw }; W.occluders = occluders; W.fadeTo = fadeTo; W.far = FAR; FAR.of = farOf; if (P.has('debug')) window.W ??= W; // T24: docs/perf/look.cjs (war.html has no zone)

@@ -2,12 +2,12 @@
 // balloons, the hand pumps, the water-pot stands, the thanaka stone, puddles to stomp in. main.js calls createPlay() once, when the ward and its people are there.
 // The rules: nothing here is a goal or part of the story · all of it is off while a scene, a mission or the night is on (ok()) and lets go of you at once then · moving the stick
 // always leaves · nobody says a word: a body move, a bubble, a sound · dice of its own, never the town's W.rnd() · where things are: layout.js PLAY.
-import { PAL } from '../world.js?v=43';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeBike } from '../bike.js?v=9';
-import { has, hang, place } from '../props.js?v=7';
-import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=50';
-import { PLAY as AT, PUDDLES} from './layout.js?v=4';
+import { PAL } from '../world.js?v=44';
+import { makeBike } from '../bike.js?v=10';
+import { has, hang, place } from '../props.js?v=8';
+import { ChibiAnimator, LOOPS, ONESHOT } from '../chibi.js?v=51';
+import { createBirds } from './birds.js?v=2'; // T33
+import { PLAY as AT, PUDDLES} from './layout.js?v=5';
 
 // ---------- poses of this file, put onto the shared animator the way cast.js does it ----------
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, c01 = t => Math.min(1, Math.max(0, t));
@@ -25,6 +25,8 @@ const loopPose = ChibiAnimator.prototype._loopPose;
 ChibiAnimator.prototype._loopPose = function (name) { return SEAT[name] ? SEAT[name].call(this, loopPose.call(this, 'sit')) : MORE[name] ? MORE[name].call(this, loopPose.call(this, 'idle')) : loopPose.call(this, name); };
 ONESHOT.sip = 2.1; // a cup in the left hand: up to the mouth, the head back, down again (you can walk with it)
 ChibiAnimator.prototype._sip = function (p, t) { const k = ease(c01(t / .35)) * (1 - ease(c01((t - 1.7) / .35))), tip = ease(c01((t - .5) / .4)) * (1 - ease(c01((t - 1.4) / .3))); return Object.assign(p, { armLx: -1.85 * k - .25 * tip, elbowL: -2.35 * k, armLz: .2 * k, headRx: -.3 * tip, spineRx: -.06 * tip, expr: tip > .5 ? 'happy' : 'normal', mouth: k > .8 && tip < .9 ? 'open' : 'smile' }); };
+ONESHOT.rice = 1.35; // a handful of rice: down to the bowl, then out over the ground with an open hand (the right one; T33)
+ChibiAnimator.prototype._rice = function (p, t) { const dip = Math.sin(Math.PI * c01(t / .55)), back = ease(c01((t - .4) / .22)) * (1 - ease(c01((t - .62) / .16))), out = ease(c01((t - .62) / .2)) * (1 - ease(c01((t - 1.0) / .33))); return Object.assign(p, { spineRx: .42 * dip - .1 * back + .16 * out, headRx: .15 * dip - .1 * out, armRx: -.95 * dip + .55 * back - 1.75 * out, armRz: -.25 * out, elbowR: -.35 * dip - .2 * back, armLx: .15 * out, legLx: -.22 * out, legRx: .18 * out, expr: out > .4 ? 'happy' : 'normal', mouth: out > .4 ? 'open' : 'smile' }); };
 ONESHOT.shove = .7; // both hands on somebody's back: a step in, a push, back
 ChibiAnimator.prototype._shove = function (p, t) { const k = Math.sin(Math.PI * c01(t / .7)); return Object.assign(p, { armLx: -1.45 * k, armRx: -1.45 * k, elbowL: -.9 * (1 - k) * k * 3, elbowR: -.9 * (1 - k) * k * 3, spineRx: .3 * k, legLx: -.45 * k, kneeL: .35 * k, legRx: .3 * k, expr: 'happy', mouth: k > .5 ? 'open' : 'smile' }); };
 
@@ -64,7 +66,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   function stop(why) { const d = doing; if (!d) return; doing = null; if (W.gait === gait) W.gait = null; ha.setLoop('idle'); d.end?.(why); for (const m of d.crowd) release(m); }
 
   // 18. what you have found to do, for the day's end card; the first time the gang is as pleased as you are
-  const FINDS = ['station', 'pipe', 'balloon', 'pump', 'drink', 'thanaka', 'puddle', 'tyre', 'swing', 'seesaw', 'bench', 'train', 'wave', 'goal', 'pigeons', 'round', 'dog', 'cat', 'washing', 'slab', 'bike', 'kadaw', 'ice', 'drain'];
+  const FINDS = ['station', 'pipe', 'balloon', 'pump', 'drink', 'thanaka', 'puddle', 'tyre', 'swing', 'seesaw', 'bench', 'train', 'wave', 'goal', 'pigeons', 'round', 'dog', 'cat', 'washing', 'slab', 'bike', 'kadaw', 'ice', 'drain', 'rice'];
   const found = id => { if (!FINDS.includes(id)) throw Error('play.js: no such find ' + id); if ((S.finds ??= []).includes(id)) return false; S.finds.push(id); save(); joy(3); return true; };
 
   // ---------- 1. the water fight at a station: a tell before every throw, three throws, then they fill up and it is your turn ----------
@@ -292,23 +294,9 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   spot({ at: () => V(h.x, h.z), r: 1, label: () => !doing && ft?.mode === 'mine' ? 'ဂိုး သွင်း' : null, run: () => { if (ft?.mode === 'mine') shoot(); } });
   Object.defineProperty(debug, 'ball', { get: () => ft }); debug.pos = bp;
 
-  // ---------- 12. pigeons: they peck about; run at them, or throw water, and they are up, round and back. Once round the stupa clockwise: three strokes of the bell, and they circle it ----------
+  // ---------- 12. the birds are in birds.js (T33). Here: once round the stupa clockwise: three strokes of the bell, and the pigeons circle it ----------
   const paint = (g, c) => { const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
-  const PG = mergeGeometries([paint(new THREE.SphereGeometry(.1, 8, 6).scale(.85, .85, 1.5).translate(0, .12, 0), '#8d93a3'), paint(new THREE.SphereGeometry(.058, 7, 5).translate(0, .235, .13), '#5d7a78'), paint(new THREE.ConeGeometry(.018, .05, 4).rotateX(Math.PI / 2).translate(0, .23, .205), '#3a3446'), paint(new THREE.BoxGeometry(.09, .02, .13).translate(0, .12, -.19), '#5b6070'), paint(new THREE.BoxGeometry(.08, .1, .012).translate(0, .045, .01), '#d0675a')]);
-  const WG = paint(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .1, .3, 0, -.03, 0, 0, -.12, 0, 0, .1, .19, 0, .08, .3, 0, -.03], 3)).setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(12), 2)), '#a9afbd'); WG.computeVertexNormals();
-  const birdM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), qe = new THREE.Euler(0, 0, 0, 'YXZ'), qq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), FLY = 12;
-  const flocks = AT.PIGEONS.map(({ at: [x, z], n, r }) => { const body = W.keep(new THREE.InstancedMesh(PG, birdM, n)), wing = W.keep(new THREE.InstancedMesh(WG, birdM, n * 2)); for (const m of [body, wing]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); }
-    const land = () => { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r; return V(x + Math.sin(a) * d, z + Math.cos(a) * d, W.ground(x, z)); }; return { x, z, n, r, body, wing, land, up: 0, c: V(x, z, 2.9), R: 3.9, birds: Array.from({ length: n }, (_, i) => { const p = land(); return { p, ry: rnd() * 6.283, t: rnd() * 3, peck: 0, to: null, i, a: p.clone(), b: p.clone() }; }) }; });
-  function scare(f, c) { if (f.up > 0) { if (c) { if (f.up > 2.4 && f.up < FLY - 2.9) { f.up = 2.5; f.to = c; f.R = 3.7; } else f.next = c; } return; } f.up = 1e-6; f.to = null; f.c = c?.clone() ?? V(f.x, f.z, 2.9); f.R = c ? 3.7 : 3.9; /* low enough to be in the player's picture */ for (const b of f.birds) { b.a = b.p.clone(); b.b = f.land(); b.lag = rnd() * .35; } for (let i = 0; i < 7; i++) later(i * .07, () => W.onFx?.('tick', V(f.x, f.z, 1))); }
-  function stepBirds(dt, on) { for (const f of flocks) { const near = D2(h, f) < 48, day = W.night() < .3 && near; f.body.visible = f.wing.visible = day; if (!day) continue;
-    if (f.up > 0) { f.up += dt; if (f.to) f.c.lerp(f.to, Math.min(1, dt * 1.1)); if (f.up > FLY + .5) { f.up = 0; if (f.next) { const c = f.next; f.next = null; scare(f, c); } } } else if (on) { const d = D2(h, f); if (d < f.r + 2 && f.birds.some(b => D2(b.p, h) < (ha.loop === 'run' || ha.loop === 'jog' ? 1.7 : .7))) { scare(f); found('pigeons'); debug.flown = true; } }
-    f.birds.forEach((b, i) => { let flap = 0, pitch = 0;
-      if (f.up > 0) { const t = Math.max(0, f.up - b.lag), a = i * 6.283 / f.n + t * 1.05, R = f.R + (i % 3) * .45, ox = f.c.x + Math.cos(a) * R, oz = f.c.z + Math.sin(a) * R, oy = f.c.y + Math.sin(t * 1.3 + i) * .3 + (i % 3) * .25, k = ease(c01(t / 2)) * (1 - ease(c01((t - FLY + 2.4) / 2.2))), g = t < FLY / 2 ? b.a : b.b, px = b.p.x, pz = b.p.z, py = b.p.y; b.p.set(g.x + (ox - g.x) * k, g.y + (oy - g.y) * k, g.z + (oz - g.z) * k); if (Math.hypot(b.p.x - px, b.p.z - pz) > 1e-3) b.ry = Math.atan2(b.p.x - px, b.p.z - pz); pitch = Math.max(-.6, Math.min(.6, (py - b.p.y) * 12)); flap = b.p.y > g.y + .02 ? 1 : 0; }
-      else { if ((b.t -= dt) < 0) { b.t = rr(.7, 3); b.to = rnd() < .5 ? f.land() : null; b.peck = b.to ? 0 : rr(.6, 1.6); } b.peck -= dt; if (b.to) { const dx = b.to.x - b.p.x, dz = b.to.z - b.p.z, d = Math.hypot(dx, dz); if (d < .05) b.to = null; else { b.ry = Math.atan2(dx, dz); const st = Math.min(d, .5 * dt); b.p.x += dx / d * st; b.p.z += dz / d * st; pitch = Math.sin(W.time() * 16 + i) * .1; } } else if (b.peck > 0) pitch = .75 * Math.max(0, Math.sin(b.peck * 9)); }
-      qe.set(pitch, b.ry, 0); m4.compose(b.p, qq.setFromEuler(qe), one); f.body.setMatrixAt(i, m4); const w = flap ? Math.sin(W.time() * 21 + i * 2) * .9 + .15 : -1.35;
-      for (const s of [0, 1]) { qe.set(0, s ? Math.PI : 0, 0); m5.makeRotationZ(w); if (s) m5.premultiply(new THREE.Matrix4().makeScale(-1, 1, 1)); m5.setPosition((s ? -1 : 1) * .05, .16, 0); f.wing.setMatrixAt(i * 2 + s, m5.premultiply(m4)); } });
-    f.body.instanceMatrix.needsUpdate = f.wing.instanceMatrix.needsUpdate = true; } }
-  onThrow(reach => { for (const f of flocks) if (!(f.up > 0) && f.birds.some(b => reach(b.p.x, b.p.z, 3.2))) later(.35, () => { scare(f); found('pigeons'); }); });
+  const birds = createBirds(W, { hero, debug, later, onThrow, found, spot, emptyHand, turnTo, busy: () => doing }), { flocks, scare } = birds;
   const RD = AT.ROUND; let turnA = null, turned360 = 0;
   function stepRound(on) { const dx = h.x - RD.at[0], dz = h.z - RD.at[1], d = Math.hypot(dx, dz); if (!on || d < RD.r0 || d > RD.r1) { turnA = null; turned360 = 0; return; } const a = Math.atan2(dz, dx); if (turnA !== null) { let q = a - turnA; q = Math.atan2(Math.sin(q), Math.cos(q)); turned360 = Math.max(0, turned360 + q); } turnA = a; // (seen from above: the stupa stays on your right hand)
     if (turned360 > 6.2) { turned360 = 0; debug.round = (debug.round ?? 0) + 1; found('round'); for (const t of [0, 1.1, 2.2]) later(t, () => W.onFx?.('bell', V(RD.at[0], RD.at[1], 3))); ha.emote('heart', 1.6); scare(flocks[0], V(RD.at[0], RD.at[1], RD.hti)); } }
@@ -332,7 +320,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
   // ---------- 14. washing that flaps, a slab that rocks ----------
   const lines = (W.lines ?? []).map(l => ({ ...l, a: 0, t: 9 })), rock = AT.SLABS.map(([x, z]) => { const g = W.keep(new THREE.Mesh(new THREE.BoxGeometry(1.0, .07, .72), new THREE.MeshLambertMaterial({ color: '#c4bcb4' }))); g.position.set(x, W.ground(x, z) + .045, z); g.receiveShadow = g.castShadow = true; scene.add(g); return { g, x, z, t: 9, on: false, s: 1 }; });
   const flapLine = (l, k = 1) => { l.t = 0; l.a = .55 * k; debug.flapped = (debug.flapped ?? 0) + 1; found('washing'); for (let i = 0; i < 4; i++) later(i * .11, () => W.onFx?.('tick', V(l.x, l.z, 1.4))); };
-  function stepLines(dt, on) { for (const l of lines) { if (D2(h, l) > 40) continue; const dx = h.x - l.x, dz = h.z - l.z, along = dx * Math.cos(l.ry) - dz * Math.sin(l.ry), off = dx * Math.sin(l.ry) + dz * Math.cos(l.ry), s = Math.sign(off); if (on && l.side && s !== l.side && Math.abs(along) < 1.25 && Math.abs(off) < .5 && l.t > .5) flapLine(l, ha.loop === 'run' ? 1.4 : 1), l.dir = -l.side; l.side = s; l.t += dt; l.g.rotation.x = l.t < 1.9 ? -(l.dir ?? 1) * l.a * Math.sin(l.t * 7.5) * Math.exp(-l.t * 1.7) : Math.sin(W.time() * 1.3 + l.x) * .035; }
+  function stepLines(dt, on) { for (const l of lines) { if (D2(h, l) > 40) continue; const dx = h.x - l.x, dz = h.z - l.z, along = dx * Math.cos(l.ry) - dz * Math.sin(l.ry), off = dx * Math.sin(l.ry) + dz * Math.cos(l.ry), s = Math.sign(off); if (on && l.side && s !== l.side && Math.abs(along) < 1.25 && Math.abs(off) < .5 && l.t > .5) flapLine(l, ha.loop === 'run' ? 1.4 : 1), l.dir = -l.side; l.side = s; l.t += dt; l.g.rotation.x = l.t < 1.9 ? -(l.dir ?? 1) * l.a * Math.sin(l.t * 7.5) * Math.exp(-l.t * 1.7) : 0; { const a = W.wind.at(l.x, l.z), push = Math.max(-1, Math.min(1, (Math.sin(l.ry) * W.wind.dir.x + Math.cos(l.ry) * W.wind.dir.y) * 1.4)); l.w = (l.w ?? l.x) + dt * (1.2 + 3.6 * a); l.g.rotation.x += -push * .61 * a + Math.sin(l.w) * .1 * Math.sqrt(a); } } // T33: it hangs in the wind (the shimmer: as it always wobbled)
     for (const r of rock) { const on2 = Math.abs(h.x - r.x) < .55 && Math.abs(h.z - r.z) < .42 && ha.one !== 'jump'; if (on && on2 && !r.on) { r.t = 0; r.s = h.x < r.x ? 1 : -1; W.onFx?.('clink', r.g.position); W.onFx?.('tick', r.g.position); debug.slab = (debug.slab ?? 0) + 1; found('slab'); } r.on = on2; r.t += dt; r.g.rotation.z = r.t < 1 ? r.s * .11 * Math.cos(r.t * 13) * Math.exp(-r.t * 4) : 0; } }
   onThrow(reach => { for (const l of lines) if (reach(l.x, l.z, 2.8)) later(.4, () => { flapLine(l, 1.2); for (let i = 0; i < 10; i++) drop(V(l.x + rr(-1, 1) * Math.cos(l.ry), l.z - rr(-1, 1) * Math.sin(l.ry), 1.1), V(0, 0, 0), { spray: true, s: .6, life: 1.2 }); }); });
 
@@ -353,7 +341,7 @@ export function createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPO
     const th = !!ha.thrown && ['splash', 'squirt', 'bowl'].includes(ha.one); if (th && !thrown && on) for (const f of throws) f(inReach); thrown = th;
     if (doing) { if (W.steer && !W.frozen) stop('stick'); else if (doing.swing && ha.one === 'jump' || doing.saw && ha.one === 'jump') stop('jump'); else doing.step?.(dt); }
     stepMoves(dt); for (const f of fights) stepFight(f, dt, on); stepPipe(dt, on); stepBalloon(dt, on); stepPuddles(dt, on); stepRides(dt); stepTrain(dt, on); if (TR) TR.waved = (TR.waved ?? 0) - dt; stepBall(dt, on);
-    stepBirds(dt, on); stepRound(on); stepDog(dt, on); stepCat(dt, on); stepLines(dt, on);
+    birds.step(dt, on); stepRound(on); stepDog(dt, on); stepCat(dt, on); stepLines(dt, on);
   });
-  return Object.assign(Object.defineProperty(debug, 'doing', { get: () => doing }), { at: AT, GANG, friends, fights, free, POOLS, flocks, lines, total: FINDS.length });
+  return Object.assign(Object.defineProperty(debug, 'doing', { get: () => doing }), { at: AT, GANG, friends, fights, free, POOLS, flocks, birds, lines, total: FINDS.length });
 }

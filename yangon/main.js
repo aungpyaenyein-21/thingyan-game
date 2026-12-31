@@ -4,37 +4,38 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=43';
-import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=48';
-import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=4'; // T27 P0: every place in the ward
+import { createWorld, PAL, SKINS } from '../world.js?v=44';
+import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=49';
+import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=5'; // T27 P0: every place in the ward
 import { createHud, play } from './hud.js?v=14';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=24';
-import { buildRooms } from './rooms.js?v=36';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=25';
+import { buildRooms } from './rooms.js?v=37';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=50';
-import { createSound } from '../sound.js?v=6';
-import { makeCast, earBlush } from '../cast.js?v=34';
-import { createCarry, ITEMS } from '../carry.js?v=10';
-import { makeBike, seatOn } from '../bike.js?v=9';
-import { load as loadSave, save as store, fresh } from './save.js?v=29';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=30';
+import { startLife } from './life.js?v=51';
+import { createSound } from '../sound.js?v=7';
+import { makeCast, earBlush } from '../cast.js?v=35';
+import { createCarry, ITEMS } from '../carry.js?v=11';
+import { makeBike, seatOn } from '../bike.js?v=10';
+import { load as loadSave, save as store, fresh } from './save.js?v=30';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=31';
 import { createStory, GOALS, NIGHT } from './story.js?v=18';
-import { createMandat, PART_NAME } from './mandat.js?v=10';
+import { createMandat, PART_NAME } from './mandat.js?v=11';
 import { createDirector } from './talk.js?v=12';
 import { createCrew } from './crew.js?v=4';
-import { createList, SHEET, ACT_OF, flowers } from './list.js?v=15';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=16';
 import { createActs } from './acts.js?v=8';
-import { createMarbles } from './marbles.js?v=7'; // T26 A6
-import { hang } from '../props.js?v=7'; // the Blender props (docs/PROPS.md)
-import { createM1 } from './m1.js?v=9';
-import { createM2 } from './m2.js?v=11';
-import { createPadauk } from './padauk.js?v=9';
-import { createM3 } from './m3.js?v=8';
-import { buildGreen } from './green.js?v=4'; // T30: the plants
-import { buildDrains } from './drains.js?v=1'; // T32: the ward's drains and the water in them
-import { createPlay } from './play.js?v=5'; // T31: things to do on your way
+import { createMarbles } from './marbles.js?v=8'; // T26 A6
+import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
+import { createM1 } from './m1.js?v=10';
+import { createM2 } from './m2.js?v=12';
+import { createPadauk } from './padauk.js?v=10';
+import { createM3 } from './m3.js?v=9';
+import { buildGreen } from './green.js?v=5'; // T30: the plants
+import { buildDrains } from './drains.js?v=2'; // T32: the ward's drains and the water in them
+import { createPlay } from './play.js?v=6'; // T31: things to do on your way
+import { createBreeze } from './breeze.js?v=2'; // T33: petals, leaves, dust
 
-const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
+const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', wind: true, surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
 const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = W;
 const L = buildSet(W); W.fades = L.roofFade; // T24: prewarmed with the occluders
 const ROOMS = buildRooms(W); // the tea shop, the tailor's, the barber's off the street; home on the lane
@@ -808,7 +809,8 @@ W.tick((dt, T) => {
     const mk = THREE.MathUtils.clamp(1 - offMarket / 18, 0, 1); /* T27 D5: heard from F-street and the football ground (it was 6 m) */
     let engine = THREE.MathUtils.clamp((p.x - 50) / 8, 0, 1) * .2; /* T27 D5: the big road beyond the ward's east end, faint */ for (const vp of life.vehicles()) engine = Math.max(engine, 1 - Math.hypot(vp.x - p.x, vp.z - p.z) / 9);
     sound.env({ phase: { morning: 'morning', day: 'day', five: 'late', night: 'evening' }[day.at] ?? 'day', night: W.night(), inside, engine, market: shut ? 0 : mk, crowd: Math.max(murmur, music ? .6 : 0, Math.min(1, crowd / 10)),
-      water: THREE.MathUtils.clamp(1 - nearest(p, WATER_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - nearest(p, BELLS_AT) / 14, 0, 1) }); }
+      water: THREE.MathUtils.clamp(1 - nearest(p, WATER_AT) / 9, 0, 1), kyaung: THREE.MathUtils.clamp(1 - nearest(p, BELLS_AT) / 14, 0, 1), wind: Math.max(0, W.wind.at(p.x, p.z) - .12), tree: THREE.MathUtils.clamp(1.25 - W.trees.reduce((m, [x, z]) => Math.min(m, Math.hypot(x - p.x, z - p.z)), 99) / 8 * 1.25, 0, 1) }); }
+  W.wind.mood = { morning: 1.7, day: 1, five: .75 }[day.at] ?? 1.3; // T33: gusts are rare in the morning, more frequent in the afternoon
   for (const s of L.spin) s.rotation.y += dt * 2;
   for (const f of TR.spin) f.rotation.y += dt * 9;
 });
@@ -879,6 +881,8 @@ $('pno').addEventListener('click', e => { e.stopPropagation(); $('pick').hidden 
 buildDrains(W); // T32: (play.js asks it where the water is)
 const things = createPlay({ W, S, save, hud, sound, life, crew, hero, GANG, SPOTS, lobBalloon, stream, handsFull: () => !!(pc.item || pc.busy || W.handsFull),
   ok: () => homeOk() && S.step !== '1-11' && !story.playing && !inside && !checking && !chasing && W.night() <= .3 });
+
+createBreeze(W, { hero, GANG, kick: life.folk.kick, pools: things.POOLS });
 
 // ---------- go ----------
 stage(S.step); save();
