@@ -150,3 +150,39 @@ Nothing was changed in `yangon/life.js`. They do not drive through him: `blocked
 - **5a, tops: all of it.** Nothing climbs. (A crate to try it on, when it is built: the stacked plastic crates of the loading yard, solid 150, 1.2 × .9 m, top .62.)
 - Nothing else of the design.
 
+#### The round (cloud container, 4 cores, swiftshader; one browser at a time)
+
+The three.js CDN is not reachable from this container: the pages got the same three@0.170.0 from npm through a Playwright route, and `--use-angle=metal` was swapped for swiftshader the same way. No check file was changed for that. `main` (`8fb4433`) was served on a second port as the base.
+
+| check | result on the final build | runs |
+|---|---|---|
+| `docs/moving/check.cjs` (new; frozen clock) | **61 ok, 0 fail** | 9 full runs while building, the last three on the final code |
+| `docs/play/check.cjs` (frozen clock) | **ALL PASS, 21 of 21** | 4 (the first two found what is listed below) |
+| `docs/day1b/check.cjs` | **79 ok, 0 fail, exit 0** | 2 (the last two builds) |
+| `docs/mood/check.cjs` | **ALL PASS** | 1 |
+| `docs/map/plots.cjs` | **ALL PASS**, 30 ways (it walks with `collide(p)`: the blocks stop it as before) | 1, at stage 5b |
+| `docs/map/same.cjs` `ONLY=data,dice,play` against main | data: **0 of 23 634 numbers differ**; the town's dice the same; dice: 22 656 numbers, 0 changed; play: see below | 4, the last on the final code |
+| `docs/map/same.cjs` `look` | **not run** (the pictures of every district at high quality; nothing T36 draws stands still in them) | 0 |
+| `docs/first/check.cjs` | FAILED 10; **main here: FAILED 9**, the same lines but one (its bot walks 1–3 m in its time at 2–3 frames a second) | 1 each |
+| `docs/crew/check.cjs` `LEGS=0` | 4 FAIL; **main here: 4 FAIL** (see below) | 2 + 1 on main |
+| `docs/map/budget.cjs` `PART=core Q=low` | **ALL PASS**: calls p95 940 ≤ 1,233, max 1,088 ≤ 2,042; triangles p95 1.24 M ≤ 1.36 M, max 1.48 M ≤ 2.71 M. The whole of it (every square of the ward, both qualities) was stopped after 17 minutes without a line: swiftshader | 1 |
+| `docs/map/ward.cjs` `ONLY=data,life,play,day` against main | data **ok** (738 solids each where it was, 0 new; 296 585 mesh corners, 0 moved), life **ok** (6 min of the street: 0 jumps, nobody stood 8 s in a road), play **ok** (all ten steps to their ends in main's frame counts), day jog: played to the end in 530 game seconds (main 532), the gang at most 7 m off on any leg, 1 pop in view (main 1, the same one). **1 FAIL: "1 step through a wall (main 0)"**: Nga Zwe at (4.5, .9) in 1-9, by the mandat's floor, a solid that is put down during the scene. Not looked into. `look` not run | 1 |
+| `docs/t26/a.cjs` `ANGLE=swiftshader` | **not judged**: stopped after 15 minutes at 4 ok, 2 FAIL, both in its first part (`mode`: "then the prologue goes on (the title lifts)" and a `page.tap` that timed out after 30 s), still before the first mission. It plays in real time; here that is 2–3 frames a second. Not run on main | 1, not to its end |
+
+**What the round found, and was fixed:** (1) with "never in view" and my own "nor at a place in view", friends more than 16 m off after a cut were never brought back: `play/check.cjs` failed the pump and the bench, and `same.cjs` showed them up to 65 m from where main has them. Now a cut puts them round him (above). (2) After a cut into a small yard no slot was clear and the five stood on one spot, where a friend's idle splash wet him at once (`play/check.cjs`, the thanaka): each now takes a free spot of its own. (3) A friend's own idle splash kept the 30 s from ever running out (5b).
+
+**`same.cjs`, play.** All 15 runs end at the same step after the same number of frames as main. The same frame by frame: `pro`, `1-3`, `1-10`, `1-11`. `1-2 → 1-4` differs in its last 24 frames only (the four start to follow: ≤ 5 cm). The others differ from frame 6 in where the friends are, and with them the passers-by (the town's dice are rolled by whom the water meets), sometimes the talk camera and the pets: `1-4`, `1-5` (also bolt, tiptoe), `1-6` (also slow), `1-7` (also slow), `1-8`, `1-9`. The friends are up to 10–18 m from where main has them in the runs where the check's bot cuts him to the next spot: main leaves them behind there (up to 15 m from him for seconds), now they are round him (5–6 m at most). The hero differs by ≤ .42 m in `1-4` (frames 234–276) and `1-9` (894–1230), by ≤ 1.8 m in `1-5:bolt` and `:tiptoe` (2502–3258); I did not find out why (the bot steers by the camera, which differs there).
+
+**`crew/check.cjs` on this machine** runs at about 2.4 frames a second with `dt=.2`, and its hero does not finish the route in its 300 s on either build (45 and 48 of 54 waypoints). Main: route, "through a wall" 59 of 724 frames, "closer than 0.45 m", "teleports 2" fail; the stop passes. New: route, "through a wall" 76 of 706 frames (half-metre steps past corners; at 60 frames a second the new check finds nobody in a solid), and both lines of the stop fail: three friends were 4.4–4.7 m from him with something between, two of them on one spot, 8 frames after he stopped. **That stop needs a run at a real frame rate on the Mac before it is believed either way.**
+
+#### What nobody has verified
+
+- **Anything at a real frame rate or on a GPU.** Every number above is from the frozen clock (60 frames a second, not drawn) or from swiftshader at 2–3 frames a second. `crew/check.cjs` and `first/check.cjs` could not judge here; **`t26/a.cjs` did not get to a mission, so the missions' timing with the new following (1-5's cat above all, where he sneaks and the friends now go in short steps) is unverified.**
+- **The glb hero** (`art/private/` is not here): his shorter jump (.46 s in the air) over the blocks, and the friends behind him.
+- **A phone:** the stick's walk band, the jump button, 30 frames a second.
+- **By eye:** the friends' gait at pace .75–1.3, two abreast turning into single file, the hop, and every toy but the swing and a bench (the seesaw, pump, station, puddle, football, pigeons and water-pot stand ran without an error and ended clean; nobody looked at them).
+- **The bamboo canes and the balloon crate** are marked hoppable but were not hopped in a check.
+- **A friend that is stuck in view** (something between it and him, he stands) now stays where it is; main moved it after 3 s. Where a scene hands the crew back with a wall between a friend and him (no cut), that friend waits until he walks or it is out of the picture. I found no such scene in day 1's runs of `same.cjs`, but did not look at every one.
+- `same.cjs` `look`, and `map/ward.cjs`' pictures.
+- **The push.** This session's GitHub identity has no push access to the repository (fetch works): the commits are local to the container. See the hand-off message.
+
