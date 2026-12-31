@@ -32,7 +32,7 @@ const GOAL = { find: 'ရွှေဝါကို ရှာ — ခေါ်၊ 
 const LABEL = { call: 'ရွှေဝါ!', ask: 'မေးမယ်', up: 'အပေါ် ကြည့်', beg: 'ငါးခြောက် တောင်း', put: 'ငါးခြောက် ချ', show: 'ငါးခြောက် ပြ', uncle: 'ဦးဘတင်', lift: 'မ', down: 'ချ' };
 const COAT = { ginger: CAT_COATS[0].main, grey: CAT_COATS[1].main }, INK = '#5a3550', NO = '#c8553d';
 const CALL_EVERY = 2.5, CHIP = [30, 42, 56]; // seconds between two calls · her answer's chip: 14 m, 10 m, 5 m
-const HEEL = 1.0, BACK = 1.0, DRAIN = 3, FILL = 6, NEAR = 2.3, RISE = 4, SQUAT = 5, CAP = { normal: [3, 3], easy: [2, 5] }; // the walk home: she walks this far behind you, the friends this much farther · a zone empties the hearts in … s, they come back in … · this near her you can show the fish · she gets up again when you are back within … m · out of fish: squat by her … s · [zones on a way home, pieces] per level
+const HEEL = 1.0, SIDE = .6, BACK = 1.0, DRAIN = 3, FILL = 6, NEAR = 2.3, RISE = 4, SQUAT = 5, CAP = { normal: [3, 3], easy: [2, 5] }; // the walk home: she walks this far behind you, the friends this much farther · a zone empties the hearts in … s, they come back in … · this near her you can show the fish · she gets up again when you are back within … m · out of fish: squat by her … s · [zones on a way home, pieces] per level
 const HINT = [45, 90, 150], PRINT = .3, READ = 2, WET = '#2c3a4c', THANAKA = '#e9c64a'; // seconds without a new clue: Cho Cho looks, the map flashes, the marker stands (the easy level: half) · a print every … m · a trace is read this near its start
 
 // the pictures of this mission: a cat's head in her coat's colour (with her bell or without), an arrow (it points +x: turned by css), a cross
@@ -237,7 +237,7 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
   const trailAt = (s, o) => { if (s <= TR[0].s) return o.set(TR[0].x, 0, TR[0].z); for (let i = TR.length - 1; i > 0; i--) { const a = TR[i - 1], b = TR[i]; if (s >= a.s) { const t = Math.min(1, (s - a.s) / Math.max(1e-6, b.s - a.s)); return o.set(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t); } } return o.set(TR[0].x, 0, TR[0].z); };
   const probe = new THREE.Vector3(), free = (x, z) => { probe.set(x, 0, z); W.collide(probe); return Math.hypot(probe.x - x, probe.z - z) < .05; };
   const clear = (a, b) => { const n = Math.max(1, Math.ceil(dist(a, b) / .3)); for (let i = 1; i <= n; i++) if (!free(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
-  const tq = new THREE.Vector3(), seen = p => { q4.set(p.x, (p.y || 0) + .2, p.z).project(W.cam); return q4.z < 1 && Math.abs(q4.x) < 1 && Math.abs(q4.y) < 1; };
+  const tq = new THREE.Vector3(), tr2 = new THREE.Vector3(), seen = p => { q4.set(p.x, (p.y || 0) + .2, p.z).project(W.cam); return q4.z < 1 && Math.abs(q4.x) < 1 && Math.abs(q4.y) < 1; };
   function goTo(cp, to, v, dt) { const d = dist(to, cp); if (d < 1e-3) return 0; const st = Math.min(d, v * dt), x = cp.x, z = cp.z; cp.x += (to.x - x) / d * st; cp.z += (to.z - z) / d * st; W.collide(cp); cp.y = W.ground(cp.x, cp.z);
     let a = Math.atan2(to.x - x, to.z - z) - cat.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); cat.g.rotation.y += a * Math.min(1, dt * 10); return Math.hypot(cp.x - x, cp.z - z); }
   // what takes her eye. at(): where it is now · sit(): where she goes · on: it is there · spent: done with (she was won back from it, or carried through it)
@@ -290,6 +290,8 @@ export function createM2({ W, hud, day, crew, life, PEOPLE, L, cart, put, face, 
       const headS = TR[TR.length - 1].s, goal = Math.max(TR[0].s, headS - HEEL); if (H.s > goal) H.s = goal; let to = null;
       for (let k = goal; k > H.s; k -= .5) { trailAt(k, tq); if (dist(tq, cp) < 4 && clear(cp, tq)) { H.s = k; to = tq; break; } }
       if (!to) { trailAt(H.s, tq); if (dist(tq, cp) < .3) { H.s = Math.min(goal, H.s + .5); trailAt(H.s, tq); } to = tq; }
+      { trailAt(H.s + .5, tr2); const ux = tr2.x - to.x, uz = tr2.z - to.z, l = Math.hypot(ux, uz); // half a step to one side of his trail, the side nearer the lens (or the right of the picture), so that he does not hide her; only where there is room
+        if (l > .1 && W.orbit) { W.orbit.forward(ef); W.orbit.right(er); const side = (-uz * (er.x * .5 - ef.x) + ux * (er.z * .5 - ef.z)) > 0 ? 1 : -1, x = to.x - uz / l * SIDE * side, z = to.z + ux / l * SIDE * side; if (free(x, z) && clear(cp, tr2.set(x, 0, z))) to = tq.set(x, 0, z); } }
       const d = dist(to, cp), behind = goal - H.s + d;
       if (d > .18) { const v = Math.max(1.25, hero.anim.speed || 0) * (behind > 1.6 ? 1.3 : 1), loop = v > 1.9 ? 'run' : 'walk'; if (cat.anim.loop !== loop) cat.anim.setLoop(loop); const moved = goTo(cp, to, v, dt); H.stuck = moved < v * dt * .2 ? H.stuck + dt : 0;
         if (H.stuck > 3) { H.stuck = 0; H.s = Math.min(goal, H.s + .5); if (!seen(cp)) { trailAt(goal, tq); if (!seen(tq)) cp.set(tq.x, W.ground(tq.x, tq.z), tq.z); } } } // against something: on along the trail; set down on it only out of the picture
