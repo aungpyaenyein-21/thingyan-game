@@ -1,0 +1,69 @@
+# T37 — The flats and the shop row rebuilt (Blender), and the bus stop moved
+
+Design (Fable 5.2, 2026-12-31) for issues #101 and #103; a blind review (a fresh Fable, on the problem, not on a design) is worked in. Built by Opus; nothing here is built yet. Base: main `8fb4433` (sw y66). This track takes **sw y73**; module `?v=` numbers go up from main's and are renumbered at merge if another track lands first. T38 (mission 1's bucket game, issue #97) is built on top of this, in the same branch, after it.
+
+## What the creator said
+The flats by the home (Auntie Sein's), the flats of the cat mission (U Ba Tin's) and the row with the clothes shop and the barber are old work: rebuild them in Blender from photos of Yangon apartments, "taking only the good parts: the real thing is very cluttered". The shop row can go back a little, so the walk before it gets wider; its taste differs from the rest. The shops stand so tight on the people that they look as if they were inside the shop. Auntie Sein sticks out of her flat. The bus stop before the home hides the lot while the pandal is built: it moves to the place west of U Ba Tin's lane (decided). The main road is **not** widened (decided).
+
+## Measured today (main's content)
+- `flats0()` in `yangon/set.js`: four storeys of **1.25 m**, units 2.6 m; `shopFlat0()`: 3.2 m deep at z 1.2–4.4, flat dark shop fronts. Auntie Sein is adult size (about 1.5 m, 1.9 m with an arm up): the slab above is .87 m over her feet, her balcony .55 m deep.
+- Before the shop row: free width 1.9 m in the middle of the range, .85 m at the narrowest. Behind it: 3.1 m free (a strip and the 1.8 m back lane the chase of 1-10 uses).
+- The bus stop (`STOP`, street (2.6, 6.2), solid 2.7 × .5) shuts the pavement from x 1 to 4 and stands 4.3 m south of the lot's middle.
+
+## Stage 0 — the bus stop (one small commit, first)
+To the north kerb at **about x -10.6** (anywhere from -12 to -10 that leaves 1 m to the fritter stall at about (-14, 4.3)), the shelter **set back on the verge** so the .8 m pavement stays open; the bench, the board and where people get on keep their distance to the kerb. It is `MARKS.street.STOP`, `LIFE.STOP` (`in`, `seat`, `off`) and `CHECKS` `stop` / `busStop` in `yangon/layout.js`. `LIFE.ENDS[0]` is -11: `getOff()` in `yangon/life.js` computes `STOP.off − ENDW`, which must not go negative. The four camera workarounds in `yangon/main.js` that name the bus stop stay (they do no harm); say in Results whether any can go.
+
+## Stage 1 — the kit: `art/props_flats.py` → `art/flats.glb`
+A new script and a new file (not `town.glb`: a binary two branches cannot merge), in the hand of `art/props_town.py` (read its header and its `storeys()`, `row_house`): flat colours by vertex, smooth families, no textures but the sign pages the game writes.
+
+**Sizes** (to match the kit's houses: storey 1.85, wall 2.2, door 1.7): ground storey **2.2 m**, upper storeys **2.0 m** floor to floor (1.82 clear), rail **.8 m**, bay **2.6 m** wide (flats A keeps its footprint: the padauk at x 2.2 and the home from 2.85 stay clear, mission 1's marks stay). Balconies are **loggias .9 m deep inside the frame**: nothing new hangs over the lane.
+
+**About fifteen parts:**
+- bays: `bay_door`, `bay_shutters` (tinted by wall colour and shutter colour: teal louvred shutters, a diamond-pattern grille door, both set back in the wall);
+- balcony fronts: `front_curly` (a curly iron rail), `front_cage` (a full grille), `front_plain` (a plain rail with pots);
+- stair and ground: `stair_storey`, `stair_ground` (the middle stair, open to the street), `flat_ground` (grille door and barred window), `shop_ground` (a recess 1.6 m deep, a blank sign band over it, a shutter box), `parapet`;
+- clutter: `wash_pole`, `awning_zinc` (blue corrugated), `aircon`, `dish` (one blue dish), `downpipe` (blue);
+- reused from the town kit: `water_tank`, `pot_row`, the parasol.
+
+Clutter parts carry, besides what is drawn, **box meshes whose material is named `hit_hard` or `hit_soft`**: `props.js` keeps them out of what is drawn and hands them to whoever asks (T38 plays on them; `?debug` draws them). Hard: aircon, zinc awning, dish, pipe, a cage's corner. Soft: washing, plants.
+
+**From the creator's photos, in words (the photos never enter the repository):** take the concrete frame as a grid with one balcony per bay; the three balcony fronts; the teal shutters and diamond grille doors; the open middle stair; washing on a pole, a blue zinc awning, an aircon, one blue dish, a blue down-pipe in one bay of two or three; ground-floor shops under a wide sign band with umbrellas before them. Leave: clutter in every bay, the tangle of wires across the face, walls black with mould (a light stain under the slabs is enough).
+
+## Stage 2 — the three blocks of flats
+- A table per block in `yangon/layout.js` (bay × storey: which front, which clutter). **Auntie Sein's bay and the stair bay beside it are written by hand; the rest is diced** from the block's own seed.
+- Flats A and flats B: **four storeys**; the block by the monastery: three. Different by wall tint, fronts, clutter and storey count.
+- **Auntie Sein** stands inside her loggia on the **fourth floor** (the script's "၄ ထပ် ဝရန်တာ"; today she is on the third level), her head at least .25 m under the slab, seen from the waist up over a plain rail; no cage, no clutter, no wire before her bay. The wheel of her rope hangs from the beam of her own bay; the rope falls just outside the rail line.
+- `L.flatsA.bal(u, f)` and its `.at()` keep their meaning, so `yangon/m1.js` (`TOP`, `WHEEL`, the wall), `yangon/main.js` (where she stands) and `yangon/m2.js` (the rail the cat uses today) go on working with the new sizes. Mission 1 still ends in today's 2D haul after this task: it must pass its checks with the bucket's new height.
+- The builder returns `L.flatsA.course`: the hit boxes of her column and the one beside it, in the facade's own x and y, for T38.
+- The street's wires: one tidy drop per block at the stair bay; none across her bay.
+
+## Stage 3 — the shop row
+- Six shop-houses from the kit: three storeys, the phone shop and the book shop four (today four and five of 1.25 m: about the same height as before).
+- **Back by 1.2 m**: z 0–3.2 (the shops' district starts at z 0). The walk before it: about 3.1 m. The back lane stays as it is.
+- **A real shop room**: the keeper stands inside the 1.6 m recess behind a counter at its mouth; the player stops at the mouth; goods stand .6–1 m before the front and **1.5 m is always clear to walk**.
+- What moves with the row (find each; this list is from reading, not complete): the apron's edge in `RECTS`; `tree('shops', 12.4, .6)` (it would stand inside the row); `CHASE.door` (23.4, .35); the washing `backs()` hangs (it must not overhang the chase's lane); `DAY1.SHOP` (the 1-8 scene before the grocer), `BETEL_MAN`, `PHONE_GIRL`, `PETS.pharmacy`; the crates, the counter, the barber's pole, the clothes rail and the cane cart written as numbers in `set.js`; the grocer at `L.GROCER.z − 1` in `main.js`; `L.shutters`; `L.BARBER`, `L.CLOTHES` (the doors into `rooms.js`: the two rooms themselves stay).
+
+## Stage 4 — the old goes
+`flats0()`, `shopFlat0()`, `PARTS` / `part()` and `art/flat-balcony.glb`, `flat-lattice.glb`, `flat-dish.glb`, once nothing uses them.
+
+## Rules for the build
+- **Weight.** `docs/map/budget.cjs` counts the shadow pass: a caster costs twice. Each block is one occluder with its own materials (it fades by itself): no instancing across blocks; place parts so each occluder ends as one smooth vertex-colour family per material kind; no double-sided materials; rails, grilles and clutter cast no shadow; signs through `textTex`. Grilles as rods on the two low floors, the code's alpha-tested texture above. Aim: at most 6,000 triangles a block of flats, 2,500 a shop-house. Results give core and ward p95 before and after (limits 1,233 draws, 1.36 M triangles).
+- **Detail where it is seen.** From the walking camera only about 4 m of a facade behind the hero is in the picture: spend the detail on the ground and first floors.
+- **Taller blocks hide more.** 8.6 m instead of 5 m lengthens the strip in which the hero is hidden. Say what that does in the home lane, at U Ba Tin's door and in the chase of 1-10.
+- **Solids are never reordered or dropped by accident**: their indexes are used (`L.blocks` in `set.js`, `green.js`, `padauk.js`). One solid a building plus the counters; say what changed in the count.
+- Dice: each block's own seed; never the town's `W.rnd()` in a way that shifts what comes after.
+
+## Checks
+New `docs/flats/check.cjs` (frame-stepped where it plays; 844 × 390):
+- Auntie Sein's head is at least .25 m under the slab above and her whole body is inside her loggia; she is in the picture in the shots of script rows 2, 4, 7, 8 of 1-4.
+- Before the shop row: free width ≥ 2.8 m in the middle of the range and ≥ 1.5 m at the narrowest; no keeper and no standing person is inside a solid or nearer than .3 m to a wall's face.
+- The bus stop: the pavement is open along its whole length; the lot's shots (`BUILD_CAM`, `HOLD_CAM`, `lotCam`) and the follow camera from the south with the hero on the lot do not show it; a waiting person walks in, sits, and boards.
+- `?debug`: every hit box lies within 3 cm of the part it belongs to.
+- The 1-8 scene has all five and the grocer in the picture; the chase of 1-10 runs to its end.
+- `map/budget.cjs` core and ward inside the limits.
+
+Then the round: `day1b`, `day1m`, `t26/a`, `mood`, `crew`, `play`, `life`, `drains`, `green`, `map/plots.cjs`, `map/ward.cjs` and `map/same.cjs` (data and look differ by design: say what, and that nothing else does). Pictures for the creator, before and after at 844 × 390: flats A from the lane with Auntie Sein, flats B from U Ba Tin's door, the block by the monastery, the shop row from the street and along the walk, a shop's room with its keeper, the bus stop's old and new place, and the kit's page.
+
+## Open with the creator
+- The look itself: wall tints, how much clutter.
+- Whether all six shops should have a room you can see into, or the two you can enter keep the door as it is.
