@@ -1,12 +1,12 @@
 // yangon/m1.js — M1, Auntie Sein's shopping (scene 1-4 · docs/plans/T23b-m1.md · DAY1.md §၅, correction 9). The rope bucket from her
-// 3rd-floor balcony brings the money down; she shouts the list and the street eats half of it; at the vegetable cart you pick one of
+// 4th-floor balcony brings the money down; she shouts the list and the street eats half of it; at the vegetable cart you pick one of
 // two look-alikes three times (the menu's title is the shouted scrap, so nothing has to be remembered); the basket goes into the
 // bucket; a wrong one she sees from up there (row 7) and only the wrong ones are asked again; then you steer the bucket up (pulley.js)
 // and the cloth comes down. No losing; nothing is saved mid-mission (a reload starts 1-4 again).
 // createM1(deps) → { mission(ctx) (acts.js), cues (story.js), stage(k), spot (the bucket's press point, on the ground), shots (talk.js), debug }
 import { pulley } from './pulley.js?v=3';
-import { hang, model } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { M1 } from './layout.js?v=5'; // T27 P0: every place in the ward
+import { hang, model } from '../props.js?v=9'; // the Blender props (docs/PROPS.md)
+import { M1 } from './layout.js?v=6'; // T27 P0: every place in the ward
 
 const VEG = [ // choices in this order; right = the index of the right one
   { title: 'ချဉ်… 🚗ပီ ပီ! …ရွက်', items: ['🥬 ကန်စွန်းရွက်', '🌿 ချဉ်ပေါင်ရွက်'], right: 1 },
@@ -21,10 +21,10 @@ const MY = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d
 export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, cartFront, put, face, wait, jet, holdable, take, letGo }) {
   const { THREE, scene, mesh, box, cyl, stripeTex } = W, V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
   const { hero, auntsein: auntie, vendor, ngazwe } = PEOPLE;
-  const shots = { balcony: { target: V(...M1.balconyCam, 1.7), dist: 7.2, az: .1, elev: .05 }, cart: { target: V(...M1.cartCam, .8), dist: 4.6, az: Math.PI - .55, elev: .32 } };
+  const shots = { balcony: { target: V(...M1.balconyCam, 7.0), dist: 7.0, az: .1, elev: -.32 }, cart: { target: V(...M1.cartCam, .8), dist: 4.6, az: Math.PI - .55, elev: .32 } };
   // ---------- the rope bucket (the 2026-10-28 one): hangs empty at the balcony, comes down and goes up ----------
-  const TOP = AB.at(.55, .2, .6), BOT = .06, WHEEL = TOP.y + 1.0; // (.6 out: clear of the rail) · the wheel on its bracket, under the balcony above
-  const BUCKET = V(TOP.x, TOP.z + .33), CART = cartFront; // press points on the ground (r 1.7): up on the balcony nobody reaches (BUCKET: where T23a's BUCKET_SPOT was, to the cm) · the customers' side of the cart
+  const TOP = AB.at(.55, .28, .9), BOT = .06, WHEEL = TOP.y + 1.58; // (.45 outside the rail) · the wheel on its bracket, out of the beam over her (T37)
+  const BUCKET = V(TOP.x, TOP.z + .75), CART = cartFront; // press points on the ground (r 1.7): up on the balcony nobody reaches (BUCKET: where T23a's BUCKET_SPOT was, to the cm) · the customers' side of the cart
   const bucket = W.keep(new THREE.Group()); scene.add(bucket);
   const NEW = hang(bucket, 'bucket', 0, 0, 0, { s: 1.65, tint: '#2f6fb0' }), RIM = NEW ? .665 : .42; // where the rope is tied: the top of its handle
   if (!NEW) cyl(.27, .2, .42, '#3f8fd0', 0, 0, 0, 12, { parent: bucket });
@@ -35,14 +35,14 @@ export function createM1({ W, hud, day, crew, sound, PEOPLE, AB, cart, cartFront
     veg: NEW ? [lay('chinpaung', -.04, .3, .06, 1.1, .5), lay('tomatoes', .08, .28, -.07, .8)] : [mesh(new THREE.IcosahedronGeometry(.15, 0), '#5fa04a', -.06, .46, 0, { parent: bucket }), mesh(new THREE.SphereGeometry(.08, 8, 6), '#e8463a', .1, .46, .05, { parent: bucket }), mesh(new THREE.SphereGeometry(.07, 8, 6), '#fff6ea', .08, .47, -.08, { parent: bucket })],
     cloth: [mesh(new THREE.BoxGeometry(.38, .18, .28), new THREE.MeshLambertMaterial({ map: stripeTex('#f48fb1', '#fff6ea', 6) }), 0, .48, 0, { parent: bucket })],
   };
-  const wall = AB.at(.55, 0, -.27).z; box(.05, .05, TOP.z - wall, '#5a4a52', TOP.x, WHEEL + .02, (TOP.z + wall) / 2); // the bracket out of the wall
+  const wall = AB.at(.55, 0, .45).z; box(.05, .05, TOP.z - wall, '#5a4a52', TOP.x, WHEEL + .06, (TOP.z + wall) / 2); // the bracket out of the beam
   mesh(new THREE.TorusGeometry(.08, .02, 6, 12), '#5a4a52', TOP.x, WHEEL, TOP.z).rotation.y = Math.PI / 2;
   const rope = W.keep(mesh(new THREE.CylinderGeometry(.015, .015, 1, 4), '#efe3c8', 0, 0, 0, { cast: false }));
   const BK = { y: TOP.y, to: TOP.y, done: null };
   const fill = what => { for (const k in load) for (const m of load[k]) m.visible = k === what; };
   const send = down => new Promise(r => { BK.done?.(); BK.to = down ? BOT : TOP.y; BK.done = r; });
   W.tick((dt, T) => {
-    const d = BK.to - BK.y; BK.y += Math.sign(d) * Math.min(Math.abs(d), dt * 1.3);
+    const d = BK.to - BK.y; BK.y += Math.sign(d) * Math.min(Math.abs(d), dt * 2.4); /* (T37: 6.5 m now, in 2.7 s) */
     if (Math.abs(BK.y - BK.to) <= .01 && BK.done) { const f = BK.done; BK.done = null; f(); }
     const sw = Math.abs(BK.y - BK.to) > .01 ? Math.sin(T * 5) * .05 : Math.sin(T * 1.3) * .01, len = WHEEL - (BK.y + RIM);
     bucket.position.set(TOP.x + sw, BK.y, TOP.z); bucket.rotation.z = sw * .5;

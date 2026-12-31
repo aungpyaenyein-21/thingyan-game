@@ -4,36 +4,36 @@
 // story.js holds the lines; acts.js drives an activity; crew.js the four friends; list.js May Thu's paper; mandat.js the mandat; carry.js
 // what you hold. The shops, the tea shop's people and the street life stay; nothing is out of range on day 1.
 import { LOCAL_ON, validateGlb, saveLocalModel, clearLocalModel } from '../gltfchibi.js?v=8'; // T19b
-import { createWorld, PAL, SKINS } from '../world.js?v=44';
-import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=49';
-import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=5'; // T27 P0: every place in the ward
+import { createWorld, PAL, SKINS } from '../world.js?v=45';
+import { buildSet, MM, ground, areaAt, shwedagon } from './set.js?v=50';
+import { BOUNDS, CAM_BOUNDS, SURROUND, LANES, ROAD, MARKET_ST, MARKET, AREAS, MAP, LIFE, DAY1, CHECKS } from './layout.js?v=6'; // T27 P0: every place in the ward
 import { createHud, play } from './hud.js?v=14';
-import { openBarber, openClothes, redress } from './wardrobe.js?v=25';
-import { buildRooms } from './rooms.js?v=37';
+import { openBarber, openClothes, redress } from './wardrobe.js?v=26';
+import { buildRooms } from './rooms.js?v=38';
 import { icon, TEA_MENU, teaColor } from './icons.js?v=1';
-import { startLife } from './life.js?v=51';
+import { startLife } from './life.js?v=52';
 import { createSound } from '../sound.js?v=7';
-import { makeCast, earBlush } from '../cast.js?v=35';
-import { createCarry, ITEMS } from '../carry.js?v=11';
-import { makeBike, seatOn } from '../bike.js?v=10';
-import { load as loadSave, save as store, fresh } from './save.js?v=30';
-import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=31';
+import { makeCast, earBlush } from '../cast.js?v=36';
+import { createCarry, ITEMS } from '../carry.js?v=12';
+import { makeBike, seatOn } from '../bike.js?v=11';
+import { load as loadSave, save as store, fresh } from './save.js?v=31';
+import { createDay, debugStart, STEPS, STEP_LABELS, STAGE_HOUR, ix } from './day.js?v=32';
 import { createStory, GOALS, NIGHT } from './story.js?v=18';
-import { createMandat, PART_NAME } from './mandat.js?v=11';
+import { createMandat, PART_NAME } from './mandat.js?v=12';
 import { createDirector } from './talk.js?v=12';
 import { createCrew } from './crew.js?v=4';
-import { createList, SHEET, ACT_OF, flowers } from './list.js?v=16';
+import { createList, SHEET, ACT_OF, flowers } from './list.js?v=17';
 import { createActs } from './acts.js?v=8';
-import { createMarbles } from './marbles.js?v=8'; // T26 A6
-import { hang } from '../props.js?v=8'; // the Blender props (docs/PROPS.md)
-import { createM1 } from './m1.js?v=10';
-import { createM2 } from './m2.js?v=12';
-import { createPadauk } from './padauk.js?v=10';
-import { createM3 } from './m3.js?v=9';
-import { buildGreen } from './green.js?v=5'; // T30: the plants
-import { buildDrains } from './drains.js?v=2'; // T32: the ward's drains and the water in them
-import { createPlay } from './play.js?v=6'; // T31: things to do on your way
-import { createBreeze } from './breeze.js?v=2'; // T33: petals, leaves, dust
+import { createMarbles } from './marbles.js?v=9'; // T26 A6
+import { hang } from '../props.js?v=9'; // the Blender props (docs/PROPS.md)
+import { createM1 } from './m1.js?v=11';
+import { createM2 } from './m2.js?v=13';
+import { createPadauk } from './padauk.js?v=11';
+import { createM3 } from './m3.js?v=10';
+import { buildGreen } from './green.js?v=6'; // T30: the plants
+import { buildDrains } from './drains.js?v=3'; // T32: the ward's drains and the water in them
+import { createPlay } from './play.js?v=7'; // T31: things to do on your way
+import { createBreeze } from './breeze.js?v=3'; // T33: petals, leaves, dust
 
 const W = createWorld({ bounds: BOUNDS, ground, paintSky: shwedagon, camBounds: CAM_BOUNDS, view: 16, camera: 'orbit', wind: true, surround: { rects: SURROUND.map(r => ({ ...r, c: PAL[r.c] ?? r.c })) } });
 const { THREE, scene, mesh, box, cyl, stripeTex, bubbleTex, bean, rnd, pick } = W;
@@ -93,10 +93,10 @@ function bowlOnBench() {
 }
 
 // ---------- the ward's grown-ups (beans) ----------
-// Auntie Sein up on her 3rd-floor balcony with the rope bucket (M1, m1.js); U Ba Tin by his door on the side lane (M2)
-const AB = L.flatsA.bal(3, 2);
+// Auntie Sein in her loggia on the fourth floor (T37) with the rope bucket (M1, m1.js); U Ba Tin by his door on the side lane (M2)
+const AB = L.flatsA.bal(3, 3);
 const auntie = npc({ hair: 'bun', flower: true, age: 'adult', skin: SKINS[1], shirt: '#e9a0b4', topStyle: 'yinphone', bottom: 'htamein', bottomColor: ['#7a4a9a', '#c79be0'], hat: 'none', build: 'round' });
-auntie.g.position.copy(AB.at(-.3, .08, -.08)); auntie.dry = true;
+auntie.g.position.copy(AB.at(-.3, .08, .04)); auntie.dry = true;
 const UNCLE = L.UNCLE; // by his door (set.js: it moved west with flats B, T12)
 const uncle = npc({ age: 'elder', hair: 'short', topStyle: 'taikpon', shirt: '#f3ead8', bottom: 'longyi', hat: 'none', x: UNCLE.x, z: UNCLE.z, ry: Math.PI / 2 });
 // ① vegetable seller with her cart at the corner, calling out
@@ -196,7 +196,7 @@ W.addPet('cat', 'house', ...DAY1.PETS.pharmacy); // pharmacy step
 { const was = W.seed(); W.seed(270531); /* T27 D5: two more, with dice of their own */ W.addPet('dog', 'park', ...DAY1.PETS.orchard); // in the shade of the south-east pocket
   const [x, z, y] = DAY1.PETS.wall, c = W.addPet('cat', 'house', x, z); c.held = true; c.g.position.y = y; c.g.rotation.y = Math.PI / 2; c.anim.setLoop('sit'); c.hit = () => { c.anim.soak(); c.anim.play('hop'); c.anim.emote('bang'); }; W.seed(was); } // she stays up on the west wall, wet or not
 // ---------- T23a: the rest of day 1's people (beans) ----------
-const grocer = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none', x: L.GROCER.x, z: L.GROCER.z - 1.0, ry: 0 }); // the grocer in front of his shop (1-8)
+const grocer = npc({ age: 'adult', hair: 'short', topStyle: 'shirt', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none', x: DAY1.GROCER_IN[0], z: DAY1.GROCER_IN[1], ry: 0 }, .14); // the grocer in his shop, behind the counter (T37); 1-8 brings him out
 const htoohtoo = npc({ age: 'kid', hair: 'short', topStyle: 'tee', shirt: '#6fbf73', bottom: 'shorts', hat: 'none' }); // on the school swing (1-6)
 const umyint = npc({ age: 'elder', hair: 'short', topStyle: 'taikpon', shirt: '#dfe8f0', bottom: 'longyi', hat: 'none' }); // his father, on the porch step
 const passers = { kids: [0, 1].map(() => npc({ age: 'kid', hair: 'short', topStyle: 'tank', bottom: 'shorts', hat: 'none', prop: 'bucket' })), men: [0, 1].map(i => npc({ age: 'adult', hair: i ? 'spiky' : 'short', topStyle: i ? 'tank' : 'shirt', bottom: i ? 'shorts' : 'longyi', hat: 'none', prop: 'bucket' })) }; // 1-2 (the bucket on the huddle) · 1-10 (they splash Thura)

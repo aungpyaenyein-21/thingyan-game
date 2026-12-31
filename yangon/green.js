@@ -3,10 +3,10 @@
 // merged here in squares of its own (bake()'s 8 m ones cost 40 more draws in the views across the ward, a plant or two in each): the weeds by themselves, drawn only near by.
 // Every place is a row of a table below. Each one is looked at before it goes down (why()): off the roads, courts and people's ways, clear of what you can use and of the story's
 // places; a row that does not hold is left out and noted in W.green.skip (docs/green/check.cjs wants that empty). Dice of its own, never the town's W.rnd().
-import { has, place } from '../props.js?v=8';
+import { has, place } from '../props.js?v=9';
 import { weld } from '../lean.js?v=2';
-import { BANANAS } from './plots.js?v=7';
-import { BOUNDS, RECTS, DAY1, LIFE, PLAY, M1, M2, M6, MARBLES, DRAWN as D } from './layout.js?v=5';
+import { BANANAS } from './plots.js?v=8';
+import { BOUNDS, RECTS, DAY1, LIFE, PLAY, M1, M2, M6, MARBLES, DRAWN as D } from './layout.js?v=6';
 
 const WEEDY = { cell: 40, far: 32, cast: false }, BIG = { cell: 37, far: 45, cast: true }; // a square's side (m), how far from the camera it is still drawn (11 m behind the kid; a tuft is 4 px high there), whether it throws a shadow
 const S = 0, N = Math.PI, E = Math.PI / 2, WEST = -Math.PI / 2;
@@ -55,7 +55,7 @@ const FRONTS = [ // pots under the eave, by the window: [house, the unit's middl
   ['lantana', 20.4, 14.6], ['cogon', 18.7, 14.9], ['ixora', 27.2, 14.7], ['hibiscus', 33.6, 14.85, , .8, 'w'], ['hibiscus', 36.8, 20.4, , .8, 'w'], ['lantana', 36.8, 21.9], ['zalat', 36.8, 30.9, , .85, 'w'], ['cogon', 36.5, 32.2], ['hibiscus', 25, 35.35, , .75, 'w'], ['lantana', 28.8, 35.5, , .85],
   ['ixora', 36.9, -22.4], ['lantana', 36.9, -38.3, , .9], ['cogon', 37.2, -39.3], ['ixora', 13.1, -17.9], ['lantana', 13, -23.4], ['cogon', 13, -24.4], ['cogon', 13.1, -34.4], ['jasmine', 7.2, -25.3], ['hibiscus', 6.2, -38.2],
   ['cogon', 43.2, -44.3], ['cogon', 43, -43.1], ['lantana', 43.4, -38.4], ['lantana', 36.7, 49.7], ['cogon', 36.9, 51.7], ['hibiscus', 44.7, 44.4], ['lantana', 43.3, 44.9], ['zalat', 45.6, 39.7], ['jasmine', 34.9, -10.4, , .9], ['crinum', -36.4, 3.9, , .9], ['ruellia', -31, 4.4], ['ruellia', -30.4, 4.2],
-  ['zalat', 35.4, -7.6, , .9], ['lantana', 36.9, -6.3], ['hibiscus', 35.2, 2.2, , .9], ['lantana', 36.8, 3.7], ['jasmine', 43.5, 1.3], ['hibiscus', -14.6, -27, , .85], ['jasmine', -7.4, -27.2], ['lantana', -12.4, -33.9], ['ixora', -39.6, -3.1], ['crinum', -37.3, -4.4], ['lantana', -34.7, -42.3], ['zalat', -38.6, -41.9, , .9], ['hibiscus', 48.3, -6.4, , .9], ['jasmine', 49.8, 30.9], ['ruellia', 48.5, 34.6], ['ruellia', 49, 34.9],
+  ['zalat', 35.4, -7.6, , .9], ['lantana', 36.9, -6.3], ['hibiscus', 35.62, 2.0, , .9], ['lantana', 36.8, 3.7], ['jasmine', 43.5, 1.3], ['hibiscus', -14.6, -27, , .85], ['jasmine', -7.4, -27.2], ['lantana', -12.4, -33.9], ['ixora', -39.6, -3.1], ['crinum', -37.3, -4.4], ['lantana', -34.7, -42.3], ['zalat', -38.6, -41.9, , .9], ['hibiscus', 48.3, -6.4, , .9], ['jasmine', 49.8, 30.9], ['ruellia', 48.5, 34.6], ['ruellia', 49, 34.9],
 ], WET = [ // beside the drains, the pumps, the tanks; the hyacinth on the water itself (its height over the ground last)
   ...[[45.2, 13.6], [50.75, 13.6], [57.2, 13.6], [45.25, 58.4], [50.8, 58.4]].map(([x, z]) => ['hyacinth', x, z, , .42, 'w', .06]), ['hyacinth', 58.4, 58.2, , .9, 'w', .035], ['hyacinth', 56.9, 57.5, , .7, 'w', .035],
   ['taro', 59, 59.8], ['elephant_ear', 59, 56.6, , .9], ['taro', 43.7, 59.4], ['taro', 49.6, 59.4], ['taro', 50.4, 59.6, , .8], ['crinum', 46.5, 59.6], ['canna', 53.4, 59.6], ['canna', 53.9, 59.3, , .85],
