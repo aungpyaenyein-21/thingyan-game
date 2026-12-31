@@ -463,7 +463,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   home();
   const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   let turn = null; // orbit: one finger on the right half (or the right mouse button) dragged turns the view (sideways) and tilts it (up and down); it stays where the finger left it (T35)
-  let lookedAt = -99; const looked = () => { lookedAt = T; W.looks++; }; // T35: when the player last turned the view himself (C1: no swing for 4 s after)
+  let lookedAt = -99, lastTap = -1e9; const looked = () => { lookedAt = T; W.looks++; }; // T35: when the player last turned the view himself (C1: no swing for 4 s after) · the last short tap on the right half (C7)
   if (ORBIT) renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
   renderer.domElement.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') { if (ORBIT && e.button === 2) turn = { id: e.pointerId, x0: e.clientX, y0: e.clientY }; return; }
@@ -482,7 +482,7 @@ float nearBayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
     const f = fingers.get(e.pointerId); if (f) { f.x = e.clientX; f.y = e.clientY; }
     if (fingers.size === 2 && pinch) { const d = spread(); if (d > 10) { zoom(pinch / d); pinch = d; } }
   });
-  const endTouch = e => { { const q = [touch, turn].find(q => q?.t0 && q.id === e.pointerId); if (q && e.type === 'pointerup' && e.timeStamp - q.t0 < 260 && Math.hypot(e.clientX - q.x0, e.clientY - (q.y0 ?? e.clientY)) < 10) W.onTap?.(); }
+  const endTouch = e => { { const q = [touch, turn].find(q => q?.t0 && q.id === e.pointerId); if (q && e.type === 'pointerup' && e.timeStamp - q.t0 < 260 && Math.hypot(e.clientX - q.x0, e.clientY - (q.y0 ?? e.clientY)) < 10) { const line = W.looseTalk; W.onTap?.(); /* T35 C7: two taps on the right half within .3 s: the view goes round behind his back (not while a tap moves a line on) */ if (q === turn && !line) { if (e.timeStamp - lastTap < 300) { lastTap = -1e9; if (orbit.free) { orbit.behind(W.player.g.rotation.y); looked(); } } else lastTap = e.timeStamp; } } }
     if (turn && e.pointerId === turn.id) { orbit.dragEnd(); turn = null; } fingers.delete(e.pointerId); if (fingers.size < 2) pinch = 0; if (touch && e.pointerId === touch.id) { touch = null; if (!PHONE) stick.style.display = 'none'; home(); } };
   addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTouch);
   document.getElementById('splash')?.addEventListener('pointerdown', e => { e.stopPropagation(); if (W.looseTalk) act('splash'); else action(); }); // (T26 B2: in a loose scene the round button is water, a tap on the picture moves the line on)

@@ -2,7 +2,7 @@
 // follow (lag) + look-ahead · လွတ်လွတ် လှည့်ကြည့် (ကစားသူ: ဆွဲ / လက်နှစ်ချောင်း / Z C) · zoom = အခြေအနေ (context) × ကစားသူ offset · ဇာတ်လမ်း scene API
 // T35: ရွေ့တဲ့ ဦးတည်ချက်က world.js ရဲ့ `W.moveAz` — ကစားသူ ကိုယ်တိုင် လှည့်တာပဲ လိုက် (`took()`), ဂိမ်းက လှည့်တာ (swing, shot ပြန်လာ) မလိုက်
 //
-// API (CAMERA.md §၆):  update(dt, focus, motion?) · snap(focus?) · rotate(±1) (the next 45° that way) · drag(px, py) / dragEnd() (it stays where the finger left it) · look(daz, del) · took() · zoom(k) (ကစားသူ offset)
+// API (CAMERA.md §၆):  update(dt, focus, motion?) · snap(focus?) · rotate(±1) (the next 45° that way) · drag(px, py) / dragEnd() (it stays where the finger left it) · look(daz, del) · behind(yaw) · took() · zoom(k) (ကစားသူ offset)
 //   context(name, on, data?)  run | ride | war | talk (data = NPC position) | room (data = { az, floor: { x0, x1, z0, z1 }, at: Vector3 }, cut; T35: its distance and height are fitted to the floor, ROOM)
 //   focus(obj | Vector3, { dist, az, elev, t }) · lock(az) · shake(amp, sec) · release()   ← ဇာတ်လမ်း scene
 //   T26 B1: whatever a staged shot, a talk or a room does with the angle, the side the player had is kept (`mine`) and comes back when they have the view again · swing(k) k × 45° by itself, slowly · eye(az) where the camera would stand
@@ -15,7 +15,7 @@ export const STEP = Math.PI / 4;
 // CAMERA.md §၈ — the numbers lil-gui (?tune) edits; copy the JSON back into the doc when they feel right
 export const TUNE = { followK: 3.2, azK: 9, distOutK: 2, distInK: 4, base: 11, run: 3, ride: 5, war: 2, talk: -4, room: 6,
   lookWalk: 1.2, lookJog: 1.6, lookRun: 2, lookRide: 2.5, lookK: .5, elevMin: .22, elevMax: .85, fade: .25, autoRotate: false,
-  turnPx: .006, tiltPx: .004, tiltMin: .30, tiltMax: 1.2 }; // T35: a drag turns / tilts this many rad a px · the player's tilt keeps the height within tiltMin … tiltMax
+  turnPx: .006, tiltPx: .004, tiltMin: .30, tiltMax: 1.2, behind: .3 }; // T35: a drag turns / tilts this many rad a px · the player's tilt keeps the height within tiltMin … tiltMax · a double tap is behind him in `behind` s
 export const elevDefault = (d, t = TUNE) => t.elevMin + (t.elevMax - t.elevMin) * Math.pow(clamp((d - 5) / 19, 0, 1), .8); // close in = low and level (sky shows), far out = looking down
 // T10 talk shots (CAMERA.md §၆-ခ) — ?tune 「စကားပြော」. ots: behind the listener's shoulder (back m behind them, the side offset solved
 // per FOV so the speaker sits on the ⅓ line (third) and the listener's head towards the frame's edge (edge)); over otsMax m apart a
@@ -42,7 +42,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
   const t = { ...TUNE, ...tune }; if (base !== undefined) t.base = base;
   let user = 1, userEl = 0; try { if (storageKey) { user = clamp(+localStorage.getItem(storageKey) || 1, userMin, userMax); userEl = clamp(+localStorage.getItem(storageKey + '.tilt') || 0, -1, 1); } } catch {} // userEl (T35 C4): the player's tilt, an offset on the height the distance gives, kept like the zoom
   const ctx = new Set(), data = {}, look = new THREE.Vector3(), aim = new THREE.Vector3(), tmp = new THREE.Vector3(), shakeOff = new THREE.Vector3();
-  let uel = userEl, dragEl = null, pGoal = 0, pAz = 0, pTurn = 0; // uel: the tilt shown (it eases to userEl like the angle) · dragEl: the tilt a drag began from · T35 C2: pGoal: every change the player made to the goal angle, summed; pAz: the same, eased as the shown angle is; pTurn: what of it took() has not handed out yet
+  let uel = userEl, dragEl = null, pGoal = 0, pAz = 0, pTurn = 0, spinT = 0; // uel: the tilt shown (it eases to userEl like the angle) · dragEl: the tilt a drag began from · T35 C2: pGoal: every change the player made to the goal angle, summed; pAz: the same, eased as the shown angle is; pTurn: what of it took() has not handed out yet
   let runT = 0, stillT = 0, refit = false, scene = null, sh = { amp: 0, t: 0, d: 1 }, clock = 0, azTalk = 0, relT = 0, talkFrom = null, mine = null; // mine: the player's own angle while something else has the view (null = they have it)
   const s = { az, azGoal: az, drag: 0, dist: t.base, el: null, target: new THREE.Vector3(), locked: false, min, max, ctx, get user() { return user; } };
   const delta = () => { // the context zoom: the highest priority wins; run + war add up (the only pair that does)
@@ -177,6 +177,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
     drag(px, py = 0) { if (s.locked) return; const d = -px * t.turnPx; pGoal += d - s.drag; s.drag = d; dragEl ??= userEl; tiltTo(dragEl - py * t.tiltPx); }, // the view follows the finger: sideways turns it, up and down tilts it (finger up = more from above) …
     dragEnd() { s.azGoal += s.drag; s.drag = 0; if (dragEl !== null) { dragEl = null; save(); } if (!s.locked) mine = null; }, // … and stays where the finger left it (T35: no snap)
     look(daz, del = 0) { if (s.locked) return; s.azGoal += daz; pGoal += daz; mine = null; tiltTo(userEl + del); save(); }, // two fingers on a trackpad
+    behind(yaw) { if (!o.free) return; const d = wrap(yaw + Math.PI - s.azGoal); s.azGoal += d; pGoal += d; mine = null; spinT = t.behind; }, // T35 C7: round behind his back (yaw = the way he faces), because the player asked
     took() { const d = pTurn; pTurn = 0; return d; }, // how far the shown angle has turned by the player's own hand since the last call (world.js: W.moveAz goes with it, C2)
     get tilt() { return userEl; },
     zoom(k) { user = clamp(user * k, userMin, userMax); save(); },                    // the player's offset, kept through every context
@@ -258,7 +259,7 @@ export function createOrbit(cam, { base, min = 5, max = 24, az = 0, userMin = .6
         want = clamp(Math.abs(p1) < Math.abs(p2) ? p1 : p2, -.35, .35);
       }
       azTalk += (want - azTalk) * (1 - Math.exp(-dt * 3));
-      const ak = 1 - Math.exp(-dt * (glide ? Math.max(gk, t.azK) : t.azK));
+      const ak = 1 - Math.exp(-dt * (glide ? Math.max(gk, t.azK) : spinT > 0 ? Math.max(t.azK, 4.6 / t.behind) : t.azK)); if (spinT > 0) spinT -= dt; // (a double tap: there within t.behind s)
       s.az += (s.azGoal + s.drag + azTalk - s.az) * ak;
       { const d = (pGoal - pAz) * ak; pAz += d; pTurn += d; } uel += (userEl - uel) * ak; // T35 C2: the part of this step that was the player's own turn; the tilt eases with it
       const g = goal(); if (refit) { refit = false; if (!scene && relT <= 0) s.dist = g; } /* T35: a room whose window changed shape */ s.dist += (g - s.dist) * (1 - Math.exp(-dt * (glide ? gk : g > s.dist ? t.distOutK : t.distInK))); // out quick (see ahead when you run), in slow
