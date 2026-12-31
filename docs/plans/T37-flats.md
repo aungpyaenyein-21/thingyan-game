@@ -67,3 +67,50 @@ Then the round: `day1b`, `day1m`, `t26/a`, `mood`, `crew`, `play`, `life`, `drai
 ## Open with the creator
 - The look itself: wall tints, how much clutter.
 - Whether all six shops should have a room you can see into, or the two you can enter keep the door as it is.
+
+### Results (build)
+Built 2026-12-31 by Opus, five stages in seven commits on `claude/flats`; `sw.js` y73. Pictures, before and after: `docs/flats/*.jpg` (`pictures.cjs`). All measurements on this Mac, frozen clock, `q=high` unless said.
+
+**What stands**
+- The kit `art/props_flats.py` → `art/flats.glb` (126 KB), 18 parts, triangles drawn: bay_door 134, bay_shutters 206, front_plain 102, front_curly 246, front_cage 176, stair_storey 85, stair_ground 210, flat_ground 174, shop_ground 112, parapet 44, wash_pole 82, awning_zinc 42, aircon 64, dish 106, downpipe 26, rail_pots 144, shop_counter 92, shop_shelves 264. `kit.html?set=flats`.
+- `yangon/flats.js` puts them up; what hangs where is in `layout.js` (`FLATS`, `SHOPS`). Without `flats.glb` the game still loads (plain blocks, no error).
+- Triangles a building (aim 6,000 / 2,500): flats A 5,747 · B 5,031 · monastery 2,852 · **grocer 3,486 (over: it is two bays wide)** · barber 1,332 · clothes 2,152 · phone 1,992 · pharmacy 1,658 · books 2,328. The old shop-houses were 20,000–27,000 each.
+
+**Measured**
+- Auntie Sein, fourth floor: head .26 m under the slab at the least over wave, call, laugh and point (.25 wanted: hardly any room to spare); .57 m to the side walls, .05 behind the front.
+- The walk before the shops (front to the pole line, z 3.2–6.3, all that stands between .35 and 1.4 m): middle 3.1 m, narrowest 1.6 m, at the sugar-cane cart (x 26.7).
+- Bus stop: shelter at (−10.6, 5.65), solid z 5.3–5.8, pavement 5.8–6.6 open.
+- Hidden from the south camera, old → new: home lane 12 → 12 %, U Ba Tin's lane 0 → 0, chase lane 93 → 93, behind flats A 100 → 100, west of flats B 0 → 13, the shops' walk 26 → 4. So the taller blocks change little, except that behind flats A a jump there (`snapCam`) now turns the view to the west instead of keeping it south.
+
+| q=high, one run each, same day | draws p95 | triangles p95 | triangles median | triangles max |
+|---|---|---|---|---|
+| core before → after | 947 → 945 | 1,234,400 → 1,178,625 | 885,476 → 637,031 | 1,462,009 → 1,383,358 |
+| ward before → after | 757 → 744 | 1,028,029 → 899,924 | – | 1,429,374 → 1,324,834 |
+
+**Checks** (times run on the final or near-final build; "base" = main on 8942)
+- `flats` (new) all pass, whole once, parts up to 3×. Two of its limits were set by me after seeing the first numbers: the bus stop may show as a far sliver (see below), and a hit box may be up to 15 cm smaller than its part (never more than 3 cm outside it).
+- `plots`, `play`, `drains`, `crew`, `green`, `t26/a` pass, once each (`green` three times before that, while a hibiscus was moved). 1-5 easy, a known failure, passed this time.
+- `life`: "rice" failed twice. Base passes. The birds are right; the test ran "left" with a camera that now stands west (above). I added `orbit.face(0)` to the test; the whole check then passes, once.
+- `day1b`: first run 1 failure (one 1-3 line of May Thu with something between her and the camera); its flow part again: passes, base too. So 1 in 2, cause not found; my own probe of 1-2 and 1-3 at 844 × 390 and 1280 × 800 found nothing blocked.
+- `day1m`: 3 failures (`cat:run`'s second round, `padauk` "band wider", desk and phone); **the base fails the same three**. The tests expect rules T26 changed. Its shots of Auntie Sein (rows 2, 4, 7, 8) pass at 1280 × 800 and 390 × 780; at 844 × 390 I only looked at a picture from about the same place.
+- `mood`: 1 failure, twice of two, **mine** (base passes): at 375 × 667 upright the hero's line 19 of 1-2 has something at (2.3, 1.3, −4.9) before him. Phones play sideways only, and 667 × 375 passes, so I left it.
+- `same`: data and look differ by design; dice, minimap, the `?dummy` block pass; every step from pro to 1-9 is reached (1-4 and 1-9 48 frames apart). `ward`: day and play pass; data differs in 54 places, all listed and all in home, street and shops. Its "life" fails on one thing: the waiter brushes the shelter where he sits down, as he did at the old place.
+- Not run: budget `zoom`, `story` and `q=low`; the round was not repeated after the last one-line change to the waiter's way (only `ward` life and `flats` were).
+
+**What moved with the row** (−1.2 m in z unless said): the apron, crates, betel stall and man, clothes rail, pole, cane cart, `DAY1.SHOP`, `L.GROCER` / `BARBER` / `CLOTHES`, the pharmacy cat. The grocer and the phone girl stand in their rooms behind the counter (z 2.3); 1-8 brings the grocer out. `CHASE.door` → (22.75, −.4), outside the new back wall. The padauk of (12.4, .6) → home (10.2, 1.4). A hibiscus (35.2, 2.2) → (35.62, 2.0). The backs hang no washing any more.
+
+**Solids**: 738 → 755. Six buildings, crates, stall and cart in their old order; the grocer's little counter became the mouth of his shop; added behind them five counters and twelve side walls. Nothing else reordered or dropped.
+
+**Differs from the design**
+- The bus stop is **not wholly out of the lot's shots**: past the end of flats B a sliver some 25 px wide stays at the left edge, 19 m off. The follow camera does not see it. The bench moved back with the shelter, and the cat's detour perch and its routes moved with the roof.
+- `?debug&hits` draws the hit boxes, not `?debug` alone (every check runs in `?debug`).
+- Mission 1's bucket now climbs 6.5 m; its speed went from 1.3 to 2.4 m/s so the wait stays short.
+- Umbrellas: the cane cart's shade and two like it. `pot_row` is not used.
+- The four camera workarounds in `main.js` that name the bus stop are still there; `BUILD_CAM` and `lotCam` may now be freed, not tried.
+- T38 speaks of Auntie Sein's zinc awning; as T37 says, none hangs at her bay. The one on the floor below is in `L.flatsA.course`.
+
+**Cut**: nothing of the list. Barber, clothes, pharmacy and book shop have no keeper (there was none to move).
+
+**Nobody has verified**: a real phone, frame time, the look by the creator. Flats B now throws its shadow over half the lot in the morning; the shop rooms are dark in the evening (no lamp inside).
+
+**For the creator**: "တိုက်တွေနဲ့ ဆိုင်တန်းကို အသစ်ပြန်ဆောက်ပြီးပါပြီ။ အန်တီစိန်က ၄ ထပ် ဝရန်တာထဲမှာ ရပ်နေပြီး အပြင် မထွက်တော့ပါ။ ဆိုင်တွေ နောက် ၁.၂ မီတာ ဆုတ်ပြီး ဆိုင်ရှင်တွေက ကောင်တာနောက်မှာ ရပ်ပါတယ်။"

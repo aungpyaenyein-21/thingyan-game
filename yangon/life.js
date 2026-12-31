@@ -196,7 +196,7 @@ export function startLife(W, { L, BOUNDS, ground, phase, quiet = [] }) {
       show(c, false); await wait(3 + rnd() * 14);
       const all = rnd() < .5 ? [[BOUNDS.x0 - .6, PZ], [LIFE.STOP.in[0], PZ]] : [[BOUNDS.x1 + .6, PZ], [LIFE.STOP.in[1], PZ]], from = comeIn(all, Math.max(6, asWas(all))); // in along the north pavement from either end of the street (T37: the stop is at the small ward's west end now: they still walk the last 6 m)
       c.g.position.copy(V(...from[0])); show(c, true);
-      await walk(c, [...from.slice(1), [seatX, LIFE.STOP.seat[1]]]);
+      await walk(c, [...from.slice(1), [seatX, PZ], [seatX, LIFE.STOP.seat[1]]]); /* (straight in from the pavement, not along the shelter's end) */
       c.g.rotation.y = 0; c.anim.setLoop('sit'); c.anim.play('sitdown'); lift(c, BENCH_Y);
       await until(() => BUS.stopped && BUS.wait > 0);
       BUS.boarding++; c.anim.setLoop('idle'); c.anim.play('standup'); lift(c, .14, .55); await wait(.6);
