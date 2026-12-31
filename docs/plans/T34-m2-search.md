@@ -33,6 +33,9 @@ Distances: door → football 24 m · football → station 21 m · station → ty
 
 The trail can be cut: football → tyre directly is 44 m. A player who goes north first and calls along N-street west of x -28 is within 14 m of the banyan and gets an answer (door → N-street kids 23 m, then 10 m more to the west). That is a fair find and stays possible; the first prints point south, so few will start that way. (At 20 m the N-street kids themselves, 22 m from the tree, would be almost inside the range: that is why it is 14.)
 
+### Starting in the middle (the creator asked, 2026-12-31; decided: leave it open)
+Nothing is locked to an order. Whoever goes straight to stop 3 gets that boy's card and goes on from there (102 m in all); straight to stop 4, the thanaka prints are there (77 m); straight to the banyan, one call finds her (46 m). No mark is lost. On a first play nobody knows where those are; on a second play the search is short, and **the creator accepts that** ("1 でいいよ"). Not taken: clues that only appear in order (it would feel false that a boy who saw her says nothing); several trails or several end places (later, only if the built search is fun enough to be worth replaying).
+
 ## 3. The three tools
 ### 3.1 Calling
 - A button of its own while the search runs: `ရွှေဝါ!` (where the action button is; it gives way to any nearer press spot). The hero cups a hand and calls; the friends who are near echo it with small bubbles, each in their own way. 2.5 s between calls.
@@ -99,5 +102,4 @@ The three true cards chain by place and agree by time. Two false ones are near t
 ## 11. Open
 - Is the call's ripple too much help, or right? (My view: right, because sound alone fails on a silent phone.)
 - Should the grown-ups answer too, or only kids? (Designed: kids, and the grandpa's joke.)
-- Three more trails for a second play (she would be on the banyan every time, by the creator's decision, so only the way there could change).
 - Not verified: that a bough of `banyan_shrine` on the east side is free of the hanging roots; where exactly each `မေးမယ်` spot clears the kids' own activity spots.
