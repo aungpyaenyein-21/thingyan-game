@@ -134,7 +134,7 @@ Then the round: `day1b`, `day1m` (its 1-5 part is rewritten to the new play: say
 
 Built on `claude/m2-search` by Fable 5.2, 2026-12-31, in a cloud container without a GPU (Chromium on swiftshader). sw `y72`. One commit per piece (1–6), the seventh piece in three, and two small ones. **Nobody has played it by hand; no person has looked at it on a phone.**
 
-**Not pushed.** Every `git push` from the build session was refused (403: its GitHub account has no write access to the repository), to this branch's name as to any other. The commits exist in that session's container and in a git bundle (`T34-m2-search.bundle`, `main..claude/m2-search`) handed to the session's owner.
+**Pushed late.** While the work was done every `git push` was refused (403: the session's GitHub account had no write access); the branch went up in one push on 2027-01-01, once access was there, head `1e67324`.
 
 #### What stands
 - **The search.** She sits on the banyan's south-west bough, over grandpa, from the first second (the model's bough is 3.14 m high there). No `ctx.press`, no cone, no edge arrow, no map dot while the search runs. The action button says `ရွှေဝါ!` wherever no other press spot is nearer (a spot on the hero himself, radius 5 cm); 2.5 s between calls; the friends within 6 m echo it with small bubbles.
